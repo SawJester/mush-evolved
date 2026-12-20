@@ -304,7 +304,7 @@ describe("Trapper (#473)", () => {
 
       // Immune human triggers trap -> wasted, no contamination
       const sImmune = ship();
-      player(sImmune, "p2").immuneUntil = sImmune.cycle + 5;
+      player(sImmune, "p2").statusCycles.immune = 5;
       const afterImmune = mustApply(trapHere(sImmune), "p2", { type: "search" });
       expect(afterImmune.trappedRooms).toEqual([]);
       expect(afterImmune.contamination.p2).toBeUndefined();
@@ -341,7 +341,7 @@ describe("Trapper (#473)", () => {
 
       // Blind (comatose) living Mush in the room receives false
       const withComa = clone(trapped);
-      player(withComa, "p0").comaUntil = withComa.cycle + 2;
+      player(withComa, "p0").statusCycles.coma = 2;
       expect(viewFor(withComa, "p0").roomTrapped).toBe(false);
 
       // Disappears from living Mush's view once triggered

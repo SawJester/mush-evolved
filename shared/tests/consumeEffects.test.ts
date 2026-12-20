@@ -66,7 +66,7 @@ describe("view.consumeEffects", () => {
   it("is empty for a comatose viewer", () => {
     const s = game();
     expect(s.phase).toBe("playing");
-    player(s, "p0").comaUntil = s.cycle + 2;
+    player(s, "p0").statusCycles.coma = 2;
     expect(viewFor(s, "p0").consumeEffects).toEqual({});
   });
 

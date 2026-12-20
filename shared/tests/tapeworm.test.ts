@@ -20,7 +20,7 @@ describe("Tapeworm", () => {
     const { state, human } = setup();
     expect(diseaseStats(state, "tapeworm_disease")).toMatchObject({ durationMin: 20, durationMax: 32 });
     addDisease(state, human, "tapeworm_disease");
-    const duration = human.diseaseTrackers.find((t) => t.name === "tapeworm_disease")!.duration;
+    const duration = human.statusCycles["tapeworm_disease"]!;
     expect(duration).toBeGreaterThanOrEqual(20);
     expect(duration).toBeLessThanOrEqual(32);
   });

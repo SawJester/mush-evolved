@@ -47,7 +47,7 @@ describe("Transfer (Mush skill)", () => {
 
   it("ignores Antique Perfume immunity", () => {
     const s = ship();
-    player(s, "p1").immuneUntil = s.cycle + 10;
+    player(s, "p1").statusCycles.immune = 10;
     expect(applyAction(s, "p0", transfer("p1")).ok).toBe(true);
   });
 

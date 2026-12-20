@@ -116,7 +116,7 @@ describe("Mush skills", () => {
 
     // A comatose Mush viewer is blind and does not see p0's Mush skills.
     const comatose = structuredClone(state);
-    comatose.players[1]!.comaUntil = comatose.cycle + 2;
+    comatose.players[1]!.statusCycles.coma = 2;
     expect(viewFor(comatose, "p1").players).toEqual([]);
     expect(JSON.stringify({ ...viewFor(comatose, "p1"), actions: [] })).not.toContain("nimble_fingers");
   });

@@ -10,71 +10,86 @@ import { inactivityOf } from "./inactivity.ts";
 import type { GameConfig, GameState, PlayerState } from "./types.ts";
 import { MUSH_ONLY, PRIVATE, PUBLIC, type ConfidentialGroup, type Visibility } from "./visibility.ts";
 
-const FIXED_STATUS_PUBLIC = {
-  dirty: true,
-  full_belly: false,
-  hungry: false,
-  immune: false,
+export type StatusPolarity = "buff" | "debuff" | "neutral";
+
+interface StatusMeta {
+  polarity: StatusPolarity;
+  public: boolean;
+  overhead: boolean;
+  trait?: true;
+  showCountdown?: true;
+}
+
+const FIXED_STATUS_META = {
+  dirty: { polarity: "debuff", public: true, overhead: true },
+  full_belly: { polarity: "neutral", public: false, overhead: false },
+  hungry: { polarity: "debuff", public: false, overhead: true },
+  immune: { polarity: "buff", public: false, overhead: true, showCountdown: true },
   // Owner, 2026-10-18: every character trait is public.
-  immunity: true,
+  immunity: { polarity: "buff", public: true, overhead: false, trait: true },
   // Owner, 2026-10-18: roommates see Ian's Pacifist as a status icon.
-  pacifist: true,
+  pacifist: { polarity: "neutral", public: true, overhead: false, trait: true },
   // Owner, 2026-11-08: Chao's Hyperactive is shown like Pacifist.
-  hyperactive: true,
+  hyperactive: { polarity: "neutral", public: true, overhead: false, trait: true },
   // Owner, 2026-11-19 (#470): Raluca's Antisocial trait is public, like every trait.
-  antisocial: true,
+  antisocial: { polarity: "debuff", public: true, overhead: false, trait: true },
   // Owner, 2026-11-21: Finola's Germaphobe trait is public, like every trait.
-  germaphobe: true,
+  germaphobe: { polarity: "debuff", public: true, overhead: false, trait: true },
   // Owner, 2026-12-04: Derek's First Time trait is public until it is used.
-  first_time: true,
+  first_time: { polarity: "buff", public: true, overhead: false, trait: true },
   // Owner, 2026-11-22: Eleesha's Chronic Vertigo trait is public, like every trait.
-  chronic_vertigo: true,
-  mankind_only_hope: true,
-  wheelchair: true,
+  chronic_vertigo: { polarity: "debuff", public: true, overhead: false, trait: true },
+  mankind_only_hope: { polarity: "buff", public: true, overhead: false, trait: true },
+  wheelchair: { polarity: "debuff", public: true, overhead: false, trait: true },
   // Owner, 2026-10-19: roommates see that Terrence's wheelchair is being pushed.
-  accommodated: true,
+  accommodated: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-10-24: the Outcast status is public to the room (who cursed them is not).
-  outcast: true,
+  outcast: { polarity: "debuff", public: true, overhead: true },
   // Owner, 2026-11-14: Bodyguard's Protect gives both the bodyguard and the VIP public statuses in the room.
-  protecting: true,
-  protected: true,
+  protecting: { polarity: "neutral", public: true, overhead: true },
+  protected: { polarity: "buff", public: true, overhead: true },
   // Owner, 2026-11-06: guarding is public to the room.
-  guardian: true,
+  guardian: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-11-05: Genius is private to its holder.
-  genius: false,
+  genius: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-10-31 (#145): both are public to everyone and float over the head.
-  inactive: true,
-  super_inactive: true,
+  inactive: { polarity: "debuff", public: true, overhead: true },
+  super_inactive: { polarity: "debuff", public: true, overhead: true },
   // Owner, 2026-11-07 (#192): at a terminal, sitting or standing, shown to the room. Cosmetic: no rule reads it.
-  focused: true,
+  focused: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-11-11: at 0 morale; private, Mush included (a Mush never dies of it, so no one else may see it).
-  hopeless: false,
+  hopeless: { polarity: "debuff", public: false, overhead: true },
   // Owner, 2026-11-14: Nimble mode (Nimble Fingers); private to its holder.
-  nimble: false,
+  nimble: { polarity: "neutral", public: false, overhead: true },
   // Owner, 2026-11-22: acting as a ninja (Ninja); private to its holder.
-  ninja: false,
+  ninja: { polarity: "neutral", public: false, overhead: true },
   // Owner, 2026-12-03: Bacteriophilia's symptoms switched off; private to its holder.
-  hidden_symptoms: false,
+  hidden_symptoms: { polarity: "neutral", public: false, overhead: true },
   // Owner, 2026-11-21: public to roommates and floated overhead; permanent on the body.
-  pregnant: true,
+  pregnant: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-11-23 (#489): public to roommates and floated overhead; 2 cycles after RFS vaccination.
-  coma: true,
+  coma: { polarity: "debuff", public: true, overhead: true },
   // Owner, 2026-11-28 (#529): a body whose player left during pre-selection; public to everyone and floated overhead.
-  unclaimed: true,
+  unclaimed: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-11-30: an alien fruit's buffs other than Resistance (shown as `immune`) are private statuses too.
-  treat_disease: false,
-  energize: false,
-  perception: false,
-  cold_blooded: false,
+  treat_disease: { polarity: "buff", public: false, overhead: true, showCountdown: true },
+  energize: { polarity: "buff", public: false, overhead: true, showCountdown: true },
+  perception: { polarity: "buff", public: false, overhead: true, showCountdown: true },
+  cold_blooded: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-12-11: Independent's stacks (`unconcerned`); private to its holder.
-  independent: false,
+  independent: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-12-16: a Tracker's THE List size (theList.ts `trackerListSize`, count in `you.listSize`); private, never overhead.
-  the_list: false,
+  the_list: { polarity: "neutral", public: false, overhead: false },
   // Owner, 2026-12-18: an Expo Plan per skill (expoPlan.ts); private, never overhead.
-  expo_plan_fast_backward: false,
-  expo_plan_traitor: false,
-  expo_plan_rebel: false,
-} as const;
+  expo_plan_fast_backward: { polarity: "neutral", public: false, overhead: false },
+  expo_plan_traitor: { polarity: "neutral", public: false, overhead: false },
+  expo_plan_rebel: { polarity: "neutral", public: false, overhead: false },
+} as const satisfies Record<string, StatusMeta>;
+
+const STATUS_META: Readonly<Record<string, StatusMeta>> = FIXED_STATUS_META;
+
+/** Fixed-duration injuries whose remaining cycles are shown as a corner badge on the holder's own status icon. */
+const TIMED_INJURY_COUNTDOWN_IDS: readonly StatusId[] = ["stiff_neck_injury", "stunned_injury"];
 
 export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
 export type StatusId = string;
@@ -88,16 +103,52 @@ export function statusIdsFor(diseases: readonly string[], injuries: readonly str
 }
 
 /** Confirmed 2026-10-14: dirty is public; full belly and hungry are private. */
-export const STATUS_PUBLIC: Readonly<Record<string, boolean>> = FIXED_STATUS_PUBLIC;
+export const STATUS_PUBLIC: Readonly<Record<string, boolean>> = Object.fromEntries(
+  Object.entries(FIXED_STATUS_META).map(([id, meta]) => [id, meta.public]),
+);
 
 /** Statuses that are character traits (permanent, innate): public, but shown on Inspect only, never over the head. */
-export const TRAIT_STATUS_IDS: readonly StatusId[] = ["immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair"];
+export const TRAIT_STATUS_IDS: readonly StatusId[] = Object.entries(FIXED_STATUS_META)
+  .filter(([, meta]) => "trait" in meta && meta.trait)
+  .map(([id]) => id);
 
 /**
  * Statuses that can never be removed (#603): the traits but First Time, which goes once used. Pregnant stays on the
  * body but isn't counted here (owner, 2026-12-05).
  */
 export const PERMANENT_STATUS_IDS: readonly StatusId[] = TRAIT_STATUS_IDS.filter((id) => id !== "first_time");
+
+/**
+ * Polarity of a status (`buff`, `debuff`, or `neutral`), for UI styling (#732, owner 2026-12-17). Diseases, injuries,
+ * disorders, and curses default to `debuff`; unknown statuses default to `neutral`.
+ */
+export function statusPolarity(config: Readonly<Pick<GameConfig, "diseases">>, id: StatusId): StatusPolarity {
+  const fixed = STATUS_META[id];
+  if (fixed) return fixed.polarity;
+  if (isCurseId(id) || statusKind(config, id) !== undefined) return "debuff";
+  return "neutral";
+}
+
+/** Whether `id` is a fixed-duration timed status whose remaining cycles are projected to its holder (`statusCounts`). */
+export function showsStatusCountdown(id: StatusId): boolean {
+  return STATUS_META[id]?.showCountdown === true || TIMED_INJURY_COUNTDOWN_IDS.includes(id);
+}
+
+/** Whether `p` currently has a positive countdown for timed status `id`. */
+export function hasTimedStatus(p: Readonly<Pick<PlayerState, "statusCycles">>, id: StatusId): boolean {
+  return (p.statusCycles[id] ?? 0) > 0;
+}
+
+/** Grants a timed buff for `cycles` cycles without ever shortening a longer active countdown (`Math.max`). */
+export function grantTimedBuff(p: PlayerState, id: StatusId, cycles: number): void {
+  if (cycles > 0) p.statusCycles[id] = Math.max(p.statusCycles[id] ?? 0, cycles);
+}
+
+/** Sets (or clears, if `<= 0`) a timed status's remaining cycles. */
+export function setStatusCycles(p: PlayerState, id: StatusId, cycles: number): void {
+  if (cycles > 0) p.statusCycles[id] = cycles;
+  else delete p.statusCycles[id];
+}
 
 /**
  * Who can see a status on its holder (#603), the one source for the view and the client's pills: curses are Mush-only
@@ -162,9 +213,9 @@ export function wouldBeHungry(state: Readonly<Pick<GameState, "config" | "cycle"
   );
 }
 
-/** Immune to infection until the cycle in `immuneUntil` (granted by `antic_perfume` or fruit `resistance`). */
-export function isImmune(state: Readonly<Pick<GameState, "cycle">>, p: Readonly<PlayerState>): boolean {
-  return hasImmunityTrait(p) || (p.immuneUntil !== undefined && state.cycle < p.immuneUntil);
+/** Immune to infection while `statusCycles.immune` runs (granted by `antic_perfume` or fruit `resistance`). */
+export function isImmune(p: Readonly<PlayerState>): boolean {
+  return hasImmunityTrait(p) || hasTimedStatus(p, "immune");
 }
 
 /** Immunity is a permanent trait (Chun's): infection never touches the holder. */
@@ -172,9 +223,9 @@ export function hasImmunityTrait(p: Readonly<PlayerState>): boolean {
   return p.modifiers.includes("immunity");
 }
 
-/** Comatose: knocked out by a Retro-Fungal Serum until `comaUntil` (#489). Ends on wake or death. */
-export function isComatose(state: Readonly<Pick<GameState, "cycle">>, p: Readonly<Pick<PlayerState, "alive" | "comaUntil">>): boolean {
-  return p.alive && p.comaUntil !== undefined && state.cycle < p.comaUntil;
+/** Comatose: knocked out by a Retro-Fungal Serum while `statusCycles.coma` runs (#489). Ends on wake or death. */
+export function isComatose(p: Readonly<Pick<PlayerState, "alive" | "statusCycles">>): boolean {
+  return p.alive && hasTimedStatus(p, "coma");
 }
 
 /** Hopeless: alive at 0 morale (owner, 2026-11-11). Any morale gain ends it; a human still Hopeless when a cycle ends dies (morale.ts). */
@@ -195,7 +246,7 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...p.statuses,
     ...(isFullBelly(state, p) ? ["full_belly"] : []),
     ...(isHungry(state, p) ? ["hungry"] : []),
-    ...(hasImmunityTrait(p) ? ["immunity"] : isImmune(state, p) ? ["immune"] : []),
+    ...(hasImmunityTrait(p) ? ["immunity"] : isImmune(p) ? ["immune"] : []),
     ...(isPacifist(p) ? ["pacifist"] : []),
     ...(p.modifiers.includes("hyperactive") ? ["hyperactive"] : []),
     ...(p.modifiers.includes("antisocial") ? ["antisocial"] : []),
@@ -213,11 +264,11 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     // At a terminal with its window open (spot.ts, #192).
     ...(p.spot?.kind === "occupancy" ? ["focused"] : []),
     ...(isHopeless(p) ? ["hopeless"] : []),
-    // An alien fruit's buffs while they last (fruits.ts `eatFruit`; Resistance is `immune` above).
-    ...(p.treatDiseaseUntil !== undefined && state.cycle < p.treatDiseaseUntil ? ["treat_disease"] : []),
-    ...(p.energizeUntil !== undefined && state.cycle < p.energizeUntil ? ["energize"] : []),
-    ...(p.perceptionUntil !== undefined && state.cycle < p.perceptionUntil ? ["perception"] : []),
-    ...(isComatose(state, p) ? ["coma"] : []),
+    // An alien fruit's buffs while they last (fruits.ts `applyFruit`; Resistance is `immune` above).
+    ...(hasTimedStatus(p, "treat_disease") ? ["treat_disease"] : []),
+    ...(hasTimedStatus(p, "energize") ? ["energize"] : []),
+    ...(hasTimedStatus(p, "perception") ? ["perception"] : []),
+    ...(isComatose(p) ? ["coma"] : []),
     // Independent's stacks (modifiers/skills/unconcerned.ts).
     ...((p.independentStacks ?? 0) > 0 ? ["independent"] : []),
     // Expo Plans with at least one sector, for a skill still held (expoPlan.ts).

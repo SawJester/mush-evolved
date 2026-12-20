@@ -1,6 +1,6 @@
-// Curses (owner, 2026-11-22): ailments that work like diseases (a modifier, a status and a `DiseaseTracker` countdown,
+// Curses (owner, 2026-11-22): ailments that work like diseases (a modifier, a status and a `statusCycles` countdown,
 // all through `addDisease`), but are hidden from the cursed player. `viewFor` strips them from your own statuses,
-// modifiers, trackers and action odds; a Mush sees them on other people in their room, like statuses (never overhead).
+// modifiers, badge counts and action odds; a Mush sees them on other people in their room, like statuses (never overhead).
 // A leaf module, so statuses.ts and modifiers.ts can use it without an import cycle.
 
 /** Every curse id. Permanent registry ids: rename what players see in the locales, never these. */

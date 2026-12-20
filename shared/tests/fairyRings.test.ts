@@ -155,7 +155,7 @@ describe("Mycelium Spirit: Fairy Rings", () => {
     killPlayer(dead, player(dead, "p1"), "other");
     expect(viewFor(dead, "p1").roomFairyRing).toBe(false);
     const coma = clone(s);
-    player(coma, "p1").comaUntil = coma.cycle + 2;
+    player(coma, "p1").statusCycles.coma = 2;
     expect(viewFor(coma, "p1").roomFairyRing).toBe(false);
     // The ring outlives its creator's cure (owner, 2026-12-19), but the cured creator, now human, no longer sees it.
     const cured = clone(s);

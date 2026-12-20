@@ -204,7 +204,7 @@ describe("cheat room", () => {
       const other = s.players.find((pl) => pl.id !== human.id)!.id;
       const name = s.config.diseases.allDiseases[2]!;
       const next = ok(kube(s, human.id, "ailment", name));
-      expect(me(next, human.id).diseaseTrackers).toMatchObject([{ name, duration: 32 }]);
+      expect(me(next, human.id).statusCycles[name]).toBe(32);
       expect(viewFor(next, human.id).statuses).toContain(name);
       expect(viewFor(next, other).players.find((pl) => pl.id === human.id)?.statuses).not.toContain(name);
     });
@@ -217,7 +217,7 @@ describe("cheat room", () => {
       next = ok(kube(next, p, "contaminate"));
       next = ok(kube(next, p, "cure"));
       expect(me(next, p).modifiers.filter((m) => [...allDiseases, ...allInjuries].includes(m))).toEqual([]);
-      expect(me(next, p).diseaseTrackers).toEqual([]);
+      expect(me(next, p).statusCycles).toEqual({});
       expect(next.contamination[p]).toBeUndefined();
     });
 

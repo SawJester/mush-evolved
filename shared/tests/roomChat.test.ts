@@ -174,10 +174,10 @@ describe("room chat", () => {
     s = must(sendChat(s, "p1", labCh, "heard-0"));
     player(s, "p0").modifiers.push("damaged_ears_injury");
     s = must(sendChat(s, "p1", labCh, "deaf-1"));
-    player(s, "p0").comaUntil = s.cycle + 2;
+    player(s, "p0").statusCycles.coma = 2;
     logPublic(s, LAB, "missedDuringComa");
     s = must(sendChat(s, "p1", labCh, "coma-2"));
-    player(s, "p0").comaUntil = undefined;
+    delete player(s, "p0").statusCycles.coma;
     s = must(sendChat(s, "p1", labCh, "deaf-3"));
 
     killPlayer(s, player(s, "p0"), "injury");
@@ -259,10 +259,10 @@ describe("room chat", () => {
 
     // Comatose player sees nothing and permanently misses messages spoken during coma.
     player(s, "p0").modifiers = player(s, "p0").modifiers.filter((m) => m !== "damaged_ears_injury");
-    player(s, "p0").comaUntil = s.cycle + 2;
+    player(s, "p0").statusCycles.coma = 2;
     s = must(sendChat(s, "p1", labCh, "during coma"));
     expect(viewFor(s, "p0").chat).toEqual([]);
-    player(s, "p0").comaUntil = undefined;
+    delete player(s, "p0").statusCycles.coma;
     expect(viewFor(s, "p0").chat.filter((m) => m.channel === labCh).map((m) => m.text)).toEqual([]);
   });
 

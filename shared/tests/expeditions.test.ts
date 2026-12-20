@@ -767,7 +767,7 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     const s = game({ tags: ["CRISTAL_FIELD"], events: only({ kind: "mushTrap", weight: 1 }), config: { mushTrapChance: 1 } });
     for (const id of crewIds) Object.assign(player(s, id), { modifiers: [], role: "human" });
     player(s, "p1").role = "mush";
-    player(s, "p2").immuneUntil = s.cycle + 2;
+    player(s, "p2").statusCycles.immune = 2;
     for (const p of s.players) delete s.contamination[p.id];
     const next = go(s);
     expect(event(next)).toEqual({ sector: "CRISTAL_FIELD", kind: "mushTrap" });

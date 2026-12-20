@@ -22,7 +22,7 @@ const ship = (): GameState => {
 };
 const curse = (s: GameState, target = "p2") => mustApply(s, "p0", { type: "nightmare", target });
 const targets = (s: GameState, id: string) => legalActions(s, id).filter((a) => a.type === "nightmare").map((a) => a.target);
-const tracker = (s: GameState, id: string) => player(s, id).diseaseTrackers.find((t) => t.name === CURSE);
+const cyclesLeft = (s: GameState, id: string) => player(s, id).statusCycles[CURSE];
 const punch: Action = { type: "punch", target: "p3" };
 
 describe("Bad Luck (bad_luck_curse) and Nightmarish (nightmare)", () => {
@@ -40,21 +40,21 @@ describe("Bad Luck (bad_luck_curse) and Nightmarish (nightmare)", () => {
     expect(player(next, "p0").ap).toBe(6 - DEFAULT_CONFIG.nightmare.cost.ap);
     expect(player(next, "p2").modifiers).toContain(CURSE);
     const { durationMin, durationMax } = diseaseStats(next, CURSE)!;
-    expect(tracker(next, "p2")!.duration).toBeGreaterThanOrEqual(durationMin!);
-    expect(tracker(next, "p2")!.duration).toBeLessThanOrEqual(durationMax!);
+    expect(cyclesLeft(next, "p2")!).toBeGreaterThanOrEqual(durationMin!);
+    expect(cyclesLeft(next, "p2")!).toBeLessThanOrEqual(durationMax!);
   });
 
   it("cursing again rerolls the duration instead of stacking", () => {
     const s = curse(ship());
-    tracker(s, "p2")!.duration = 1;
+    player(s, "p2").statusCycles[CURSE] = 1;
     const again = curse(s);
-    expect(player(again, "p2").diseaseTrackers.filter((t) => t.name === CURSE)).toHaveLength(1);
-    expect(tracker(again, "p2")!.duration).toBeGreaterThanOrEqual(diseaseStats(again, CURSE)!.durationMin!);
+    expect(player(again, "p2").modifiers.filter((m) => m === CURSE)).toHaveLength(1);
+    expect(cyclesLeft(again, "p2")!).toBeGreaterThanOrEqual(diseaseStats(again, CURSE)!.durationMin!);
   });
 
   it("ends when its countdown runs out", () => {
     let s = curse(ship());
-    tracker(s, "p2")!.duration = 1;
+    player(s, "p2").statusCycles[CURSE] = 1;
     s = nextCycle(s);
     expect(player(s, "p2").modifiers).not.toContain(CURSE);
     expect(player(s, "p2").statuses).not.toContain(CURSE);

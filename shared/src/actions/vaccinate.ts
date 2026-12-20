@@ -7,7 +7,7 @@ import { itemsIn, removeItem, isWorking } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { emptyQueue } from "../queueCore.ts";
 import { leaveTerminal } from "../spot.ts";
-import { removeStatus } from "../statuses.ts";
+import { removeStatus, setStatusCycles } from "../statuses.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { ANTI_MUSH_SERUM_ITEM } from "../itemIds.ts";
 
@@ -48,7 +48,7 @@ export class VaccinateAction extends Action<VaccinateActionData> {
     // Curing a Mush: sealed glory for the vaccinator (owner, 2026-11-28, #543), learned only at the end.
     if (cured && wasMush) grantGlory(state, "MUSH_CURED", player.id);
     // Put the patient into a coma after logging `vaccinated` / `cured` so they see those lines upon waking (#489).
-    patient.comaUntil = state.cycle + state.config.vaccine.comaCycles;
+    setStatusCycles(patient, "coma", state.config.vaccine.comaCycles);
     emptyQueue(state, patient, false);
     patient.current = null;
     removeStatus(patient, "guardian");

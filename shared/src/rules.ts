@@ -54,14 +54,15 @@ import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts"
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
 import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
-import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
+import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
 import { recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
-import { independentSucceeded } from "./modifiers/skills/unconcerned.ts";
+import { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
+import { INDEPENDENT, independentSucceeded } from "./modifiers/skills/unconcerned.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { publicConfigView, SHIP_ROOMS } from "./config.ts";
@@ -129,7 +130,7 @@ import { drawFruits, drawHybrids, fruitEffectsSeenBy } from "./fruits.ts";
 import { consumeEffectsView } from "./consumeEffects.ts";
 import { changeAP, changeMP, gainMorale, updateMaxValues } from "./adjustStats.ts";
 import { retellableJokes } from "./jokes.ts";
-import { diseaseTrackerCycleChange } from "./diseases.ts";
+import { statusCycleChange } from "./diseases.ts";
 
 export type { ActionResult };
 
@@ -331,7 +332,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     // Everyone starts at 0 satiety, so the empty-stomach count starts with the first cycle (only humans get hungry).
     satietyZeroSince: cycle,
     statuses: [],
-    diseaseTrackers: [],
+    statusCycles: {},
     spores: 0,
     glory: emptyGlory(),
     stats: {},
@@ -409,7 +410,7 @@ export function spawnSelectionItems(state: GameState): void {
 export function legalActions(state: GameState, playerId: PlayerId): Action[] {
   const p = findPlayer(state, playerId);
   if (!p || !canAct(state, p)) return [];
-  const defs: ActionDef<Action>[] = isComatose(state, p) ? [ACTIONS.ready] : (Object.values(ACTIONS) as ActionDef<Action>[]);
+  const defs: ActionDef<Action>[] = isComatose(p) ? [ACTIONS.ready] : (Object.values(ACTIONS) as ActionDef<Action>[]);
   return withItemsFrozen(() => defs.flatMap((def) => def.candidates(state, p).filter((a) => def.check(state, p, a) === null)));
 }
 
@@ -524,7 +525,7 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
  */
 export function unaffordableActions(state: GameState, playerId: PlayerId): ActionOption[] {
   const p = findPlayer(state, playerId);
-  if (!p || !canAct(state, p) || isComatose(state, p)) return [];
+  if (!p || !canAct(state, p) || isComatose(p)) return [];
   return Object.values(ACTIONS).flatMap((def: ActionDef<Action>) =>
     def.candidates(state, p).flatMap((a): ActionOption[] => {
       if (a.type === "move") return [];
@@ -539,7 +540,7 @@ function viewActionOptions(state: GameState, p: PlayerState): ActionOption[] {
   if (!canAct(state, p)) return [];
   const legal: ActionOption[] = [];
   const unaffordable: ActionOption[] = [];
-  const defs: ActionDef<Action>[] = isComatose(state, p) ? [ACTIONS.ready] : (Object.values(ACTIONS) as ActionDef<Action>[]);
+  const defs: ActionDef<Action>[] = isComatose(p) ? [ACTIONS.ready] : (Object.values(ACTIONS) as ActionDef<Action>[]);
   for (const def of defs) {
     for (const a of def.candidates(state, p)) {
       const refused = def.check(state, p, a);
@@ -566,7 +567,7 @@ function apCounted(state: Readonly<GameState>, actor: Readonly<PlayerState>, def
 /** Does an action at once, skipping the queue and its timing (queue.ts is how players act; this is its last step). */
 export function applyAction(state: GameState, playerId: PlayerId, action: Action): ActionResult {
   const p = findPlayer(state, playerId);
-  if (!p || !canAct(state, p) || (isComatose(state, p) && action.type !== "ready")) return { ok: false, error: "illegal_action" };
+  if (!p || !canAct(state, p) || (isComatose(p) && action.type !== "ready")) return { ok: false, error: "illegal_action" };
   const next = cloneState(state);
   if (performAction(next, findPlayer(next, playerId)!, action)) return { ok: true, state: next };
   return { ok: false, error: "illegal_action" };
@@ -579,7 +580,7 @@ export function applyAction(state: GameState, playerId: PlayerId, action: Action
  */
 export function performAction(next: GameState, actor: PlayerState, action: Action): boolean {
   const def: ActionDef<Action> | undefined = ACTIONS[action.type];
-  if (!actor.alive || next.phase !== "playing" || (isComatose(next, actor) && action.type !== "ready") || !def || def.check(next, actor, action) !== null) return false;
+  if (!actor.alive || next.phase !== "playing" || (isComatose(actor) && action.type !== "ready") || !def || def.check(next, actor, action) !== null) return false;
   const cost = def.cost(next, actor, action);
   // Odds are read before the cost is paid, as the button showed them.
   const chance = def.chance(next, actor, action);
@@ -796,7 +797,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   }
   // A Diplomat can no longer end a Ceasefire that has run out (end_ceasefire.ts), nor a later one in that room.
   for (const p of state.players) if (p.ceasefireRoom !== undefined && state.ceasefires[p.ceasefireRoom] === undefined) delete p.ceasefireRoom;
-  diseaseTrackerCycleChange(state);
+  statusCycleChange(state);
   cycleChanged(state, { rabiesBite });
   // Disorders from witnessing or dealing a human's death since the last cycle change, or from low morale (sanity.ts).
   sanityCycle(state);
@@ -992,7 +993,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const you = findPlayer(state, playerId);
   if (!you) throw new Error(`Unknown player ${playerId}`);
   // Comatose while the game runs (#489): total blindness — room and ship-wide state stripped; end screen still works once ended.
-  const blind = state.phase === "playing" && isComatose(state, you);
+  const blind = state.phase === "playing" && isComatose(you);
   const yourDrugEffects = blind ? null : drugEffectsSeenBy(state, you);
   const yourFruitEffects = blind ? null : fruitEffectsSeenBy(state, you);
   const others = state.players.filter((p) => p.id !== playerId);
@@ -1042,7 +1043,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     enteredRoomAt: _enteredRoomAt,
     pendingDiseases: _pendingDiseases,
     diseaseImmunity: _diseaseImmunity,
-    comaUntil: _comaUntil,
+    statusCycles: _statusCycles,
+    calmedDisorders: _calmedDisorders,
     missedLogs: _missedLogs,
     privateLogSeq: _privateLogSeq,
     unheard: _unheard,
@@ -1055,6 +1057,20 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     stats: _stats, // never sent on `you`; everyone's stats reach `crew` once `phase === "ended"` (#565)
     ...yours
   } = you;
+  const yourStatuses = yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"];
+  const statusCounts: PlayerView["statusCounts"] = {};
+  for (const id of yourStatuses) {
+    if (showsStatusCountdown(id)) {
+      const left = you.statusCycles[id];
+      if (left !== undefined && left > 0) statusCounts[id] = { kind: "cycles", count: left };
+    }
+  }
+  if (yourStatuses.includes(COLD_BLOODED)) statusCounts[COLD_BLOODED] = { kind: "stacks", count: you.coldBloodStacks ?? 1 };
+  if (yourStatuses.includes(INDEPENDENT) && you.independentStacks !== undefined) statusCounts[INDEPENDENT] = { kind: "stacks", count: you.independentStacks };
+  if (yourListSize !== null) statusCounts["the_list"] = { kind: "stacks", count: yourListSize };
+  const calmedStatuses: StatusId[] = you.calmedDisorders
+    ? Object.keys(you.calmedDisorders).filter((id) => yourStatuses.includes(id) && (you.calmedDisorders![id] ?? 0) > 0)
+    : [];
   return {
     you: {
       ...yours,
@@ -1062,7 +1078,6 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       ...(yourListSize !== null ? { listSize: yourListSize } : {}),
       // Your own curses are never sent, in any form (curses.ts).
       modifiers: withoutCurses(you.modifiers),
-      diseaseTrackers: you.diseaseTrackers.filter((t) => !isCurseId(t.name)).map((t) => ({ ...t })),
       statuses: withoutCurses(you.statuses),
       mushSkills: [...you.mushSkills],
       current: you.current && { action: you.current.action, since: you.current.since, until: you.current.until },
@@ -1070,7 +1085,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
       mentions: mentionsView(you, readable),
     },
-    statuses: yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"],
+    statuses: yourStatuses,
+    statusCounts,
+    calmedStatuses,
     drugEffects: yourDrugEffects,
     fruitEffects: yourFruitEffects,
     consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
@@ -1183,7 +1200,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     log: blind
       ? []
       : state.log
-          .filter((e) => seesLine(state, e, you) && inReaderWindow(state, e, logWindow))
+          .filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow))
           .map((e) => {
             const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
             const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[you.id] ?? 0);

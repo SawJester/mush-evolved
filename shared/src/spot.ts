@@ -38,7 +38,7 @@ export const isSpotFacing = (f: unknown): f is SpotFacing => SPOT_FACINGS.includ
 export function walk(state: GameState, playerId: PlayerId, x: number, y: number, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing): ActionResult {
   const p = findPlayer(state, playerId);
   if (!p) return fail("unknown_player");
-  if (!state.config.sharedSpots || !p.alive || isComatose(state, p) || state.phase !== "playing") return fail("cant_walk");
+  if (!state.config.sharedSpots || !p.alive || isComatose(p) || state.phase !== "playing") return fail("cant_walk");
   // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
   if (p.lyingIn !== undefined || p.pushedBy !== undefined) return fail("cant_walk");
   if (!isSpotCell(x, y) || (behind && !isSpotCell(behind.x, behind.y)) || (facing !== undefined && !isSpotFacing(facing))) return fail("cant_walk");

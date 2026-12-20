@@ -109,18 +109,18 @@ describe("RFS coma (#489)", () => {
     for (const target of ["p1", "p2"] as const) {
       const s = ship();
       const c0 = mustApply(s, "p0", vaccinate(target));
-      expect(isComatose(c0, player(c0, target))).toBe(true);
-      expect(player(c0, target).comaUntil).toBe(c0.cycle + config.vaccine.comaCycles);
+      expect(isComatose(player(c0, target))).toBe(true);
+      expect(player(c0, target).statusCycles.coma).toBe(config.vaccine.comaCycles);
       expect(viewFor(c0, target).statuses).toContain("coma");
       const roomView = viewFor(c0, "p0").players.find((o) => o.id === target)!;
       expect(roomView.statuses).toContain("coma");
       expect(overheadStatuses(roomView.statuses)).toContain("coma");
       // Still comatose after 1 cycle, wakes after 2 cycles.
       const c1 = nextCycle(c0);
-      expect(isComatose(c1, player(c1, target))).toBe(true);
+      expect(isComatose(player(c1, target))).toBe(true);
       expect(viewFor(c1, target).statuses).toContain("coma");
       const c2 = nextCycle(c1);
-      expect(isComatose(c2, player(c2, target))).toBe(false);
+      expect(isComatose(player(c2, target))).toBe(false);
       expect(viewFor(c2, target).statuses).not.toContain("coma");
       expect(viewFor(c2, "p0").players.find((o) => o.id === target)!.statuses).not.toContain("coma");
     }
@@ -256,7 +256,7 @@ describe("RFS coma (#489)", () => {
     expect(texts).not.toContain("systemDuringComa");
   });
 
-  it("blinds room and ship-wide state in viewFor while comatose, never leaks comaUntil/missedLogs, and keeps end screen working", () => {
+  it("blinds room and ship-wide state in viewFor while comatose, never leaks statusCycles/missedLogs, and keeps end screen working", () => {
     const s = ship();
     s.fires.push("SICK_BAY");
     s.pilgred.progress = 100;
@@ -294,11 +294,13 @@ describe("RFS coma (#489)", () => {
     expect(view.privateChannels).toEqual([]);
     expect(view.planets).toEqual([]);
 
-    // Neither comaUntil nor missedLogs ever appears in anyone's view
+    // Neither statusCycles nor missedLogs ever appears in anyone's view, nor coma in statusCounts
     for (const p of coma.players) {
-      const json = JSON.stringify(viewFor(coma, p.id));
-      expect(json).not.toContain("comaUntil");
+      const v = viewFor(coma, p.id);
+      const json = JSON.stringify(v);
+      expect(json).not.toContain("statusCycles");
       expect(json).not.toContain("missedLogs");
+      expect(v.statusCounts.coma).toBeUndefined();
     }
 
     // If the game ends while comatose, end screen data is visible

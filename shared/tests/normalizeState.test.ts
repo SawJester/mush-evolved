@@ -94,11 +94,8 @@ function handFilled() {
     mycoscannedToday: true,
     solTriedToday: true,
     accommodationOffers: [{ by: b.id, until: 500 }],
-    diseaseTrackers: [{ name: "cold", duration: 3, resistance: 1, complete: false, forever: true }],
-    immuneUntil: 9,
-    treatDiseaseUntil: 12,
-    energizeUntil: 10,
-    perceptionUntil: 11,
+    statusCycles: { cold_disease: 3, immune: 2, treat_disease: 4, energize: 2, perception: 3 },
+    calmedDisorders: { depression_disorder: 2 },
     pendingDiseases: [{ id: "cold_disease", atCycle: 14 }],
     diseaseImmunity: { flu_disease: 15 },
     bookSkill: "cook",
@@ -692,6 +689,46 @@ describe("upgrade", () => {
     expect(g.players[0]!.chatMentions).toEqual({ global: [0] });
     expect(g.players[0]!.unheard).toEqual({});
     expect(g.sharedPlanets[0]!.reports).toEqual(["ex-1"]);
+  });
+
+  it("upgradeTo126 migrates *Until timers and diseaseTrackers into statusCycles and calmedDisorders", () => {
+    const raw = stored(fresh().game) as Record<string, unknown>;
+    raw.cycle = 5;
+    const players = raw.players as Array<Record<string, unknown>>;
+    const p0 = players[0]!;
+    delete p0.statusCycles;
+    p0.immuneUntil = 8; // 3 cycles left
+    p0.comaUntil = 7; // 2 cycles left
+    p0.treatDiseaseUntil = 5; // expired (<= cycle)
+    p0.energizeUntil = 6; // 1 cycle left
+    p0.perceptionUntil = 9; // 4 cycles left
+    p0.diseaseTrackers = [
+      { name: "cold_disease", duration: 6, resistance: 8, complete: false, forever: false },
+      { name: "flu_disease", duration: 3, resistance: 8, complete: true, forever: false }, // complete -> dropped
+      { name: "broken_nose_injury", duration: 99, resistance: 8, complete: false, forever: true }, // forever -> dropped
+      { name: "depression_disorder", duration: 99, resistance: 8, complete: false, forever: true, disabledFor: 4 },
+      { name: "immune", duration: 5, resistance: 8, complete: false, forever: false }, // takes Math.max(3, 5) = 5
+    ];
+    for (const p of players.slice(1)) {
+      delete p.statusCycles;
+      p.diseaseTrackers = [];
+    }
+
+    upgrade({ game: raw, overrides: {} }, 125);
+    const g = normalizeGame(raw, {});
+    expect(g.players[0]!.statusCycles).toEqual({
+      immune: 5,
+      coma: 2,
+      energize: 1,
+      perception: 4,
+      cold_disease: 6,
+    });
+    expect(g.players[0]!.calmedDisorders).toEqual({ depression_disorder: 4 });
+    expect(g.players[1]!.statusCycles).toEqual({});
+    expect(g.players[1]!.calmedDisorders).toBeUndefined();
+    for (const oldKey of ["diseaseTrackers", "immuneUntil", "comaUntil", "treatDiseaseUntil", "energizeUntil", "perceptionUntil"]) {
+      expect(oldKey in (raw.players as Array<Record<string, unknown>>)[0]!).toBe(false);
+    }
   });
 });
 

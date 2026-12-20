@@ -150,7 +150,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   player.current = null;
   player.queue = [];
   delete player.boardedIcarus; // the body lies in the Icarus Bay (#469)
-  delete player.comaUntil;
+  delete player.statusCycles.coma;
 
   // The iTrackie is destroyed, and so is any private item of theirs lying anywhere (nobody else could ever see it);
   // everything else drops into the room, then the body.
@@ -197,7 +197,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
     chat: state.chatSeq[roomChannel(player.room)] ?? 0,
   };
   // `pushLog` saw `player.alive === false` before `deathCutoff` was set, so count the death line if it is visible.
-  if (state.log.length > logCountBeforeDeath && seesLine(state, state.log.at(-1)!, player)) player.logSeen += 1;
+  if (state.log.length > logCountBeforeDeath && seesLine(state.log.at(-1)!, player)) player.logSeen += 1;
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
   // A trade has its own line, with the role like any death (owner, 2026-12-01).
   // A quarantine is always announced, BIOS or Defacer notwithstanding (owner, 2026-12-05, #616).

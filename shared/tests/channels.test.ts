@@ -289,7 +289,7 @@ describe("private channels", () => {
     expect(renameChannel(ended, "p0", id, "Late")).toEqual({ ok: false, error: "channel_forbidden" });
     // Comatose creator is refused.
     const comatose = clone(state);
-    player(comatose, "p0").comaUntil = comatose.cycle + 2;
+    player(comatose, "p0").statusCycles.coma = 2;
     expect(renameChannel(comatose, "p0", id, "Dream")).toEqual({ ok: false, error: "channel_forbidden" });
     // Creator who left the channel is refused.
     const left = must(leaveChannel(state, "p0", id));

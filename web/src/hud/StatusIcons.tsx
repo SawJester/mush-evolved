@@ -11,8 +11,11 @@ import {
   PERMANENT_STATUS_IDS,
   statusIdsFor,
   statusKind,
+  statusPolarity,
   statusVisibility,
   type MarkId,
+  type StatusCount,
+  type StatusPolarity,
   type Visibility,
   type VisibilityTag,
 } from "@mush2/shared";
@@ -24,8 +27,9 @@ import { dynamicKey } from "../i18n/dynamicKey.ts";
  * `contamination` is set only when the server sent one (a Mush looking at a contaminated human). `calmed` lists your
  * own disorders a Shrink's Comfort has calmed for now, drawn grayed out. `satiety` is set only for your own character:
  * above 0 it shows as one belly status with the count on its corner, in place of Full belly, grayscale while you can
- * still eat (no `full_belly` in the view's statuses). `stacks` puts a count on a status's corner (Cold Blooded's buff, yours only).
- * `cyclesLeft` gives remaining cycles for timed statuses (such as Stiff Neck), reading `status.descCycles.<id>` when set.
+ * still eat (no `full_belly` in the view's statuses). `counts` puts a corner badge on a status from the server view
+ * (`view.statusCounts`): either `stacks` (Cold Blooded, Independent, THE List) or `cycles` (fixed-duration timed
+ * buffs/debuffs, reading `status.descCycles.<id>` when set).
  * `ofOther` marks another player's statuses: a card then reads `status.descOther.<id>` (third person) where one exists,
  * else the holder's own `status.desc.<id>` (second person, or the only version for statuses only others see).
  * `descParams` gives a status's description its values (an Expo Plan's action and sectors, yours only).
@@ -37,8 +41,7 @@ export function StatusIcons({
   protectedBy,
   calmed = [],
   satiety,
-  stacks = {},
-  cyclesLeft = {},
+  counts = {},
   descParams = {},
   ofOther = false,
 }: {
@@ -48,8 +51,7 @@ export function StatusIcons({
   protecting?: string | undefined;
   protectedBy?: string | undefined;
   satiety?: number | undefined;
-  stacks?: Readonly<Record<string, number | undefined>>;
-  cyclesLeft?: Readonly<Record<string, number | undefined>>;
+  counts?: Readonly<Partial<Record<string, StatusCount>>> | undefined;
   descParams?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   ofOther?: boolean;
 }) {
@@ -63,9 +65,9 @@ export function StatusIcons({
     // The Bodyguard lines name the other person; without the name (design kit, an all-seeing replay) there is no text.
     const name = id === "protecting" ? protecting : id === "protected" ? protectedBy : undefined;
     if ((id === "protecting" || id === "protected") && !name) return undefined;
-    const count = cyclesLeft[id];
-    if (count !== undefined) {
-      const withCycles = t(dynamicKey(`status.descCycles.${id}`), { count, defaultValue: "" });
+    const entry = counts[id];
+    if (entry?.kind === "cycles") {
+      const withCycles = t(dynamicKey(`status.descCycles.${id}`), { count: entry.count, defaultValue: "" });
       if (withCycles) return withCycles;
     }
     const other = ofOther ? t(dynamicKey(`status.descOther.${id}`), { name, defaultValue: "" }) : "";
@@ -74,43 +76,47 @@ export function StatusIcons({
   return (
     <ul className="status-icons" aria-label={t(($) => $.status.label)}>
       {known.map((id) => {
+        const polarity = statusPolarity(DEFAULT_CONFIG, id);
         if (id === "full_belly" && satiety !== undefined) {
           return (
-            <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"}>
+            <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"} data-polarity={polarity}>
               <StatusIcon
                 icon={statusIconIn(id, statuses)}
                 name={t(($) => $.status.satiety, { level: satiety })}
                 description={[t(($) => $.stat.satietyInfo.fed), fullBelly ? t(($) => $.status.desc.full_belly) : t(($) => $.stat.satietyInfo.canEat)].join("\n")}
                 tags={markPills("satiety")}
+                polarity={polarity}
               >
                 <span aria-hidden="true">{satiety}</span>
               </StatusIcon>
             </li>
           );
         }
-        const badge = stacks[id] ?? cyclesLeft[id];
+        const entry = counts[id];
+        const badge = entry?.count;
         const baseName = t(dynamicKey(`status.${id}`), { defaultValue: id });
         const name =
-          stacks[id] !== undefined
-            ? t(($) => $.status.withStacks, { name: baseName, count: stacks[id] })
-            : cyclesLeft[id] !== undefined
-              ? t(($) => $.status.withCycles, { name: baseName, count: cyclesLeft[id] })
+          entry?.kind === "stacks"
+            ? t(($) => $.status.withStacks, { name: baseName, count: entry.count })
+            : entry?.kind === "cycles"
+              ? t(($) => $.status.withCycles, { name: baseName, count: entry.count })
               : baseName;
         return (
-          <li key={id} className={calmed.includes(id) ? "status-calmed" : badge !== undefined ? "status-count" : undefined}>
-            <StatusIcon icon={statusIconIn(id, statuses)} iconClass={statusIconClass(id)} name={name} description={descriptionFor(id)} tags={statusPills(id, statuses, calmed)}>
+          <li key={id} className={calmed.includes(id) ? "status-calmed" : badge !== undefined ? "status-count" : undefined} data-polarity={polarity}>
+            <StatusIcon icon={statusIconIn(id, statuses)} iconClass={statusIconClass(id)} name={name} description={descriptionFor(id)} tags={statusPills(id, statuses, calmed)} polarity={polarity}>
               {badge !== undefined && <span aria-hidden="true">{badge}</span>}
             </StatusIcon>
           </li>
         );
       })}
       {contamination !== undefined && (
-        <li className="status-count">
+        <li className="status-count" data-polarity="debuff">
           <StatusIcon
             icon={CONTAMINATED_ICON}
             name={t(($) => $.status.contaminated, { level: contamination })}
             description={t(($) => $.status.desc.contaminated)}
             tags={markPills("contamination")}
+            polarity="debuff"
           >
             <span aria-hidden="true">{contamination}</span>
           </StatusIcon>
@@ -200,6 +206,7 @@ export function StatusIcon({
   name,
   description,
   tags = [],
+  polarity,
   children,
 }: {
   icon: string;
@@ -208,19 +215,20 @@ export function StatusIcon({
   name: string;
   description?: string | undefined;
   tags?: readonly PillTag[];
+  polarity?: StatusPolarity | undefined;
   children?: React.ReactNode;
 }) {
   // A description with several lines is a list, as a skill's effects are (SkillSlots.tsx); one line stays a paragraph.
   const lines = description?.split("\n").filter(Boolean) ?? [];
   return (
     <Popover.Root>
-      <Popover.Trigger openOnHover delay={200} className="status-icon" aria-label={name}>
+      <Popover.Trigger openOnHover delay={200} className="status-icon" aria-label={name} data-polarity={polarity}>
         <img src={icon} className={iconClass} alt="" />
         {children}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip resource-card status-card">
+          <Popover.Popup className="tooltip resource-card status-card" data-polarity={polarity}>
             <strong>{name}</strong>
             <TagPills tags={tags} />
             {lines.length === 1 && (

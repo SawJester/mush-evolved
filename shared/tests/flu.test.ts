@@ -64,7 +64,7 @@ describe("Flu", () => {
     const s = fluGame({ cycleSpread: 0 });
     const p = human(s);
     addDisease(s, p, "flu_disease");
-    p.diseaseTrackers[0]!.forever = true;
+    delete p.statusCycles.flu_disease;
     let mp = 0, hp = 0, dirty = 0;
     const tries = 300;
     for (let i = 0; i < tries; i++) {

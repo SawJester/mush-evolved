@@ -28,7 +28,7 @@ function ship(disorder = true): GameState {
 }
 
 const ctx = (state: GameState, actor: PlayerState): CostContext => ({ state, actor, action: { type: "repair" } as unknown as Action, tags: [] });
-const tracker = (s: GameState) => player(s, "p0").diseaseTrackers.find((t) => t.name === SUD)!;
+const calmedLeft = (s: GameState) => player(s, "p0").calmedDisorders?.[SUD];
 const consume = { type: "consume", item: PILL } as const;
 
 describe("Addiction (sud_disorder)", () => {
@@ -79,13 +79,13 @@ describe("Addiction (sud_disorder)", () => {
 
   it("a drug calms it for drugPauseCycles cycles, restoring the cap, then it acts again", () => {
     let s = mustApply(ship(), "p0", consume);
-    expect(tracker(s).disabledFor).toBe(config.sud.drugPauseCycles);
+    expect(calmedLeft(s)).toBe(config.sud.drugPauseCycles);
     expect(player(s, "p0").maxMorale).toBe(config.maxMorale);
     expect(actionSuccessRate(0.6, ctx(s, player(s, "p0")))).toBeCloseTo(0.6);
     for (let i = 0; i < config.sud.drugPauseCycles - 1; i++) s = nextCycle(s);
-    expect(tracker(s).disabledFor).toBe(1);
+    expect(calmedLeft(s)).toBe(1);
     s = nextCycle(s);
-    expect(tracker(s).disabledFor).toBeUndefined();
+    expect(calmedLeft(s)).toBeUndefined();
     expect(player(s, "p0").maxMorale).toBe(config.maxMorale - config.sud.maxMoraleLoss);
   });
 
@@ -101,7 +101,7 @@ describe("Addiction (sud_disorder)", () => {
     s = nextCycle(s);
     s.items.push({ id: "item-test-pill-2", type: DRUG, at: { kind: "player", id: "p0" } });
     const after = mustApply(s, "p0", { type: "consume", item: "item-test-pill-2" });
-    expect(tracker(after).disabledFor).toBe(config.sud.drugPauseCycles - 1);
+    expect(calmedLeft(after)).toBe(config.sud.drugPauseCycles - 1);
   });
 
   it("tells only the holder that it was calmed", () => {

@@ -461,11 +461,11 @@ describe("viewFor (hidden information)", () => {
     expect(viewFor(state, observer.id).players.filter((o) => o.mush).map((o) => o.id)).toEqual([human.id]);
     expect(viewFor(state, observer.id).livingAlphaMush).toBe(1);
     // Comatose viewer sees 0 and no players.
-    observer.comaUntil = state.cycle + 2;
+    observer.statusCycles.coma = 2;
     expect(viewFor(state, observer.id).livingAlphaMush).toBe(0);
     // Pre-selection sees 0.
     state.preselection = true;
-    delete observer.comaUntil;
+    delete observer.statusCycles.coma;
     expect(viewFor(state, observer.id).livingAlphaMush).toBe(0);
   });
 

@@ -39,7 +39,7 @@ describe("Jar of Alien Oil", () => {
     expect(healed.modifiers).not.toContain("flu_disease");
     expect(healed.modifiers).not.toContain("broken_nose_injury");
     expect(healed.modifiers).toContain("depression_disorder");
-    expect(healed.diseaseTrackers.map((t) => t.name)).toEqual(["depression_disorder"]);
+    expect(healed.statusCycles).toEqual({});
     expect([jars(after), healed.ap]).toEqual([0, p0.ap]);
     expect(after.log.find((e) => e.key === "ultrahealed")).toMatchObject({ room: "LABORATORY", visibleTo: "all" });
     expect(viewFor(after, "p1").log.some((e) => e.key === "ultrahealed")).toBe(true);

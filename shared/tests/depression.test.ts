@@ -25,7 +25,7 @@ function ship(): GameState {
 }
 
 const comfort = (target: PlayerId) => ({ type: "comfort" as const, target });
-const tracker = (s: GameState, id: PlayerId) => player(s, id).diseaseTrackers.find((t) => t.name === DEPRESSION)!;
+const calmedLeft = (s: GameState, id: PlayerId) => player(s, id).calmedDisorders?.[DEPRESSION];
 
 describe("Depression disorder", () => {
   it("pins the confirmed numbers", () => {
@@ -81,35 +81,37 @@ describe("Depression disorder", () => {
 describe("Comfort calms a disorder", () => {
   it("calms it for 2-8 cycles, restoring the caps, then it acts again", () => {
     let s = mustApply(ship(), "p0", comfort("p1"));
-    const cycles = tracker(s, "p1").disabledFor!;
+    const cycles = calmedLeft(s, "p1")!;
     expect(cycles).toBeGreaterThanOrEqual(config.comfort.disorderPauseCycles.min);
     expect(cycles).toBeLessThanOrEqual(config.comfort.disorderPauseCycles.max);
     expect([player(s, "p1").maxAp, player(s, "p1").maxMorale]).toEqual([config.maxAp, config.maxMorale]);
     expect(player(s, "p1").morale).toBe(5 + config.comfort.morale);
     expect(dailyMoraleLoss(s, player(s, "p1"))).toBe(dailyMoraleLoss(s, player(s, "p2")));
     for (let i = 0; i < cycles - 1; i++) s = nextCycle(s);
-    expect(tracker(s, "p1").disabledFor).toBe(1);
+    expect(calmedLeft(s, "p1")).toBe(1);
     expect(player(s, "p1").maxAp).toBe(config.maxAp);
     s = nextCycle(s);
-    expect(tracker(s, "p1").disabledFor).toBeUndefined();
+    expect(calmedLeft(s, "p1")).toBeUndefined();
     expect([player(s, "p1").maxAp, player(s, "p1").maxMorale]).toEqual([config.maxAp - 2, config.maxMorale - 2]);
     expect(player(s, "p1").modifiers).toContain(DEPRESSION);
   });
 
-  it("tells only the comforted player, who sees it calmed in their own view", () => {
+  it("tells only the comforted player, who sees it calmed in their own view without the timer", () => {
     const s = mustApply(ship(), "p0", comfort("p1"));
     const calmed = (id: PlayerId) => viewFor(s, id).log.some((l) => l.key === "disorderCalmed");
     expect(calmed("p1")).toBe(true);
     expect(calmed("p0")).toBe(false);
     expect(calmed("p2")).toBe(false);
-    expect(viewFor(s, "p1").you.diseaseTrackers.find((t) => t.name === DEPRESSION)!.disabledFor).toBeDefined();
+    const v1 = viewFor(s, "p1");
+    expect(v1.calmedStatuses).toContain(DEPRESSION);
+    expect(JSON.stringify(v1)).not.toContain("calmedDisorders");
   });
 
   it("does nothing more when every disorder is already calmed", () => {
     const s = mustApply(ship(), "p0", comfort("p1"));
-    const before = tracker(s, "p1").disabledFor;
+    const before = calmedLeft(s, "p1");
     const after = mustApply(s, "p0", comfort("p1"));
-    expect(tracker(after, "p1").disabledFor).toBe(before);
+    expect(calmedLeft(after, "p1")).toBe(before);
     expect(viewFor(after, "p1").log.filter((l) => l.key === "disorderCalmed")).toHaveLength(1);
   });
 
@@ -117,7 +119,7 @@ describe("Comfort calms a disorder", () => {
     let s = ship();
     player(s, "p0").room = "REFECTORY";
     s = mustApply(s, "p0", comfort("p2"));
-    expect(player(s, "p2").diseaseTrackers).toEqual([]);
+    expect(player(s, "p2").calmedDisorders).toBeUndefined();
     expect(viewFor(s, "p2").log.some((l) => l.key === "disorderCalmed")).toBe(false);
   });
 });

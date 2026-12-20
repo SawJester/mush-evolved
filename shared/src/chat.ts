@@ -109,7 +109,7 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   state.chat.push({ id: state.nextChatId++, seq, cycle: state.cycle, channel, ...message });
   // Comatose players permanently miss every message written during their coma, system messages included (#489).
   for (const p of state.players) {
-    if (!isComatose(state, p)) continue;
+    if (!isComatose(p)) continue;
     const unheard = (p.unheard ??= {});
     unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   }
@@ -118,7 +118,7 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   // Whoever is deaf now never hears it (Damaged or Destroyed Ears; owner, 2026-11-17). A general announcement reaches
   // everyone (#393): it is read, not heard.
   for (const p of state.players) {
-    if (message.announcement !== undefined || p.id === message.from || !isDeaf(p) || isComatose(state, p)) continue;
+    if (message.announcement !== undefined || p.id === message.from || !isDeaf(p) || isComatose(p)) continue;
     const unheard = (p.unheard ??= {});
     unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   }
@@ -292,7 +292,7 @@ export function countInRanges(ranges: readonly SeqRange[] | undefined, from: num
  */
 export function readChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
   if (state.phase === "ended" && player.alive) return [...withITrackie(state, player), ANNOUNCEMENTS_CHANNEL];
-  if (isComatose(state, player)) return [];
+  if (isComatose(player)) return [];
   if (player.alive) {
     const posts = chatChannels(state, player);
     return posts.includes("global") ? [...posts, ANNOUNCEMENTS_CHANNEL] : posts;
@@ -315,7 +315,7 @@ const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId)[] =>
  * lose them, pick one up and you see the whole history.
  */
 export function chatChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
-  if (state.phase !== "playing" || isComatose(state, player)) return [];
+  if (state.phase !== "playing" || isComatose(player)) return [];
   // The graveyard is the one place the dead may post (decided 2026-10-17), and no iTrackie is needed.
   if (!player.alive) return [GRAVEYARD_CHANNEL];
   // The Mush channel is a link between the Mush, not a device: no iTrackie needed (decided 2026-10-16).
@@ -373,7 +373,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
 /** Clones only the players `sendChat` / `pushChat` may mutate (`stats` for sender, `unheard` for deaf/comatose, `chatMentions` when `body` has `@`). */
 function clonePlayersForChat(state: GameState, body: string, senderId: PlayerId): PlayerState[] {
   const hasMentions = body.includes("@");
-  const needsClone = (pl: PlayerState) => pl.id === senderId || hasMentions || isDeaf(pl) || isComatose(state, pl);
+  const needsClone = (pl: PlayerState) => pl.id === senderId || hasMentions || isDeaf(pl) || isComatose(pl);
   if (!state.players.some(needsClone)) return state.players;
   return state.players.map((pl) => {
     if (!needsClone(pl)) return pl;
@@ -499,7 +499,7 @@ export function channelsFull(state: GameState, player: PlayerState): boolean {
  */
 export function createChannel(state: GameState, playerId: PlayerId, rawName = "", members: readonly PlayerId[] = []): ActionResult {
   const p = findPlayer(state, playerId);
-  if (!p || !p.alive || isComatose(state, p) || state.phase !== "playing") return fail("channel_forbidden");
+  if (!p || !p.alive || isComatose(p) || state.phase !== "playing") return fail("channel_forbidden");
   // Torn Tongue: no new private channel either (owner, 2026-11-17).
   if (isMute(p)) return fail("cant_speak");
   // Opening a channel needs an iTrackie, or whatever stands in for one in chat (owner, 2026-11-27): the access to
@@ -525,7 +525,7 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
 export function inviteToChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId, inviteeId: PlayerId): ActionResult {
   const p = findPlayer(state, playerId);
   const channel = state.channels.find((c) => c.id === channelId);
-  if (!p || !p.alive || isComatose(state, p) || state.phase !== "playing" || !channel?.members.includes(playerId)) return fail("channel_forbidden");
+  if (!p || !p.alive || isComatose(p) || state.phase !== "playing" || !channel?.members.includes(playerId)) return fail("channel_forbidden");
   if (!canJoin(state, channel.members, inviteeId)) return fail("channel_invite_refused");
   const next = cloneState(state);
   join(next, next.channels.find((c) => c.id === channelId)!, inviteeId);
@@ -549,7 +549,7 @@ function canJoin(state: GameState, members: readonly PlayerId[], inviteeId: Play
 export function leaveChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId): ActionResult {
   const p = findPlayer(state, playerId);
   const channel = state.channels.find((c) => c.id === channelId);
-  if (!p || isComatose(state, p) || !channel?.members.includes(playerId)) return fail("channel_forbidden");
+  if (!p || isComatose(p) || !channel?.members.includes(playerId)) return fail("channel_forbidden");
   const next = cloneState(state);
   if (removeFromChannel(next, channelId, playerId)) {
     pushChat(next, channelId, { from: null, isBot: false, text: "", system: { key: "channelLeft", params: { name: p.character } } });
@@ -565,7 +565,7 @@ export function leaveChannel(state: GameState, playerId: PlayerId, channelId: Pr
 export function renameChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId, rawName: string): ActionResult {
   const p = findPlayer(state, playerId);
   const channel = state.channels.find((c) => c.id === channelId);
-  if (!p || !p.alive || isComatose(state, p) || state.phase !== "playing" || !channel?.members.includes(playerId) || channel.createdBy !== playerId) {
+  if (!p || !p.alive || isComatose(p) || state.phase !== "playing" || !channel?.members.includes(playerId) || channel.createdBy !== playerId) {
     return fail("channel_forbidden");
   }
   const name = rawName.replace(/\s+/g, " ").trim();

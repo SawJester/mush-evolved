@@ -15,17 +15,14 @@ describe("Cold disease", () => {
     const state = createGame(makeSeats(4), config, 0);
     const sick = player(state, "p0");
     addDisease(state, sick, "cold_disease");
-    const tracker = sick.diseaseTrackers[0];
-    if (!tracker) throw new Error("Expected a cold disease tracker");
-    const initialDuration = tracker.duration;
+    const initialDuration = sick.statusCycles["cold_disease"];
+    if (initialDuration === undefined) throw new Error("Expected a cold disease countdown");
 
     const next = must(newCycle(state));
 
     expect(initialDuration).toBeGreaterThanOrEqual(8);
     expect(initialDuration).toBeLessThanOrEqual(12);
-    expect(player(next, "p0").diseaseTrackers).toMatchObject([
-      { name: "cold_disease", duration: initialDuration - 1 },
-    ]);
+    expect(player(next, "p0").statusCycles["cold_disease"]).toBe(initialDuration - 1);
   });
 
   it("uses a seeded 1-in-3 roll to remove 1 MP and logs only the affected player", () => {

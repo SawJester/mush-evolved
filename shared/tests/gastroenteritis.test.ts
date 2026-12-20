@@ -15,7 +15,7 @@ describe("Gastroenteris on a Mush", () => {
       const mush = state.players.find((p) => p.role === "mush")!;
       if (bacterial) mush.mushSkills.push("bacterial_contact");
       addDisease(state, mush, "gastroenteritis_disease");
-      expect(mush.diseaseTrackers).toHaveLength(1);
+      expect(mush.statusCycles.gastroenteritis_disease).toBeGreaterThan(0);
       mush.mp = 5;
       cycleChanged(state);
       expect(mush.mp).toBe(5);

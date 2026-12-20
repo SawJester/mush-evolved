@@ -34,7 +34,7 @@ export function carriesMegaphone(state: Readonly<GameState>, player: Readonly<Pl
  * Both require the player to be alive, awake, in play, and not mute.
  */
 export function announceFrom(state: Readonly<GameState>, player: Readonly<PlayerState>): AnnounceFrom {
-  if (state.phase !== "playing" || !player.alive || isComatose(state, player) || isMute(player)) {
+  if (state.phase !== "playing" || !player.alive || isComatose(player) || isMute(player)) {
     return { itrackie: false, megaphone: false };
   }
   const hasWorkingITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && isWorking(i));

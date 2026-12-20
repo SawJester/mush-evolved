@@ -18,7 +18,7 @@ describe("Mush Allergy", () => {
   it("lasts 20 to 32 cycles", () => {
     const { state, human } = setup();
     expect(diseaseStats(state, "mush_allergy_disease")).toMatchObject({ durationMin: 20, durationMax: 32 });
-    const duration = human.diseaseTrackers.find((t) => t.name === "mush_allergy_disease")!.duration;
+    const duration = human.statusCycles["mush_allergy_disease"]!;
     expect(duration).toBeGreaterThanOrEqual(20);
     expect(duration).toBeLessThanOrEqual(32);
   });

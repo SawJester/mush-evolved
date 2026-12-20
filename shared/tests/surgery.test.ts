@@ -131,7 +131,7 @@ describe("surgery", () => {
     const s = ship();
     const p1 = player(s, "p1");
     addDisease(s, p1, SEPSIS);
-    p1.diseaseTrackers.find((t) => t.name === SEPSIS)!.duration = 10;
+    p1.statusCycles[SEPSIS] = 10;
     p1.hp = 12;
     p1.morale = 8;
     const r = nextCycle(s);

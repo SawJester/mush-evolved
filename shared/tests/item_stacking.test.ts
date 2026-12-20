@@ -119,7 +119,7 @@ describe("item stacking and spiked priority", () => {
 
   it("prioritizes the spiked ration when a human consumes directly from the room floor", () => {
     const state = refectoryGame();
-    const human = state.players.find((p) => p.role === "human" && !isImmune(state, p))!;
+    const human = state.players.find((p) => p.role === "human" && !isImmune(p))!;
     human.satiety = 0;
     const normal = state.items[0]!;
     const spiked = state.items[state.items.length - 1]!;

@@ -21,7 +21,7 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * 2026-11-30 and 2026-12-02, #541, #543). Mutates a state that the caller already cloned.
  */
 export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): void {
-  if (human.role !== "human" || !human.alive || isImmune(state, human)) return;
+  if (human.role !== "human" || !human.alive || isImmune(human)) return;
   if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) return;
   const before = state.contamination[human.id] ?? 0;
   const level = before + amount;

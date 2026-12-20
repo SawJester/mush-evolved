@@ -15,6 +15,7 @@ import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
 import type { SpectatorLevel } from "../spectator.ts";
+import type { StatusId } from "../statuses.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
 import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -267,7 +268,8 @@ export type YouView = Omit<
   | "inactivity"
   | "pendingDiseases"
   | "diseaseImmunity"
-  | "comaUntil"
+  | "statusCycles"
+  | "calmedDisorders"
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
@@ -318,10 +320,20 @@ export interface HostileView {
   mush?: true;
 }
 
+/** A corner badge count on one of your statuses: remaining cycles for fixed-duration timed effects, or stacks for stacking statuses (#732). */
+export interface StatusCount {
+  kind: "cycles" | "stacks";
+  count: number;
+}
+
 export interface PlayerView {
   you: YouView;
   /** Every status you have, public and private, stored and derived (statuses.ts). */
   statuses: string[];
+  /** Badge counts for your own fixed-duration timed statuses (`cycles`) and stacking statuses (`stacks`). */
+  statusCounts: Partial<Record<StatusId, StatusCount>>;
+  /** Your own disorders currently calmed (without their remaining timers). */
+  calmedStatuses: StatusId[];
   players: OtherPlayerView[];
   /**
    * One entry per person outside your room whose identity you can't tell

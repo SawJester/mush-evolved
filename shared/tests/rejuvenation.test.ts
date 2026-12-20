@@ -19,7 +19,7 @@ describe("Rejuvenation", () => {
     const stats = diseaseStats(state, "rejuvenation_disease")!;
     expect([stats.durationMin, stats.durationMax]).toEqual([8, 12]);
     addDisease(state, human, "rejuvenation_disease");
-    const duration = human.diseaseTrackers.find((t) => t.name === "rejuvenation_disease")!.duration;
+    const duration = human.statusCycles["rejuvenation_disease"]!;
     expect(duration).toBeGreaterThanOrEqual(8);
     expect(duration).toBeLessThanOrEqual(12);
   });

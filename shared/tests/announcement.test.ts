@@ -143,7 +143,7 @@ describe("general announcements (#393, #581)", () => {
     expect(error(postAnnouncement(s, "p0", "hi", "megaphone"))).toBe("cant_announce");
     const coma = ship();
     giveMegaphone(coma, "p0");
-    player(coma, "p0").comaUntil = coma.cycle + 2;
+    player(coma, "p0").statusCycles.coma = 2;
     expect(error(postAnnouncement(coma, "p0", "hi", "itrackie"))).toBe("cant_announce");
     expect(error(postAnnouncement(coma, "p0", "hi", "megaphone"))).toBe("cant_announce");
   });

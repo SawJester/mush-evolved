@@ -190,12 +190,12 @@ describe("chat mentions hidden-information and leak checks", () => {
     let s = ship();
     player(s, "p1").room = "LABORATORY";
     player(s, "p2").modifiers.push("damaged_ears_injury");
-    player(s, "p3").comaUntil = s.cycle + 2;
+    player(s, "p3").statusCycles.coma = 2;
     const room = roomChannel("BRIDGE");
     s = must(sendChat(s, "p0", room, `hey ${tag(s, "p1")} ${tag(s, "p2")} ${tag(s, "p3")}`));
     // Even after curing deafness and waking from coma, none of them got the mention.
     player(s, "p2").modifiers = player(s, "p2").modifiers.filter((m) => m !== "damaged_ears_injury");
-    delete player(s, "p3").comaUntil;
+    delete player(s, "p3").statusCycles.coma;
     expect(viewFor(s, "p1").you.mentions).toEqual({});
     expect(viewFor(s, "p2").you.mentions).toEqual({});
     expect(viewFor(s, "p3").you.mentions).toEqual({});

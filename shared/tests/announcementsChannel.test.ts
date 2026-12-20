@@ -40,7 +40,7 @@ describe("the Announcements channel (#581)", () => {
     neronAnnounce(s, "shieldBreach");
     dropITrackie(s, "p1");
     killPlayer(s, player(s, "p2"), "injury");
-    player(s, "p3").comaUntil = s.cycle + 2;
+    player(s, "p3").statusCycles.coma = 2;
     expect(viewFor(s, "p0").readChannels).toContain(ANNOUNCEMENTS_CHANNEL);
     expect(announced(s, "p0")).toContain("shieldBreach");
     expect(viewFor(s, "p1").readChannels).not.toContain(ANNOUNCEMENTS_CHANNEL);
@@ -52,7 +52,7 @@ describe("the Announcements channel (#581)", () => {
 
   it("a comatose player permanently misses what is posted during the coma", () => {
     const s = ship();
-    player(s, "p1").comaUntil = s.cycle + 1;
+    player(s, "p1").statusCycles.coma = 1;
     neronAnnounce(s, "shieldBreach");
     const woke = nextDay(s);
     expect(announced(woke, "p1")).not.toContain("shieldBreach");

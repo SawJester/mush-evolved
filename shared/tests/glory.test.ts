@@ -207,7 +207,7 @@ describe("glory while comatose (blind)", () => {
   it("hides `you.glory` while comatose during play, and shows it again once awake or ended", () => {
     const s = ship();
     grantGlory(s, HUMAN, "p1");
-    player(s, "p1").comaUntil = s.cycle + 2;
+    player(s, "p1").statusCycles.coma = 2;
     expect(viewFor(s, "p1").you.glory).toBeNull();
     expect(JSON.stringify(viewFor(s, "p1"))).not.toContain(`"asHuman"`);
 

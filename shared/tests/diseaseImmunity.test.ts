@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDisease, diseaseTrackerCycleChange, removeDisease } from "../src/diseases.ts";
+import { addDisease, statusCycleChange, removeDisease } from "../src/diseases.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
@@ -12,14 +12,14 @@ function ship(): GameState {
 /** Advances the cycle and runs only the disease trackers, so no other cycle-change roll can add or remove a disease. */
 function tick(s: GameState): void {
   s.cycle += 1;
-  diseaseTrackerCycleChange(s);
+  statusCycleChange(s);
 }
 
 /** Gives p0 `name` with one cycle left, then ticks so it wears off. */
 function wearOff(s: GameState, name: string): void {
   const p = player(s, "p0");
   addDisease(s, p, name);
-  p.diseaseTrackers.find((t) => t.name === name)!.duration = 1;
+  p.statusCycles[name] = 1;
   tick(s);
   expect(p.modifiers).not.toContain(name);
 }

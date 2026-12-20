@@ -61,7 +61,7 @@ const REGISTRIES: Record<string, () => readonly string[]> = {
   BLUEPRINTS: () => Object.keys(BLUEPRINTS),
   RESEARCH: () => RESEARCH_IDS,
   PROJECTS: () => PROJECTS.map((p) => p.id),
-  STATUSES: () => statusIdsFor(DEFAULT_CONFIG.diseases.allDiseases, DEFAULT_CONFIG.diseases.allInjuries),
+  STATUSES: () => statusIdsFor(DEFAULT_CONFIG.diseases.allDiseases, DEFAULT_CONFIG.diseases.allInjuries, DEFAULT_CONFIG.diseases.allDisorders),
   DISEASES: () => Object.keys(DEFAULT_CONFIG.diseases),
   EQUIPMENT_TYPES: () => Object.keys(EQUIPMENT_TYPES),
   ROOMS: () => Object.keys(DEFAULT_CONFIG.rooms),
@@ -93,7 +93,6 @@ const VALUE_IDS: Record<string, readonly string[]> = {
   "game.players[].mushSkills[]": ["MUSH_SKILLS"],
   "game.players[].modifiers[]": ["MODIFIERS"],
   "game.players[].statuses[]": ["STATUSES", "DISEASES"],
-  "game.players[].diseaseTrackers[].name": ["STATUSES", "DISEASES"],
   "game.equipment.*[].type": ["EQUIPMENT_TYPES"],
   "game.log[].key": ["LOG_EVENTS"],
   "game.log[].room": ["ROOMS"],
@@ -116,6 +115,8 @@ const KEY_IDS: Record<string, readonly string[]> = {
   "game.titles": ["TITLES"],
   "game.bios": ["BIOS_OPTIONS"],
   "game.players[].resources": ["RESOURCES"],
+  "game.players[].statusCycles": ["STATUSES", "DISEASES"],
+  "game.players[].calmedDisorders": ["STATUSES", "DISEASES"],
 };
 
 /** Changed on every load, by design rather than by a step: the action under way and the queue are dropped (#384, amendment 5). */

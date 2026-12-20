@@ -23,7 +23,7 @@ const isEligibleHelper = (state: Readonly<GameState>, player: Readonly<PlayerSta
   other.id !== player.id &&
   other.alive &&
   other.room === player.room &&
-  !isComatose(state, other) &&
+  !isComatose(other) &&
   !isInactive(other);
 
 /** Whether `other` has stood in the room long enough (`config.wheelchair.helpDelayMs`) to help. */

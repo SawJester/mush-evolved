@@ -70,7 +70,7 @@ function edenGlory(state: GameState): void {
   // Schrödinger: an infected cat aboard outweighs a healthy one; none aboard costs the crew too.
   const cats = state.items.filter((i) => i.type === CAT_ITEM && onShip(itemRoom(state, i)));
   grantGlory(state, cats.length === 0 ? "EDEN_NO_CAT" : cats.some((c) => c.mush === true) ? "EDEN_MUSH_CAT" : "EDEN_CAT", "humans");
-  const sick = living.filter((p) => p.diseaseTrackers.some((t) => !t.complete && state.config.diseases.allDiseases.includes(t.name)));
+  const sick = living.filter((p) => p.modifiers.some((id) => state.config.diseases.allDiseases.includes(id)));
   grantTimes(state, "EDEN_MICROBES", "humans", sick.length);
   // Distinct alien species (base or hybrid) growing in a hydropot aboard.
   const species = new Set(

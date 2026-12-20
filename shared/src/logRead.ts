@@ -56,7 +56,7 @@ export function isLogScope(value: string): value is LogScope {
 
 /** The max valid read count for `scope` visible to `body` right now, or null if `body` cannot read that scope. */
 function maxForScope(state: Readonly<GameState>, body: Readonly<PlayerState>, scope: LogScope): number | null {
-  if (isComatose(state, body)) return null;
+  if (isComatose(body)) return null;
   if (scope === "ship") return state.logSeq.ship ?? 0;
   if (!body.alive) {
     const cutoff = body.deathCutoff;

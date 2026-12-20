@@ -43,7 +43,7 @@ export class RemoveSporeAction extends Action<RemoveSporeActionData> {
   /** Stiff Neck's cycles left: the action waits for it to wear off. */
   override cooldownLeft(_state: Readonly<GameState>, player: Readonly<PlayerState>, _target: RemoveSporeActionData): number {
     if (!player.modifiers.includes(STIFF_NECK)) return 0;
-    return Math.max(1, player.diseaseTrackers.find((t) => t.name === STIFF_NECK)?.duration ?? 1);
+    return Math.max(1, player.statusCycles[STIFF_NECK] ?? 1);
   }
 
   override getCost(state: Readonly<GameState>): ActionCost {

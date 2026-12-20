@@ -26,7 +26,7 @@ function ship(): GameState {
 
 const tell = (target: PlayerId, text = SECRET): Action => ({ type: "tell_joke", target, text });
 const retell = (s: GameState, target: PlayerId): Action => ({ type: "retell_joke", target, joke: s.jokes[0]!.id });
-const tracker = (s: GameState, id: PlayerId) => player(s, id).diseaseTrackers.find((t) => t.name === DEPRESSION)!;
+const calmedLeft = (s: GameState, id: PlayerId) => player(s, id).calmedDisorders?.[DEPRESSION];
 
 describe("Optimist: Tell joke", () => {
   it("pins the confirmed numbers", () => {
@@ -52,7 +52,7 @@ describe("Optimist: Tell joke", () => {
       const gained = player(after, "p1").morale - player(s, "p1").morale;
       expect(gained).toBeGreaterThanOrEqual(config.tellJoke.morale.min);
       expect(gained).toBeLessThanOrEqual(config.tellJoke.morale.max);
-      const calm = tracker(after, "p1").disabledFor!;
+      const calm = calmedLeft(after, "p1")!;
       expect(calm).toBeGreaterThanOrEqual(config.tellJoke.disorderPauseCycles.min);
       expect(calm).toBeLessThanOrEqual(config.tellJoke.disorderPauseCycles.max);
       expect(player(after, "p0").ap).toBe(8 - config.tellJoke.cost.ap);

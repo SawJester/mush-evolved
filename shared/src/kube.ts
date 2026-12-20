@@ -85,7 +85,6 @@ export const KUBE_OPS = {
     apply: (state, me) => {
       for (const name of ailments(state.config)) {
         removeDisease(state, me, name);
-        me.diseaseTrackers = me.diseaseTrackers.filter((d) => d.name !== name);
       }
       delete state.contamination[me.id];
       updateMaxValues(state, me);
@@ -113,7 +112,7 @@ export const KUBE_OPS = {
     group: "health",
     arg: "none",
     apply: (state, me) => {
-      if (me.role !== "human" || isImmune(state, me)) return "cannot_contaminate";
+      if (me.role !== "human" || isImmune(me)) return "cannot_contaminate";
       contaminate(state, me);
       return null;
     },

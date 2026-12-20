@@ -315,7 +315,7 @@ export function withItemsFrozen<T>(fn: () => T): T {
 export function allModifierIds(state: Readonly<GameState>, player: Readonly<PlayerState>): string[] {
   const own = modifierIds(player);
   // Alien fruit buffs (modifiers/status/buffs/) while their timers run, after the player's own modifiers.
-  const buffs = activeBuffIds(state, player);
+  const buffs = activeBuffIds(player);
   if (buffs.length > 0) own.push(...buffs);
   let items = frozenItemIds?.get(player);
   if (!items) {
@@ -326,7 +326,7 @@ export function allModifierIds(state: Readonly<GameState>, player: Readonly<Play
 }
 
 const isDisorderId = (id: string): boolean => id.endsWith("_disorder");
-const calmed = (player: Readonly<PlayerState>, id: string): boolean => player.diseaseTrackers.some((t) => t.name === id && t.disabledFor !== undefined);
+const calmed = (player: Readonly<PlayerState>, id: string): boolean => (player.calmedDisorders?.[id] ?? 0) > 0;
 
 // Curses count as diseases here: like a disease, a curse does nothing to a Mush (owner, 2026-11-22).
 const isDiseaseId = (id: string): boolean => id.endsWith("_disease") || isCurseId(id);

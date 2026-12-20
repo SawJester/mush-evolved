@@ -81,10 +81,10 @@ describe("mergeLogRead", () => {
     const { state, body } = setup();
     const record: LogRead = { body: body.id, read: {} };
     // Comatose: cannot probe room, ship, or private.
-    body.comaUntil = state.cycle + 2;
+    body.statusCycles.coma = 2;
     expect(mergeLogRead(state, body, record, { "r:BRIDGE": 999, ship: 999, private: 999 }).raised).toEqual({});
     // Dead (not comatose): can only read ship, never room or private.
-    delete body.comaUntil;
+    delete body.statusCycles.coma;
     body.alive = false;
     expect(mergeLogRead(state, body, record, { "r:BRIDGE": 999, ship: 999, private: 999 }).raised).toEqual({ ship: 5 });
   });
@@ -181,10 +181,10 @@ describe("viewFor log read fields (hidden-information checks)", () => {
     logPrivate(state, p0.id, "beforeComa1");
     logPrivate(state, p0.id, "beforeComa2");
     // Enter coma, then Transfer into p0's body (`startLogSeen` runs while comatose).
-    p0.comaUntil = state.cycle + 2;
+    p0.statusCycles.coma = 2;
     startLogSeen(state, p0);
     // Wake up and write a new private line: pre-coma lines must have unique monotonic seqs (0, 1) and new line gets 2.
-    delete p0.comaUntil;
+    delete p0.statusCycles.coma;
     logPrivate(state, p0.id, "afterComa");
     const priv = viewFor(state, p0.id).log.filter((e) => e.visibleTo !== "all");
     expect(priv.map((e) => [e.key, e.seq])).toEqual([

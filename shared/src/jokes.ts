@@ -51,12 +51,13 @@ export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listen
   joke.retellers.push(listener.id);
   logPrivate(state, listener.id, "heardJoke", { name: teller.character, text: joke.text });
   const { disorderPauseCycles, morale } = state.config.tellJoke;
-  const active = listener.diseaseTrackers.filter((t) => state.config.diseases.allDisorders.includes(t.name) && t.disabledFor === undefined);
+  const active = listener.modifiers.filter((id) => state.config.diseases.allDisorders.includes(id) && (listener.calmedDisorders?.[id] ?? 0) <= 0);
   if (active.length > 0) {
     const cycles = roll(state, [disorderPauseCycles.min, disorderPauseCycles.max]);
-    for (const tracker of active) {
-      tracker.disabledFor = cycles;
-      logPrivate(state, listener.id, "disorderCalmedJoke", { status: tracker.name });
+    const calmed = (listener.calmedDisorders ??= {});
+    for (const id of active) {
+      calmed[id] = cycles;
+      logPrivate(state, listener.id, "disorderCalmedJoke", { status: id });
     }
     updateMaxValues(state, listener);
   }

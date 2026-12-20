@@ -1867,7 +1867,7 @@ export class GameRoom extends Server<Env> {
     const spectator = watched ? spectatorViewFor(this.game, watched, by, "teammate") : null;
     const shown = spectator ? watched : by;
     const body = this.game.players.find((p) => p.id === shown);
-    const comatose = this.game.phase === "playing" && body !== undefined && isComatose(this.game, body);
+    const comatose = this.game.phase === "playing" && body !== undefined && isComatose(body);
     const msg: GameServerMessage = {
       type: "view",
       view: spectator ?? viewFor(this.game, by),

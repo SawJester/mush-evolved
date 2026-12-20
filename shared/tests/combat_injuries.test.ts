@@ -131,10 +131,10 @@ describe("combat injuries", () => {
       addDisease(s, p0, lower);
       expect(p0.modifiers).not.toContain(lower);
       expect(p0.statuses).not.toContain(lower);
-      expect(p0.diseaseTrackers.some((t) => t.name === lower)).toBe(false);
+      expect(p0.statusCycles[lower]).toBeUndefined();
       expect(p0.modifiers).toContain(higher);
       expect(p0.statuses).toContain(higher);
-      expect(p0.diseaseTrackers.find((t) => t.name === higher)?.forever).toBe(true);
+      expect(p0.statusCycles[higher]).toBeUndefined();
 
       // Applying lower again while holding higher is a no-op.
       addDisease(s, p0, lower);
@@ -152,7 +152,7 @@ describe("combat injuries", () => {
 
     expect(p0.modifiers).not.toContain("damaged_ears_injury");
     expect(p0.statuses).not.toContain("damaged_ears_injury");
-    expect(p0.diseaseTrackers.some((t) => t.name === "damaged_ears_injury")).toBe(false);
+    expect(p0.statusCycles["damaged_ears_injury"]).toBeUndefined();
     expect(p0.modifiers).toContain("destroyed_ears_injury");
     expect(p0.statuses).toContain("destroyed_ears_injury");
   });

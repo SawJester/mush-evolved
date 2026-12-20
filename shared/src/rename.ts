@@ -23,7 +23,7 @@ export function canRenameItem(state: Readonly<GameState>, player: Readonly<Playe
   return (
     state.phase === "playing" &&
     player.alive &&
-    !isComatose(state, player) &&
+    !isComatose(player) &&
     isRenameableType(item.type) &&
     item.owner === player.id &&
     canReachItem(state, player, item)
@@ -39,7 +39,7 @@ export function renameItem(state: GameState, playerId: PlayerId, itemId: ItemId,
   const player = findPlayer(state, playerId);
   if (!player) return fail("unknown_player");
   if (!player.alive) return fail("dead");
-  if (isComatose(state, player)) return fail("comatose");
+  if (isComatose(player)) return fail("comatose");
   const item = state.items.find((i) => i.id === itemId);
   if (!item) return fail("no_such_item");
   if (!isRenameableType(item.type)) return fail("cant_rename");

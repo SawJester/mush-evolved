@@ -9,6 +9,7 @@ import { type HasRng, roll, rollFloat, rollInt, rollShuffle } from "./rng.ts";
 import { clone } from "./helpers.ts";
 import { skillsOf } from "./skills.ts";
 import { recordStat } from "./stats.ts";
+import { grantTimedBuff, hasTimedStatus } from "./statuses.ts";
 import type { DeepReadonly, FruitsConfig, GameConfig, GameState, GraftConfig, PlayerState } from "./types.ts";
 
 export const FRUIT_BUFF_IDS = ["treat_disease", "energize", "resistance", "perception"] as const;
@@ -243,8 +244,8 @@ export function applyFruit(state: GameState, player: PlayerState, type: string):
   for (const buff of fruit.buffs) {
     switch (buff) {
       case "treat_disease": {
-        const alreadyActive = player.treatDiseaseUntil !== undefined && state.cycle <= player.treatDiseaseUntil;
-        player.treatDiseaseUntil = state.cycle + buffs.treat_disease.cycles;
+        const alreadyActive = hasTimedStatus(player, "treat_disease");
+        grantTimedBuff(player, "treat_disease", buffs.treat_disease.cycles);
         if (!alreadyActive) {
           for (const d of player.modifiers) {
             if (state.config.diseases.allDiseases.includes(d)) recordStat(state, player, "diseases_treated");
@@ -253,13 +254,13 @@ export function applyFruit(state: GameState, player: PlayerState, type: string):
         break;
       }
       case "energize":
-        player.energizeUntil = state.cycle + buffs.energize.cycles;
+        grantTimedBuff(player, "energize", buffs.energize.cycles);
         break;
       case "resistance":
-        player.immuneUntil = state.cycle + buffs.resistance.cycles;
+        grantTimedBuff(player, "immune", buffs.resistance.cycles);
         break;
       case "perception":
-        player.perceptionUntil = state.cycle + buffs.perception.cycles;
+        grantTimedBuff(player, "perception", buffs.perception.cycles);
         break;
     }
   }
@@ -269,7 +270,7 @@ export function applyFruit(state: GameState, player: PlayerState, type: string):
 
 /**
  * Rolls a meal's diseases: each of the species' diseases at its odds, arriving after a delay rolled per meal
- * (`pendingDiseases`, handed out by `diseaseTrackerCycleChange`). A Mush rolls them too, the same way, and carries what
+ * (`pendingDiseases`, handed out by `statusCycleChange`). A Mush rolls them too, the same way, and carries what
  * arrives without suffering from it (owner, 2026-11-14; `diseaseAffects` in diseases.ts).
  */
 export function rollFruitDiseases(state: GameState, player: PlayerState, type: string): void {

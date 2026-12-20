@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
-import { overheadStatuses, STATUS_IDS, STATUS_PUBLIC, statusIdsFor } from "../src/statuses.ts";
+import { grantTimedBuff, overheadStatuses, showsStatusCountdown, STATUS_IDS, STATUS_PUBLIC, statusIdsFor, statusPolarity } from "../src/statuses.ts";
+import { addDisease, calmDisorderFor } from "../src/diseases.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
 import { contaminate } from "../src/infection.ts";
 import { joinShip, selectMush } from "../src/preselection.ts";
@@ -249,5 +250,89 @@ describe("immunity trait", () => {
     const forced = createGame(twoSeats, testConfig({ mushCount: 1 }), 1, { p1: "mush" });
     expect(player(forced, "p1").role).toBe("mush");
     expect(player(forced, "p1").alpha).toBe(true);
+  });
+});
+
+describe("unified timed status countdowns and polarity (#732)", () => {
+  it("classifies every status polarity as buff, debuff, or neutral", () => {
+    for (const id of ["immune", "immunity", "treat_disease", "energize", "perception", "cold_blooded", "independent", "genius", "protected"]) {
+      expect(statusPolarity(DEFAULT_CONFIG, id)).toBe("buff");
+    }
+    for (const id of ["dirty", "hungry", "outcast", "coma", "hopeless", "inactive", "super_inactive", "cold_disease", "stiff_neck_injury", "depression_disorder", "bad_luck_curse"]) {
+      expect(statusPolarity(DEFAULT_CONFIG, id)).toBe("debuff");
+    }
+    for (const id of ["focused", "nimble", "ninja", "protecting", "guardian", "the_list", "pregnant", "unclaimed", "full_belly"]) {
+      expect(statusPolarity(DEFAULT_CONFIG, id)).toBe("neutral");
+    }
+  });
+
+  it("shows countdown badges only on fixed-duration timed buffs and injuries", () => {
+    for (const id of ["immune", "treat_disease", "energize", "perception", "stiff_neck_injury", "stunned_injury"]) {
+      expect(showsStatusCountdown(id)).toBe(true);
+    }
+    for (const id of ["coma", "cold_disease", "depression_disorder", "bad_luck_curse", "dirty", "broken_nose_injury"]) {
+      expect(showsStatusCountdown(id)).toBe(false);
+    }
+  });
+
+  it("never downgrades a longer active buff when a shorter one is applied", () => {
+    const s = ship();
+    const p = player(s, "p1");
+    grantTimedBuff(p, "immune", 4);
+    expect(p.statusCycles.immune).toBe(4);
+    grantTimedBuff(p, "immune", 2);
+    expect(p.statusCycles.immune).toBe(4);
+    grantTimedBuff(p, "immune", 5);
+    expect(p.statusCycles.immune).toBe(5);
+  });
+
+  it("projects fixed-duration countdowns and calmed booleans to own view without leaking rolled timers", () => {
+    const s = ship();
+    const p1 = player(s, "p1");
+    grantTimedBuff(p1, "immune", 3);
+    grantTimedBuff(p1, "treat_disease", 4);
+    addDisease(s, p1, "stiff_neck_injury");
+    addDisease(s, p1, "cold_disease");
+    addDisease(s, p1, "depression_disorder");
+    calmDisorderFor(s, p1, "depression_disorder", 5);
+    p1.statusCycles.cold_disease = 9;
+    p1.statusCycles.coma = 2;
+
+    const own = viewFor(s, "p1");
+    expect(own.statusCounts).toEqual({
+      immune: { kind: "cycles", count: 3 },
+      treat_disease: { kind: "cycles", count: 4 },
+      stiff_neck_injury: { kind: "cycles", count: p1.statusCycles.stiff_neck_injury },
+    });
+    expect(own.statusCounts.cold_disease).toBeUndefined();
+    expect(own.statusCounts.coma).toBeUndefined();
+    expect(own.statusCounts.depression_disorder).toBeUndefined();
+    expect(own.calmedStatuses).toEqual(["depression_disorder"]);
+    expect(JSON.stringify(own)).not.toContain("statusCycles");
+    expect(JSON.stringify(own)).not.toContain("calmedDisorders");
+
+    const other = viewFor(s, "p2");
+    expect(other.statusCounts).toEqual({});
+    expect(other.calmedStatuses).toEqual([]);
+  });
+
+  it("keeps treat_disease active and visible for all 4 cycles and accelerates recovery on all 4 cycle changes", () => {
+    let s = ship();
+    const p1 = player(s, "p1");
+    addDisease(s, p1, "cold_disease");
+    p1.statusCycles.cold_disease = 12;
+    grantTimedBuff(p1, "treat_disease", 4);
+
+    for (let left = 4; left >= 1; left--) {
+      const v = viewFor(s, "p1");
+      expect(v.statuses).toContain("treat_disease");
+      expect(v.statusCounts.treat_disease).toEqual({ kind: "cycles", count: left });
+      s = nextCycle(s);
+    }
+    expect(viewFor(s, "p1").statuses).not.toContain("treat_disease");
+    expect(viewFor(s, "p1").statusCounts.treat_disease).toBeUndefined();
+    expect(player(s, "p1").statusCycles.cold_disease).toBe(4); // 12 - 4*2
+    s = nextCycle(s);
+    expect(player(s, "p1").statusCycles.cold_disease).toBe(3); // back to -1/cycle
   });
 });

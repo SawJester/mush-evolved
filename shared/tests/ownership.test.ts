@@ -160,9 +160,9 @@ describe("renaming owned items", () => {
     player(s, "p0").room = "CORRIDOR_A";
     expect(renameItem(s, "p0", drone.id, "x".repeat(MAX_ITEM_NAME_LENGTH + 1))).toEqual({ ok: false, error: "item_name_invalid" });
     // Dead or comatose owner.
-    player(s, "p0").comaUntil = s.cycle + 2;
+    player(s, "p0").statusCycles.coma = 2;
     expect(renameItem(s, "p0", drone.id, "Beeper")).toEqual({ ok: false, error: "comatose" });
-    delete player(s, "p0").comaUntil;
+    delete player(s, "p0").statusCycles.coma;
     player(s, "p0").alive = false;
     expect(renameItem(s, "p0", drone.id, "Beeper")).toEqual({ ok: false, error: "dead" });
     expect(drone.customName).toBeUndefined();

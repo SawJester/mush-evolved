@@ -1,7 +1,7 @@
 import type { Cheat } from "../cheats.ts";
 import type { CharacterId } from "../characters.ts";
 import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "../types.ts";
-import type { DiseaseTracker } from "../diseases.ts";
+import type { StatusId } from "../statuses.ts";
 import type { PendingDisease } from "../fruits.ts";
 import type { TitleId } from "../titles.ts";
 import type { DeathCause } from "../death.ts";
@@ -411,23 +411,15 @@ export interface PlayerState extends Seat {
   satietyZeroSince: number | null;
   /** Stored status effects (statuses.ts); full belly and hungry are derived from satiety, so only `dirty` is stored for now. */
   statuses: string[];
-  /** Disease Trackers, these store the progress of a disease healing */
-  diseaseTrackers: DiseaseTracker[];
-  /** First cycle the player is no longer immune to infection (`antic_perfume` or fruit `resistance`); unset or past means not immune. Private: your own view only, as the `immune` status. */
-  immuneUntil?: number;
-  /** First cycle the player is no longer in a coma (`state.cycle < comaUntil`, RFS vaccination, #489). Stays with the body on Transfer; never sent (public `coma` status is). */
-  comaUntil?: number;
+  /** Remaining cycles on every timed status effect (buffs, coma, timed injuries, diseases, curses). Decremented each cycle change and removed at 0 (#732). Never sent raw; `viewFor` projects fixed-duration counts into `statusCounts`. */
+  statusCycles: Partial<Record<StatusId, number>>;
+  /** Disorders calmed by Comfort, Tell joke, or Addiction's drug: cycles left before each acts again. Never sent raw; `viewFor` projects calmed ids into `calmedStatuses`. */
+  calmedDisorders?: Partial<Record<StatusId, number>>;
   /** Log entry ids written while this body was comatose (#489): permanently hidden even after waking (`log.ts`). Stays with the body on Transfer; never sent. */
   missedLogs?: SeqRange[];
-  /** Last cycle (`next.cycle <= treatDiseaseUntil`) a fruit's Treat Disease buff still accelerates disease recovery. Private: your own view only, as the `treat_disease` status. */
-  treatDiseaseUntil?: number;
-  /** First cycle a fruit's Energize buff is over (`state.cycle < energizeUntil`). Private: your own view only, as the `energize` status. */
-  energizeUntil?: number;
-  /** First cycle a fruit's Perception buff is over (`state.cycle < perceptionUntil`). Private: your own view only, as the `perception` status. */
-  perceptionUntil?: number;
-  /** Disease id -> first cycle the player can catch it again, after it wore off naturally (`diseaseTrackerCycleChange`; owner, 2026-12-02). Never sent. */
+  /** Disease id -> first cycle the player can catch it again, after it wore off naturally (`statusCycleChange`; owner, 2026-12-02). Never sent. */
   diseaseImmunity?: Record<string, number>;
-  /** Delayed diseases rolled on eating an alien fruit, triggering at `atCycle` (`diseaseTrackerCycleChange`). Never sent to anyone. */
+  /** Delayed diseases rolled on eating an alien fruit, triggering at `atCycle` (`statusCycleChange`). Never sent to anyone. */
   pendingDiseases?: PendingDisease[];
   /** Spores this player carries. Only Mush ever gain any; visible in your own view only (teammates' counts will be shown to Mush later). */
   spores: number;

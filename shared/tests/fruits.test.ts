@@ -172,7 +172,7 @@ describe("consuming alien fruits", () => {
     Object.assign(m, { ap: 3, satiety: 0, morale: 6, hp: 8 });
     const after = player(mustApply(s, "p3", { type: "consume", item: giveFruit(s, "p3") }), "p3");
     expect([after.ap, after.satiety, after.morale, after.hp]).toEqual([3, 1, 4, 8]);
-    expect([after.immuneUntil, after.treatDiseaseUntil, after.energizeUntil, after.perceptionUntil]).toEqual([
+    expect([after.statusCycles.immune, after.statusCycles.treat_disease, after.statusCycles.energize, after.statusCycles.perception]).toEqual([
       undefined,
       undefined,
       undefined,
@@ -258,30 +258,31 @@ describe("alien fruit buffs", () => {
   it("Treat Disease takes 1 extra duration off active diseases per cycle for 4 cycles, resetting instead of stacking", () => {
     let s = ship();
     addDisease(s, player(s, "p0"), "cold_disease");
-    player(s, "p0").diseaseTrackers[0]!.duration = 10;
+    player(s, "p0").statusCycles.cold_disease = 10;
     addDisease(s, player(s, "p0"), "broken_nose_injury"); // forever: injury unaffected by duration expiry
     setFruit(s, { buffs: ["treat_disease"] });
     s = mustApply(s, "p0", { type: "consume", item: giveFruit(s, "p0") });
-    expect(player(s, "p0").treatDiseaseUntil).toBe(s.cycle + 4);
+    expect(player(s, "p0").statusCycles.treat_disease).toBe(4);
 
-    // Re-eating on the next cycle resets timer to cycle + 4 rather than stacking.
+    // Re-eating on the next cycle resets timer to 4 rather than stacking.
     s = nextCycle(s);
-    expect(player(s, "p0").diseaseTrackers[0]!.duration).toBe(8);
+    expect(player(s, "p0").statusCycles.cold_disease).toBe(8);
     player(s, "p0").satiety = 0;
     s = mustApply(s, "p0", { type: "consume", item: giveFruit(s, "p0") });
-    expect(player(s, "p0").treatDiseaseUntil).toBe(s.cycle + 4);
+    expect(player(s, "p0").statusCycles.treat_disease).toBe(4);
 
     for (let i = 0; i < 4; i++) s = nextCycle(s);
-    // Remaining duration after 4 cycles of -2: 8 -> 6 -> 4 -> 2 -> cured on 4th tick; check on a higher-duration tracker:
+    // Remaining duration after 4 cycles of -2: 8 -> 6 -> 4 -> 2 -> cured on 4th tick; check on a higher-duration disease:
     const s2 = ship();
     addDisease(s2, player(s2, "p0"), "cold_disease");
-    player(s2, "p0").diseaseTrackers[0]!.duration = 12;
+    player(s2, "p0").statusCycles.cold_disease = 12;
     setFruit(s2, { buffs: ["treat_disease"] });
     let cur = mustApply(s2, "p0", { type: "consume", item: giveFruit(s2, "p0") });
     for (let i = 0; i < 4; i++) cur = nextCycle(cur);
-    expect(player(cur, "p0").diseaseTrackers[0]!.duration).toBe(4); // 12 - 4*2
+    expect(player(cur, "p0").statusCycles.cold_disease).toBe(4); // 12 - 4*2
+    expect(player(cur, "p0").statusCycles.treat_disease).toBeUndefined();
     cur = nextCycle(cur);
-    expect(player(cur, "p0").diseaseTrackers[0]!.duration).toBe(3); // wore off: back to -1/cycle
+    expect(player(cur, "p0").statusCycles.cold_disease).toBe(3); // wore off: back to -1/cycle
   });
 
   it("Energize adds +2 MP per AP-to-MP conversion for 2 cycles and does not stack", () => {

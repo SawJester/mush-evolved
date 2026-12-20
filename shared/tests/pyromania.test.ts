@@ -111,8 +111,7 @@ describe("Pyromania disorder", () => {
   it("is paused while calmed: no Ignite and no countdown", () => {
     let s = ship();
     tick(s, player(s, "p0"), 0);
-    const tracker = player(s, "p0").diseaseTrackers.find((t) => t.name === PYRO)!;
-    tracker.disabledFor = 3;
+    player(s, "p0").calmedDisorders = { [PYRO]: 3 };
     expect(disorderCalmed(player(s, "p0"), PYRO)).toBe(true);
     expect(offered(s, "p0")).not.toContainEqual(ignite);
     s = nextCycle(s);

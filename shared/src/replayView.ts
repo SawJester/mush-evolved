@@ -113,6 +113,10 @@ export interface SeatReveal {
   you: YouView;
   /** Every status, private ones included. */
   statuses: string[];
+  /** Badge counts for this seat's fixed-duration timed statuses and stacking statuses. */
+  statusCounts: SeatView["statusCounts"];
+  /** This seat's disorders currently calmed. */
+  calmedStatuses: SeatView["calmedStatuses"];
   inventory: ItemView[];
   /** Its own caps and inventory size (its `PlayerView`'s), for drawing its bars and slots. */
   max: { hp: number; morale: number; ap: number; mp: number };
@@ -211,6 +215,8 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
       seat: p.mind,
       you: own.you,
       statuses: own.statuses,
+      statusCounts: own.statusCounts,
+      calmedStatuses: own.calmedStatuses,
       inventory: own.inventory,
       max: { hp: own.maxHp, morale: own.maxMorale, ap: own.maxAp, mp: own.maxMp },
       inventorySlots: own.inventorySlots,
@@ -328,7 +334,6 @@ function observerYou(full: Readonly<FullView>, room: RoomId): YouView {
     mushSkills: [],
     statuses: [],
     modifiers: [],
-    diseaseTrackers: [],
     cheats: [],
     current: null,
     queue: [],
@@ -438,6 +443,8 @@ export function roomViewFor(
     const view: SeatView = {
       you,
       statuses: [],
+      statusCounts: {},
+      calmedStatuses: [],
       drugEffects: null,
       fruitEffects: null,
       consumeEffects: {},
@@ -753,7 +760,8 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
 
         const mindSwapped = (prevP.mind ?? prevP.id) !== (p.mind ?? p.id);
         const died = prevP.alive && !p.alive;
-        const enteredComa = p.comaUntil !== prevP.comaUntil && p.comaUntil !== undefined;
+        // The countdown only rises when a coma starts (or restarts); its per-cycle tick down is not entering one.
+        const enteredComa = (p.statusCycles?.coma ?? 0) > (prevP.statusCycles?.coma ?? 0);
         const thrown = thrownTargets.has(p.character);
 
         // Pre-selection join (takeover of unclaimed body) / leave.

@@ -1,7 +1,7 @@
 import { roll, rollFloat, rollInt } from "./rng.ts";
 import type { CurseId } from "./curses.ts";
 import { diseaseRecovery, skillPicked } from "./modifiers.ts";
-import { addStatus, removeStatus, type StatusId } from "./statuses.ts";
+import { addStatus, hasTimedStatus, removeStatus, setStatusCycles, type StatusId } from "./statuses.ts";
 import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts";
 import { grantGloryToMind } from "./glory.ts";
 import { updateMaxValues } from "./adjustStats.ts";
@@ -9,16 +9,6 @@ import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { recordStat } from "./stats.ts";
-
-export interface DiseaseTracker {
-  name: StatusId;
-  duration: number;
-  resistance: number;
-  complete: boolean;
-  forever: boolean;
-  /** A disorder calmed by a Shrink's Comfort: cycles left before it acts again. Absent while it acts. */
-  disabledFor?: number;
-}
 
 /**
  * Injury upgrades: getting a lower-tier injury again (or getting its upgraded form directly) replaces
@@ -125,14 +115,12 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
     skillPicked(state, player, name);
     addStatus(player, name);
     recordStat(state, player, "injuries_sustained");
-    // An injury lasts until surgery, unless its stats give it a duration (Stiff Neck, owner 2026-11-20).
+    // An injury lasts until surgery, unless its stats give it a duration (Stiff Neck, Stunned).
     const stats = diseaseStats(state, name);
     if (stats?.durationMin !== undefined) {
       const duration = roll(state, [stats.durationMin, stats.durationMax ?? stats.durationMin]);
-      player.diseaseTrackers.push({ name, duration, resistance: 8, complete: false, forever: false });
-      return;
+      setStatusCycles(player, name, duration);
     }
-    player.diseaseTrackers.push({ name, duration: 99, resistance: 8, complete: false, forever: true });
     return;
     }
     if (state.config.diseases.allDisorders.includes(name)) {
@@ -140,7 +128,6 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
       player.modifiers.push(name);
       addStatus(player, name);
       recordStat(state, player, "disorders_gained");
-      player.diseaseTrackers.push({ name, duration: 99, resistance: 8, complete: false, forever: true });
       updateMaxValues(state, player);
       return;
     }
@@ -150,8 +137,7 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
     if (state.config.diseases.allDiseases.includes(name)) recordStat(state, player, "diseases_caught");
     const stats = diseaseStats(state, name);
     const duration = roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]);
-
-    player.diseaseTrackers.push({ name, duration: duration, resistance: 8, complete: false, forever: false });
+    setStatusCycles(player, name, duration);
 }
 
 /**
@@ -159,13 +145,12 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
  * rolled again from its stats (owner, 2026-11-22: recursing refreshes it).
  */
 export function addCurse(state: GameState, player: PlayerState, name: CurseId): void {
-  const tracker = player.diseaseTrackers.find((t) => t.name === name && !t.complete);
-  if (!player.modifiers.includes(name) || !tracker) {
+  if (!player.modifiers.includes(name) || !hasTimedStatus(player, name)) {
     addDisease(state, player, name);
     return;
   }
   const stats = diseaseStats(state, name);
-  tracker.duration = roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]);
+  setStatusCycles(player, name, roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]));
 }
 
 /**
@@ -183,10 +168,14 @@ export function removeDisease(state: GameState, player: PlayerState, name: Statu
     }
     player.modifiers.splice(player.modifiers.indexOf(name), 1);
     delete state.diseaseBy[player.id]?.[name];
+    delete player.statusCycles[name];
+    if (player.calmedDisorders) {
+      delete player.calmedDisorders[name];
+      if (Object.keys(player.calmedDisorders).length === 0) delete player.calmedDisorders;
+    }
     removeStatus(player, name);
     removeStatus(player, treatedStatus(name));
     updateMaxValues(state, player)
-    player.diseaseTrackers = player.diseaseTrackers.filter((d) => !d.complete && d.name !== name);
     //logPrivate(state, player.id, "diseaseCured", {name});
 }
 
@@ -206,7 +195,7 @@ export function treatDisease(state: GameState, player: PlayerState, name: Status
 
 /** Whether the player's disorder `name` is calmed right now (a Shrink's Comfort), so it does nothing. */
 export function disorderCalmed(player: Readonly<PlayerState>, name: string): boolean {
-  return player.diseaseTrackers.some((t) => t.name === name && t.disabledFor !== undefined);
+  return (player.calmedDisorders?.[name] ?? 0) > 0;
 }
 
 /**
@@ -214,13 +203,13 @@ export function disorderCalmed(player: Readonly<PlayerState>, name: string): boo
  * `comfort.disorderPauseCycles` cycles; nothing if none acts. The player is told privately.
  */
 export function calmDisorder(state: GameState, player: PlayerState): void {
-  const active = player.diseaseTrackers.filter((t) => state.config.diseases.allDisorders.includes(t.name) && t.disabledFor === undefined);
+  const active = player.modifiers.filter((id) => state.config.diseases.allDisorders.includes(id) && !disorderCalmed(player, id));
   if (active.length === 0) return;
-  const tracker = active[rollInt(state, active.length)]!;
+  const name = active[rollInt(state, active.length)]!;
   const { min, max } = state.config.comfort.disorderPauseCycles;
-  tracker.disabledFor = roll(state, [min, max]);
+  (player.calmedDisorders ??= {})[name] = roll(state, [min, max]);
   updateMaxValues(state, player);
-  logPrivate(state, player.id, "disorderCalmed", { status: tracker.name });
+  logPrivate(state, player.id, "disorderCalmed", { status: name });
 }
 
 /**
@@ -228,39 +217,56 @@ export function calmDisorder(state: GameState, player: PlayerState): void {
  * 2026-11-27). The player is told privately, as for a Shrink's Comfort.
  */
 export function calmDisorderFor(state: GameState, player: PlayerState, name: string, cycles: number): void {
-  const tracker = player.diseaseTrackers.find((t) => t.name === name && t.disabledFor === undefined);
-  if (!tracker) return;
-  tracker.disabledFor = cycles;
+  if (!player.modifiers.includes(name) || disorderCalmed(player, name)) return;
+  (player.calmedDisorders ??= {})[name] = cycles;
   updateMaxValues(state, player);
-  logPrivate(state, player.id, "disorderCalmedDrug", { status: tracker.name });
+  logPrivate(state, player.id, "disorderCalmedDrug", { status: name });
 }
 
-/** Runs every onCycle hook of each living player, in seat order. Mutates a state the caller already cloned. */
-export function diseaseTrackerCycleChange(next: GameState): void {
+/** Ticks every timed status countdown and calmed-disorder timer of each living player, in seat order. Mutates a cloned state. */
+export function statusCycleChange(next: GameState): void {
   for (const player of next.players) {
     if (!player.alive) continue;
     if (player.diseaseImmunity) {
       for (const [name, until] of Object.entries(player.diseaseImmunity)) if (next.cycle >= until) delete player.diseaseImmunity[name];
       if (Object.keys(player.diseaseImmunity).length === 0) delete player.diseaseImmunity;
     }
-    for (const tracker of [...player.diseaseTrackers]) {
-      if (tracker.disabledFor !== undefined) {
-        tracker.disabledFor -= 1;
-        if (tracker.disabledFor <= 0) {
-          delete tracker.disabledFor;
-          updateMaxValues(next, player);
+    if (player.calmedDisorders) {
+      let changed = false;
+      for (const [name, left] of Object.entries(player.calmedDisorders)) {
+        if (left === undefined || left <= 1) {
+          delete player.calmedDisorders[name];
+          changed = true;
+        } else {
+          player.calmedDisorders[name] = left - 1;
         }
       }
-      tracker.duration -= 1;
-      if (player.statuses.includes(treatedStatus(tracker.name))) tracker.duration -= 1;
-      // Treat Disease (modifiers/status/buffs/) and any other recovery hook.
-      tracker.duration -= diseaseRecovery(next, player, tracker.name);
-      if (tracker.duration <= 0 && !tracker.forever){
-        tracker.complete = true;
-        removeDisease(next, player, tracker.name);
-        if (next.config.diseases.allDiseases.includes(tracker.name)) {
-          (player.diseaseImmunity ??= {})[tracker.name] = next.cycle + next.config.diseases.cureImmunityCycles;
+      if (Object.keys(player.calmedDisorders).length === 0) delete player.calmedDisorders;
+      if (changed) updateMaxValues(next, player);
+    }
+    // Compute every countdown's next value before mutating `statusCycles`, so `treat_disease` still accelerates
+    // disease recovery on its final cycle change before expiring.
+    const updates: [StatusId, number][] = [];
+    for (const [name, left] of Object.entries(player.statusCycles)) {
+      if (left === undefined) continue;
+      let step = 1;
+      if (player.modifiers.includes(name)) {
+        if (player.statuses.includes(treatedStatus(name))) step += 1;
+        step += diseaseRecovery(next, player, name);
+      }
+      updates.push([name, left - step]);
+    }
+    for (const [name, remaining] of updates) {
+      if (remaining <= 0) {
+        delete player.statusCycles[name];
+        if (player.modifiers.includes(name)) {
+          removeDisease(next, player, name);
+          if (next.config.diseases.allDiseases.includes(name)) {
+            (player.diseaseImmunity ??= {})[name] = next.cycle + next.config.diseases.cureImmunityCycles;
+          }
         }
+      } else {
+        player.statusCycles[name] = remaining;
       }
     }
     if (player.pendingDiseases?.length) {

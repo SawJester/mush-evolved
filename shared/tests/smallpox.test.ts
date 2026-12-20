@@ -13,7 +13,7 @@ describe("Smallpox", () => {
     expect([stats.durationMin, stats.durationMax]).toEqual([12, 20]);
     const human = state.players.find((p) => p.role === "human")!;
     addDisease(state, human, "smallpox_disease");
-    const duration = human.diseaseTrackers.find((t) => t.name === "smallpox_disease")!.duration;
+    const duration = human.statusCycles["smallpox_disease"]!;
     expect(duration).toBeGreaterThanOrEqual(12);
     expect(duration).toBeLessThanOrEqual(20);
   });

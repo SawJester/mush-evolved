@@ -49,7 +49,8 @@ function travel(state: GameState): GameState {
   const ready = (g: GameState) => {
     const c = g.players.find((p) => p.id === id)!;
     Object.assign(c, { room: "COMMAND_CENTER", ap: 30, alive: true, ready: false, current: null, queue: [] });
-    for (const key of ["spot", "lyingIn", "lyingSince", "enteredFrom", "comaUntil"] as const) delete c[key];
+    for (const key of ["spot", "lyingIn", "lyingSince", "enteredFrom"] as const) delete c[key];
+    delete c.statusCycles.coma;
     c.statuses = c.statuses.filter((status) => status !== "dirty");
     for (const e of g.equipment.COMMAND_CENTER ?? []) delete e.broken;
     g.navigation.orbit = null;

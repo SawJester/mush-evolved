@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
@@ -336,10 +336,9 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
               contamination={seat ? undefined : "contamination" in person ? person.contamination : undefined}
               protecting={protectingName}
               protectedBy={protectedByName}
-              calmed={you?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
+              calmed={seat ? seat.calmedStatuses : isYou ? view.calmedStatuses : []}
               satiety={you?.satiety}
-              stacks={you ? stacksOf(shownStatuses, you) : undefined}
-              cyclesLeft={you ? cyclesLeftOf(shownStatuses, you, view.cycle) : undefined}
+              counts={seat ? seat.statusCounts : isYou ? view.statusCounts : undefined}
               descParams={you ? expoPlanParams(you, names, sectorName) : undefined}
               ofOther={!isYou}
             />
@@ -439,18 +438,6 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
 }
 
 /** The line under an item's name: its custom name, or a drone's name and serial. */
-/**
- * The counts drawn on your own statuses: the stacking ones (Cold Blooded, Independent; a Cold Blooded stored before
- * stacks counts as 1) and a Tracker's THE List size.
- */
-function stacksOf(statuses: readonly string[], you: PlayerView["you"]): Record<string, number> | undefined {
-  const stacks: Record<string, number> = {};
-  if (statuses.includes(COLD_BLOODED)) stacks[COLD_BLOODED] = you.coldBloodStacks ?? 1;
-  if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) stacks[INDEPENDENT] = you.independentStacks;
-  if (statuses.includes("the_list") && you.listSize !== undefined) stacks["the_list"] = you.listSize;
-  return Object.keys(stacks).length > 0 ? stacks : undefined;
-}
-
 /** Each Expo Plan status's description values: the action it uses and its sectors, by name (expoPlan.ts). */
 function expoPlanParams(you: PlayerView["you"], names: ReturnType<typeof useNames>, sectorName: (sector: string) => string): Record<string, Record<string, string>> {
   const params: Record<string, Record<string, string>> = {};
@@ -459,28 +446,6 @@ function expoPlanParams(you: PlayerView["you"], names: ReturnType<typeof useName
     if (sectors?.length) params[expoPlanStatus(skill)] = { action: names.action(EXPO_PLAN_SKILLS[skill]), sectors: sectors.map(sectorName).join(", ") };
   }
   return params;
-}
-
-const TIMED_TRACKER_STATUSES = ["stiff_neck_injury", "stunned_injury"] as const;
-
-/** Remaining cycles on fixed-duration statuses shown as a badge and in their card (own seat / replay). */
-function cyclesLeftOf(statuses: readonly string[], you: PlayerView["you"], cycle: number): Record<string, number> | undefined {
-  const left: Record<string, number> = {};
-  for (const id of TIMED_TRACKER_STATUSES) {
-    if (!statuses.includes(id)) continue;
-    const duration = you.diseaseTrackers.find((t) => t.name === id && !t.complete)?.duration;
-    if (duration !== undefined) left[id] = Math.max(1, duration);
-  }
-  const untils: readonly [string, number | undefined][] = [
-    ["immune", you.immuneUntil],
-    ["treat_disease", you.treatDiseaseUntil],
-    ["energize", you.energizeUntil],
-    ["perception", you.perceptionUntil],
-  ];
-  for (const [id, until] of untils) {
-    if (statuses.includes(id) && until !== undefined && until > cycle) left[id] = until - cycle;
-  }
-  return Object.keys(left).length > 0 ? left : undefined;
 }
 
 function itemSubtitle(item: Extract<Resolved, { kind: "item" }>["item"], names: ReturnType<typeof useNames>): string | undefined {

@@ -172,7 +172,7 @@ describe("spores and conversion", () => {
 
   it("nothing for a spore an immune human shrugs off", () => {
     const s = ship();
-    player(s, "p2").immuneUntil = s.cycle + 1;
+    player(s, "p2").statusCycles.immune = 1;
     contaminate(s, player(s, "p2"), 1, [player(s, "p0").mind]);
     expect(score(s, "p0")).toBe(0);
   });

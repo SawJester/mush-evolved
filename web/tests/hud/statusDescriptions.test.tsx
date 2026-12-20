@@ -44,26 +44,45 @@ describe("status descriptions by reader", () => {
 
   it("shows remaining cycles on Stiff Neck as a badge and in its card, falling back when unknown", async () => {
     await i18n.changeLanguage("en");
-    const { getByRole } = render(<StatusIcons statuses={["stiff_neck_injury"]} cyclesLeft={{ stiff_neck_injury: 3 }} />);
+    const { getByRole } = render(<StatusIcons statuses={["stiff_neck_injury"]} counts={{ stiff_neck_injury: { kind: "cycles", count: 3 } }} />);
     const button = getByRole("button", { name: "Stiff Neck (3 cycles)" });
     expect(button.textContent).toBe("3");
+    expect(button.getAttribute("data-polarity")).toBe("debuff");
     fireEvent.click(button);
-    expect(document.querySelector(".status-card")?.textContent).toContain("Wears off in 3 cycles.");
+    const card = document.querySelector(".status-card");
+    expect(card?.textContent).toContain("Wears off in 3 cycles.");
+    expect(card?.getAttribute("data-polarity")).toBe("debuff");
     cleanup();
-    expect(await cardText(<StatusIcons statuses={["stiff_neck_injury"]} cyclesLeft={{ stiff_neck_injury: 1 }} />, "Stiff Neck (1 cycle)")).toContain("Wears off in 1 cycle.");
+    expect(await cardText(<StatusIcons statuses={["stiff_neck_injury"]} counts={{ stiff_neck_injury: { kind: "cycles", count: 1 } }} />, "Stiff Neck (1 cycle)")).toContain("Wears off in 1 cycle.");
     cleanup();
     expect(await cardText(<StatusIcons statuses={["stiff_neck_injury"]} />, "Stiff Neck")).toContain("Wears off after 4 cycles.");
   });
 
   it("shows remaining cycles on timed buffs and debuffs as a badge and in their card", async () => {
-    expect(await cardText(<StatusIcons statuses={["immune"]} cyclesLeft={{ immune: 2 }} />, "Immune to infection (2 cycles)")).toContain("Wears off in 2 cycles.");
+    expect(await cardText(<StatusIcons statuses={["immune"]} counts={{ immune: { kind: "cycles", count: 2 } }} />, "Immune to infection (2 cycles)")).toContain("Wears off in 2 cycles.");
     cleanup();
-    expect(await cardText(<StatusIcons statuses={["treat_disease"]} cyclesLeft={{ treat_disease: 4 }} />, "Treat Disease (4 cycles)")).toContain("Wears off in 4 cycles.");
+    expect(await cardText(<StatusIcons statuses={["treat_disease"]} counts={{ treat_disease: { kind: "cycles", count: 4 } }} />, "Treat Disease (4 cycles)")).toContain("Wears off in 4 cycles.");
     cleanup();
-    expect(await cardText(<StatusIcons statuses={["energize"]} cyclesLeft={{ energize: 1 }} />, "Energize (1 cycle)")).toContain("Wears off in 1 cycle.");
+    expect(await cardText(<StatusIcons statuses={["energize"]} counts={{ energize: { kind: "cycles", count: 1 } }} />, "Energize (1 cycle)")).toContain("Wears off in 1 cycle.");
     cleanup();
-    expect(await cardText(<StatusIcons statuses={["perception"]} cyclesLeft={{ perception: 2 }} />, "Perception (2 cycles)")).toContain("Wears off in 2 cycles.");
+    expect(await cardText(<StatusIcons statuses={["perception"]} counts={{ perception: { kind: "cycles", count: 2 } }} />, "Perception (2 cycles)")).toContain("Wears off in 2 cycles.");
     cleanup();
-    expect(await cardText(<StatusIcons statuses={["stunned_injury"]} cyclesLeft={{ stunned_injury: 1 }} />, "Stunned (1 cycle)")).toContain("Wears off at the next cycle change.");
+    expect(await cardText(<StatusIcons statuses={["stunned_injury"]} counts={{ stunned_injury: { kind: "cycles", count: 1 } }} />, "Stunned (1 cycle)")).toContain("Wears off at the next cycle change.");
+  });
+
+  it("stamps data-polarity for buffs, debuffs, and neutral statuses and renders stack badges", async () => {
+    await i18n.changeLanguage("en");
+    const { getByRole } = render(
+      <StatusIcons
+        statuses={["immune", "dirty", "focused", "cold_blooded"]}
+        counts={{ immune: { kind: "cycles", count: 2 }, cold_blooded: { kind: "stacks", count: 3 } }}
+      />,
+    );
+    expect(getByRole("button", { name: "Immune to infection (2 cycles)" }).getAttribute("data-polarity")).toBe("buff");
+    expect(getByRole("button", { name: "Dirty" }).getAttribute("data-polarity")).toBe("debuff");
+    expect(getByRole("button", { name: "Focused" }).getAttribute("data-polarity")).toBe("neutral");
+    const stacked = getByRole("button", { name: "Cold Blooded ×3" });
+    expect(stacked.textContent).toBe("3");
+    expect(stacked.getAttribute("data-polarity")).toBe("buff");
   });
 });

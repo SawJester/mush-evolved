@@ -78,17 +78,15 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.satietyZeroSince = num(`satietyZeroSince-${p.id}`, own);
     p.lastSeenAt = num(`lastSeenAt-${p.id}`, []);
     p.inactiveFrom = num(`inactiveFrom-${p.id}`, []);
-    p.diseaseTrackers.push({
-      name: "cold_disease",
-      duration: num(`diseaseTrackerDuration-${p.id}`, own),
-      resistance: num(`diseaseTrackerResistance-${p.id}`, own),
-      complete: false,
-      forever: false,
-    });
-    p.immuneUntil = num(`immuneUntil-${p.id}`, own);
-    p.treatDiseaseUntil = num(`treatDiseaseUntil-${p.id}`, own);
-    p.energizeUntil = num(`energizeUntil-${p.id}`, own);
-    p.perceptionUntil = num(`perceptionUntil-${p.id}`, own);
+    p.statusCycles = {
+      cold_disease: num(`diseaseDuration-${p.id}`, []),
+      bad_luck_curse: num(`curseDuration-${p.id}`, []),
+      immune: num(`immuneCycles-${p.id}`, p.modifiers.includes("immunity") ? [] : own),
+      treat_disease: num(`treatDiseaseCycles-${p.id}`, own),
+      energize: num(`energizeCycles-${p.id}`, own),
+      perception: num(`perceptionCycles-${p.id}`, own),
+    };
+    p.calmedDisorders = { depression_disorder: num(`calmedDisorderCycles-${p.id}`, []) };
     p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];
     p.spores = num(`spores-${p.id}`, own);

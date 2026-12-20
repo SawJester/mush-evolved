@@ -289,7 +289,7 @@ describe("the wheelchair trait", () => {
     const base = ship();
     player(base, "p2").room = NEXT;
     const cases: Array<[string, (s: GameState) => void]> = [
-      ["comatose", (s) => { player(s, "p1").comaUntil = s.cycle + 2; }],
+      ["comatose", (s) => { player(s, "p1").statusCycles.coma = 2; }],
       ["inactive", (s) => { player(s, "p1").inactivity = "inactive"; }],
       ["super_inactive", (s) => { player(s, "p1").inactivity = "super_inactive"; }],
       ["dead", (s) => { killPlayer(s, player(s, "p1"), "injury"); }],

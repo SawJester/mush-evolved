@@ -47,7 +47,7 @@ export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "
   } else if (stored.visibleTo.length > 0) {
     const map: Partial<Record<PlayerId, number>> = {};
     for (const p of state.players) {
-      if (!isComatose(state, p) && stored.visibleTo.includes(p.id)) {
+      if (!isComatose(p) && stored.visibleTo.includes(p.id)) {
         map[p.id] = p.privateLogSeq;
         p.privateLogSeq += 1;
       }
@@ -57,8 +57,8 @@ export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "
   const line: LogEntry = { id: state.nextLogId++, seq, ...(privateSeq && { privateSeq }), ...actor, cycle: state.cycle, ...stored };
   state.log.push(line);
   for (const p of state.players) {
-    if (isComatose(state, p)) p.missedLogs = withSeq(p.missedLogs ?? [], line.id);
-    else if (seesLine(state, line, p)) p.logSeen += 1;
+    if (isComatose(p)) p.missedLogs = withSeq(p.missedLogs ?? [], line.id);
+    else if (seesLine(line, p)) p.logSeen += 1;
   }
 }
 
@@ -96,11 +96,10 @@ export function endDefacing(state: GameState): void {
  * own private lines up to the moment of death (`deathCutoff`, owner 2026-12-05, #605).
  */
 export function seesLine(
-  state: Readonly<Pick<GameState, "cycle">>,
   e: Readonly<LogEntry>,
-  you: Readonly<Pick<PlayerState, "id" | "alive" | "room" | "comaUntil" | "missedLogs" | "deathCutoff">>,
+  you: Readonly<Pick<PlayerState, "id" | "alive" | "room" | "statusCycles" | "missedLogs" | "deathCutoff">>,
 ): boolean {
-  if (isComatose(state, you) || inRanges(you.missedLogs, e.id)) return false;
+  if (isComatose(you) || inRanges(you.missedLogs, e.id)) return false;
   if (!you.alive) {
     if (e.room === undefined && e.visibleTo === "all") return true;
     const cutoff = you.deathCutoff;
@@ -186,7 +185,7 @@ export function startLogSeen(state: GameState, p: PlayerState): void {
   let priv = 0;
   for (const e of state.log) {
     if (e.actor === p.id) delete e.actor;
-    if (seesLine(state, e, p) && inReaderWindow(state, e, window)) seen += 1;
+    if (seesLine(e, p) && inReaderWindow(state, e, window)) seen += 1;
     // Renumber private lines independent of current coma so pre-coma lines keep monotonic seqs on waking up.
     if (e.visibleTo !== "all" && p.alive && !inRanges(p.missedLogs, e.id) && e.visibleTo.includes(p.id)) {
       e.privateSeq = { ...e.privateSeq, [p.id]: priv };

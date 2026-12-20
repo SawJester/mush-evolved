@@ -3,7 +3,7 @@ import { contaminate } from "../src/infection.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { addStatus } from "../src/statuses.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, noCharacterModifiers, player, testConfig } from "./support.ts";
+import { makeSeats, nextCycle, noCharacterModifiers, player, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
 // No character traits: seat p1 is Chun, who is immune.
@@ -30,13 +30,13 @@ function showered(s: GameState): GameState {
 
 describe("antic_perfume", () => {
   it("blocks contamination for 2 cycles after a shower, silently, then wears off", () => {
-    const s = showered(ship());
+    let s = showered(ship());
     contaminate(s, player(s, "p1"));
     expect(s.contamination["p1"]).toBeUndefined();
-    s.cycle += 1;
+    s = nextCycle(s);
     contaminate(s, player(s, "p1"));
     expect(s.contamination["p1"]).toBeUndefined();
-    s.cycle += 1;
+    s = nextCycle(s);
     contaminate(s, player(s, "p1"));
     expect(s.contamination["p1"]).toBe(1);
   });
@@ -47,12 +47,19 @@ describe("antic_perfume", () => {
     expect(s.contamination["p1"]).toBe(1);
   });
 
-  it("resets on a new shower instead of stacking", () => {
+  it("resets on a new shower instead of stacking, and never shortens a longer immunity", () => {
     let s = showered(ship());
-    s.cycle += 1;
+    s = nextCycle(s);
+    expect(player(s, "p1").statusCycles.immune).toBe(1);
     addStatus(player(s, "p1"), "dirty");
     s = showered(s);
-    expect(player(s, "p1").immuneUntil).toBe(s.cycle + 2);
+    expect(player(s, "p1").statusCycles.immune).toBe(2);
+
+    // A 4-cycle Resistance buff is not downgraded to 2 cycles by showering.
+    player(s, "p1").statusCycles.immune = 4;
+    addStatus(player(s, "p1"), "dirty");
+    s = showered(s);
+    expect(player(s, "p1").statusCycles.immune).toBe(4);
   });
 
   it("shows the immune status to its owner only", () => {

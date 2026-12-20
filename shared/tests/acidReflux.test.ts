@@ -23,7 +23,7 @@ describe("Acid Reflux", () => {
   it("lasts 12 to 20 cycles", () => {
     const { state, human } = setup();
     expect(diseaseStats(state, "acid_reflux_disease")).toMatchObject({ durationMin: 12, durationMax: 20 });
-    const duration = human.diseaseTrackers.find((t) => t.name === "acid_reflux_disease")!.duration;
+    const duration = human.statusCycles["acid_reflux_disease"]!;
     expect(duration).toBeGreaterThanOrEqual(12);
     expect(duration).toBeLessThanOrEqual(20);
   });

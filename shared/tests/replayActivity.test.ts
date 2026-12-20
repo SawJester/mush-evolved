@@ -336,7 +336,7 @@ describe("seatSawChannelStep", () => {
 
     // 3. Coma: comatose player cannot see any channel.
     const sComa = structuredClone(s);
-    sComa.players[1]!.comaUntil = sComa.cycle + 2;
+    sComa.players[1]!.statusCycles.coma = 2;
     const comaStep = stepOnce(sComa, { by: p0.id, type: "chat", channel: "global", text: "wake up" });
     expect(seatSawChannelStep(comaStep.frame, comaStep.prev, p1.mind, "global")).toBe(false);
 

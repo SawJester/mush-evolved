@@ -37,7 +37,7 @@ export interface ActiveHack {
  */
 export function activeHack(state: Readonly<GameState>, hacker: Readonly<PlayerState>): ActiveHack | null {
   const hack = hacker.radioHack;
-  if (!hack || !hacker.alive || hacker.role !== "mush" || !hasSkill(hacker, "radio_piracy") || isComatose(state, hacker)) return null;
+  if (!hack || !hacker.alive || hacker.role !== "mush" || !hasSkill(hacker, "radio_piracy") || isComatose(hacker)) return null;
   if (!chatChannels(state, hacker).includes("global")) return null;
   const target = state.players.find((p) => p.id === hack.target);
   if (!target || !target.alive) return null;

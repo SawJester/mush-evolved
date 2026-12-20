@@ -134,8 +134,11 @@ describe("Eden", () => {
   it("−4 per living crew member with a disease (not an injury), any role", () => {
     const s = ship();
     const disease = s.config.diseases.allDiseases[0]!;
-    for (const id of ["p0", "p2"]) player(s, id).diseaseTrackers.push({ name: disease, duration: 5, resistance: 8, complete: false, forever: false });
-    player(s, "p3").diseaseTrackers.push({ name: s.config.diseases.allInjuries[0]!, duration: 99, resistance: 8, complete: false, forever: true });
+    for (const id of ["p0", "p2"]) {
+      player(s, id).modifiers.push(disease);
+      player(s, id).statusCycles[disease] = 5;
+    }
+    player(s, "p3").modifiers.push(s.config.diseases.allInjuries[0]!);
     endGame(s, "humans", "eden");
     expect(tally(s, "EDEN_MICROBES", "p1")).toEqual({ n: 2, points: 2 * pts("EDEN_MICROBES") });
   });

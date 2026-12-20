@@ -66,7 +66,7 @@ describe("Rubella", () => {
     const s = rubellaGame({ cycleSpread: 0 });
     const p = human(s);
     addDisease(s, p, "rubella_disease");
-    p.diseaseTrackers[0]!.forever = true;
+    delete p.statusCycles.rubella_disease;
     let lost = 0;
     const tries = 300;
     for (let i = 0; i < tries; i++) {
