@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.21.3
+
+- The star field's Auto setting no longer lowers its frame rate on its own; it stays Smooth on desktop and Balanced on phones.
+
 ## 2026.12.21.2
 
 - Walking around the ship is smoother: the rooms around you under fog are no longer redrawn on every step.
