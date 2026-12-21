@@ -13,6 +13,9 @@
   ],
   "scripts": {
     "dev": "npm run dev -w tools",
+    "dev:staging": "node tools/src/dev/dev.ts --env staging",
+    "dev:test": "node tools/src/dev/dev.ts --env test",
+    "dev:production": "node tools/src/dev/dev.ts --env production",
     "preview": "npm run preview -w tools",
     "ports": "node tools/src/dev/ports.ts",
     "dev-state": "npm run dev-state -s -w tools --",

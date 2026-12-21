@@ -6,10 +6,28 @@ import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, punchDamage } from "../modifiers.ts";
 import { roll, rollFloat } from "../rng.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PunchActionData = { type: "punch"; target: string };
+
+const PUNCH_SKILL_STATS = [
+  ["sturdy", "skill_sturdy_damage_extra"],
+  ["wrestler", "skill_wrestler_damage_extra"],
+] as const;
+
+/**
+ * Solid's and Wrestler's extra damage (#762): the HP this punch takes (`taken`, at most what the target has left)
+ * less what it would take without that one skill. A Wrestler's Solid adds nothing, so it counts 0, and the Wrestler
+ * counts only what it adds over Solid's bonus.
+ */
+function recordPunchSkillStats(state: GameState, player: PlayerState, base: number, taken: (hit: number) => number): void {
+  for (const [skill, stat] of PUNCH_SKILL_STATS) {
+    if (!hasSkill(player, skill)) continue;
+    recordStat(state, player, stat, taken(punchDamage(state, player, base)) - taken(punchDamage(state, withoutSkill(player, skill), base)));
+  }
+}
 
 /**
  * Punch (issue 29, confirmed 2026-10-15): 1 AP, a living person in your room (never yourself), misses
@@ -54,6 +72,7 @@ export class PunchAction extends Action<PunchActionData> {
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
       logPublic(state, player.room, crit ? "punchCritHostile" : "punchedHostile", { name: player.character, ...hostileWho(hostile) });
+      recordPunchSkillStats(state, player, amount, (h) => Math.min(hostile.hp, Math.max(0, crit ? h : hostileCombatDamage(state, hostile, h))));
       damageHostile(state, hostile, crit ? hit : hostileCombatDamage(state, hostile, hit), player); // its Plastenite Armor, but not on a crit
       hostileAttacked(state, hostile.id, player, true);
       return;
@@ -62,6 +81,7 @@ export class PunchAction extends Action<PunchActionData> {
     const dealt = crit ? hit : combatDamage(state, victim, hit, "hit"); // neither Plastenite Armor nor Hard-boiled stops a crit
     const key = crit ? "punchCrit" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
     logPublic(state, player.room, key, { name: player.character, target: victim.character });
+    recordPunchSkillStats(state, player, amount, (h) => Math.min(victim.hp, Math.max(0, crit ? h : combatDamage(state, victim, h, "hit"))));
     damage(state, victim, dealt, "assassinated", player);
     coldBloodHit(victim, dealt);
   }

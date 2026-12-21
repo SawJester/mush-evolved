@@ -146,6 +146,12 @@ export interface SkillStatIds {
   pointsGranted?: Readonly<Partial<Record<PointResource, SkillStatId>>>;
   /** AP its `roomActionCost` adds to someone else's action in the holder's room (`recordRoomApAdded`, #761). */
   othersApAdded?: SkillStatId;
+  /** Action successes tipped by its better success odds (`skillOdds` / `recordSkillOdds`, #763). */
+  oddsSuccess?: SkillStatId;
+  /** Actions where its higher dirt odds made the holder dirty (`skillOdds` / `recordSkillOdds`, #763). */
+  oddsDirty?: SkillStatId;
+  /** Actions where its higher injury odds injured the holder (`skillOdds` / `recordSkillOdds`, #763). */
+  oddsInjury?: SkillStatId;
 }
 
 export interface Modifier extends Partial<FoldHooks> {
@@ -414,6 +420,59 @@ export function targetedSuccessRate(chance: number, ctx: Omit<OthersContext, "ho
     if (hook) result = hook(result, { ...ctx, holder });
   }
   return result;
+}
+
+/** An Elusive target and the odds an attack on them would have had without the skill (`escapeOdds`). */
+export type EscapeOdds = { holder: string; chance: number };
+
+/**
+ * Elusive's dodges (#762): when `action` is aimed at a player with the `escape` skill, the odds `chanceIn` gives on a
+ * state where that player lacks it. Read before the roll; a miss whose roll is under these odds is a dodge (`recordDodge`).
+ */
+export function escapeOdds(state: Readonly<GameState>, action: object, chanceIn: (state: Readonly<GameState>) => number): EscapeOdds | undefined {
+  const aimed = (action as { target?: unknown }).target;
+  const holder = typeof aimed === "string" ? state.players.find((p) => p.id === aimed) : undefined;
+  if (!holder || !hasSkill(holder, "escape")) return undefined;
+  const without = withoutSkill(holder, "escape");
+  return { holder: holder.id, chance: chanceIn({ ...state, players: state.players.map((p) => (p.id === holder.id ? without : p)) }) };
+}
+
+/** Counts a dodge for the Elusive target when the attack missed with a `roll` that would have hit without the skill. */
+export function recordDodge(state: GameState, odds: EscapeOdds | undefined, roll: number): void {
+  const holder = odds && roll < odds.chance ? state.players.find((p) => p.id === odds.holder) : undefined;
+  if (holder) recordStat(state, holder, "skill_escape_attacks_dodged");
+}
+
+/** Which counterfactual odds stat a skill declares on `SkillStatIds` (#763). */
+export type SkillOddsKind = "oddsSuccess" | "oddsDirty" | "oddsInjury";
+
+/** One held skill's counterfactual chance without that skill alone (`skillOdds`). */
+export type SkillOddsEntry = { stat: SkillStatId; chance: number };
+
+/**
+ * Counterfactual odds for each skill `actor` holds that declares `kind` (#763): the chance `chanceFor` gives when
+ * removing that one skill alone. Read before the roll and before the action mutates state (e.g. clearing streaks or
+ * Independent stacks), so stacked skills each measure removing themselves alone without extra RNG draws.
+ */
+export function skillOdds(
+  actor: Readonly<PlayerState>,
+  kind: SkillOddsKind,
+  chanceFor: (p: PlayerState) => number,
+  registry: ModifierRegistry = MODIFIERS,
+): SkillOddsEntry[] {
+  const entries: SkillOddsEntry[] = [];
+  for (const id of skillsOf(actor)) {
+    const stat = registry[id]?.skillStats?.[kind];
+    if (stat) entries.push({ stat, chance: chanceFor(withoutSkill(actor, id)) });
+  }
+  return entries;
+}
+
+/** Counts each skill in `odds` whose removal alone would have flipped a triggered `roll` to not triggering (#763). */
+export function recordSkillOdds(state: GameState, actor: PlayerState, odds: readonly SkillOddsEntry[], roll: number): void {
+  for (const entry of odds) {
+    if (roll >= entry.chance) recordStat(state, actor, entry.stat);
+  }
 }
 
 /** Who brings room effects into `room`: every living player there, in seat order. */

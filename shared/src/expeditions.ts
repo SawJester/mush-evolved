@@ -38,6 +38,7 @@
 // actions/land_on_planet.ts.
 
 import { endPushToLeave } from "./actions/accommodate.ts";
+import { recordBlasterUse } from "./actions/attack.ts";
 import { leaveBehind, noticeLeftBehind } from "./critical.ts";
 import { EXPLORED, ICARUS_LOST, TRAVEL_UNDERWAY } from "./actions/action.ts";
 import { dock } from "./actions/land.ts";
@@ -682,6 +683,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
   if (weights.every((w) => w === 0)) return { sector, kind: "nothing" };
   const rule = table[rollWeighted(state, weights)]!;
   const kind = pacified(ctx, sector, rule) ?? rule.kind;
+  if (kind !== rule.kind) recordCombatPrevented(ctx, sector);
   const event: ExpeditionEvent = { sector, kind };
   const rules = state.config.expedition;
   const living = () => ctx.crew.filter((p) => withCrew(state, p));
@@ -730,13 +732,19 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       const item = harvestFruit(state);
       event.item = item;
       event.amount = drop(state, item, amount + bonus);
+      // Each holder with the crew counts the bonus in full (#762).
+      for (const p of living()) {
+        if (hasSkill(p, "botanic")) recordStat(state, p, "skill_botanic_fruit_extra", bonus);
+        if (hasSkill(p, "skilful")) recordStat(state, p, "skill_skilful_fruit_extra", bonus);
+      }
       break;
     }
     case "provision": {
       // Survival: one more steak per living holder (owner, 2026-11-08).
-      const bonus = living().filter((p) => hasSkill(p, "survival")).length * rules.survivalProvision;
+      const holders = living().filter((p) => hasSkill(p, "survival"));
       event.item = rules.loot.provision;
-      event.amount = drop(state, rules.loot.provision, amount + bonus);
+      event.amount = drop(state, rules.loot.provision, amount + holders.length * rules.survivalProvision);
+      for (const p of holders) recordStat(state, p, "skill_survival_steaks_extra", rules.survivalProvision);
       break;
     }
     case "artifact": {
@@ -863,9 +871,26 @@ function pacified(ctx: Ctx, sector: string, rule: ExpeditionEventRule): "newSect
   if (rule.kind !== "fight") return null;
   const { state } = ctx;
   const { gear, diplomacyTags } = state.config.expedition;
-  const diplomat = ctx.crew.some((p) => withCrew(state, p) && (hasSkill(p, "diplomacy") || hasSkill(p, "skilful")));
+  const diplomat = diplomats(ctx).length > 0;
   if (sector === gear.whiteFlag.tag) return diplomat || crewCarries(state, gear.whiteFlag.item) ? "newSector" : null;
   return diplomat && (diplomacyTags as readonly string[]).includes(sector) ? "nothing" : null;
+}
+
+/** Diplomat and Skilful members still with the crew: either one pacifies a Fight. */
+const diplomats = (ctx: Ctx): PlayerState[] => ctx.crew.filter((p) => withCrew(ctx.state, p) && (hasSkill(p, "diplomacy") || hasSkill(p, "skilful")));
+
+/**
+ * A pacified Fight (#762): counted for each Diplomat and each Polyvalent still with the crew, unless a white flag
+ * carried in its sector would have pacified it anyway.
+ */
+function recordCombatPrevented(ctx: Ctx, sector: string): void {
+  const { state } = ctx;
+  const { whiteFlag } = state.config.expedition.gear;
+  if (sector === whiteFlag.tag && crewCarries(state, whiteFlag.item)) return;
+  for (const p of diplomats(ctx)) {
+    if (hasSkill(p, "diplomacy")) recordStat(state, p, "skill_diplomacy_combats_prevented");
+    if (hasSkill(p, "skilful")) recordStat(state, p, "skill_skilful_combats_prevented");
+  }
 }
 
 /** An event's weight for this crew: the Babel module makes Artifact more likely in its sector (owner, 2026-11-08). */
@@ -918,6 +943,8 @@ function find(ctx: Ctx, event: ExpeditionEvent): void {
   if (!p.alive && !state.config.expedition.deadKeepItems) state.items = state.items.filter((i) => !left(i) || i.type === CORPSE_ITEM);
   for (const item of state.items) if (left(item)) item.at = { kind: "room", id: craft };
   if (!p.alive) return;
+  // Tracker (#762): each Tracker exploring with the crew that found them, since a Tracker keeps Found dead from being drawn.
+  for (const tracker of ctx.crew) if (tracker !== p && withCrew(state, tracker) && hasSkill(tracker, "hunt")) recordStat(state, tracker, "skill_hunt_players_found");
   board(state, p, craft);
   recoverShip(state, p);
   if (!report.members.includes(p.id)) {
@@ -981,6 +1008,12 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
   const isGun = (i: ItemState) => weapons[i.type]!.gun === true;
   const shooters = members.filter((p) => hasSkill(p, "gunman") && counted.some((i) => isGun(i) && i.at.kind === "player" && i.at.id === p.id));
   crew += shooters.length * rules.shooterBonus;
+  for (const p of shooters) recordStat(state, p, "skill_gunman_expedition_strength", rules.shooterBonus);
+  // A skill's own blaster that counts is one use for its owner, whoever carries it (#762).
+  for (const item of counted) {
+    const owner = item.owner === undefined ? undefined : state.players.find((p) => p.id === item.owner);
+    if (owner) recordBlasterUse(state, owner, item);
+  }
   if (rebelContacted(state, "CENTAURI")) crew += counted.filter((i) => i.type === rules.centauri.item || i.type === "customized_blaster" || i.type === "rebel_blaster").length * rules.centauri.bonus;
   const withAllGrenades = crew + grenades.reduce((sum, g) => sum + weapons[g.type]!.expoStrength, 0);
   let used = 0;
@@ -1065,7 +1098,10 @@ function hurt(ctx: Ctx, event: ExpeditionEvent, amounts: Map<PlayerState, number
   const rules = state.config.expedition;
   for (const [p, amount] of amounts) {
     const survived = Math.max(0, amount - (hasSkill(p, "survival") ? rules.survivalReduction : 0));
+    const taken = (n: number) => Math.min(p.hp, cause === "exploration_combat" ? combatDamage(state, p, n, "expedition") : n);
     const hp = cause === "exploration_combat" ? combatDamage(state, p, survived, "expedition") : survived;
+    // Survival (#762): the HP it kept off, measured after armor and at most what they had left.
+    if (survived < amount) recordStat(state, p, "skill_survival_hp_blocked", taken(amount) - taken(survived));
     (event.hurt ??= []).push({ name: p.character, hp });
     damage(state, p, hp, cause);
     if (!p.alive) died(ctx, event, p);

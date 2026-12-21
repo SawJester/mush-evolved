@@ -26,7 +26,8 @@ import { RESEARCH_COMPLETE } from "./research.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import { damageShip, plasmaShieldActive } from "./ship.ts";
 import { signalName } from "./signals.ts";
-import { recordShipStat } from "./stats.ts";
+import { hasSkill } from "./skills.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { type DebrisTable, type DeepReadonly, type GameState, HUNTER_TYPES, type Hunter, type HunterTarget, type HunterType, type PlayerState, type PlayerView } from "./types.ts";
 import { endGame } from "./victory.ts";
 
@@ -345,6 +346,8 @@ function spawnWave(state: GameState, day: number): void {
   if (shrinkChance > 0) {
     if (rollFloat(state) < shrinkChance) size -= Math.floor(wave.length * state.config.spaceTactics.shrink);
   }
+  // Only Space Tactics shrinks a wave: each living holder counts every hunter that didn't come (#762).
+  if (size < wave.length) for (const p of state.players) if (p.alive && hasSkill(p, "space_tactics")) recordStat(state, p, "skill_space_tactics_hunters_avoided", wave.length - size);
   const spawned = wave.slice(0, size);
   for (const type of spawned) hunters.list.push(newHunter(state, type));
   const asteroids = spawned.filter((t) => t === "asteroid").length;

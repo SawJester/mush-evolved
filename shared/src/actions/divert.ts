@@ -1,6 +1,7 @@
 import { Action, type ActionVisibility } from "./action.ts";
 import { divert, divertPool, onExpedition } from "../expeditions.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DivertActionData = { type: "divert" };
@@ -37,7 +38,8 @@ export class DivertAction extends Action<DivertActionData> {
     return null;
   }
 
-  override apply(state: GameState): void {
+  override apply(state: GameState, player: PlayerState): void {
     divert(state);
+    recordStat(state, player, "skill_rebel_diversions");
   }
 }

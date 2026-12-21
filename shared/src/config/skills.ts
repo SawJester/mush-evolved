@@ -27,7 +27,6 @@ export const SKILLS_CONFIG = {
   gunner: { accuracyFactor: 2, damageFactor: 2 },
   // Owner, 2026-11-15: Infantryman doubles turret hit chance, grants +1 Shoot point/day and on pick (shared cap), and gives a customized blaster.
   infantryman: { accuracyFactor: 2, pointsPerDay: 1 },
-  persistent: { failureMultiplier: 1.5 },
   spaceTactics: { chance: 0.5, shrink: 0.33 },
   polymath: { channels: 2, computerPointsPerDay: 1, computerCapBonus: 2 },
   // Owner, 2026-10-24 (eMushpedia): the sprint skill adds 2 MP to each AP-to-MP conversion.

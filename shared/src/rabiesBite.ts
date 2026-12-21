@@ -3,7 +3,7 @@ import { damage } from "./death.ts";
 import { addDisease, canHaveSpecialLogs, chainOf } from "./diseases.ts";
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileWho, type HostileState } from "./hostiles.ts";
 import { logPublic } from "./log.ts";
-import { combatDamage, targetedSuccessRate } from "./modifiers.ts";
+import { combatDamage, escapeOdds, recordDodge, targetedSuccessRate } from "./modifiers.ts";
 import { coldBloodHit } from "./modifiers/skills/cold_blood.ts";
 import { isStunned } from "./modifiers/status/injury/stunned_injury.ts";
 import { rollFloat, rollInt, rollWeighted } from "./rng.ts";
@@ -40,8 +40,11 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
 
   // Treated as a melee attack, so Escape applies (escape.ts reads `attack` with the `melee` tag).
   const pseudo: AttackActionData = { type: "attack", weapon: SPACE_RABIES, target: victim?.id ?? hostile!.id };
-  const chance = targetedSuccessRate(bite.accuracy, { state, actor: player, action: pseudo, tags: ["aggressive", "melee"], room: player.room });
-  if (rollFloat(state) < chance) {
+  const odds = (s: Readonly<GameState>) => targetedSuccessRate(bite.accuracy, { state: s, actor: player, action: pseudo, tags: ["aggressive", "melee"], room: player.room });
+  const chance = odds(state);
+  const dodge = escapeOdds(state, pseudo, odds);
+  const hitRoll = rollFloat(state);
+  if (hitRoll < chance) {
     const critical = rollWeighted(state, [bite.hitWeight, bite.critWeight]) === 1;
     const amount = bite.damage + (critical ? bite.critDamageBonus : 0);
     logPublic(state, player.room, `bites${suffix}`, who);
@@ -56,6 +59,7 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
       damageHostile(state, hostile!, critical ? amount : hostileCombatDamage(state, hostile!, amount));
     }
   } else {
+    recordDodge(state, dodge, hitRoll);
     const fumble = rollWeighted(state, [bite.missWeight, bite.fumbleWeight]) === 1;
     logPublic(state, player.room, fumble ? `biteHurtSelf${suffix}` : `biteMissed${suffix}`, who);
     if (fumble) damage(state, player, bite.fumbleSelfDamage, "injury");

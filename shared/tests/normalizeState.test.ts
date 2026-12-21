@@ -93,6 +93,7 @@ function handFilled() {
     snoopedToday: ["FRONT_STORAGE"],
     mycoscannedToday: true,
     solTriedToday: true,
+    determinedToday: true,
     accommodationOffers: [{ by: b.id, until: 500 }],
     statusCycles: { cold_disease: 3, immune: 2, treat_disease: 4, energize: 2, perception: 3 },
     calmedDisorders: { depression_disorder: 2 },

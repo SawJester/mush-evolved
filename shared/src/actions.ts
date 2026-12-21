@@ -106,6 +106,7 @@ import { JettisonAction } from "./actions/jettison.ts";
 import { PickSkillAction } from "./actions/pick_skill.ts";
 import { ApprenticeshipAction } from "./actions/apprenticeship.ts";
 import { BecomeGeniusAction } from "./actions/become_genius.ts";
+import { BecomeDeterminedAction } from "./actions/become_determined.ts";
 import { CeasefireAction } from "./actions/ceasefire.ts";
 import { EndCeasefireAction } from "./actions/end_ceasefire.ts";
 import { ReadBookAction } from "./actions/read_book.ts";
@@ -188,6 +189,8 @@ export interface ActionDef<A extends Action> {
   apply(next: GameState, player: PlayerState, action: A, cost?: ActionCost, roll?: number): void;
   /** Chance of success, 0 to 1; applyAction rolls it once with the seeded RNG after the cost is paid (skipped at 1). */
   chance(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
+  /** `chance` as if the player had no `determination` status (Determined skill). */
+  chanceWithoutDetermination(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
   /** Cycles until a `cooldown` refusal clears (0 when none applies). */
   cooldownLeft(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
   dirtChanceMods(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
@@ -359,6 +362,7 @@ const REGISTRY = {
   pick_skill: new PickSkillAction(),
   apprenticeship: new ApprenticeshipAction(),
   become_genius: new BecomeGeniusAction(),
+  become_determined: new BecomeDeterminedAction(),
   ceasefire: new CeasefireAction(),
   end_ceasefire: new EndCeasefireAction(),
   read_book: new ReadBookAction(),

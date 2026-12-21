@@ -13,7 +13,7 @@ import { hostileAimFactor } from "./gear.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
 import { dragFromBed } from "../bed.ts";
 import { logPublic } from "../log.ts";
-import { roomActionCost, targetedSuccessRate } from "../modifiers.ts";
+import { escapeOdds, recordDodge, roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
 import type { Action, DeepReadonly, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
 
@@ -211,8 +211,13 @@ export abstract class HostileNpc {
     self.ap -= cost.ap;
     self.mp -= cost.mp;
     const chance = this.chance(state, self, option);
-    if (chance >= 1 || rollFloat(state) < chance) option.action.apply(state, self, option.data);
-    else option.action.fail(state, self, option.data);
+    const dodge = chance < 1 ? escapeOdds(state, option.data, (s) => this.chance(s, self, option)) : undefined;
+    const roll = chance >= 1 ? 0 : rollFloat(state);
+    if (roll < chance) option.action.apply(state, self, option.data);
+    else {
+      recordDodge(state, dodge, roll);
+      option.action.fail(state, self, option.data);
+    }
     if (option.action.tagsFor(state, option.data).includes("aggressive")) {
       const target = (option.data as { target?: unknown }).target;
       const victim = typeof target === "string" ? state.players.find((p) => p.id === target) : undefined;

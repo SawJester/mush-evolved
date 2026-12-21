@@ -5,6 +5,7 @@ import { roll } from "../rng.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hitMerchant, merchantInSpace, merchantsInSpace } from "../merchants.ts";
 import { turretDamage } from "../modifiers.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -58,7 +59,12 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
     spendCharge(state, target.equipment);
     recordStat(state, player, "turret_shots_fired");
     recordStat(state, player, "turret_hits");
-    const amount = turretDamage(state, player, roll(state, state.config.turrets.damage));
+    const base = roll(state, state.config.turrets.damage);
+    const amount = turretDamage(state, player, base);
+    if (hasSkill(player, "gunner")) {
+      const without = turretDamage(state, withoutSkill(player, "gunner"), base);
+      recordStat(state, player, "skill_gunner_damage_extra", damageTaken(state, target.hunter, amount) - damageTaken(state, target.hunter, without));
+    }
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) {
       if (hitMerchant(state, target.hunter, amount)) logPrivate(state, player.id, "merchantDestroyed", { merchant });
@@ -81,6 +87,15 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
     if (merchant) logPrivate(state, player.id, "merchantMiss", { merchant });
     else logPrivate(state, player.id, "turretMiss");
   }
+}
+
+/** The HP a shot of `amount` would take off this hunter (after its armor) or merchant, at most what it has left (#762). */
+function damageTaken(state: Readonly<GameState>, id: string, amount: number): number {
+  const merchant = merchantInSpace(state, id)?.merchant;
+  if (merchant) return Math.min(merchant.hp, Math.max(0, amount));
+  const hunter = state.hunters.list.find((h) => h.id === id);
+  if (!hunter) return 0;
+  return Math.min(hunter.hp, Math.max(0, amount - state.config.hunters.types[hunter.type].armor));
 }
 
 function spendCharge(state: GameState, turret: string): void {

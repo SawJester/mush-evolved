@@ -158,6 +158,7 @@ export const ACTION_NAME_KEYS = {
   pick_skill: "actions.pickSkill",
   apprenticeship: "actions.apprenticeship",
   become_genius: "actions.becomeGenius",
+  become_determined: "actions.becomeDetermined",
   ceasefire: "actions.ceasefire",
   end_ceasefire: "actions.endCeasefire",
   read_book: "actions.readBook",

@@ -13,6 +13,7 @@ export const INDEPENDENT = "independent";
 // entering, the holder entering, or still sharing one at the cycle change) ends every stack at once and blocks the next.
 // `PlayerState.metThisCycle` remembers an encounter until the cycle change.
 export const unconcerned: Modifier = {
+  skillStats: { oddsSuccess: "skill_unconcerned_successes_gained" },
   actionSucessRate: (chance, { state, actor }) => chance * state.config.independent.successFactor ** independentStacks(actor),
   onPick(next, player) {
     if (hasCompany(next, player)) meet(player);

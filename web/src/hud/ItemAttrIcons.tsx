@@ -2,7 +2,7 @@
 
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, REBEL_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
+import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, isSupercriticalItem, REBEL_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
 import { BROKEN_ICON, bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
 import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
 import { useReplayHud } from "./replayHud.tsx";
@@ -64,6 +64,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter, observer = fals
   const installed = item.installed === true;
   const heavy = ITEM_TYPES[item.type]?.heavy === true;
   const critical = isCriticalItem(item);
+  const supercritical = isSupercriticalItem(item);
   const customized = item.type === CUSTOMIZED_BLASTER_ITEM;
   const rebelBlaster = item.type === REBEL_BLASTER_ITEM;
   const hasCharges = item.charges !== undefined;
@@ -107,7 +108,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter, observer = fals
       )}
       {critical && (
         <li key="critical">
-          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={t(($) => $.itemAttr.critical)} description={t(($) => $.itemAttr.criticalDesc)} tags={markPills("critical")} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={supercritical ? t(($) => $.itemAttr.supercritical) : t(($) => $.itemAttr.critical)} description={supercritical ? t(($) => $.itemAttr.supercriticalDesc) : t(($) => $.itemAttr.criticalDesc)} tags={markPills("critical")} />
         </li>
       )}
       {customized && (

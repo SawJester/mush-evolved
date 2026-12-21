@@ -52,9 +52,9 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, recordSkillOdds, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
-import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
+import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, removeStatus, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
@@ -587,8 +587,14 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   recordRoomApAdded(next, actor, cost, (s) => def.cost(s, findPlayer(s, actor.id)!, action));
   // Odds are read before the cost is paid, as the button showed them.
   const chance = def.chance(next, actor, action);
+  const dodge = chance < 1 ? escapeOdds(next, action, (s) => def.chance(s, actor, action)) : undefined;
+  const successOdds = chance < 1 ? skillOdds(actor, "oddsSuccess", (p) => def.chance(next, p, action)) : [];
+  // Determination (owner, 2026-12-20): used up only by a roll it lifted to 99%.
+  const determined = chance < 1 && chance >= MAX_ROLLED_CHANCE && actor.statuses.includes("determination") && def.chanceWithoutDetermination(next, actor, action) < MAX_ROLLED_CHANCE;
   const dirtyChance = def.dirtChanceMods(next, actor, action);
+  const dirtyOdds = dirtyChance > 0 ? skillOdds(actor, "oddsDirty", (p) => def.dirtChanceMods(next, p, action)) : [];
   const injuryChance = def.injuryChanceMods(next, actor, action);
+  const injuryOdds = injuryChance > 0 ? skillOdds(actor, "oddsInjury", (p) => def.injuryChanceMods(next, p, action)) : [];
   if (def.timed && action.type !== "lie_down") getUp(actor);
   next.apSpentToday += apCounted(next, actor, def, action, cost);
   const moveMp = doorTo(action) !== null ? movementRules(next, actor).mpPerMove : cost.mp;
@@ -606,11 +612,20 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       const roll = rollFloat(next);
       const succeeded = roll < chance;
       def.recordOutcome(next, actor, succeeded);
+      if (!succeeded && chance >= MAX_ROLLED_CHANCE) recordStat(next, actor, "rolls_failed_at_99");
+      if (determined) {
+        removeStatus(actor, "determination");
+        recordStat(next, actor, succeeded ? "skill_persistent_determined_successes" : "skill_persistent_determined_failures");
+      }
       // Independent's stacks are used up by a success at odds, never by a failure or a sure action (owner, 2026-12-11).
       if (succeeded) independentSucceeded(actor);
-      if (succeeded) def.apply(next, actor, action, cost, roll);
+      if (succeeded) {
+        recordSkillOdds(next, actor, successOdds, roll);
+        def.apply(next, actor, action, cost, roll);
+      }
       else {
         recordStat(next, actor, "actions_failed");
+        recordDodge(next, dodge, roll);
         def.fail(next, actor, action);
         actionFailed(next, actor, cost.ap);
       }
@@ -625,14 +640,20 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   // After apply, so an action that reveals your own history (Chitchat) doesn't show itself.
   if (def.recorded) recordAction(next, actor, action.type);
   if (dirtyChance > 0) {
-    if (rollFloat(next) < dirtyChance && !actor.statuses.includes("dirty")) soil(next, actor);
+    const dirtRoll = rollFloat(next);
+    if (dirtRoll < dirtyChance && !actor.statuses.includes("dirty")) {
+      soil(next, actor);
+      if (actor.statuses.includes("dirty")) recordSkillOdds(next, actor, dirtyOdds, dirtRoll);
+    }
   }
   if (injuryChance > 0) {
-    if (rollFloat(next) < injuryChance) {
+    const injuryRoll = rollFloat(next);
+    if (injuryRoll < injuryChance) {
       if (itemsIn(next, { kind: "player", id: actor.id }).some((i) => i.type === "protection_gloves")){
         logPrivate(next, actor.id, "glovesBlockedInjury", { name: actor.character });
       }
       else{
+      recordSkillOdds(next, actor, injuryOdds, injuryRoll);
       logPrivate(next, actor.id, "randomInjury", { name: actor.character });
       damage(next, actor, 2, "injury");
       def.onInjury(next, actor, action);
@@ -851,6 +872,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
       delete p.snoopedToday;
       delete p.mycoscannedToday;
       delete p.solTriedToday;
+      delete p.determinedToday;
       p.cpuPriorityChangedToday = false;
     }
     const losses = state.players.map((p) => dailyMoraleLoss(state, p));

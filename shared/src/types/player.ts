@@ -235,6 +235,8 @@ export interface PlayerState extends Seat {
   mycoscannedToday?: boolean;
   /** True once this character has tried to contact Sol today (actions/contact_sol.ts); cleared at day start; stays with the body in a Transfer. Sent to the owner only. */
   solTriedToday?: boolean;
+  /** Used Determination (become_determined, the Determined skill) today; cleared at the day change. Your own view only. */
+  determinedToday?: true;
   /** The day this character last got Listen's morale at the jukebox (actions/listen_jukebox.ts): once a day, so no reset is needed; stays with the body. Sent to the owner only. */
   jukeboxDay?: number;
   /** The cycle this character last took a drug (actions/consume.ts): one drug per cycle, Mush included, so no reset is needed; stays with the body. Sent to the owner only. */

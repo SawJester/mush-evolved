@@ -35,4 +35,20 @@ describe("EndStats on a phone", () => {
     render(<EndStats crew={crew} shipStats={undefined} youId="spectator" fmt={fmt} />);
     expect(screen.getByRole("cell", { name: "3" })).toBeTruthy();
   });
+
+  it("shows one seat at a time in the skills section and leaves unrecorded seats blank", async () => {
+    const skillCrew = [
+      { id: "p0", character: "paola", alive: true, stats: { skill_astrophysician_ap_saved: 4 } } as unknown as CrewReveal,
+      { id: "p1", character: "kuanti", alive: true, stats: {} } as unknown as CrewReveal,
+    ];
+    render(<EndStats crew={skillCrew} shipStats={undefined} youId="p1" fmt={fmt} />);
+    expect(screen.getByRole("heading", { name: "Skills" })).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: "AP saved (scans)" })).toBeTruthy();
+    // Kuan Ti has no value for this stat: blank cell.
+    expect(screen.getByRole("cell").textContent).toBe("");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Character: Kuan Ti" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Paola" }));
+    expect(screen.getByRole("cell").textContent).toBe("4");
+  });
 });

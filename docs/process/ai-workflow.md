@@ -9252,3 +9252,48 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 - **Decision (owner):** keep the fogged tiles' pictures field by field (`KeptPictures` in `scene.ts`; the renderer skips a picture it already drew) instead of the issue sketch's split of `describeScene` into two parts. Caching the fogged rooms as pixels (one `RenderTexture`) was left as a future possibility, noted on #782.
 - **Worked:** looking at a trace before changing anything showed where a walker step's ~100 ms of JS went (placement, `describeScene`, `setScene`), so the change went after those. A test comparing the scene described with kept pictures against one described afresh, over real rooms, steps, hovers, door selections and door animations, caught a real difference straight away: a tile's `image.frame` is its placed sprite, so a kept one carries an old paint order. The renderer reads only the frame's rectangle, so the test compares that. Removing the fog or door check from the reuse makes the tests fail.
 - **Needed correction:** one `useMemo` dependency was flagged by lint only at the end. The first headless before/after runs were swamped by other load on the machine; reruns on a quiet machine, and real Chrome over CDP, gave consistent numbers (walking 9–12 fps → 24–25 fps, walker step `describeScene` 15–18 → 6 ms, `setScene` 16–24 → 4.5 ms).
+### 2026-12-20: skill stats for combat, expeditions and salvage (#762)
+
+25 per-mind `skill_*` stats wired at their rule sites, each the difference the skill made. Elusive's dodges reuse #761's "same state, holder without the skill" pattern (`escapeOdds`, read before the roll in all three attack paths). Judgment calls to confirm with the owner: Tracker counts every crewmate found alive while a Tracker explores (the skill only removes Found dead from the draw, so there is no per-event difference to measure); a Wrestler's Solid counts 0; Strateguru counts asteroids left out too. Worked: copying #761's structure kept it to one pass; tests caught two wrong setup assumptions (equipment id, a private `spawnWave`).
+
+### 2026-12-20 — Remote dev proxy (`dev:staging`, `dev:test`, `dev:production`)
+- Added `MUSH2_API_TARGET` support to `web/vite.config.ts` (enabling `changeOrigin: true` only for remote targets so local `npm run dev` keeps preserving `Host` for worktree-port cookie names) and `--env <staging|test|production>` in `tools/src/dev/dev.ts` reusing `adminBase` from `tools/src/ops/adminClient.ts`.
+- Exposed `npm run dev:staging`, `npm run dev:test`, and `npm run dev:production` in root `package.json` to run Vite alone against a deployed Worker for UI iteration on public replays and game lists without local wrangler.
+
+### 2026-12-20 — Skill stats for better odds (#763)
+
+- **Decision:** Implemented the 11 counterfactual odds skill stats in #763 (Determined, Expert successes/dirt/injuries, Independent, Gunner and Infantryman turret hits, IT Expert hacks, Medic surgeries, Technician repairs/renovations, and Shooter firearm critical hits), with en/fr/es labels.
+- **How it worked:** Adding `oddsSuccess`/`oddsDirty`/`oddsInjury` to `Modifier.skillStats` and computing per-skill counterfactual chances with `skillOdds` in `performAction` before `getUp`, streak resets, or Independent stack clearing meant all 8 action-success skills and both Expert downside stats handled stacking (e.g. Gunner + Infantryman, Independent + Expert) with one generic helper and zero extra RNG draws. Splitting `pickWeighted` out of `rollWeighted` let `AttackAction.apply` re-evaluate Shooter's firearm outcome weights on the same `rollFloat`.
+
+### 2026-12-20 — Skill stats on the post-game page (#764)
+
+- Added a Skills section to `web/src/hud/EndStats.tsx` driven directly from `SKILL_STATS`, reusing the per-seat table layout (and mobile seat picker) from the Crew section, with skill icons (`ownSkillIcon`) beside localized skill names (`skills.names.*`, sorted by localized name) and blank cells for empty seats.
+- Shared counters listed in both `STAT_GROUPS` and `SKILL_STATS` render in both tables from the same `PlayerState.stats` counter; added `postGame.skillStats` in `en`/`fr`/`es` `site.json` and unit tests covering desktop, mobile, shared counters, and en/fr/es labels.
+- Verified with `npm run verify:web` (typecheck, lint, 1805 tests, production build).
+
+## 2026-12-20: Determined rework (Determination) and 99% roll stats
+
+- **Decision (owner):** Determined (`persistent`) drops its x1.5 failure streak. Once a day a free, instant, private action (`become_determined`, modelled on Genius's Eureka moment) gives the private `determination` status; the next action with odds below 99% rolls at 99% and the roll uses it up. Owner picked from options: 0 AP with a private log line, lasts until used, only the main success roll under 99%, Determination stats count every lifted roll. Stats: `skill_persistent_determined_successes`/`_failures` and a skill-agnostic `rolls_failed_at_99`.
+- **What worked:** `Action.chance` already centralises odds, so the lift is one check there plus `chanceWithoutDetermination`, which `performAction` uses to tell whether the status was what lifted the roll. Skill-odds stats (Expert etc.) automatically don't count a Determination-lifted roll, because without the skill it is still 99%.
+- **Needed correction:** first verify run missed `ActionDef` (the registry's interface) needing the new method, and the skill-effect text test forbids typed numbers, so the 99 became a `{{chance}}` placeholder fed from `MAX_ROLLED_CHANCE`. The old `skill_persistent_successes_gained` stat was dropped without an upgrade step after checking no release tag contains the commit that added it.
+- **AI choice, not asked:** Determination can't be re-activated while the status is unused (no stacking).
+
+## 2026-12-20: Approve game-version changes at `npm run release`
+
+A release tag's staging deploy stopped at the deploy guard (STATE_VERSION 125 -> 126) with no terminal to confirm in, and the owner only found out in Actions. `npm run release` now compares STATE_VERSION/MIN_STATE_VERSION at the commit with the previous release, asks you to type `staging` when either moved, and writes `Allow-Version-Change: staging from <state>/<min>` into the annotated tag's message; `deploy.ts` passes `--tag` to the guard, which accepts the line only for that env and only while the live build has exactly those versions. Chose the tag message over having the release script set the `ALLOW_VERSION_CHANGE` repository variable, because the workflow's token can't delete variables, so a variable would stay set for later deploys. Production still uses the variable. The version comparison and approval-line parsing moved into `releaseInfo.ts` (pure, tested); the guard reuses them.
+
+## 2026-12-20: Finished games page redesign (glory and day length stored)
+
+- Owner asked for a new Voyages layout: one row per game over the ending banner (card-tall, true aspect ratio), outcome top-left, then facts (days, cycles, date as subtitle), humans and Mush, each player a bust with name/character and glory/upvotes; no commentary; on phones the outcome is a full-width banner.
+- Glory and cycles per day weren't in D1, so Claude asked before adding migration `0018_finished_glory.sql`; older games show no glory and count days at the default 8 cycles.
+- "Rows max out at 4 on desktop" was ambiguous (games per page vs players per column); Claude asked, and the owner meant each crew list's columns.
+- Needed correction: the glory label lived in the lazily loaded game catalog, so the site page needed its own `games.glory` key; a real-D1 test fixture built records without the type and only failed at bind time.
+
+## 2026-12-20: Supercritical item attribute for the hacker kit
+
+Owner asked for the hacker kit to get its own item attribute: same star icon, but a "Supercritical" name and a card saying to keep it somewhere safe and make sure someone trusted knows where it is (unlike critical items, the crew shouldn't all know where it is). `ItemAttrIcons` picks the name and description with `isSupercriticalItem`; en/fr/es strings, a test and a design-kit sample. Worked first try; no rule change.
+
+## 2026-12-21: Finished games page, owner's visual pass
+
+- Owner dropped "4 rows max" for a plain grid: facts, then three equal columns (two of humans, Mush always rightmost), every player a same-sized dark chip like the item attributes, names on one line with an ellipsis; the verdict line became an opaque header band. On phones the ending art moved from a banner under the verdict to the background of the facts, the verdict and the link (now just "Replay") share one row that doesn't wrap.
+- Needed correction: Claude first started a ResizeObserver hook picking the fewest rows that fit, from an over-literal read of "balance"; the owner stopped it and wanted the fixed grid. Glory showed NaN because the client checked `!== null` and an older server left the field out; it now checks for a number and shows the glory icon with "Not recorded". A `title=` on truncated names failed the repo's no-title a11y test and was removed.

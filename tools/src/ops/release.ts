@@ -3,9 +3,13 @@
 //   node tools/src/ops/release.ts check <tag>      a release tag: the date format, annotated, on origin/main
 //   node tools/src/ops/release.ts notes <tag>      the GitHub Release notes: the Changelog: lines since the last release
 //   node tools/src/ops/release.ts live --env <env> the release that env is running (prints the tag), or why there is none
-//   npm run release [-- <commit>] [--yes]          tag a commit on origin/main (default HEAD) with today's next release
+//   npm run release [-- <commit>] [--yes] [--allow-version-change]
+//                                                  tag a commit on origin/main (default HEAD) with today's next release
 //                                                  tag (YYYY.MM.DD, then .2, .3), show its notes, and push it after a yes
-//                                                  (answer e to edit the patch notes in $VISUAL or $EDITOR first)
+//                                                  (answer e to edit the patch notes in $VISUAL or $EDITOR first). If
+//                                                  STATE_VERSION or MIN_STATE_VERSION moved since the previous release,
+//                                                  it asks first and records the approval in the tag, so the staging
+//                                                  deploy doesn't stop at the deploy guard.
 //
 // Each exits non-zero with the reason on stderr when the answer is no.
 
@@ -30,11 +34,15 @@ import {
   readLive,
   releaseDay,
   releaseNotes,
+  stateVersionChanges,
+  stateVersionsIn,
+  versionApprovalLine,
 } from "./releaseInfo.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const PATCH_NOTES_REL = "wiki/src/content/docs/en/patch-notes.md";
 const PATCH_NOTES_PATH = resolve(ROOT, PATCH_NOTES_REL);
+const NORMALIZE_REL = "shared/src/normalizeState.ts";
 
 function git(args: string[]): string | undefined {
   const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -64,10 +72,14 @@ function check(tag: string): void {
   console.log(`release: ${tag} is a release tag on main (${commit}).`);
 }
 
+/** The release before `tag` that is reachable from commit `rev`, if any. */
+function previousReleaseFor(rev: string, tag: string): string | undefined {
+  return previousRelease((git(["tag", "--merged", rev]) ?? "").split("\n").filter(Boolean), tag);
+}
+
 /** Full commit messages (oldest first, NUL-separated) for `tag` on commit `rev`, since the previous release reachable from it. */
 function messagesFor(rev: string, tag: string): string {
-  const reachable = (git(["tag", "--merged", rev]) ?? "").split("\n").filter(Boolean);
-  const prev = previousRelease(reachable, tag);
+  const prev = previousReleaseFor(rev, tag);
   const range = prev ? `${prev}..${rev}` : rev;
   const log = git(["log", "--reverse", range, "--format=%B%x00"]);
   if (log === undefined) fail(`git log ${range} failed.`);
@@ -122,8 +134,12 @@ function editNotes(tag: string, body: string): string | undefined {
 
 /** `npm run release [-- <commit>] [--yes]`: tag a commit on origin/main with today's next release tag and push it. */
 async function tag(args: string[]): Promise<void> {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { yes: { type: "boolean" } } });
-  if (positionals.length > 1) fail("usage: npm run release [-- <commit>] [--yes]");
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { yes: { type: "boolean" }, "allow-version-change": { type: "boolean" } },
+  });
+  if (positionals.length > 1) fail("usage: npm run release [-- <commit>] [--yes] [--allow-version-change]");
   if (git(["fetch", "--quiet", "--tags", "origin"]) === undefined) fail("git fetch origin failed.");
   const commit = git(["rev-parse", "--verify", "--quiet", `${positionals[0] ?? "HEAD"}^{commit}`])?.trim();
   if (!commit) fail(`no commit ${positionals[0]}.`);
@@ -154,6 +170,27 @@ async function tag(args: string[]): Promise<void> {
     if (hasPatchNotesSection(readFileSync(PATCH_NOTES_PATH, "utf8"), next)) {
       fail(`${PATCH_NOTES_REL} already has a section for ${next}.`);
     }
+  }
+
+  // A game-version change since the previous release (what staging normally runs) would stop the staging deploy at the
+  // deploy guard. Ask now and record the yes in the tag, which the guard accepts while staging still runs those versions.
+  let tagMessage = next;
+  const prev = previousReleaseFor(commit, next);
+  const was = prev ? stateVersionsIn(git(["show", `refs/tags/${prev}:${NORMALIZE_REL}`]) ?? "") : undefined;
+  const now = stateVersionsIn(git(["show", `${commit}:${NORMALIZE_REL}`]) ?? "");
+  const changes = was && now ? stateVersionChanges(was, now, "staging") : [];
+  if (prev && (!was || !now)) {
+    console.log(`Can't compare ${NORMALIZE_REL} with ${prev}; the deploy guard checks it against staging when it deploys.\n`);
+  }
+  if (was && changes.length > 0) {
+    console.log(`GAME VERSION CHANGE since ${prev}:\n${changes.map((c) => `  ${c}`).join("\n")}\n`);
+    if (!values["allow-version-change"]) {
+      if (values.yes || !process.stdin.isTTY) fail("this release changes the game version: pass --allow-version-change to allow it.");
+      if ((await ask("Type staging to allow this change on staging, anything else to stop: ")) !== "staging") {
+        fail("stopped; nothing was tagged.");
+      }
+    }
+    tagMessage = `${next}\n\n${versionApprovalLine("staging", was)}`;
   }
 
   // The patch-notes section's text, which `e` lets you edit; the GitHub Release reads it back from the tag.
@@ -191,7 +228,7 @@ async function tag(args: string[]): Promise<void> {
       git(["checkout", "--", PATCH_NOTES_REL]);
       fail(`git commit for ${next} patch notes failed.`);
     }
-    if (git(["tag", "-a", next, "-m", next, "HEAD"]) === undefined) {
+    if (git(["tag", "-a", next, "-m", tagMessage, "HEAD"]) === undefined) {
       git(["reset", "--mixed", "HEAD~1"]);
       git(["checkout", "--", PATCH_NOTES_REL]);
       fail(`git tag ${next} failed.`);
@@ -203,7 +240,7 @@ async function tag(args: string[]): Promise<void> {
       fail(`git push of main and ${next} failed; the local commit and tag were removed.`);
     }
   } else {
-    if (git(["tag", "-a", next, "-m", next, commit]) === undefined) fail(`git tag ${next} failed.`);
+    if (git(["tag", "-a", next, "-m", tagMessage, commit]) === undefined) fail(`git tag ${next} failed.`);
     if (git(["push", "--quiet", "origin", `refs/tags/${next}`]) === undefined) {
       git(["tag", "-d", next]);
       fail(`git push of ${next} failed; the local tag was removed.`);
@@ -238,5 +275,5 @@ else if (command === "live") {
   if (!env || !DEPLOY_ENVS.includes(env)) fail(`usage: release.ts live --env <${DEPLOY_ENVS.join("|")}>`);
   live(env);
 } else {
-  fail("usage: release.ts check <tag> | notes <tag> | live --env <env> | tag [<commit>] [--yes]");
+  fail("usage: release.ts check <tag> | notes <tag> | live --env <env> | tag [<commit>] [--yes] [--allow-version-change]");
 }

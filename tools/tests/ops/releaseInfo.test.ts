@@ -2,6 +2,7 @@ import { patchNotesAnchor } from "@mush2/shared";
 import { slug } from "github-slugger";
 import { describe, expect, it } from "vitest";
 import {
+  approvedVersionChange,
   changelogEntries,
   compareReleases,
   formatPatchNotesSection,
@@ -17,6 +18,9 @@ import {
   previousRelease,
   releaseDay,
   releaseNotes,
+  stateVersionChanges,
+  stateVersionsIn,
+  versionApprovalLine,
 } from "../../src/ops/releaseInfo.ts";
 
 describe("release tags (#702)", () => {
@@ -202,5 +206,29 @@ describe("a deployment's live version (#702)", () => {
   it("refuses a deployment split across versions", () => {
     const split = { versions: [{ version_id: "v1" }, { version_id: "v2" }] };
     expect(parseLive(split, view)).toEqual({ problem: "the live deployment is split across 2 versions" });
+  });
+});
+
+describe("game-version changes at release", () => {
+  it("reads both versions from normalizeState.ts's source", () => {
+    expect(stateVersionsIn("export const STATE_VERSION = 126;\nexport const MIN_STATE_VERSION = 114;")).toEqual({ state: 126, min: 114 });
+    expect(stateVersionsIn("export const STATE_VERSION = 126;")).toBeUndefined();
+  });
+
+  it("lists nothing when neither version moves, and each move when one does", () => {
+    expect(stateVersionChanges({ state: 5, min: 2 }, { state: 5, min: 2 }, "staging")).toEqual([]);
+    expect(stateVersionChanges({ state: 5, min: 2 }, { state: 6, min: 2 }, "staging")[0]).toBe("STATE_VERSION goes 5 -> 6.");
+    const both = stateVersionChanges({ state: 5, min: 2 }, { state: 6, min: 3 }, "staging");
+    expect(both).toHaveLength(4);
+    expect(both[1]).toContain("EVERY GAME RUNNING ON STAGING ENDS");
+    expect(stateVersionChanges({ state: 6, min: 2 }, { state: 5, min: 2 }, "staging")[0]).toContain("goes DOWN");
+  });
+
+  it("round-trips the approval line through a tag message, for its environment only", () => {
+    const message = `2026.12.21\n\n${versionApprovalLine("staging", { state: 125, min: 114 })}\n`;
+    expect(message).toContain("Allow-Version-Change: staging from 125/114");
+    expect(approvedVersionChange(message, "staging")).toEqual({ state: 125, min: 114 });
+    expect(approvedVersionChange(message, "production")).toBeUndefined();
+    expect(approvedVersionChange("2026.12.21", "staging")).toBeUndefined();
   });
 });

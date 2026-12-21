@@ -488,6 +488,7 @@ export const FinishedGameSchema = named(
     startedAt: z.int(),
     endedAt: z.int(),
     cycles: z.int(),
+    cyclesPerDay: z.int().min(1).nullable().meta({ description: "The ship's cycles per day; null for a game recorded before it was stored." }),
     winner: z.enum(["mush", "humans"]).nullable(),
     ending: z.enum(["sol", "eden", "humans_dead", "ship_destroyed", "retired"]),
     crew: z.array(
@@ -502,6 +503,7 @@ export const FinishedGameSchema = named(
         alive: z.boolean(),
         commentary: z.string().nullable().meta({ description: "The player's final post-game commentary, or null if none (always null in single player)." }),
         upvotes: z.int().min(0).meta({ description: "Upvotes received in post-game; 0 when none (always 0 in single player)." }),
+        glory: z.int().nullable().meta({ description: "Final glory score; null for a staff-retired ship or a game recorded before glory was stored." }),
       }),
     ),
     singlePlayer: z.boolean().meta({ description: "A single-player game. Only `GET /api/games/<id>` can return one (to its player); the list never does." }),

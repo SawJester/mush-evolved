@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759, #760, #761): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759, #760, #761, #762, #763): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -26,6 +26,8 @@ export const STAT_GROUPS = {
     "wheelchair_pushes",
     "summons_called",
     "times_summoned",
+    // Owner, 2026-12-20: failed action rolls at 99% odds, whatever raised them.
+    "rolls_failed_at_99",
   ],
   // Food, Drink & Hygiene
   food: [
@@ -279,7 +281,7 @@ export type StatGroupId = keyof typeof STAT_GROUPS;
 /** General (non-skill) per-mind gameplay statistic id (`STAT_GROUPS`). */
 export type GeneralStatId = (typeof STAT_GROUPS)[StatGroupId][number];
 
-/** Per-skill gameplay statistic ids (`PlayerState.stats`, per mind only; #685, #760, #761). */
+/** Per-skill gameplay statistic ids (`PlayerState.stats`, per mind only; #685, #760, #761, #762). */
 export const SKILL_STAT_IDS = [
   "skill_astrophysician_ap_saved",
   "skill_botanic_points_granted",
@@ -346,6 +348,45 @@ export const SKILL_STAT_IDS = [
   "skill_strong_skin_spores_blocked",
   "skill_strong_skin_diseases_blocked",
   "skill_torturer_actions_revealed",
+  // #762: combat, expeditions and salvage
+  "skill_gunner_damage_extra",
+  "skill_sturdy_damage_extra",
+  "skill_wrestler_damage_extra",
+  "skill_escape_guards_slipped",
+  "skill_escape_attacks_dodged",
+  "skill_space_tactics_hunters_avoided",
+  "skill_infantryman_blaster_uses",
+  "skill_rebel_blaster_uses",
+  "skill_rebel_diversions",
+  "skill_fireman_fires_extinguished",
+  "skill_botanic_fruit_extra",
+  "skill_skilful_fruit_extra",
+  "skill_diplomacy_combats_prevented",
+  "skill_diplomacy_trades_completed",
+  "skill_skilful_combats_prevented",
+  "skill_skilful_trades_completed",
+  "skill_gunman_expedition_strength",
+  "skill_survival_hp_blocked",
+  "skill_survival_steaks_extra",
+  "skill_hunt_players_found",
+  "skill_metaliciste_metal_scraps_gained",
+  "skill_metaliciste_plastic_scraps_gained",
+  "skill_metaliciste_rations_gained",
+  "skill_metaliciste_fuel_capsules_gained",
+  "skill_metaliciste_oxygen_capsules_gained",
+  // #763: better odds
+  "skill_persistent_determined_successes",
+  "skill_persistent_determined_failures",
+  "skill_expert_successes_gained",
+  "skill_expert_times_soiled",
+  "skill_expert_injuries_caused",
+  "skill_unconcerned_successes_gained",
+  "skill_gunner_turret_hits_gained",
+  "skill_infantryman_turret_hits_gained",
+  "skill_computer_hacks_gained",
+  "skill_medic_surgeries_gained",
+  "skill_engineer_repairs_gained",
+  "skill_gunman_critical_hits_gained",
 ] as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[number];
@@ -363,24 +404,35 @@ export const SKILL_STATS = {
   astrophysician: ["skill_astrophysician_ap_saved", "skill_astrophysician_sectors_revealed"],
   biologist: ["skill_biologist_research_progress", "skill_biologist_drug_options_picked"],
   bodyguard: ["protects_used", "skill_bodyguard_cycles_with_vip", "skill_bodyguard_ap_surcharged"],
-  botanic: ["skill_botanic_points_granted", "plants_grafted"],
+  botanic: ["skill_botanic_points_granted", "plants_grafted", "skill_botanic_fruit_extra"],
   caffeinomaniac: ["skill_caffeinomaniac_ap_gained"],
   cold_blood: ["skill_cold_blood_ap_gained"],
   confident: ["skill_confident_morale_generated", "skill_confident_actions_revealed"],
-  computer: ["skill_computer_points_granted"],
+  computer: ["skill_computer_points_granted", "skill_computer_hacks_gained"],
   cook: ["skill_cook_points_granted"],
   creative: ["skill_creative_ap_gained"],
   designer: ["skill_designer_points_granted"],
   devoted: ["skill_devoted_ap_gained"],
-  engineer: ["skill_engineer_points_granted", "skill_engineer_pilgred_progress", "doors_reinforced", "items_dismantled"],
+  diplomacy: ["skill_diplomacy_combats_prevented", "skill_diplomacy_trades_completed"],
+  escape: ["skill_escape_guards_slipped", "skill_escape_attacks_dodged"],
+  engineer: [
+    "skill_engineer_points_granted",
+    "skill_engineer_pilgred_progress",
+    "skill_engineer_repairs_gained",
+    "doors_reinforced",
+    "items_dismantled",
+  ],
+  expert: ["skill_expert_successes_gained", "skill_expert_times_soiled", "skill_expert_injuries_caused"],
   fast_backward: ["u_turns"],
-  fireman: ["fires_extinguished_by_hand"],
+  fireman: ["fires_extinguished_by_hand", "skill_fireman_fires_extinguished"],
   first_aid: ["skill_first_aid_points_granted", "skill_first_aid_drug_options_picked"],
   frugivore: ["skill_frugivore_ap_gained"],
   green_thumb: ["skill_green_thumb_graft_cycles_skipped"],
-  gunman: ["skill_gunman_points_granted"],
+  gunman: ["skill_gunman_points_granted", "skill_gunman_expedition_strength", "skill_gunman_critical_hits_gained"],
+  gunner: ["skill_gunner_damage_extra", "skill_gunner_turret_hits_gained"],
   hauler: ["skill_hauler_mp_saved", "skill_hauler_cycles_four_items"],
-  infantryman: ["skill_infantryman_points_granted"],
+  hunt: ["skill_hunt_players_found"],
+  infantryman: ["skill_infantryman_points_granted", "skill_infantryman_blaster_uses", "skill_infantryman_turret_hits_gained"],
   juge: ["anathemata_cast"],
   leadership: ["speeches_given", "skill_leadership_morale_generated"],
   lethargy: ["skill_lethargy_ap_gained"],
@@ -390,7 +442,15 @@ export const SKILL_STATS = {
     "skill_maintenance_agent_botany_points_granted",
     "skill_maintenance_agent_cooking_points_granted",
   ],
-  medic: ["skill_medic_research_progress", "skill_medic_hp_healed_extra", "skill_medic_medikit_surgeries"],
+  medic: ["skill_medic_research_progress", "skill_medic_hp_healed_extra", "skill_medic_medikit_surgeries", "skill_medic_surgeries_gained"],
+  metaliciste: [
+    "snoops_performed",
+    "skill_metaliciste_metal_scraps_gained",
+    "skill_metaliciste_plastic_scraps_gained",
+    "skill_metaliciste_rations_gained",
+    "skill_metaliciste_fuel_capsules_gained",
+    "skill_metaliciste_oxygen_capsules_gained",
+  ],
   motivator: ["speeches_given", "skill_motivator_mp_generated"],
   mycologist: ["spores_removed"],
   neron_only_friend: [
@@ -403,21 +463,32 @@ export const SKILL_STATS = {
   optimistic: ["jokes_told", "jokes_retold", "skill_optimistic_morale_generated"],
   panic: ["skill_panic_ap_gained", "skill_panic_mp_gained"],
   paranoid: ["skill_paranoid_ap_saved"],
+  persistent: ["skill_persistent_determined_successes", "skill_persistent_determined_failures"],
   physicist: ["skill_physicist_points_granted", "skill_physicist_pilgred_progress"],
   pilot: ["skill_pilot_piloting_actions"],
   politician: ["coups_staged"],
   polymath: ["skill_polymath_points_granted", "skill_polymath_extra_channel_messages"],
   premonition: ["skill_premonition_actions_revealed"],
   radio_expert: ["skill_radio_expert_rebel_progress", "skill_radio_expert_sol_links"],
+  rebel: ["skill_rebel_blaster_uses", "skill_rebel_diversions"],
   robotics: ["drones_upgraded"],
   shrink: ["comforts_given", "skill_shrink_morale_generated"],
-  skilful: ["skill_skilful_research_progress", "skill_skilful_drug_options_picked"],
+  skilful: [
+    "skill_skilful_research_progress",
+    "skill_skilful_drug_options_picked",
+    "skill_skilful_fruit_extra",
+    "skill_skilful_combats_prevented",
+    "skill_skilful_trades_completed",
+  ],
+  space_tactics: ["skill_space_tactics_hunters_avoided"],
   sprint: ["skill_sprint_mp_gained"],
   stickler: ["skill_stickler_dirt_blocked"],
   strong_skin: ["skill_strong_skin_spores_blocked", "skill_strong_skin_diseases_blocked"],
-  sturdy: ["skill_sturdy_mp_saved", "crew_thrown_out"],
+  sturdy: ["skill_sturdy_mp_saved", "skill_sturdy_damage_extra", "crew_thrown_out"],
+  survival: ["skill_survival_hp_blocked", "skill_survival_steaks_extra"],
   torturer: ["interrogations", "skill_torturer_actions_revealed"],
-  wrestler: ["crew_thrown_out"],
+  unconcerned: ["skill_unconcerned_successes_gained"],
+  wrestler: ["skill_wrestler_damage_extra", "crew_thrown_out"],
 } as const satisfies Partial<Record<SkillId, readonly StatId[]>>;
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
