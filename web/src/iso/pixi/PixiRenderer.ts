@@ -684,6 +684,11 @@ export class PixiRenderer {
         const flashSeen = (pic as ScenePicture & Pick<SceneSprite, "flash">).flash ?? 0;
         d = { sprite: new Sprite(Texture.EMPTY), pic, frame: -1, animStart: now, textureKey: "", flashSeen, ...(fade === "in" && { fade: { dir: "in" as const, start: now } }) };
         this.drawn.set(key, d);
+      } else if (d.pic === pic && !d.fade) {
+        // The same picture as last time (describeScene keeps a fogged tile's): already painted and placed, and the
+        // ticker keeps its animation and bob going (#782).
+        next.push(d);
+        continue;
       } else if (animId(d.pic.anim) !== animId(pic.anim)) {
         d.animStart = now;
       }

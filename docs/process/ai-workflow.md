@@ -9246,3 +9246,9 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 ### 2026-12-20: #761 review round
 
 - The owner asked whether Bodyguard's "cycles with the VIP" count belonged in an `onCycle` hook rather than the `advanceCycle` loop in `rules.ts`. It did, and it moved to `modifiers/skills/bodyguard.ts`. The owner also suggested measuring Antique Perfume and Strong Skin with `withoutSkill`. The assistant explained why that doesn't work: Perfume protects through a timed `immune` status that removing the skill doesn't take away, and Strong Skin is a roll. The fruit-versus-shower gap stays as a known gap.
+
+## 2026-12-20: Keep fogged rooms' pictures between scenes (#782)
+
+- **Decision (owner):** keep the fogged tiles' pictures field by field (`KeptPictures` in `scene.ts`; the renderer skips a picture it already drew) instead of the issue sketch's split of `describeScene` into two parts. Caching the fogged rooms as pixels (one `RenderTexture`) was left as a future possibility, noted on #782.
+- **Worked:** looking at a trace before changing anything showed where a walker step's ~100 ms of JS went (placement, `describeScene`, `setScene`), so the change went after those. A test comparing the scene described with kept pictures against one described afresh, over real rooms, steps, hovers, door selections and door animations, caught a real difference straight away: a tile's `image.frame` is its placed sprite, so a kept one carries an old paint order. The renderer reads only the frame's rectangle, so the test compares that. Removing the fog or door check from the reuse makes the tests fail.
+- **Needed correction:** one `useMemo` dependency was flagged by lint only at the end. The first headless before/after runs were swamped by other load on the machine; reruns on a quiet machine, and real Chrome over CDP, gave consistent numbers (walking 9–12 fps → 24–25 fps, walker step `describeScene` 15–18 → 6 ms, `setScene` 16–24 → 4.5 ms).

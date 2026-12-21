@@ -27,6 +27,20 @@ export {
 } from "./paintOrder.ts";
 export { createSceneCache, type SceneCache, type SceneCacheStats } from "./sceneCache.ts";
 
+const spreadOn = new WeakMap<readonly { x: number; y: number }[], Map<number, { x: number; y: number }[]>>();
+
+/**
+ * `spreadActors`, kept per cell list and count: a neighbour's people are spread again only when how many there are
+ * changes, not on every walker step in the room you're in (#782). Callers mustn't change what it returns.
+ */
+export function spreadActorsKept(cells: readonly { x: number; y: number }[], count: number): readonly { x: number; y: number }[] {
+  let byCount = spreadOn.get(cells);
+  if (!byCount) spreadOn.set(cells, (byCount = new Map()));
+  let spots = byCount.get(count);
+  if (!spots) byCount.set(count, (spots = spreadActors(cells, count)));
+  return spots;
+}
+
 /**
  * Deterministic standing spots, one per actor in the order given: prefer open
  * floor (cells far from anything blocking), then the middle of that floor.
