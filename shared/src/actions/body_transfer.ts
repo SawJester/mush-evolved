@@ -4,6 +4,7 @@ import { logPrivate, withLogActor } from "../log.ts";
 import { swapMinds } from "../mind.ts";
 import { hasSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type BodyTransferActionData = { type: "body_transfer"; target: string };
@@ -60,6 +61,7 @@ export class BodyTransferAction extends Action<BodyTransferActionData> {
     removeStatus(victim, "ninja");
     removeStatus(victim, "hidden_symptoms");
     delete player.radioHack; // the hacker's Transfer ends their Radio Piracy hack (owner, 2026-11-18)
+    recordStat(state, player, "body_transfers");
     swapMinds(state, player, victim);
     // `player` is the old body, now the victim's (human); `victim` is the Mush's new body.
     delete state.contamination[victim.id];

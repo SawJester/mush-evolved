@@ -19,6 +19,7 @@ import { everyoneRefusal } from "./mentions.ts";
 import { isMute, spokenText } from "./modifiers.ts";
 import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
+import { recordStat } from "./stats.ts";
 import { MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, GameState, PlayerId, PlayerState } from "./types.ts";
 
@@ -91,6 +92,7 @@ export function tappedChannels(state: Readonly<GameState>, player: Readonly<Play
 export function placeHack(state: GameState, hacker: PlayerState, target: PlayerId): void {
   hacker.radioHack = { target, chatSeq: { ...state.chatSeq } };
   hacker.radioHackToday = true;
+  recordStat(state, hacker, "radio_piracy_uses");
 }
 
 /**

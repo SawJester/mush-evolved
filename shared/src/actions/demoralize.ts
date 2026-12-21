@@ -2,6 +2,7 @@ import { Action, IN_PRESELECTION, peopleHere, type ActionTag, type ActionVisibil
 import { gainMorale } from "../adjustStats.ts";
 import { logCovert } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DemoralizeActionData = { type: "demoralize"; target: string };
@@ -41,6 +42,7 @@ export class DemoralizeAction extends Action<DemoralizeActionData> {
   override apply(state: GameState, player: PlayerState, target: DemoralizeActionData): void {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     logCovert(state, player.id, "demoralized", { name: player.character, target: victim.character });
+    recordStat(state, player, "demoralizes_used");
     gainMorale(state, victim, -state.config.demoralize.morale);
   }
 }

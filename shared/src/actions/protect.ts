@@ -1,6 +1,7 @@
 import { Action, IN_PRESELECTION, peopleHere, isString } from "./action.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ProtectActionData = { type: "protect"; target: string };
@@ -42,6 +43,7 @@ export class ProtectAction extends Action<ProtectActionData> {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     for (const o of state.players) if (o.protectedBy === player.id) delete o.protectedBy;
     victim.protectedBy = player.id;
+    recordStat(state, player, "protects_used");
     logPublic(state, player.room, "protected", { name: player.character, target: victim.character });
   }
 }

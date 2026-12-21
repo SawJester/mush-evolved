@@ -4,6 +4,7 @@ import { sabotageableEquipment, sabotageableItems } from "./sabotage.ts";
 import { logSecret } from "../log.ts";
 import { rollInt } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type GreenJellyActionData = { type: "green_jelly"; equipment: string } | { type: "green_jelly"; item: string };
@@ -51,6 +52,7 @@ export class GreenJellyAction extends Action<GreenJellyActionData> {
   override apply(state: GameState, player: PlayerState, target: GreenJellyActionData): void {
     const cycles = rollInt(state, state.config.greenJelly.maxCycles) + 1;
     grantGlory(state, "GREEN_JELLY", player.id);
+    recordStat(state, player, "green_jelly_made");
     if ("item" in target) {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
       item.jelly = cycles;

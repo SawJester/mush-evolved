@@ -1,6 +1,7 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { addSample, ResearchAction, type ResearchActionData } from "./research.ts";
 import type { ResearchId } from "../research.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SpoilResearchActionData = { type: "spoil_research"; equipment: string; research: string };
@@ -42,6 +43,7 @@ export class SpoilResearchAction extends Action<SpoilResearchActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SpoilResearchActionData): void {
+    recordStat(state, player, "research_spoiled");
     addSample(state, player, target.research as ResearchId, true);
   }
 }

@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -218,9 +218,58 @@ export const STAT_GROUPS = {
     "schrodinger_mush_caresses",
   ],
   // Combat & Security
-  combat: ["damage_dealt_to_crew", "humans_killed", "mush_killed", "hostiles_killed"],
+  combat: [
+    "damage_dealt_to_crew",
+    "humans_killed",
+    "mush_killed",
+    "hostiles_killed",
+    // v2, #758
+    "punches_thrown",
+    "punches_landed",
+    "weapon_attacks",
+    "weapon_hits",
+    "damage_dealt_to_humans",
+    "damage_dealt_to_mush",
+    "damage_dealt_to_hostiles",
+    "interrogations",
+    "guards_started",
+    "protects_used",
+    "crew_thrown_out",
+    "ceasefires_called",
+    "snoops_performed",
+    "hacks_performed",
+    "radio_piracy_uses",
+    "delogs_performed",
+    "anathemata_cast",
+  ],
   // Mush
-  mush: ["spores_extracted", "spores_placed", "conversions", "sabotages", "secret_actions_leaked"],
+  mush: [
+    "spores_extracted",
+    "spores_placed",
+    "conversions",
+    "sabotages",
+    "secret_actions_leaked",
+    // v2, #758
+    "spores_consumed",
+    "items_spiked",
+    "direct_contaminations",
+    "doors_sabotaged",
+    "research_spoiled",
+    "research_spoiled_others",
+    "diseases_given",
+    "nightmares_given",
+    "demoralizes_used",
+    "green_jelly_made",
+    "mass_moulderings",
+    "fairy_rings_grown",
+    "fairy_rings_tapped",
+    "rooms_trapped",
+    "traps_triggered_by_victim",
+    "body_transfers",
+    "pheromodem_queries",
+    "ninja_dodges",
+    "nimble_uses",
+  ],
 } as const;
 
 export type StatGroupId = keyof typeof STAT_GROUPS;

@@ -3,6 +3,7 @@ import { addDisease } from "../diseases.ts";
 import { logCovert } from "../log.ts";
 import { rollInt } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type GiveDiseaseActionData = { type: "give_disease"; target: string };
@@ -45,6 +46,8 @@ export class GiveDiseaseAction extends Action<GiveDiseaseActionData> {
     else logCovert(state, player.id, "gaveDisease", { name: player.character, target: victim.character });
     const catchable = state.config.diseases.mushSkillDiseases.filter((d) => !victim.modifiers.includes(d));
     // A disease caught earns the Mush glory, and so does each catch down the chain it starts (diseases.ts, #545).
-    if (catchable.length > 0) addDisease(state, victim, catchable[rollInt(state, catchable.length)]!, player.mind);
+    if (catchable.length > 0 && addDisease(state, victim, catchable[rollInt(state, catchable.length)]!, player.mind)) {
+      recordStat(state, player, "diseases_given");
+    }
   }
 }

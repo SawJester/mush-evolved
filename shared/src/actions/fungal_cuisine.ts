@@ -48,6 +48,7 @@ export class FungalCuisineAction extends Action<FungalCuisineActionData> {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     player.spores -= 1;
     recordStat(state, player, "spores_placed");
+    recordStat(state, player, "items_spiked");
     item.spores = (item.spores ?? 0) + 1;
     item.sporedBy = [...(item.sporedBy ?? []), player.mind];
     logPrivate(state, player.id, "fungalCooked", { item: item.type, level: item.spores });

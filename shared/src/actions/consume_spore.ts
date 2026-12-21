@@ -3,6 +3,7 @@ import { changeAP } from "../adjustStats.ts";
 import { heal } from "../death.ts";
 import { logSecret } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ConsumeSporeActionData = { type: "consume_spore" };
@@ -37,6 +38,7 @@ export class ConsumeSporeAction extends Action<ConsumeSporeActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.spores -= 1;
+    recordStat(state, player, "spores_consumed");
     heal(state, player, state.config.consumeSpore.effect.hp);
     changeAP(state, player, state.config.consumeSpore.effect.ap);
     logSecret(state, player.id, "consumed", { name: player.character });

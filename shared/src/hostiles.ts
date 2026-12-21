@@ -100,7 +100,10 @@ export function giveHostileItem(state: GameState, hostile: Readonly<HostileState
  */
 export function damageHostile(state: GameState, hostile: HostileState, amount: number, killer?: PlayerState): void {
   if (!state.hostiles.includes(hostile) || amount <= 0) return;
+  const before = hostile.hp;
   hostile.hp = Math.max(0, hostile.hp - amount);
+  const lost = before - hostile.hp;
+  if (killer && lost > 0) recordStat(state, killer, "damage_dealt_to_hostiles", lost);
   if (hostile.hp > 0) return;
   if (killer) recordStat(state, killer, "hostiles_killed");
   for (const item of hostileItems(state, hostile)) item.at = { kind: "room", id: hostile.room };

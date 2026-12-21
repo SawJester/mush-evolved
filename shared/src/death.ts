@@ -88,7 +88,10 @@ export function damage(
     logPrivate(state, player.id, "loseHp", { amount: lost });
     recordStat(state, player, "hp_lost", lost);
     const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
-    if (attacker) recordStat(state, attacker, "damage_dealt_to_crew", lost);
+    if (attacker) {
+      recordStat(state, attacker, "damage_dealt_to_crew", lost);
+      recordStat(state, attacker, player.role === "human" ? "damage_dealt_to_humans" : "damage_dealt_to_mush", lost);
+    }
   }
   if (player.hp === 0) killPlayer(state, player, cause, killer);
 }

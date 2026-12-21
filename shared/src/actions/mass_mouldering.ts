@@ -5,6 +5,7 @@ import { logPrivate, logSecret } from "../log.ts";
 import { becameDirty } from "../modifiers.ts";
 import { hasSkill } from "../skills.ts";
 import { addStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type MassMoulderingActionData = { type: "mass_mouldering" };
@@ -44,6 +45,7 @@ export class MassMoulderingAction extends Action<MassMoulderingActionData> {
     player.spores -= state.config.massMouldering.spores;
     player.massMoulderingUsed = true;
     grantGlory(state, "MASS_MUSHIFICATION", player.id);
+    recordStat(state, player, "mass_moulderings");
     logSecret(state, player.id, "massMouldering", { name: player.character });
     for (const p of state.players) {
       if (!p.alive) continue;

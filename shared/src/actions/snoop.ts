@@ -4,6 +4,7 @@ import { produceItem } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { rollWeighted } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SnoopActionData = { type: "snoop" };
@@ -50,6 +51,7 @@ export class SnoopAction extends Action<SnoopActionData> {
     const kinds = Object.keys(found).filter(isItemTypeId);
     const kind = kinds[rollWeighted(state, kinds.map((k) => found[k]!))]!;
     const { item, inInventory } = produceItem(state, player, kind);
+    recordStat(state, player, "snoops_performed");
     logPrivate(state, player.id, inInventory ? "snooped" : "snoopedKnocked", { item: item.type });
   }
 
