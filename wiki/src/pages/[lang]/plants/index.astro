@@ -1,0 +1,123 @@
+---
+// The Plants page (#680): every species as a hydropot plant, on one page for every language. The hydropot, the
+// actions on a plant with their price (`wikiPlantFacts`), what a plant gives and the states it goes through (the game's
+// own wording), then the species: the banana tree with its grow time, the 12 alien plants and the 66 hybrids, each
+// anchored at its species id and linked to its fruit. An alien or hybrid plant's grow time and its fruit's effects are
+// drawn per game, so they never appear. Then any hand-written prose (src/content/prose/<lang>/plants/plants.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { ALIEN_FRUIT_ITEMS, DEFAULT_CONFIG, HYBRID_FRUIT_ITEMS, WIKI_LANGUAGES, wikiItemUrl, wikiPlantFacts, wikiUrl, type ItemTypeId } from "@mush2/shared";
+import "../../../styles/generated.css";
+import ActionsTable from "../../../components/ActionsTable.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { gameCount, gameText, itemDescription, itemIcon, itemName, plantIcon, plantName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = (key: string, options?: Record<string, unknown>) => Astro.locals.t(key as never, options as never) as string;
+const facts = wikiPlantFacts(DEFAULT_CONFIG);
+const banana: ItemTypeId = "fruit_banana";
+const bananaCycles = facts.growCycles[banana];
+const states = ["young", "thirsty", "dried", "sick", "noOxygen"] as const;
+const room = gameText(lang, `rooms.${facts.oxygen.room}`) ?? facts.oxygen.room;
+const unknownLine = gameText(lang, "inspect.fruitUnknown");
+
+const headings = [
+  { depth: 2, slug: "actions", text: t("wiki.actions") },
+  { depth: 2, slug: "facts", text: t("wiki.facts") },
+  { depth: 2, slug: banana, text: plantName(lang, banana) },
+  { depth: 2, slug: "alien", text: t("wiki.alienPlants") },
+  { depth: 2, slug: "hybrid", text: t("wiki.hybridPlants") },
+];
+---
+
+<StarlightPage frontmatter={{ title: t("wiki.plants"), tableOfContents: false }} headings={headings}>
+  <div class="wiki-card">
+    {itemIcon("tree_pot") && <img class="wiki-item-icon" src={itemIcon("tree_pot")} alt="" />}
+    <p>
+      <a href={wikiUrl(lang, "items", "tree_pot")}>{itemName(lang, "tree_pot")}</a>
+      {itemDescription(lang, "tree_pot") && (
+        <>
+          {" "}
+          <RichText text={itemDescription(lang, "tree_pot")!} lang={lang} />
+        </>
+      )}
+    </p>
+  </div>
+
+  <section>
+    <h2 id="actions">{t("wiki.actions")}</h2>
+    <ActionsTable actions={facts.actions} lang={lang} />
+  </section>
+
+  <section>
+    <h2 id="facts">{t("wiki.facts")}</h2>
+    <dl class="wiki-facts">
+      <dt>{t("wiki.oxygen")}</dt>
+      <dd>
+        <RichText text={t("wiki.plantOxygen", { count: facts.oxygen.perPlant, room })} lang={lang} />
+      </dd>
+      {
+        states.map((state) => (
+          <>
+            <dt>{gameText(lang, `itemAttr.${state}`)}</dt>
+            <dd>{gameText(lang, `itemAttr.${state}Desc`)}</dd>
+          </>
+        ))
+      }
+      <dt>{t("wiki.untreated")}</dt>
+      <dd>{t("wiki.plantDies", { count: facts.diseaseDeathCycles })}</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2 id={banana}>{plantName(lang, banana)}</h2>
+    <ul class="wiki-list wiki-members">
+      <li>
+        {plantIcon(banana) && <img src={plantIcon(banana)} alt="" />}
+        <span>
+          <a href={wikiItemUrl(lang, banana)}>{itemName(lang, banana)}</a>
+          {bananaCycles !== undefined && <> · {gameCount(lang, "inspect.fruitGrowCycles", bananaCycles)}</>}
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="alien">{t("wiki.alienPlants")}</h2>
+    {unknownLine && <p>{unknownLine}</p>}
+    <ul class="wiki-list wiki-members">
+      {
+        ALIEN_FRUIT_ITEMS.map((s) => (
+          <li id={s}>
+            {plantIcon(s) && <img src={plantIcon(s)} alt="" />}
+            <span>
+              <a href={wikiItemUrl(lang, s)}>{plantName(lang, s)}</a>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="hybrid">{t("wiki.hybridPlants")}</h2>
+    <ul class="wiki-list wiki-members">
+      {
+        HYBRID_FRUIT_ITEMS.map((s) => (
+          <li id={s}>
+            {plantIcon(s) && <img src={plantIcon(s)} alt="" />}
+            <span>
+              <a href={wikiItemUrl(lang, s)}>{plantName(lang, s)}</a>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <Prose lang={lang} section="plants" id="plants" />
+</StarlightPage>

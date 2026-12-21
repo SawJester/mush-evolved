@@ -1,0 +1,204 @@
+---
+// An item's page (#680), generated at build time from `shared` for every language: icon, the game's description and
+// Examine's flavour line, the actions particular to it with their price and odds (`wikiItemFacts`), its fixed facts
+// (eating it, charges, weapon numbers, hiding, dismantling, sabotage, breaking), then any hand-written prose. Drugs,
+// alien fruits and hybrids have one page per family, listing every member with an anchor of its id; what tells members
+// apart is drawn per game, so it never appears. Every number comes from the rules.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, wikiItemUrl, wikiPlantsUrl, wikiUrl, type ItemTypeId } from "@mush2/shared";
+import "../../../styles/generated.css";
+import ActionsTable from "../../../components/ActionsTable.astro";
+import CommonFacts from "../../../components/CommonFacts.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import {
+  consumeText,
+  fillText,
+  gameText,
+  isItemGroup,
+  itemDescription,
+  itemFacts,
+  itemFlavour,
+  itemIcon,
+  itemName,
+  itemPageIcon,
+  itemPageTitle,
+  itemPages,
+  percent,
+} from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => itemPages.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const group = isItemGroup(id) ? id : undefined;
+const members: readonly ItemTypeId[] = group ? WIKI_ITEM_GROUPS[group] : [];
+const type = (group ? members[0]! : id) as ItemTypeId;
+const facts = itemFacts(id);
+const description = itemDescription(lang, type);
+const flavour = group ? undefined : itemFlavour(lang, type);
+// What the game itself says about effects only some players know: drugs and alien fruits (hybrids are fruits too).
+const unknownLine = group === "drug" ? gameText(lang, "itemAttr.drugUnknown") : group ? gameText(lang, "inspect.fruitUnknown") : undefined;
+
+const actionsHeading = t("wiki.actions");
+const factsHeading = t("wiki.facts");
+const membersHeading = t("wiki.members");
+const headings = [
+  ...(group ? [{ depth: 2, slug: "members", text: membersHeading }] : []),
+  ...(facts.actions.length > 0 ? [{ depth: 2, slug: "actions", text: actionsHeading }] : []),
+  { depth: 2, slug: "facts", text: factsHeading },
+];
+---
+
+<StarlightPage frontmatter={{ title: itemPageTitle(lang, id, t), tableOfContents: false }} headings={headings}>
+  <div class="wiki-card">
+    {itemPageIcon(id) && <img class="wiki-item-icon" src={itemPageIcon(id)} alt="" />}
+    {description && <p><RichText text={description} lang={lang} /></p>}
+  </div>
+  {flavour && <p class="wiki-flavour">{flavour}</p>}
+  {id === "tree_pot" && <p><a href={wikiPlantsUrl(lang)}>{t("wiki.plants")}</a></p>}
+
+  {
+    group && (
+      <section>
+        <h2 id="members">{membersHeading}</h2>
+        {unknownLine && <p>{unknownLine}</p>}
+        <ul class="wiki-list wiki-members">
+          {members.map((m) => (
+            <li id={m}>
+              {itemIcon(m) && <img src={itemIcon(m)} alt="" />}
+              <span>{itemName(lang, m)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    facts.actions.length > 0 && (
+      <section>
+        <h2 id="actions">{actionsHeading}</h2>
+        <ActionsTable actions={facts.actions} lang={lang} />
+      </section>
+    )
+  }
+
+  <section>
+    <h2 id="facts">{factsHeading}</h2>
+    <dl class="wiki-facts">
+      {
+        facts.consume && (
+          <>
+            <dt>{t("wiki.whenEaten")}</dt>
+            <dd>
+              <RichText text={consumeText(facts.consume)} lang={lang} />
+            </dd>
+          </>
+        )
+      }
+      {
+        facts.perishable && (
+          <>
+            <dt>{t("wiki.perishable")}</dt>
+            <dd>{t("wiki.perishableDesc")}</dd>
+          </>
+        )
+      }
+      {
+        facts.cook && (
+          <>
+            <dt>{t("wiki.cooksInto")}</dt>
+            <dd>
+              <a href={wikiItemUrl(lang, facts.cook.into)}>{itemName(lang, facts.cook.into)}</a>
+            </dd>
+          </>
+        )
+      }
+      {
+        facts.hyperfreeze && (
+          <>
+            <dt>{t("wiki.freezesInto")}</dt>
+            <dd>
+              <a href={wikiItemUrl(lang, facts.hyperfreeze.into)}>{itemName(lang, facts.hyperfreeze.into)}</a>
+            </dd>
+          </>
+        )
+      }
+      {
+        facts.weapon && (
+          <>
+            <dt>{t("wiki.damage")}</dt>
+            <dd>
+              {facts.weapon.damage[0] === facts.weapon.damage[1] ? facts.weapon.damage[0] : `${facts.weapon.damage[0]}–${facts.weapon.damage[1]}`}{" "}
+              <RichText text=":hp:" lang={lang} />
+            </dd>
+            <dt>{t("wiki.hitChance")}</dt>
+            <dd>{percent(lang, facts.weapon.accuracy)}</dd>
+          </>
+        )
+      }
+      {
+        facts.charges !== undefined && (
+          <>
+            <dt>{t("wiki.charges")}</dt>
+            <dd>{facts.charges}</dd>
+          </>
+        )
+      }
+      {
+        facts.heavy && (
+          <>
+            <dt>{gameText(lang, "itemAttr.heavy")}</dt>
+            <dd>
+              <RichText text={fillText(gameText(lang, "itemAttr.heavyDesc") ?? "", { mp: DEFAULT_CONFIG.heavy.mpPenalty })} lang={lang} />
+            </dd>
+          </>
+        )
+      }
+      {
+        facts.critical && (
+          <>
+            <dt>{gameText(lang, "itemAttr.critical")}</dt>
+            <dd>{gameText(lang, "itemAttr.criticalDesc")}</dd>
+          </>
+        )
+      }
+      {
+        facts.private && (
+          <>
+            <dt>{t("wiki.private")}</dt>
+            <dd>{t("wiki.privateDesc")}</dd>
+          </>
+        )
+      }
+      {
+        !facts.canTake && (
+          <>
+            <dt>{t("wiki.fixed")}</dt>
+            <dd>{t("wiki.fixedDesc")}</dd>
+          </>
+        )
+      }
+      <CommonFacts facts={facts} lang={lang} />
+      {
+        facts.breakable && (
+          <>
+            <dt>{t("wiki.breakable")}</dt>
+            <dd>
+              {facts.destroyedWhenBroken
+                ? t("wiki.destroyedWhenBroken")
+                : facts.repairChance === undefined
+                  ? t("wiki.notRepairable")
+                  : fillText(t("wiki.repairChance"), { percent: percent(lang, facts.repairChance) })}
+            </dd>
+          </>
+        )
+      }
+    </dl>
+  </section>
+
+  <Prose lang={lang} section="items" id={id} />
+</StarlightPage>

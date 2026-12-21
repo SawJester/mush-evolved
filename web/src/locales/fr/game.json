@@ -2874,7 +2874,7 @@
     "projectBonus_many": "Bonus pour développer {{count}} Projets NERON.",
     "projectBonus_other": "Bonus pour développer {{count}} Projets NERON.",
     "effects": {
-      "engineer": "+{{points}} :eng_ap: par jour.\nChances de réussite doublées pour les Réparations.\nChances de réussite doublées pour les Rénovations.\nAction : Démonter - Pour {{dismantleAp}} :ap:, transforme certains objets en débris.\nAction : Renforcer (Privée) - Pour {{reinforceAp}} :ap:, utilise des débris pour ajouter un blindage aux objets et aux équipements, les protégeant des pannes.\nLes objets avec {{fortifiedAt}} de blindage ne peuvent être ni sabotés ni démontés.",
+      "engineer": "+{{points}} :eng_ap: par jour.\nChances de réussite doublées pour les Réparations.\nChances de réussite doublées pour les Rénovations.\nAction : Démonter - Pour {{dismantleAp}} :ap:, transforme certains objets en débris.\nAction : Renforcer (Privée) - Pour {{reinforceAp}} :ap:, utilise des débris pour ajouter un blindage aux objets et aux équipements, les protégeant des pannes.\nLes objets avec {{fortifiedAt}} de blindage ne peuvent être ni sabotés ni démontés.\nBonus pour les réparations de PILGRED.",
       "astrophysician": "L'action Scanner Une Planète vous coûte {{scanDiscount}} :ap: de moins.\n+{{extraSectors}} secteur découvert par analyse de planète.",
       "pilot": "Vous permet de piloter les patrouilleurs et le Pasiphae.\nNe rate jamais les atterrissages et décollages.",
       "gunman": "+{{points}} :shoot_ap: par jour.\nVos tirs avec une arme à feu provoquent deux fois moins de maladresses.\nVos tirs provoquent deux fois plus de coups critiques.\nExpédition : Si vous tenez une arme à feu, votre équipe gagne +{{combatBonus}} de puissance de combat.",
@@ -2900,7 +2900,7 @@
       "robotics": "Commence avec le plan d'un drone.\nPeut améliorer les drones avec des Débris métalliques.",
       "paranoid": "Commence avec une Caméra.\nPeut installer et désinstaller les caméras gratuitement.",
       "caffeinomaniac": "Vous gagnez {{ap}} :ap: supplémentaires quand vous buvez un Café.",
-      "physicist": "+{{points}} :pilgred_ap: par jour.",
+      "physicist": "+{{points}} :pilgred_ap: par jour.\nBonus pour les réparations de PILGRED.",
       "apprentice": "Action : Apprentissage (Privée) - Une fois par partie, pour {{ap}} :ap:, copie une compétence d'un équipier présent dans la pièce.",
       "premonition": "Action : Pressentiment (Privée) - Pour {{morale}} :morale:, plus {{perStack}} par cumul de Visions terribles, vous pouvez voir la dernière action d'un autre équipier. Chaque utilisation ajoute un cumul ; un cumul disparaît à chaque cycle.",
       "wrestler": "Vos coups de poing infligent {{damage}} dégâts supplémentaires (non cumulatif avec Robuste).\nAction : Mettre à la porte - Pour {{throwAp}} :ap:, déplace un équipier dans une pièce adjacente ({{inactiveDiscount}} :ap: de moins sur un équipier inactif).",
