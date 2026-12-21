@@ -32,8 +32,7 @@ import { Application, Container, type Filter, GlProgram, Graphics, Rectangle, Re
 import "pixi.js/unsafe-eval";
 import { FX_SHEET } from "../../art/assets.ts";
 import { keyedUrl } from "../../art/keyedSprite.ts";
-import { getEffectiveStarfieldLevel, getStarfieldSetting, nextAutoStepDown, starfieldFrameMs, stepDownAutoStarfield, subscribeGraphics } from "../../graphics.ts";
-import { FrameDropMonitor } from "../frameMonitor.ts";
+import { getEffectiveStarfieldLevel, starfieldFrameMs, subscribeGraphics } from "../../graphics.ts";
 import { animId, animStep, type Cutaway, FADE_MS, frameAt, PACE_SPEED, type FrameUpdate, type Scene, type SceneImage, type SceneOutline, type ScenePicture, type SceneSprite, type ShipTurn } from "../scene.ts";
 import { orbitField, type OrbitField, orbitSearchCorners, shiftTile, stepOrbitStar, stepTurn, tilePosition, type TurnLimits } from "../skyTurn.ts";
 import { gridToPx } from "../placement.ts";
@@ -346,10 +345,6 @@ export class PixiRenderer {
   private skyTimer = 0;
   /** Timestamp (performance.now) of the last stage draw, for enforcing the sky-only cap. */
   private lastSkyDraw = 0;
-  /** How the next tick was scheduled, so FrameDropMonitor distinguishes rAF cadence from capped-timer cadence. */
-  private nextTickSource: "raf" | "capped" | "none" = "none";
-  private readonly frameMonitor = new FrameDropMonitor();
-  private lastRoom: string | null = null;
   private unsubscribeGraphics: (() => void) | null = null;
   private resize: ResizeObserver | null = null;
   /** The canvas's size in device pixels, as the resize observer last measured it (null where the browser can't say). */
@@ -386,8 +381,6 @@ export class PixiRenderer {
     this.surface = backdrop ?? host.closest(".iso-zoom")?.parentElement ?? host;
     this.unsubscribeGraphics = subscribeGraphics(this.onSkyPrefsChange);
     this.reducedMotion.addEventListener("change", this.onSkyPrefsChange);
-    document.addEventListener("visibilitychange", this.onVisibilityChange);
-    this.frameMonitor.onVisibilityChange(document.hidden, performance.now());
     this.init().catch((e: unknown) => console.error("Pixi renderer failed to start", e));
   }
 
@@ -401,19 +394,7 @@ export class PixiRenderer {
     return this.reducedMotion.matches ? Infinity : starfieldFrameMs(getEffectiveStarfieldLevel());
   }
 
-  /** Whether Auto should monitor frame timing for a possible step-down. */
-  private shouldMonitorFrames(): boolean {
-    if (this.reducedMotion.matches || getStarfieldSetting() !== "auto") return false;
-    const level = getEffectiveStarfieldLevel();
-    return level !== "still" && nextAutoStepDown(level) !== null;
-  }
-
-  private onVisibilityChange = () => {
-    this.frameMonitor.onVisibilityChange(document.hidden, performance.now());
-  };
-
   private onSkyPrefsChange = () => {
-    this.frameMonitor.resetWindow();
     if (!this.ready || !this.scene) return;
     if (this.skyStill()) {
       this.cruise = 0;
@@ -587,10 +568,6 @@ export class PixiRenderer {
   }
 
   setScene(scene: Scene) {
-    if (this.lastRoom !== null && this.lastRoom !== scene.room) {
-      this.frameMonitor.onRoomChange(performance.now());
-    }
-    this.lastRoom = scene.room;
     timed("setScene", () => this.applyScene(scene));
   }
 
@@ -955,7 +932,6 @@ export class PixiRenderer {
     this.unsubscribeGraphics?.();
     this.unsubscribeGraphics = null;
     this.reducedMotion.removeEventListener("change", this.onSkyPrefsChange);
-    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.resize?.disconnect();
     if (this.ready) {
       this.app.canvas.removeEventListener("webglcontextlost", this.onContextLost);
@@ -1154,7 +1130,6 @@ export class PixiRenderer {
       this.skyTimer = 0;
     }
     if (!this.raf) {
-      this.nextTickSource = "none";
       this.raf = requestAnimationFrame(this.tick);
     }
   }
@@ -1187,18 +1162,8 @@ export class PixiRenderer {
 
   /** Steps the animations, renders if anything changed, and keeps going while anything animates. */
   private tick = (now: number) => {
-    const source = this.nextTickSource;
-    this.nextTickSource = "none";
     this.raf = 0;
     if (this.destroyed || !this.ready) return;
-    if (this.shouldMonitorFrames()) {
-      if (source === "raf") {
-        if (this.frameMonitor.recordRaf(now)) stepDownAutoStarfield();
-      } else if (source === "capped") {
-        const cap = this.skyCapMs();
-        if (cap > 0 && Number.isFinite(cap) && this.frameMonitor.recordCapped(now, cap)) stepDownAutoStarfield();
-      }
-    }
     // Animations that have ended (a door left open or shut) stop asking for frames.
     let playing = false;
     for (const d of this.animated) {
@@ -1308,11 +1273,9 @@ export class PixiRenderer {
     }
     const worldNeedsRaf = playing || pulse || selecting || bobs || particles || fades || flashes;
     if (worldNeedsRaf) {
-      this.nextTickSource = "raf";
       this.raf = requestAnimationFrame(this.tick);
     } else if (streams || this.dirty) {
       if (capMs === 0) {
-        this.nextTickSource = "raf";
         this.raf = requestAnimationFrame(this.tick);
       } else if (Number.isFinite(capMs)) {
         // Only the sky is moving under a cap: sleep until just before the next sky draw so the page isn't woken on every display rAF.
@@ -1321,12 +1284,9 @@ export class PixiRenderer {
         this.skyTimer = window.setTimeout(() => {
           this.skyTimer = 0;
           if (this.destroyed || !this.ready || this.raf) return;
-          this.nextTickSource = "capped";
           this.raf = requestAnimationFrame(this.tick);
         }, delay);
       }
-    } else {
-      this.frameMonitor.noteBreak();
     }
   };
 }

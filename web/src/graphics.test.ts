@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   defaultAutoStarfield,
-  getAutoStarfieldLevel,
   getEffectiveStarfieldLevel,
   getStarfieldSetting,
-  nextAutoStepDown,
   parseStarfieldSetting,
   reloadGraphicsForTests,
   setStarfieldSetting,
   starfieldFrameMs,
-  stepDownAutoStarfield,
 } from "./graphics.ts";
 
 const desktop = () => false;
@@ -66,37 +63,11 @@ describe("graphics starfield setting (#791)", () => {
     expect(starfieldFrameMs("still")).toBe(Infinity);
   });
 
-  it("steps Auto down Smooth -> Balanced -> Battery saver and never to Still", () => {
-    expect(nextAutoStepDown("smooth")).toBe("balanced");
-    expect(nextAutoStepDown("balanced")).toBe("saver");
-    expect(nextAutoStepDown("saver")).toBeNull();
-
-    expect(stepDownAutoStarfield(desktop)).toBe("balanced");
-    expect(getEffectiveStarfieldLevel(desktop)).toBe("balanced");
-
-    expect(stepDownAutoStarfield(desktop)).toBe("saver");
-    expect(getEffectiveStarfieldLevel(desktop)).toBe("saver");
-
-    expect(stepDownAutoStarfield(desktop)).toBeNull();
-    expect(getEffectiveStarfieldLevel(desktop)).toBe("saver");
-  });
-
-  it("remembers the lowered Auto level across reloads and when switching away and back to Auto", () => {
-    expect(stepDownAutoStarfield(desktop)).toBe("balanced");
-
-    // Choosing a manual level stops Auto from changing anything.
-    setStarfieldSetting("smooth");
-    expect(getEffectiveStarfieldLevel(desktop)).toBe("smooth");
-    expect(stepDownAutoStarfield(desktop)).toBeNull();
-
-    // Reloading preserves both the manual setting and the remembered Auto level.
+  it("ignores a lowered Auto level saved by an earlier version", () => {
+    localStorage.setItem("mush2.graphics", JSON.stringify({ starfield: "auto", autoLevel: "saver" }));
     reloadGraphicsForTests();
-    expect(getStarfieldSetting()).toBe("smooth");
-    expect(getAutoStarfieldLevel(desktop)).toBe("balanced");
-
-    // Choosing Auto again resumes from the remembered level, never raising it.
-    setStarfieldSetting("auto");
-    expect(getEffectiveStarfieldLevel(desktop)).toBe("balanced");
+    expect(getEffectiveStarfieldLevel(desktop)).toBe("smooth");
+    expect(getEffectiveStarfieldLevel(phone)).toBe("balanced");
   });
 
   it("preserves unknown keys in mush2.graphics so future graphics options can join without migration", () => {
