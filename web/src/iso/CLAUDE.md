@@ -4,10 +4,15 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
 
 ## How the view works
 
-- `placement.ts` is pure (no DOM) and reproduces the original Flash client: grid projection, paint
-  order, walkable cells, standing spots, `cellAtPoint` (click to floor cell), `standSpot` (where to
-  stand to use equipment), and `hitTest`. `shipLayout.ts` fetches the layout JSON and maps atlas
-  sheets to image URLs.
+- Placement is pure (no DOM) and reproduces the original Flash client, in four modules (#788):
+  `grid.ts` (grid projection, the `PlacedSprite`/`Actor` types, which edges walls stand on,
+  walkable cells), `paintOrder.ts` (the sort: `prepareScene`, `placeScene`, `placeActors`,
+  `placeWithSlots`, `compare`, `markTees`), `sceneCache.ts` (`createSceneCache`, built on the
+  exports `paintOrder.ts` marks as its interface) and `placement.ts` (standing spots, `cellAtPoint`
+  (click to floor cell), `standSpot` (where to stand to use equipment), `walkPath`, doors,
+  `neighborRooms` and `hitTest`). `placement.ts` re-exports the public names of the other three,
+  so callers import everything from it; the three never import `placement.ts`, so there's no cycle.
+  `shipLayout.ts` fetches the layout JSON and maps atlas sheets to image URLs.
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
   pure and unit tested): each sprite's image frame, position, flips, animation, and its effect by
@@ -22,7 +27,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   precedence (which wins when hovered and selected) is decided in `describeScene`, not in CSS.
   Badges, action bars and speech bubbles stay DOM whatever the renderer (`SceneOverlay.tsx`, in its
   own world above the scene, moved by the same frames). Keep renderer-specific code out of
-  `scene.ts`, `placement.ts` and `IsoRoom.tsx`.
+  `scene.ts`, the placement modules and `IsoRoom.tsx`.
 - Camera: the panel is `overflow: hidden` and follows your character by moving an inner `.iso-world`
   with a transform, always centred on you (not clamped to the room's edges). No manual panning.
 - Clicks: floor walks you there (drawn at once, and sent as a `walk` so roommates see it: `PlayerState.spot`
@@ -278,7 +283,7 @@ cells. The map puts floor in front of walls, not behind them, on both axes alike
   every room at fog depths 1 and all, with the ends left on purpose pinned with their reasons.
 - **T junctions** (2026-11-14): where a main-axis wall runs into a cross-axis wall that carries on
   past the meeting point (or the other way round), the stopping wall's last piece goes on the same
-  cell as the other wall's piece, both on the cell's two edges, and `markTees` (`placement.ts`) draws
+  cell as the other wall's piece, both on the cell's two edges, and `markTees` (`paintOrder.ts`) draws
   it under everything of the other wall's room but its floor: that wall, its doors and what is mounted
   on them. Its end cap hides and the two top ridges join. Two walls on one cell is fine, even from two
   rooms. Don't stop a wall a cell short, and don't bend it into a `corner_02` at a T (both were used
@@ -327,7 +332,8 @@ cells. The map puts floor in front of walls, not behind them, on both axes alike
   it with `node` from `tools/`. That is how to read `ship-art.json`'s numbers (reading the file, or
   `node -e` on it, is denied). Plain Node can't load the `@mush2/shared` index (it imports a JSON
   file without an attribute), so code that tools run must import shared modules by path
-  (`@mush2/shared/src/shipLayout.ts`), as `placement.ts` and `checks.ts` do.
+  (`@mush2/shared/src/shipLayout.ts`), as `placement.ts` and `checks.ts` do; new placement modules
+  do the same.
 - **A tile's frame number from a placed sprite:** `((sy - slice.y) / slice.height) * slice.framesX +
   (sx - slice.x) / slice.width`. `--add` wants the frame number, not the sheet position.
 - **Before/after without editing the map:** `ship-render --cells=... --scale 3` with `--add
