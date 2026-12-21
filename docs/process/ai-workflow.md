@@ -9250,3 +9250,7 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 ### 2026-12-20: skill stats for combat, expeditions and salvage (#762)
 
 25 per-mind `skill_*` stats wired at their rule sites, each the difference the skill made. Elusive's dodges reuse #761's "same state, holder without the skill" pattern (`escapeOdds`, read before the roll in all three attack paths). Judgment calls to confirm with the owner: Tracker counts every crewmate found alive while a Tracker explores (the skill only removes Found dead from the draw, so there is no per-event difference to measure); a Wrestler's Solid counts 0; Strateguru counts asteroids left out too. Worked: copying #761's structure kept it to one pass; tests caught two wrong setup assumptions (equipment id, a private `spawnWave`).
+
+### 2026-12-20 — Remote dev proxy (`dev:staging`, `dev:test`, `dev:production`)
+- Added `MUSH2_API_TARGET` support to `web/vite.config.ts` (enabling `changeOrigin: true` only for remote targets so local `npm run dev` keeps preserving `Host` for worktree-port cookie names) and `--env <staging|test|production>` in `tools/src/dev/dev.ts` reusing `adminBase` from `tools/src/ops/adminClient.ts`.
+- Exposed `npm run dev:staging`, `npm run dev:test`, and `npm run dev:production` in root `package.json` to run Vite alone against a deployed Worker for UI iteration on public replays and game lists without local wrangler.
