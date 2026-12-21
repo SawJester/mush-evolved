@@ -5,6 +5,7 @@
 import { Action, isIndex, isString } from "./action.ts";
 import { chatChannels } from "../chat.ts";
 import { findPlan, finishPlan } from "../plans.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, Plan, PlanSlot, PlayerState } from "../types.ts";
 
 export type ClaimSlotActionData = { type: "claim_slot"; plan: string; slot: number };
@@ -131,7 +132,10 @@ export class MarkDoneAction extends PlanAction<MarkDoneActionData> {
 
   override apply(state: GameState, player: PlayerState, target: MarkDoneActionData): void {
     const slot = findPlan(state, target.plan)!.slots[target.slot]!;
-    if (slot.kind === "task") slot.done = true;
+    if (slot.kind === "task") {
+      slot.done = true;
+      recordStat(state, player, "plan_tasks_completed");
+    }
   }
 }
 

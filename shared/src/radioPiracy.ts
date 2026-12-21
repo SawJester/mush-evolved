@@ -12,8 +12,7 @@
 // Torn Tongue refuses it, their Missing Teeth drops letters); the gaps a spoof leaves in the target's message numbers
 // are accepted for now (only visible in network data, as for a deaf player).
 
-import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, roomChannel, withSeq } from "./chat.ts";
-import { recordStat } from "./stats.ts";
+import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, recordChatStats, roomChannel, withSeq } from "./chat.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { everyoneRefusal } from "./mentions.ts";
@@ -136,7 +135,7 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   const target = next.players.find((p) => p.id === hack.target.id)!;
   const seq = next.chatSeq[channel] ?? 0;
   pushChat(next, channel, { from: target.id, isBot: target.isBot, text: body });
-  recordStat(next, next.players.find((p) => p.id === hackerId)!, "chat_messages_total");
+  recordChatStats(next, next.players.find((p) => p.id === hackerId)!, channel, body);
   const unheard = (target.unheard ??= {});
   if (!inRanges(unheard[channel], seq)) unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   // The hacker reads the channel through the hack, but their own post never mentions them (`@everyone`, #639).

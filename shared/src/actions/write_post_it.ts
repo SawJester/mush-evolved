@@ -2,6 +2,7 @@ import { Action, isString } from "./action.ts";
 import { canReachItem, produceItem } from "../items.ts";
 import { POST_IT_BLOCK_ITEM, POST_IT_ITEM } from "../itemIds.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type WritePostItActionData = { type: "write_post_it"; item: string; text: string };
@@ -39,6 +40,7 @@ export class WritePostItAction extends Action<WritePostItActionData> {
 
   override apply(state: GameState, player: PlayerState, action: WritePostItActionData): void {
     produceItem(state, player, POST_IT_ITEM).item.document = { kind: "post_it", text: action.text };
+    recordStat(state, player, "post_its_written");
     logPublic(state, player.room, "wrotePostIt", { name: player.character });
   }
 }

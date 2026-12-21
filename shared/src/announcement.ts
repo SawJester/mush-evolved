@@ -16,6 +16,7 @@ import { ITRACKIE_ITEM } from "./itemIds.ts";
 import { isWorking, itemsIn } from "./items.ts";
 import { isMute, spokenText } from "./modifiers.ts";
 import { isComatose } from "./statuses.ts";
+import { recordStat } from "./stats.ts";
 import { hasTitleAccess } from "./titles.ts";
 import { ANNOUNCEMENTS_CHANNEL, type AnnounceFrom, type AnnounceSource, type GameState, type PlayerId, type PlayerState } from "./types.ts";
 
@@ -68,7 +69,9 @@ export function postAnnouncement(state: GameState, playerId: PlayerId, text: str
   const id = (state.announcement?.id ?? 0) + 1;
   next.announcement = { id, text: body, by: player.id, character: player.character, cycle: next.cycle };
   pushChat(next, ANNOUNCEMENTS_CHANNEL, { from: player.id, isBot: player.isBot, text: body, announcement: id });
-  findPlayer(next, playerId)!.announcementSeen = id;
+  const author = findPlayer(next, playerId)!;
+  author.announcementSeen = id;
+  recordStat(next, author, "announcements_made");
   return { ok: true, state: next };
 }
 

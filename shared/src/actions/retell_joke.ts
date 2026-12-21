@@ -1,6 +1,7 @@
 import { Action, peopleHere, isString, type ActionTag } from "./action.ts";
 import { hearJoke, retellableJokes } from "../jokes.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type RetellJokeActionData = { type: "retell_joke"; target: string; joke: string };
@@ -42,6 +43,7 @@ export class RetellJokeAction extends Action<RetellJokeActionData> {
     const joke = state.jokes.find((j) => j.id === action.joke)!; // checked, so it exists
     const listener = state.players.find((o) => o.id === action.target)!;
     joke.retellers = joke.retellers.filter((id) => id !== player.id);
+    recordStat(state, player, "jokes_retold");
     logPublic(state, player.room, "retoldJoke", { name: player.character, target: listener.character });
     hearJoke(state, player, listener, joke);
   }

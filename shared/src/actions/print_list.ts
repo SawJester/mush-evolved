@@ -3,6 +3,7 @@ import { canReachItem, produceItem } from "../items.ts";
 import { DOCUMENT_ITEM, TABULATOR_ITEM } from "../itemIds.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import { rollList } from "../theList.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -47,6 +48,7 @@ export class PrintListAction extends Action<PrintListActionData> {
     const characters = rollList(state);
     state.theList.printed = true;
     produceItem(state, player, DOCUMENT_ITEM).item.document = { kind: "the_list", characters };
+    recordStat(state, player, "the_list_printed");
     logPublic(state, player.room, "theListPrinted", { name: player.character });
   }
 }

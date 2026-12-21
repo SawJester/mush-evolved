@@ -2,6 +2,7 @@ import { Action, IN_PRESELECTION, type ActionTag, type ActionVisibility, isStrin
 import { pushChat } from "../chat.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { logCovert } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import { MUSH_CHANNEL, type GameState, type LogParams, type PlayerState } from "../types.ts";
 
 export type MushCaressActionData = { type: "mush_caress"; item: string };
@@ -45,6 +46,7 @@ export class MushCaressAction extends Action<MushCaressActionData> {
     player.spores -= 1;
     item.mush = true;
     item.mushBy = player.mind;
+    recordStat(state, player, "schrodinger_mush_caresses");
     const cat: LogParams = item.customName ? { cat: item.customName } : {};
     logCovert(state, player.id, "mushCaressedCat", { name: player.character, ...cat });
     pushChat(state, MUSH_CHANNEL, { from: null, isBot: false, text: "", system: { key: "mushConvertedCat", params: { name: player.character, ...cat } } });

@@ -8,7 +8,7 @@ import { spreadByTouch } from "../diseases.ts";
 import { dayOf } from "../helpers.ts";
 import { rollFloat } from "../rng.ts";
 import { addStatus } from "../statuses.ts";
-import { recordStat } from "../stats.ts";
+import { recordShipStat, recordStat } from "../stats.ts";
 
 /** Reason code: STT with someone you aren't bonded with both ways. Shown disabled (owner, 2026-12-16). */
 export const NOT_BONDED = "not_bonded";
@@ -57,6 +57,9 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
     // STT contaminates like DTT (owner, 2026-12-16).
     const contaminating = player.role !== other.role;
     if (this.type === "stt") {
+      recordStat(state, player, "stts_had");
+      recordStat(state, other, "stts_had");
+      recordShipStat(state, "ship_stts");
       logPrivate(state, player.id, "shareDid", { name: other.character });
       logPrivate(state, other.id, "shareDidToYou", { name: player.character });
     } else {

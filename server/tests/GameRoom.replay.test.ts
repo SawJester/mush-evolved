@@ -90,7 +90,7 @@ describe("GameRoom replay history (#335)", () => {
     await send(room, c, { type: "chat", channel: CHAT_CHANNELS[0], text: "second" });
     const step = (storage.data.get("input:000000001") as RecordedInput).history!;
     expect(step).not.toHaveProperty("base");
-    expect(JSON.stringify(step).length).toBeLessThan(500);
+    expect(JSON.stringify(step).length).toBeLessThan(700);
     expect(step).toMatchObject({ diff: { k: "o", c: { chat: { k: "a", a: [expect.objectContaining({ text: "second" })] } } } });
   });
 });

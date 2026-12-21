@@ -3,6 +3,7 @@ import { gainMorale } from "../adjustStats.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 /** Reason code: a Germaphobe actor can't caress Schrödinger. Shown disabled rather than hidden (`isUnaffordableReason`). */
@@ -45,6 +46,7 @@ export class CaressAction extends Action<CaressActionData> {
 
   override apply(state: GameState, player: PlayerState, target: CaressActionData): void {
     const item = state.items.find((i) => i.id === target.item);
+    recordStat(state, player, "schrodinger_petted");
     logPublic(state, player.room, "caressedCat", { name: player.character, ...(item?.customName && { cat: item.customName }) });
     if (!player.caressedCat) {
       player.caressedCat = true;

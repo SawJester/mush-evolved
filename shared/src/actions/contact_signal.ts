@@ -3,6 +3,7 @@ import { comTerminalsHere } from "../comms.ts";
 import { logPrivate } from "../log.ts";
 import { contactMerchant, merchantsInOrbit } from "../merchants.ts";
 import { findSignal, signalOption } from "../signals.ts";
+import { recordStat } from "../stats.ts";
 import { hasTitleAccess } from "../titles.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -46,6 +47,7 @@ export class ContactSignalAction extends Action<ContactSignalActionData> {
   override apply(state: GameState, player: PlayerState, target: ContactSignalActionData): void {
     const signal = findSignal(state, target.signal)!;
     contactMerchant(state, signal, signalOption(signal, "contact")!.next);
+    recordStat(state, player, "signals_contacted");
     logPrivate(state, player.id, "signalContacted");
   }
 }

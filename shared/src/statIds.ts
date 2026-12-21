@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -176,8 +176,47 @@ export const STAT_GROUPS = {
     "expedition_accidents_suffered",
     "expeditions_sabotaged",
   ],
-  // Social & Chat
-  social: ["chat_messages_total", "jokes_told", "comforts_given"],
+  // Comms, Signals, Merchants & Diplomacy (v2, #757)
+  comms: [
+    "rebel_bases_decoded",
+    "rebel_decode_progress",
+    "sol_contacts",
+    "xyloph_contacts",
+    "signals_contacted",
+    "signals_refused",
+    "merchant_deals_closed",
+    "crew_traded_to_merchants",
+    "missions_issued",
+    "reports_filed",
+    "the_list_printed",
+    "documents_torn",
+    "post_its_written",
+  ],
+  // Social, Chat, Leadership & Pets
+  social: [
+    "chat_messages_total",
+    "jokes_told",
+    "comforts_given",
+    // v2, #757
+    "chat_messages_global",
+    "chat_messages_room",
+    "chat_messages_feature",
+    "chat_messages_private",
+    "chat_messages_mush",
+    "chat_characters_typed",
+    "announcements_made",
+    "private_channels_created",
+    "channel_invites_sent",
+    "plans_posted",
+    "plan_tasks_completed",
+    "chitchats",
+    "stts_had",
+    "jokes_retold",
+    "speeches_given",
+    "coups_staged",
+    "schrodinger_petted",
+    "schrodinger_mush_caresses",
+  ],
   // Combat & Security
   combat: ["damage_dealt_to_crew", "humans_killed", "mush_killed", "hostiles_killed"],
   // Mush
@@ -190,7 +229,7 @@ export type StatGroupId = keyof typeof STAT_GROUPS;
 export type StatId = (typeof STAT_GROUPS)[StatGroupId][number];
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
-export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined"] as const satisfies readonly StatId[];
+export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly StatId[];
 export type MultiPlayerStatId = (typeof MULTI_PLAYER_STAT_IDS)[number];
 
 /** Pure ship-wide v1 Core stats (#564), in display order: tracked on `GameState.shipStats`, never on a single player. */
@@ -222,6 +261,7 @@ export const PURE_SHIP_STAT_IDS = [
   "patrol_ships_lost",
   "icarus_lost",
   "fruits_harvested",
+  "ship_stts",
 ] as const;
 export type PureShipStatId = (typeof PURE_SHIP_STAT_IDS)[number];
 

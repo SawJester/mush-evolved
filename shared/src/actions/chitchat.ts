@@ -2,6 +2,7 @@ import { Action, peopleHere, isString, type ActionTag } from "./action.ts";
 import { revealHistory } from "../history.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { gainMorale } from "../adjustStats.ts";
 
@@ -43,6 +44,7 @@ export class ChitchatAction extends Action<ChitchatActionData> {
     player.chitchatToday = true;
     //player.morale = Math.min(player.maxMorale, player.morale + state.config.chitchat.morale);
     gainMorale(state, player, state.config.chitchat.morale);
+    recordStat(state, player, "chitchats");
     logPublic(state, player.room, "chitchatted", { name: player.character, target: confidant.character });
     revealHistory(state, confidant, player, confidant.morale);
   }

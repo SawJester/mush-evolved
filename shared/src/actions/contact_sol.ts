@@ -4,6 +4,7 @@ import { neronAnnounce } from "../chat.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
 import { grantGlory } from "../glory.ts";
 import { logPrivate } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContactSolActionData = { type: "contact_sol"; equipment: string };
@@ -64,6 +65,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     const firstTime = !state.comms.everLinked;
     state.comms.linked = true;
     state.comms.everLinked = true;
+    recordStat(state, player, "sol_contacts");
     neronAnnounce(state, "solLinkEstablished", { name: player.character });
     if (firstTime) {
       const morale = state.config.comms.sol.firstLinkMorale;
