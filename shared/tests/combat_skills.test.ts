@@ -175,8 +175,8 @@ describe("Persistent", () => {
     s.failureStreaks.p0 = { scan_planet: 1 };
     s.failureStreaks.p1 = { scan_planet: 1 };
     give(s, "p0", "persistent");
-    expect(option(s, "p0", scan)!.chance).toBeCloseTo(Math.min(1, chance * 1.5));
-    expect(option(s, "p1", scan)!.chance).toBeCloseTo(Math.min(1, chance * failureMultiplier));
+    expect(option(s, "p0", scan)!.chance).toBeCloseTo(Math.min(0.99, chance * 1.5));
+    expect(option(s, "p1", scan)!.chance).toBeCloseTo(Math.min(0.99, chance * failureMultiplier));
   });
 
   it("does the same for any action with odds, such as a punch", () => {
@@ -189,6 +189,18 @@ describe("Persistent", () => {
     give(s, "p0", "persistent");
     expect(option(s, "p0", punch)!.chance).toBeCloseTo(Math.min(1, successChance * 1.5));
     expect(option(s, "p1", punch)!.chance).toBeCloseTo(Math.min(1, successChance * s.config.failureMultiplier));
+  });
+});
+
+describe("Failure streak", () => {
+  it("never makes a roll certain: a long streak caps the odds at 99%", () => {
+    const s = createGame(makeSeats(3), structuredClone(DEFAULT_CONFIG), 7);
+    for (const p of s.players) p.room = "LABORATORY";
+    const punch = { type: "punch", target: "p2" } as const;
+    s.failureStreaks.p0 = { punch: 3 }; // 60% x 1.25^3 is over 100%
+    expect(option(s, "p0", punch)!.chance).toBe(0.99);
+    s.failureStreaks.p0 = { punch: 10 };
+    expect(option(s, "p0", punch)!.chance).toBe(0.99);
   });
 });
 

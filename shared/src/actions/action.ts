@@ -1,4 +1,4 @@
-import { actionCost, actionSuccessRate, actionDirtRate, actionInjuryRate, failureStreakMultiplier, isMute, type CostContext } from "../modifiers.ts";
+import { actionCost, actionSuccessRate, actionDirtRate, actionInjuryRate, failureStreakMultiplier, isMute, MAX_ROLLED_CHANCE, type CostContext } from "../modifiers.ts";
 import { isBrokenIn } from "../equipment.ts";
 import { awayFromShip } from "../patrol.ts";
 import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
@@ -226,13 +226,14 @@ export class Action<T extends { type: string }> {
 
   /**
    * The odds the player sees and rolls: `getSuccessChance` raised by the failure streak (every try missed in a row
-   * multiplies it by the failure multiplier, capped at certain), then adjusted by modifiers. Done here once, so no
+   * multiplies it by the failure multiplier, capped at `MAX_ROLLED_CHANCE`, so a streak never makes a roll certain),
+   * then adjusted by modifiers. Done here once, so no
    * action repeats it.
    */
   chance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): number {
     const base = this.getSuccessChance(state, player, target);
     const streak = this.failureStreak(state, player);
-    const streaked = streak === 0 ? base : Math.min(1, base * failureStreakMultiplier(state, player, this.getFailureMultiplier(state, player, target)) ** streak);
+    const streaked = streak === 0 || base >= 1 ? base : Math.min(MAX_ROLLED_CHANCE, base * failureStreakMultiplier(state, player, this.getFailureMultiplier(state, player, target)) ** streak);
     return actionSuccessRate(streaked, this.context(state, player, target));
   }
 

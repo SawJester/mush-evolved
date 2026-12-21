@@ -163,14 +163,14 @@ describe("Astro terminal planets", () => {
     const chance = (st: GameState, id: string) => option(st, id, { type: "scan_planet" })?.chance;
     expect(chance(s, "p0")).toBe(astro.scan.chance);
     s = forcedScan(s, "p0", false);
-    expect(chance(s, "p0")).toBeCloseTo(Math.min(1, astro.scan.chance * astro.scan.failureMultiplier));
+    expect(chance(s, "p0")).toBeCloseTo(Math.min(0.99, astro.scan.chance * astro.scan.failureMultiplier));
     s = forcedScan(s, "p0", false);
-    expect(chance(s, "p0")).toBeCloseTo(Math.min(1, astro.scan.chance * astro.scan.failureMultiplier ** 2));
+    expect(chance(s, "p0")).toBeCloseTo(Math.min(0.99, astro.scan.chance * astro.scan.failureMultiplier ** 2));
     expect(chance(s, "p1")).toBe(astro.scan.chance);
     expect(viewFor(s, "p0").planets).toEqual([]);
     expect(s.log.filter((e) => e.key === "planetNotFound" && e.visibleTo.includes("p0"))).toHaveLength(2);
     s.failureStreaks.p0 = { scan_planet: 10 };
-    expect(chance(s, "p0")).toBe(1);
+    expect(chance(s, "p0")).toBe(0.99);
     s.players[0]!.ap = 12;
     s = forcedScan(s, "p0", true);
     expect(chance(s, "p0")).toBe(astro.scan.chance);

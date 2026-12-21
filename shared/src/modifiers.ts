@@ -458,6 +458,9 @@ export function actionCost(base: ActionCost, ctx: CostContext, registry: Modifie
  * `actionSuccessRate` hooks in list order.
  * `Action.cost` is the only caller.
  */
+/** The highest odds a roll that can fail ever gets, whatever raises it. */
+export const MAX_ROLLED_CHANCE = 0.99;
+
 export function actionSuccessRate(base: number, ctx: CostContext, registry: ModifierRegistry = MODIFIERS): number {
   let chance = base;
   if(chance == 1){
@@ -477,8 +480,8 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
   // An Outcast (anathema.ts) loses a fifth of their chance on every action that rolls one (owner, 2026-10-24).
   if (ctx.actor.outcastBy !== undefined) chance *= ctx.state.config.anathema.successFactor;
-  if(chance > 0.99){
-    chance = 0.99;
+  if(chance > MAX_ROLLED_CHANCE){
+    chance = MAX_ROLLED_CHANCE;
   }
   return chance;
 }
