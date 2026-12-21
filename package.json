@@ -46,6 +46,7 @@
     "screenshot": "npm run screenshot -w tools --",
     "a11y": "npm run a11y -w tools --",
     "ship-view": "npm run ship-view -w tools --",
+    "perf-walk": "npm run perf-walk -w tools --",
     "ship-render": "npm run ship-render -w tools --",
     "art-align": "npm run art-align -w tools --",
     "ship-top": "npm run ship-top -w tools --",

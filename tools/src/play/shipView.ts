@@ -39,8 +39,8 @@ try {
   const page = await context.newPage();
   await devSignIn(page, args.url!, runName("Ship view"));
   await page.getByRole("button", { name: /Español/ }).click(); // the Spanish ship, off the one the owner plays on in dev
-  await page.locator(".pod-character").first().click(); // the character picker
-  await page.locator(".pod-board").click();
+  await page.locator(".pod-state:not([inert]) .pod-character:not([disabled])").first().click(); // the character picker; earlier runs hold some crew
+  await page.locator(".pod-state:not([inert]) .pod-board").click();
   await page.locator(".three-panel").waitFor({ timeout: 45_000 });
   await waitForArt(page);
   for (const room of args.walk?.split(",").map((r) => r.trim()) ?? []) await walkInto(page, room);

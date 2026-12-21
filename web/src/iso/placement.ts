@@ -851,6 +851,12 @@ export function cellAtPoint(
 
 const FLOOR_CENTER_Y = 6;
 
+/** The centre of a cell's floor diamond, in room pixels (the point `cellAtPoint` is surest of). */
+export const floorCenter = (c: { x: number; y: number }) => {
+  const a = gridToPx(c.x, c.y);
+  return { x: a.x, y: a.y + FLOOR_CENTER_Y };
+};
+
 /**
  * The cells to stand on to use the thing drawn by `room.tiles[tile]`, best first: the middle of
  * its wider edge (the x-run if at least as wide as deep, else the y-run),

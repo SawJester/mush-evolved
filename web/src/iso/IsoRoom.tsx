@@ -31,6 +31,7 @@ import { endFacing, facingOf, gridFacing, useWalkers, type Goal } from "./useWal
 import type { ActingOn } from "./useActingOn.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
+import { timed } from "../perfMarks.ts";
 import {
   CORPSE_PREFIX,
   DRONE_PREFIX,
@@ -59,6 +60,7 @@ import {
   bounds,
   cellAtPoint,
   doorPassage,
+  floorCenter,
   doorSpot,
   hitTest,
   neighborRooms,
@@ -100,6 +102,10 @@ interface IsoProbe {
   /** The drawn scene, in CSS pixels. */
   size: { width: number; height: number };
   targets(): IsoTarget[];
+  /** This room's walkable cells, each with the centre of its floor in client pixels. */
+  floor(): { cell: { x: number; y: number }; x: number; y: number }[];
+  /** Your cell, and whether you're still walking; null if you aren't drawn. */
+  you: { x: number; y: number; moving: boolean } | null;
 }
 
 /**
@@ -390,14 +396,14 @@ export function IsoRoom({
   const presumedKey = presumedNow.map((e) => e.type).join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: presumedKey stands in for presumedNow.
   const presumed = useMemo(() => presumedNow, [presumedKey]);
-  const prepared = useMemo(() => {
+  const prepared = useMemo(() => timed("prepareScene", () => {
     if (!roomLayout) return undefined;
     const rooms = neighborRooms(layout, roomLayout, fogDepth).map((n) => {
       const drawn = roomAsBuilt(n.room, presumed);
       return { ...n, room: drawn, cells: walkableCells(layout, drawn) };
     });
     return { rooms, scene: prepareScene(layout, [{ room: roomLayout, dx: 0, dy: 0 }, ...rooms]) };
-  }, [layout, roomLayout, fogDepth, presumed]);
+  }), [layout, roomLayout, fogDepth, presumed]);
 
   // Neighbours' equipment reported broken smokes as it would in its own room (sprite keys as `tileSortables` names them).
   const smokingNeighbors = useMemo(() => {
@@ -857,7 +863,7 @@ export function IsoRoom({
   // biome-ignore lint/correctness/useExhaustiveDependencies: walkersKey and walkersLook stand in for walkers, doorsKey for doors; occupants, nearby, corpses, drones and hostiles for the image input and beds built from them.
   const drawn = useMemo(
     () =>
-      describeScene({
+      timed("describeScene", () => describeScene({
         ...imageInput,
         placed: scene,
         box,
@@ -877,7 +883,7 @@ export function IsoRoom({
         turn,
         fireSlots,
         flashes,
-      }),
+      })),
     [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes],
   );
   // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
@@ -898,6 +904,15 @@ export function IsoRoom({
     el.isoProbe = {
       hover: hoverKey,
       size: { width: drawn.width, height: drawn.height },
+      you: myWalker ? { ...myWalker.cell, moving: myWalker.moving } : null,
+      floor: () => {
+        const rect = el.getBoundingClientRect();
+        const cam = cameraNow();
+        return cells.map((cell) => {
+          const p = floorCenter(cell);
+          return { cell, x: rect.left + (cam.x - box.minX + p.x) * zoom, y: rect.top + (cam.y - box.minY + p.y) * zoom };
+        });
+      },
       targets: () => {
         if (!roomLayout) return [];
         const rect = el.getBoundingClientRect();

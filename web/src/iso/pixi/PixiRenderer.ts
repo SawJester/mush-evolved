@@ -45,6 +45,7 @@ import { cutawayFilter, EspFilters, FlashFilter, lookFilter } from "./filters.ts
 import { RoomFire } from "./fire.ts";
 import { RoomSmoke } from "./smoke.ts";
 import { sceneDrawn } from "../../sceneDrawn.ts";
+import { timed } from "../../perfMarks.ts";
 
 TextureStyle.defaultOptions.scaleMode = "nearest";
 // Full float precision in fragment shaders. Pixi defaults to mediump, which phone GPUs run as 16-bit floats: a texture
@@ -590,6 +591,10 @@ export class PixiRenderer {
       this.frameMonitor.onRoomChange(performance.now());
     }
     this.lastRoom = scene.room;
+    timed("setScene", () => this.applyScene(scene));
+  }
+
+  private applyScene(scene: Scene) {
     this.scene = scene;
     if (!this.ready) return;
     const ftl = scene.pace === "ftl";

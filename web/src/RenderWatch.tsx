@@ -6,6 +6,7 @@
 // Update times also go to `window.__mush2Renders` (the last RENDER_HISTORY), for a script driving the page to read.
 
 import { Profiler, type ProfilerOnRenderCallback, type ReactNode } from "react";
+import { measureSince } from "./perfMarks.ts";
 
 /** An update slower than this warns. A dev budget (dev builds run several times slower than production), set above
  * the 56-97ms a move cost in a full game on 2026-11-06 so it only fires on a real regression; lower it as that improves. */
@@ -20,6 +21,8 @@ declare global {
 }
 
 const onRender: ProfilerOnRenderCallback = (id, phase, actualDuration, _base, startTime) => {
+  // From the update's start to its commit (layout effects included), for `npm run perf-walk`.
+  measureSince("commit", startTime);
   // Mounting the whole screen is a one-off and is expected to be slow.
   if (phase === "mount") return;
   const renders = (window.__mush2Renders ??= []);
