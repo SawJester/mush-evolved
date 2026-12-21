@@ -456,7 +456,56 @@ export interface SceneInput {
   fireSlots?: readonly CellSlot[];
   /** Damage flash counts by actor id (a person's id, or `HOSTILE_PREFIX` and a hostile's): `SceneSprite.flash`. */
   flashes?: ReadonlyMap<string, number>;
+  /** Fogged tiles' pictures from earlier scenes (`keptPictures`), reused while what they're built from is the same. */
+  kept?: KeptPictures;
 }
+
+/** What a fogged tile's picture was built from, and the picture. */
+interface KeptPicture {
+  placed: PlacedSprite;
+  minX: number;
+  minY: number;
+  look: string | undefined;
+  door: DoorState | undefined;
+  effect: SceneEffect | undefined;
+  cutaway: Cutaway | undefined;
+  picture: SceneSprite;
+}
+
+/**
+ * Fogged tiles' pictures by sprite key, kept by whoever calls `describeScene` from one scene to the next, so a walker
+ * step, a hover or a view that leaves a fogged tile as it was hands the renderer the same picture object, and the
+ * renderer skips it (#782). Bounded by the ship's sprites.
+ */
+export type KeptPictures = Map<string, KeptPicture>;
+export const keptPictures = (): KeptPictures => new Map();
+
+/** The same placed sprite apart from its paint order, which doesn't change its picture. */
+function samePlacement(a: PlacedSprite, b: PlacedSprite): boolean {
+  if (a === b) return true;
+  return (
+    a.key === b.key &&
+    a.room === b.room &&
+    a.kind === b.kind &&
+    a.cell.x === b.cell.x &&
+    a.cell.y === b.cell.y &&
+    a.left === b.left &&
+    a.top === b.top &&
+    a.width === b.width &&
+    a.height === b.height &&
+    a.slice === b.slice &&
+    a.sheet === b.sheet &&
+    a.sx === b.sx &&
+    a.sy === b.sy &&
+    a.flipX === b.flipX &&
+    a.flipY === b.flipY &&
+    a.door?.target === b.door?.target &&
+    a.occluded === b.occluded
+  );
+}
+
+const sameCutaway = (a: Cutaway | undefined, b: Cutaway | undefined) =>
+  a === b || (!!a && !!b && a.axis === b.axis && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
 /** The corpse an actor sprite draws, if it is one. */
 export function corpseOf(s: PlacedSprite, corpses: readonly Corpse[]): Corpse | undefined {
@@ -657,11 +706,30 @@ export function describeScene(input: SceneInput): Scene {
       const lifted = n === selectedDoor || (reachable.has(n) && hoverKey === `n:${n}`);
       const effect = lit ? undefined : lifted ? "foggedLifted" : "fogged";
       const cutaway = cutaways.get(s.key);
-      sprites.push(
-        s.kind === "actor"
-          ? { ...personPicture(s, input, base), role: "person", effect, shadow: "standing", kind: s.kind, slice: s.slice }
-          : { ...tile(), role: "tile", effect, ...(cutaway && { cutaway }), kind: s.kind, slice: s.slice },
-      );
+      if (s.kind === "actor") {
+        sprites.push({ ...personPicture(s, input, base), role: "person", effect, shadow: "standing", kind: s.kind, slice: s.slice });
+      } else {
+        const lookId = looks?.get(s.slice);
+        const door = doors.get(s.key);
+        const last = input.kept?.get(s.key);
+        if (
+          last &&
+          last.minX === box.minX &&
+          last.minY === box.minY &&
+          last.look === lookId &&
+          last.door === door &&
+          last.effect === effect &&
+          sameCutaway(last.cutaway, cutaway) &&
+          samePlacement(last.placed, s)
+        ) {
+          last.placed = s;
+          sprites.push(last.picture);
+        } else {
+          const picture: SceneSprite = { ...tile(), role: "tile", effect, ...(cutaway && { cutaway }), kind: s.kind, slice: s.slice };
+          input.kept?.set(s.key, { placed: s, minX: box.minX, minY: box.minY, look: lookId, door, effect, cutaway, picture });
+          sprites.push(picture);
+        }
+      }
       if (s.door?.target === room && brokenDoors?.has(n)) addSmoke(s, s.slice);
       else if (input.smokingNeighbors?.has(s.key)) addSmoke(s, looks?.get(s.slice) ?? s.slice);
       continue;

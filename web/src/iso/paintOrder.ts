@@ -211,7 +211,21 @@ export function placeWithSlots(prepared: PreparedScene, actors: readonly (readon
   const ordered = paintOrder(base, pairs);
   markOccluded(ordered);
   const slots = cells.length ? cellSlots(ordered, people, statics, byLeft, lefts, maxWidth, cells) : [];
-  return { sprites: ordered.map((s, order) => toPlaced(s, order)), slots };
+  return { sprites: ordered.map((s, order) => (s.kind === "actor" ? toPlaced(s, order) : placedStatic(s, order))), slots };
+}
+
+/**
+ * A tile's placed sprite from the last placement, while its paint order is the same, so it keeps its identity from
+ * one walker step to the next and what's built from it can be kept too (#782). Tiles are the prepared scene's,
+ * so they go with it.
+ */
+const placedTiles = new WeakMap<PlacedSprite & Sortable, PlacedSprite>();
+function placedStatic(s: PlacedSprite & Sortable, order: number): PlacedSprite {
+  const last = placedTiles.get(s);
+  if (last?.order === order) return last;
+  const placed = toPlaced(s, order);
+  placedTiles.set(s, placed);
+  return placed;
 }
 
 function cellSlots(

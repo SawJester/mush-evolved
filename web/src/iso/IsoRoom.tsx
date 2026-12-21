@@ -43,6 +43,7 @@ import {
   HOSTILE_PREFIX,
   hostileOf,
   describeScene,
+  keptPictures,
   doorOpenMs,
   FADE_MS,
   imageOf,
@@ -67,6 +68,7 @@ import {
   neighborRooms,
   placeWithSlots,
   spreadActors,
+  spreadActorsKept,
   lyingPose,
   offFloorStep,
   standSpot,
@@ -374,6 +376,9 @@ export function IsoRoom({
   // Pushing a wheelchair, `steer` is where you clicked, where the wheelchair goes, and `cell` the one you end up in behind it.
   const [walk, setWalk] = useState<{ visit: number; cell: { x: number; y: number }; seat?: Seat; steer?: { x: number; y: number } } | null>(null);
   const sceneCache = useMemo(() => createSceneCache(layout), [layout]);
+  // Fogged tiles' pictures from one scene to the next (#782).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new layout starts with none kept.
+  const kept = useMemo(() => keptPictures(), [layout]);
   const cells = useMemo(() => (roomLayout ? sceneCache.walkableCells(roomLayout) : []), [sceneCache, roomLayout]);
   const mySpot = occupants.find((o) => o.you)?.spot;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only sending an action gets you up; at a terminal, its own actions keep you there.
@@ -648,7 +653,7 @@ export function IsoRoom({
     const neighbors = prepared.rooms.map(({ room: n, ring, cells }) => {
       // Someone still walking out of this room isn't drawn where they went yet.
       const people = (nearby[n.id as RoomId] ?? []).filter((o) => !walkingOut.some((l) => l.person.id === o.id));
-      const spots = spreadActors(cells, people.length);
+      const spots = spreadActorsKept(cells, people.length);
       const actors = people.map((o, i) => ({ id: o.id, cell: spots[i] ?? { x: 0, y: 0 }, width: 32, height: 48 }));
       return { actors, id: n.id as RoomId, people, ring };
     });
@@ -883,8 +888,9 @@ export function IsoRoom({
         turn,
         fireSlots,
         flashes,
+        kept,
       })),
-    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes],
+    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes, kept],
   );
   // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {
