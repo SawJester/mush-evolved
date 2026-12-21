@@ -1,10 +1,8 @@
-/* The finished games list (GamesPage.tsx). One row per game over its ending art: the outcome in the top-left corner,
-   then a row of the game's facts, its humans and its Mush. Desktop: the art fills the card's height at its own aspect
-   ratio, against the right edge and faded in from the left, under an opaque header band; then a grid of the facts and
-   three equal columns of same-sized player chips, two of humans and one of Mush on the right, with a divider before
-   each side.
-   Phones: the same header band, then the art as a full-width background behind the facts, and everything else
-   stacks in one column. */
+/* The finished games list (GamesPage.tsx). One row per game: the outcome in an opaque header band, then, over the
+   game's ending art (as large as fits, faded at its inner edges), its facts as a row of chips and its humans and its
+   Mush.
+   Desktop: three equal columns of same-sized player chips, two of humans and one of Mush on the right, with a divider
+   between them. Phones: everything stacks in one column, with no divider. */
 
 .games-page {
   max-width: 80rem;
@@ -42,20 +40,7 @@
   padding: 0.75rem;
 }
 
-/* The 785x294 ending art (ENDING_ART): as tall as the card, its width following from the aspect ratio. */
-.games-art {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 100%;
-  aspect-ratio: 785 / 294;
-  background: var(--games-art) center / cover no-repeat;
-  opacity: 0.5;
-  mask-image: linear-gradient(to right, transparent, #000 50%);
-  pointer-events: none;
-}
-
-/* The header band: opaque over the art. */
+/* The header band. */
 .games-outcome {
   position: relative;
   margin: -0.75rem -0.75rem 0;
@@ -84,37 +69,67 @@
   margin-left: auto;
 }
 
-/* The facts, then three equal columns: humans in the first two, Mush in the last, whichever sides are present. */
+/* Under the header band: the facts across the top, then three equal columns: humans in the first two, Mush in the
+   last, whichever sides are present. Isolated so the art layer can sit behind the content but over the card. */
 .games-body {
   --games-col-gap: 1rem;
-  --games-row-gap: 0.75rem;
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: var(--games-row-gap) var(--games-col-gap);
+  gap: 0.75rem var(--games-col-gap);
+  margin: -0.5rem -0.75rem -0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
 }
 
-/* The game's facts; the date sits at the foot of the column. */
-.games-facts {
-  display: flex;
-  flex-direction: column;
-  grid-column: 1;
-  align-self: stretch;
-  gap: 0.125rem;
-  min-width: 7rem;
-  margin-right: 1rem;
+/* The 785x294 ending art (ENDING_ART), the backdrop of the whole body: as large as fits inside it at its own aspect
+   ratio, top-aligned and centered. The layer is a size container so the art can tell which way it is limited. */
+.games-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  container-type: size;
+  pointer-events: none;
 }
-.games-date {
-  margin-top: auto;
-  padding-top: 0.5rem;
+.games-art::before {
+  content: "";
+  display: block;
+  width: min(100cqw, 100cqh * 785 / 294);
+  aspect-ratio: 785 / 294;
+  margin: 0 auto;
+  background: var(--games-art) center / cover no-repeat;
+  /* Full width with room below it: fade out at the bottom into the panel. */
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+/* A body wider than the art's ratio: the art is as tall as the body and narrower, so it fades out at both sides. */
+@container (min-aspect-ratio: 785 / 294) {
+  .games-art::before {
+    mask-image: linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+  }
+}
+
+/* The game's facts, each on a dark chip like the players. */
+.games-facts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+/* Chips on a line share a height; the date's smaller text is centered in its chip like the others'. */
+.games-facts > * {
+  display: flex;
+  align-items: center;
+  padding: 0.125rem 0.375rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.65);
 }
 
 .games-side.human {
-  grid-column: 2 / span 2;
+  grid-column: 1 / span 2;
 }
 .games-side.mush {
-  grid-column: 4;
+  grid-column: 3;
 }
 .games-side {
   position: relative;
@@ -134,9 +149,8 @@
 .games-side.mush .games-side-heading {
   color: var(--mush);
 }
-/* A divider before each side, so the facts, the humans and the Mush read as three sections: a vertical line in the
-   middle of the column gap (or of the facts' margin plus the gap), a horizontal one in the row gap on a phone. */
-.games-side::before {
+/* A divider between the humans and the Mush, so the two sides don't blend: a vertical line in the middle of the gap. */
+.games-side.human + .games-side.mush::before {
   content: "";
   position: absolute;
   top: 0;
@@ -144,9 +158,6 @@
   left: calc(var(--games-col-gap) / -2);
   width: 1px;
   background: var(--panel-rim);
-}
-.games-side.human::before {
-  left: calc((var(--games-col-gap) + 1rem) / -2);
 }
 
 /* Same-sized chips, filled row by row; the column gap matches the body's so all three columns are equal. */
@@ -239,53 +250,17 @@
   margin-top: 1rem;
 }
 
-/* Phones: the art is the facts' background, full width at its own aspect ratio, with each fact on a dark chip; facts and
-   both lists stack, each list one column of any length. */
+/* Phones: both lists stack under the facts, each one column of any length, with no divider. */
 @media (max-width: 1023px) {
-  .games-art {
-    display: none;
-  }
   .games-body {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .games-facts {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-content: flex-end;
-    gap: 0.25rem;
-    min-height: 0;
-    margin: -0.5rem -0.75rem 0;
-    padding: 0.5rem 0.75rem;
-    aspect-ratio: 785 / 294;
-    background: var(--games-art, none) center / cover no-repeat;
-  }
-  /* A staff-retired ship has no art: no banner either. */
-  .games-card > article:not([style]) .games-facts {
-    aspect-ratio: auto;
-  }
-  /* Chips on a line share a height; the date's smaller text is centered in its chip like the others'. */
-  .games-facts > * {
-    display: flex;
-    align-items: center;
-    padding: 0.125rem 0.375rem;
-    border-radius: 3px;
-    background: rgb(0 0 0 / 0.65);
-  }
-  .games-date {
-    margin-top: 0;
   }
   .games-side.human,
   .games-side.mush {
     grid-column: 1;
   }
-  .games-side::before,
-  .games-side.human::before {
-    top: calc(var(--games-row-gap) / -2);
-    bottom: auto;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 1px;
+  .games-side.human + .games-side.mush::before {
+    display: none;
   }
   .games-side.human .games-crew {
     grid-template-columns: minmax(0, 1fr);

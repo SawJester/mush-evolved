@@ -85,9 +85,8 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
   const art = game.ending === "retired" ? undefined : ENDING_ART[game.ending];
   return (
     <li className="games-card">
-      {/* The art is a layer behind the card on desktop and the facts' background on a phone (games.css). */}
+      {/* The art is the body's backdrop, drawn by .games-art (games.css). */}
       <article aria-label={t(($) => $.games.game, { date })} style={art ? ({ "--games-art": `url("${art}")` } as CSSProperties) : undefined}>
-        {art && <span className="games-art" aria-hidden="true" />}
         <div className="games-outcome">
           <h2 className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</h2>
           {replay && (
@@ -97,6 +96,7 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
           )}
         </div>
         <div className="games-body">
+          {art && <span className="games-art" aria-hidden="true" />}
           <div className="games-facts">
             <span>{t(($) => $.games.days, { count: day })}</span>
             <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
