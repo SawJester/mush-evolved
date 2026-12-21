@@ -848,6 +848,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     snoopedToday: opt(raw.snoopedToday, copy),
     mycoscannedToday: raw.mycoscannedToday,
     solTriedToday: raw.solTriedToday,
+    determinedToday: raw.determinedToday,
     jukeboxDay: raw.jukeboxDay,
     drugCycle: raw.drugCycle,
     cpuPriorityChangedToday: added(raw, "cpuPriorityChangedToday", false),

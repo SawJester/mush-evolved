@@ -325,15 +325,12 @@ describe("shooting from a patrol ship", () => {
     }
   });
 
-  it("a Shoot point pays for it, and Persistent speeds up the streak; Gunner does nothing here", () => {
+  it("a Shoot point pays for it; Gunner does nothing here", () => {
     const s = flying();
     player(s, "p0").skills = ["pilot", "gunner"];
     expect(chanceOf(s, "p0")).toBeCloseTo(0.4 * 2);
     player(s, "p0").resources.shoot = 1;
     expect(costOf(s, "p0", shoot("h1"))).toMatchObject({ ap: 0, paidBy: "shoot" });
-    player(s, "p0").skills = ["persistent"];
-    s.failureStreaks.p0 = { patrol_attack: 2 };
-    expect(chanceOf(s, "p0")).toBeCloseTo(0.4 * s.config.persistent.failureMultiplier ** 2);
   });
 
   it("is refused with no charges, from the Pasiphae, from the ground, at a gone hunter, or in pre-selection; the state stays as it was", () => {

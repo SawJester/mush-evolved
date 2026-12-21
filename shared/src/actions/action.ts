@@ -228,9 +228,15 @@ export class Action<T extends { type: string }> {
    * The odds the player sees and rolls: `getSuccessChance` raised by the failure streak (every try missed in a row
    * multiplies it by the failure multiplier, capped at `MAX_ROLLED_CHANCE`, so a streak never makes a roll certain),
    * then adjusted by modifiers. Done here once, so no
-   * action repeats it.
+   * action repeats it. The `determination` status (Determined skill) lifts odds below `MAX_ROLLED_CHANCE` to it.
    */
   chance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): number {
+    const odds = this.chanceWithoutDetermination(state, player, target);
+    return player.statuses.includes("determination") && odds < MAX_ROLLED_CHANCE ? MAX_ROLLED_CHANCE : odds;
+  }
+
+  /** `chance` as if the player had no `determination` status: performAction uses it to tell whether the status is used up. */
+  chanceWithoutDetermination(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): number {
     const base = this.getSuccessChance(state, player, target);
     const streak = this.failureStreak(state, player);
     const streaked = streak === 0 || base >= 1 ? base : Math.min(MAX_ROLLED_CHANCE, base * failureStreakMultiplier(state, player, this.getFailureMultiplier(state, player, target)) ** streak);

@@ -38,44 +38,6 @@ function seedIn(lo: number, hi: number): number {
   throw new Error(`No seed found in [${lo}, ${hi})`);
 }
 
-describe("Determined (persistent)", () => {
-  it("counts a success only when the streak's higher multiplier tipped the roll", () => {
-    // Base punch 0.4, default failureMultiplier 1.25 -> 0.50 at streak 1; persistent 1.5 -> 0.60 at streak 1.
-    const punchAt = (rng: number, streak: number, skills: string[]) => {
-      const s = ship({
-        failureMultiplier: 1.25,
-        persistent: { failureMultiplier: 1.5 },
-        punch: { successChance: 0.4, dirtyChance: 0 },
-      });
-      player(s, "p2").room = player(s, "p1").room;
-      player(s, "p1").skills.push(...skills);
-      if (streak > 0) s.failureStreaks.p1 = { punch: streak };
-      s.rng = rng;
-      return must(applyAction(s, "p1", { type: "punch", target: "p2" }));
-    };
-
-    // Streak 0: persistent changes nothing.
-    const s0 = punchAt(seedIn(0.0, 0.39), 0, ["persistent"]);
-    expect(player(s0, "p1").stats.skill_persistent_successes_gained).toBeUndefined();
-
-    // Streak 1, roll in [0.50, 0.60): tipped by persistent.
-    const tipped = punchAt(seedIn(0.51, 0.59), 1, ["persistent"]);
-    expect(player(tipped, "p1").stats.punches_landed).toBe(1);
-    expect(player(tipped, "p1").stats.skill_persistent_successes_gained).toBe(1);
-    expect("skill_persistent_successes_gained" in tipped.shipStats).toBe(false);
-
-    // Streak 1, roll in [0, 0.50): would have succeeded without persistent.
-    const anyway = punchAt(seedIn(0.1, 0.49), 1, ["persistent"]);
-    expect(player(anyway, "p1").stats.punches_landed).toBe(1);
-    expect(player(anyway, "p1").stats.skill_persistent_successes_gained).toBeUndefined();
-
-    // Streak 1, roll >= 0.60: failed.
-    const failed = punchAt(seedIn(0.61, 0.99), 1, ["persistent"]);
-    expect(player(failed, "p1").stats.actions_failed).toBe(1);
-    expect(player(failed, "p1").stats.skill_persistent_successes_gained).toBeUndefined();
-  });
-});
-
 describe("Expert (expert)", () => {
   it("counts successes tipped by Expert's better odds, not successes that would have happened anyway", () => {
     // Base punch 0.5, expert x1.2 -> 0.6.

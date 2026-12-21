@@ -3,6 +3,7 @@
 // and the NERON project tags. The in-game skill picker and the wiki both render through here, so the text can't drift
 // from the rules. A percentage is given as its whole number (0.25 is 25); the string adds the `%`.
 
+import { MAX_ROLLED_CHANCE } from "./modifiers.ts";
 import { PROJECTS } from "./projects.ts";
 import { SKILFUL_ROLES } from "./skills.ts";
 import type { GameConfig } from "./types.ts";
@@ -101,6 +102,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
   fast_backward: (c) => ({ ap: c.expedition.uTurn.cost.ap }),
   abnegation: (c) => ({ hp: c.abnegation.hpPerCycle }),
   antic_perfume: (c) => ({ cycles: c.anticPerfume.immuneCycles }),
+  persistent: () => ({ chance: pct(MAX_ROLLED_CHANCE) }),
   space_tactics: (c) => ({ chance: pct(c.spaceTactics.chance), shrink: pct(c.spaceTactics.shrink) }),
   devoted: (c) => ({ ap: c.commanderMission.devotedBonusAp }),
   skilful: (c) => ({

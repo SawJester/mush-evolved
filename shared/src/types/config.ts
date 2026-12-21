@@ -733,9 +733,6 @@ export interface GameConfig {
     accuracyFactor: number; // The `infantryman` skill multiplies the chance to hit from a turret by this (owner, 2026-11-15).
     pointsPerDay: number; // Shoot points the `infantryman` skill grants at the start of each day (owner, 2026-11-15).
   };
-  persistent: {
-    failureMultiplier: number; // The `persistent` skill's per-miss multiplier on a failure streak (turret, astro scan), replacing the usual one when higher (owner, 2026-10-25).
-  };
   spaceTactics: {
     chance: number; // Chance, while a `space_tactics` holder is alive, that a hunter wave comes smaller (owner, 2026-10-25; the original's 50%).
     shrink: number; // Share of the wave's hunters that does not come, rounded down (owner, 2026-10-25; the original's 33%).

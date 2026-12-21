@@ -26,6 +26,8 @@ export const STAT_GROUPS = {
     "wheelchair_pushes",
     "summons_called",
     "times_summoned",
+    // Owner, 2026-12-20: failed action rolls at 99% odds, whatever raised them.
+    "rolls_failed_at_99",
   ],
   // Food, Drink & Hygiene
   food: [
@@ -373,7 +375,8 @@ export const SKILL_STAT_IDS = [
   "skill_metaliciste_fuel_capsules_gained",
   "skill_metaliciste_oxygen_capsules_gained",
   // #763: better odds
-  "skill_persistent_successes_gained",
+  "skill_persistent_determined_successes",
+  "skill_persistent_determined_failures",
   "skill_expert_successes_gained",
   "skill_expert_times_soiled",
   "skill_expert_injuries_caused",
@@ -460,7 +463,7 @@ export const SKILL_STATS = {
   optimistic: ["jokes_told", "jokes_retold", "skill_optimistic_morale_generated"],
   panic: ["skill_panic_ap_gained", "skill_panic_mp_gained"],
   paranoid: ["skill_paranoid_ap_saved"],
-  persistent: ["skill_persistent_successes_gained"],
+  persistent: ["skill_persistent_determined_successes", "skill_persistent_determined_failures"],
   physicist: ["skill_physicist_points_granted", "skill_physicist_pilgred_progress"],
   pilot: ["skill_pilot_piloting_actions"],
   politician: ["coups_staged"],

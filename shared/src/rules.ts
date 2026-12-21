@@ -52,9 +52,9 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, escapeOdds, recordDodge, recordSkillOdds, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, recordSkillOdds, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
-import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
+import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, removeStatus, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
@@ -589,6 +589,8 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const chance = def.chance(next, actor, action);
   const dodge = chance < 1 ? escapeOdds(next, action, (s) => def.chance(s, actor, action)) : undefined;
   const successOdds = chance < 1 ? skillOdds(actor, "oddsSuccess", (p) => def.chance(next, p, action)) : [];
+  // Determination (owner, 2026-12-20): used up only by a roll it lifted to 99%.
+  const determined = chance < 1 && chance >= MAX_ROLLED_CHANCE && actor.statuses.includes("determination") && def.chanceWithoutDetermination(next, actor, action) < MAX_ROLLED_CHANCE;
   const dirtyChance = def.dirtChanceMods(next, actor, action);
   const dirtyOdds = dirtyChance > 0 ? skillOdds(actor, "oddsDirty", (p) => def.dirtChanceMods(next, p, action)) : [];
   const injuryChance = def.injuryChanceMods(next, actor, action);
@@ -610,6 +612,11 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       const roll = rollFloat(next);
       const succeeded = roll < chance;
       def.recordOutcome(next, actor, succeeded);
+      if (!succeeded && chance >= MAX_ROLLED_CHANCE) recordStat(next, actor, "rolls_failed_at_99");
+      if (determined) {
+        removeStatus(actor, "determination");
+        recordStat(next, actor, succeeded ? "skill_persistent_determined_successes" : "skill_persistent_determined_failures");
+      }
       // Independent's stacks are used up by a success at odds, never by a failure or a sure action (owner, 2026-12-11).
       if (succeeded) independentSucceeded(actor);
       if (succeeded) {
@@ -865,6 +872,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
       delete p.snoopedToday;
       delete p.mycoscannedToday;
       delete p.solTriedToday;
+      delete p.determinedToday;
       p.cpuPriorityChangedToday = false;
     }
     const losses = state.players.map((p) => dailyMoraleLoss(state, p));

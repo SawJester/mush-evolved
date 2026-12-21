@@ -484,7 +484,7 @@ const injuryStatusIcons = Object.fromEntries(ALL_INJURIES.map((id) => [id, statu
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,daunting,nimble_fingers,ninja,nightmare,massggedon,cold_blood,hunt,fast_backward,traitor,rebel,premonition}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{persistent,mankind_only_hope,unconcerned,daunting,nimble_fingers,ninja,nightmare,massggedon,cold_blood,hunt,fast_backward,traitor,rebel,premonition}.png", { eager: true, query: "?url", import: "default" }),
 );
 export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ...diseaseStatusIcons,
@@ -517,6 +517,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   protected: traitSkillIcons["unconcerned"]!,
   guardian: statusIconFiles["guardian"]!,
   genius: statusIconFiles["genius_idea"]!,
+  // Determination (owner, 2026-12-20): the Determined skill icon.
+  determination: traitSkillIcons["persistent"]!,
   broken_nose_injury: statusIconFiles["hurt"]!,
   // The original's own inactivity icon (#145); super inactive is the same art turned red (STATUS_ICON_CLASSES).
   inactive: statusIconFiles["sleepy"]!,

@@ -59,6 +59,8 @@ const FIXED_STATUS_META = {
   focused: { polarity: "neutral", public: true, overhead: true },
   // Owner, 2026-11-11: at 0 morale; private, Mush included (a Mush never dies of it, so no one else may see it).
   hopeless: { polarity: "debuff", public: false, overhead: true },
+  // Owner, 2026-12-20: Determination (Determined skill, actions/become_determined.ts); private to its holder, until used.
+  determination: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-11-14: Nimble mode (Nimble Fingers); private to its holder.
   nimble: { polarity: "neutral", public: false, overhead: true },
   // Owner, 2026-11-22: acting as a ninja (Ninja); private to its holder.
@@ -93,7 +95,7 @@ const STATUS_META: Readonly<Record<string, StatusMeta>> = FIXED_STATUS_META;
 /** Fixed-duration injuries whose remaining cycles are shown as a corner badge on the holder's own status icon. */
 const TIMED_INJURY_COUNTDOWN_IDS: readonly StatusId[] = ["stiff_neck_injury", "stunned_injury"];
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "terrible_visions", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "determination", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "terrible_visions", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
