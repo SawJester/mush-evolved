@@ -5,9 +5,19 @@ import { logPrivate } from "../log.ts";
 import { rollWeighted } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
+import type { StatId } from "../statIds.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SnoopActionData = { type: "snoop" };
+
+/** Scrapper's stat for each item Snoop can find (#762). Snoop needs the skill, so every find counts. */
+const SCRAPPER_STATS: Partial<Record<string, StatId>> = {
+  metal_scraps: "skill_metaliciste_metal_scraps_gained",
+  plastic_scraps: "skill_metaliciste_plastic_scraps_gained",
+  uncooked_ration: "skill_metaliciste_rations_gained",
+  fuel_capsule: "skill_metaliciste_fuel_capsules_gained",
+  oxy_capsule: "skill_metaliciste_oxygen_capsules_gained",
+};
 
 /**
  * The Scrapper's (`metaliciste`) Snoop (owner, 2026-11-01; eMushpedia Terrence Archer, "Métalo"): in a storage room
@@ -52,6 +62,8 @@ export class SnoopAction extends Action<SnoopActionData> {
     const kind = kinds[rollWeighted(state, kinds.map((k) => found[k]!))]!;
     const { item, inInventory } = produceItem(state, player, kind);
     recordStat(state, player, "snoops_performed");
+    const stat = SCRAPPER_STATS[item.type];
+    if (stat) recordStat(state, player, stat);
     logPrivate(state, player.id, inInventory ? "snooped" : "snoopedKnocked", { item: item.type });
   }
 

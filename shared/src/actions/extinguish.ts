@@ -56,6 +56,7 @@ export class ExtinguishAction extends Action<ExtinguishActionData> {
     state.fires = state.fires.filter((room) => room !== player.room);
     grantGlory(state, "FIRE_PUT_OUT", player.id);
     recordStat(state, player, "fires_extinguished");
+    if (hasSkill(player, "fireman")) recordStat(state, player, "skill_fireman_fires_extinguished");
     logPublic(state, player.room, "fireExtinguished", { name: player.character });
   }
 

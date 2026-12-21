@@ -9246,3 +9246,7 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 ### 2026-12-20: #761 review round
 
 - The owner asked whether Bodyguard's "cycles with the VIP" count belonged in an `onCycle` hook rather than the `advanceCycle` loop in `rules.ts`. It did, and it moved to `modifiers/skills/bodyguard.ts`. The owner also suggested measuring Antique Perfume and Strong Skin with `withoutSkill`. The assistant explained why that doesn't work: Perfume protects through a timed `immune` status that removing the skill doesn't take away, and Strong Skin is a roll. The fruit-versus-shower gap stays as a known gap.
+
+### 2026-12-20: skill stats for combat, expeditions and salvage (#762)
+
+25 per-mind `skill_*` stats wired at their rule sites, each the difference the skill made. Elusive's dodges reuse #761's "same state, holder without the skill" pattern (`escapeOdds`, read before the roll in all three attack paths). Judgment calls to confirm with the owner: Tracker counts every crewmate found alive while a Tracker explores (the skill only removes Found dead from the draw, so there is no per-event difference to measure); a Wrestler's Solid counts 0; Strateguru counts asteroids left out too. Worked: copying #761's structure kept it to one pass; tests caught two wrong setup assumptions (equipment id, a private `spawnWave`).

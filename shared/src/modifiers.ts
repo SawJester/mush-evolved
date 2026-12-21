@@ -416,6 +416,27 @@ export function targetedSuccessRate(chance: number, ctx: Omit<OthersContext, "ho
   return result;
 }
 
+/** An Elusive target and the odds an attack on them would have had without the skill (`escapeOdds`). */
+export type EscapeOdds = { holder: string; chance: number };
+
+/**
+ * Elusive's dodges (#762): when `action` is aimed at a player with the `escape` skill, the odds `chanceIn` gives on a
+ * state where that player lacks it. Read before the roll; a miss whose roll is under these odds is a dodge (`recordDodge`).
+ */
+export function escapeOdds(state: Readonly<GameState>, action: object, chanceIn: (state: Readonly<GameState>) => number): EscapeOdds | undefined {
+  const aimed = (action as { target?: unknown }).target;
+  const holder = typeof aimed === "string" ? state.players.find((p) => p.id === aimed) : undefined;
+  if (!holder || !hasSkill(holder, "escape")) return undefined;
+  const without = withoutSkill(holder, "escape");
+  return { holder: holder.id, chance: chanceIn({ ...state, players: state.players.map((p) => (p.id === holder.id ? without : p)) }) };
+}
+
+/** Counts a dodge for the Elusive target when the attack missed with a `roll` that would have hit without the skill. */
+export function recordDodge(state: GameState, odds: EscapeOdds | undefined, roll: number): void {
+  const holder = odds && roll < odds.chance ? state.players.find((p) => p.id === odds.holder) : undefined;
+  if (holder) recordStat(state, holder, "skill_escape_attacks_dodged");
+}
+
 /** Who brings room effects into `room`: every living player there, in seat order. */
 function roomHolders(state: Readonly<GameState>, room: string): readonly Readonly<PlayerState>[] {
   return state.players.filter((p) => p.alive && p.room === room);

@@ -1,5 +1,8 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionCost, type ActionTag, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
+import { CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM } from "../itemIds.ts";
+import { hasSkill, type SkillId } from "../skills.ts";
+import type { StatId } from "../statIds.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
 import { alive, asHostile, asPlayer, canInjure, combatantArmor, combatantRoom, dropHeld, hurt, injure, kill, killerOf, loseAp, type Combatant } from "../combatant.ts";
@@ -91,6 +94,7 @@ export class AttackAction extends Action<AttackActionData> {
     recordStat(state, player, "weapon_hits");
     coldBloodAttacked(player);
     const { weapon, charged } = spend(state, target);
+    recordBlasterUse(state, player, weapon);
     const { type } = weapon;
     const stats = state.config.weapons.types[type]!;
     const weights = stats.hitOutcomes.map((o) =>
@@ -144,6 +148,7 @@ export class AttackAction extends Action<AttackActionData> {
   override fail(state: GameState, player: PlayerState, target: AttackActionData): void {
     recordStat(state, player, "weapon_attacks");
     const { weapon, charged } = spend(state, target);
+    recordBlasterUse(state, player, weapon);
     const { type } = weapon;
     const stats = state.config.weapons.types[type]!;
     const weights = stats.missOutcomes.map((o) =>
@@ -188,6 +193,21 @@ function statsOf(state: Readonly<GameState>, target: AttackActionData): DeepRead
  * Spends a use of the weapon: a charge if it has one (a `chargeOptional` weapon can swing at 0), or the whole weapon if
  * it is used up. Returns it, and whether it held a charge as it was used (`WeaponInjuryEffect.ifCharged`).
  */
+/** The skill that gives each owned blaster, and its use stat (#762). */
+const BLASTER_SKILL_STATS = {
+  [CUSTOMIZED_BLASTER_ITEM]: ["infantryman", "skill_infantryman_blaster_uses"],
+  [REBEL_BLASTER_ITEM]: ["rebel", "skill_rebel_blaster_uses"],
+} as const satisfies Partial<Record<string, readonly [SkillId, StatId]>>;
+
+/**
+ * One use of a skill's own blaster (#762): a shot, hit or miss, or a fight it counted in on an expedition. Credited to
+ * `user` when they hold the skill that gives it (only its owner can fire it; on an expedition, the owner, whoever carries it).
+ */
+export function recordBlasterUse(state: GameState, user: PlayerState, weapon: Readonly<ItemState>): void {
+  const entry = (BLASTER_SKILL_STATS as Partial<Record<string, readonly [SkillId, StatId]>>)[weapon.type];
+  if (entry && hasSkill(user, entry[0])) recordStat(state, user, entry[1]);
+}
+
 export function spend(state: GameState, target: { weapon: string }): { weapon: ItemState; charged: boolean } {
   const weapon = state.items.find((i) => i.id === target.weapon)!;
   const stats = state.config.weapons.types[weapon.type]!;

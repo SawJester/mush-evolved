@@ -54,6 +54,8 @@ export class MoveAction extends Action<MoveActionData> {
     const helper = wheelchairHelpers(state, player)[0];
     // Measured before `arrive` and `convertedAp` change the room, the helpers or item charges (#760).
     recordMoveSkillStats(state, player, cost);
+    // Elusive (#762): a door a guardian or a guarding hostile would have closed without the skill.
+    if (hasSkill(player, "escape") && blockedDoor(state, withoutSkill(player, "escape"), target.to)) recordStat(state, player, "skill_escape_guards_slipped");
     arrive(state, player, target.to, from);
     recordStat(state, player, "rooms_moved");
     if (helper) logPublic(state, from, "wheelchairHelped", { name: helper.character, target: player.character });

@@ -52,7 +52,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, escapeOdds, recordDodge, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -587,6 +587,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   recordRoomApAdded(next, actor, cost, (s) => def.cost(s, findPlayer(s, actor.id)!, action));
   // Odds are read before the cost is paid, as the button showed them.
   const chance = def.chance(next, actor, action);
+  const dodge = chance < 1 ? escapeOdds(next, action, (s) => def.chance(s, actor, action)) : undefined;
   const dirtyChance = def.dirtChanceMods(next, actor, action);
   const injuryChance = def.injuryChanceMods(next, actor, action);
   if (def.timed && action.type !== "lie_down") getUp(actor);
@@ -611,6 +612,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       if (succeeded) def.apply(next, actor, action, cost, roll);
       else {
         recordStat(next, actor, "actions_failed");
+        recordDodge(next, dodge, roll);
         def.fail(next, actor, action);
         actionFailed(next, actor, cost.ap);
       }

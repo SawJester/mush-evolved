@@ -5,6 +5,7 @@ import { closeDeal, dealBlock, dealProjectCount, merchantsInOrbit, validProjectP
 import { tradableProjects } from "../projectEffects.ts";
 import type { ProjectId } from "../projects.ts";
 import { findSignal, signalOption } from "../signals.ts";
+import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import { hasTitleAccess } from "../titles.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -76,7 +77,16 @@ export class CloseDealAction extends Action<CloseDealActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: CloseDealActionData): void {
-    const kind = findSignal(state, target.signal)!.merchant!.kind;
+    const merchant = findSignal(state, target.signal)!.merchant!;
+    const { kind } = merchant;
+    // A deal that needs a Diplomat (#762): each Diplomat and each Polyvalent alive in the officer's room, as `dealBlock` checks.
+    if (merchant.deals[target.deal]?.skill === "diplomacy") {
+      for (const p of state.players) {
+        if (!p.alive || p.room !== player.room) continue;
+        if (hasSkill(p, "diplomacy")) recordStat(state, p, "skill_diplomacy_trades_completed");
+        if (hasSkill(p, "skilful")) recordStat(state, p, "skill_skilful_trades_completed");
+      }
+    }
     const traded = closeDeal(state, player, target.signal, target.deal, (target.projects ?? []) as ProjectId[]);
     recordStat(state, player, "merchant_deals_closed");
     if (traded.length > 0) recordStat(state, player, "crew_traded_to_merchants", traded.length);
