@@ -1,28 +1,25 @@
 /* A finished game's page (FinishedGamePage.tsx, #792). It sits in main.game for the game screen's panel look (card.css's
-   main.game .panel: chamfered on desktop, square on phones), as the design kit does, but flows as a site page: no
-   viewport-filling layout, and the end screen (endScreen.css) is in the page rather than over a room view. */
+   main.game .panel: chamfered on desktop, square on phones), as the design kit does. It fills the screen: the logo, then
+   the end screen (endScreen.css) in the page rather than over a room view, whose card scrolls inside itself (.end-scroll)
+   as every terminal's does. The notices shown instead of it scroll the page. */
 main.game.finished-game-page {
-  display: block;
-  height: auto;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   max-width: 64rem;
   box-sizing: border-box;
   padding: 1rem;
   margin: 0 auto;
+  overflow-y: auto;
+}
+.finished-game-page > .site-page-header {
+  flex: none;
 }
 .finished-game-page .end-screen {
   position: relative;
   inset: auto;
   z-index: auto;
-  overflow: visible;
-}
-.finished-game-page .end-scroll {
-  overflow-y: visible;
-}
-/* The Stats tab scrolls in its own box (both axes, so its sticky headers have a scrollport to stick to), at most a
-   screen tall so the header row stays in view while reading down. */
-.finished-game-page .end-scroll:has(> .end-stats) {
-  overflow: auto;
-  max-height: calc(100dvh - 2rem);
+  flex: 1;
 }
 .finished-game-links {
   display: flex;

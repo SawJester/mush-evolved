@@ -7,9 +7,10 @@ import "./site-page.css";
 
 /**
  * The head of a site page (finished games, staff): the logo at the top centre, linking back to the lobby, with the
- * page's title centred under it, and the account's ban if it has one (#661).
+ * page's title centred under it, and the account's ban if it has one (#661). `hideHeading` keeps the title for screen
+ * readers only (the finished game page, whose end screen heads it).
  */
-export function SitePageHeader({ heading }: { heading: string }) {
+export function SitePageHeader({ heading, hideHeading = false }: { heading: string; hideHeading?: boolean }) {
   const { t } = useTranslation();
   const { me } = useMe();
   const { pathname } = useLocation();
@@ -19,7 +20,7 @@ export function SitePageHeader({ heading }: { heading: string }) {
       <Link className="site-page-logo" to="/" aria-label={t(($) => $.siteNav.lobby)}>
         <img src={logoUrl} alt="" />
       </Link>
-      <h1>{heading}</h1>
+      <h1 className={hideHeading ? "sr-only" : undefined}>{heading}</h1>
       {standing && <StandingBanner standing={standing} link={pathname !== "/sanctions"} />}
     </header>
   );

@@ -79,8 +79,6 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(game.endedAt);
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
-  // Games recorded before the day length was stored count days at the default.
-  const { day } = dayOf({ cycle: game.cycles, config: { cyclesPerDay: game.cyclesPerDay ?? DEFAULT_CONFIG.cyclesPerDay } });
   const humans = game.crew.filter((m) => m.endRole === "human");
   const mush = game.crew.filter((m) => m.endRole === "mush");
   const art = game.ending === "retired" ? undefined : ENDING_ART[game.ending];
@@ -100,18 +98,33 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
         </div>
         <div className="games-body">
           {art && <span className="games-art" aria-hidden="true" />}
-          <div className="games-facts">
-            <span>{t(($) => $.games.days, { count: day })}</span>
-            <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
-            <time className="sub games-date" dateTime={new Date(game.endedAt).toISOString()}>
-              {date}
-            </time>
-          </div>
+          <GameFacts cycles={game.cycles} cyclesPerDay={game.cyclesPerDay} endedAt={game.endedAt} />
           {humans.length > 0 && <CrewList heading={t(($) => $.games.humans)} faction="human" crew={humans} fmt={fmt} />}
           {mush.length > 0 && <CrewList heading={t(($) => $.games.mush)} faction="mush" crew={mush} fmt={fmt} />}
         </div>
       </article>
     </li>
+  );
+}
+
+/**
+ * A game's facts as a row of dark chips: how many days and cycles it ran and, when known, when it ended. On a Voyages
+ * card and over the ending art of a finished game's page (#792).
+ */
+export function GameFacts({ cycles, cyclesPerDay, endedAt, className }: { cycles: number; cyclesPerDay?: number | null | undefined; endedAt?: number | undefined; className?: string }) {
+  const { t, i18n } = useTranslation();
+  // Games recorded before the day length was stored count days at the default.
+  const { day } = dayOf({ cycle: cycles, config: { cyclesPerDay: cyclesPerDay ?? DEFAULT_CONFIG.cyclesPerDay } });
+  return (
+    <div className={className ? `games-facts ${className}` : "games-facts"}>
+      <span>{t(($) => $.games.days, { count: day })}</span>
+      <span>{t(($) => $.games.cycles, { count: cycles })}</span>
+      {endedAt !== undefined && (
+        <time className="sub games-date" dateTime={new Date(endedAt).toISOString()}>
+          {new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(endedAt)}
+        </time>
+      )}
+    </div>
   );
 }
 

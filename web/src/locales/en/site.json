@@ -223,7 +223,6 @@
     "skillStats": "Skills",
     "shipStats": "Ship",
     "statColumn": "Stat",
-    "seatPicker": "Character: {{name}}",
     "noStats": "No stats were recorded."
   },
   "shipCard": {

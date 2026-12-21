@@ -438,15 +438,16 @@
   .inspect-body:has(.inspect-figure-art .inspect-art) > .inspect-scroll {
     flex: 1 1 0;
   }
-  .inspect-body .inspect-figure:has(.inspect-figure-art .inspect-art),
-  .inspect-body .inspect-figure-art .inspect-art {
+  /* The post-game page's portraits (EndScreen.tsx's PostGameRow, the same CharacterFigure) span and crop the same way. */
+  :is(.inspect-body, .end-row-body) .inspect-figure:has(.inspect-figure-art .inspect-art),
+  :is(.inspect-body, .end-row-body) .inspect-figure-art .inspect-art {
     width: 100%;
     max-width: 100%;
   }
   /* Crop so the visible part has the same centre point on the art as on desktop. Desktop shows the top 10.6rem of the
      art at the panel's 13.5rem width, so its centre sits 5.3rem down, 0.3926 of that width; here the art is 100cqw
      wide (the target column is a size container), so that point is 0.3926 * 100cqw down, moved to the box's middle. */
-  .inspect-body .inspect-figure-art .inspect-art {
+  :is(.inspect-body, .end-row-body) .inspect-figure-art .inspect-art {
     object-position: 50% calc(
       (2 * var(--figure-margin) + 4 * var(--skill-slot) + 3 * 4px + var(--skill-book-gap)) / 2 - 0.3926 * 100cqw
     );

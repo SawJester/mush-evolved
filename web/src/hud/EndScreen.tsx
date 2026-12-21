@@ -43,6 +43,7 @@ import { genderContext } from "../i18n/logContext.ts";
 import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { CharacterFigure } from "./CharacterFigure.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { EndStats } from "./EndStats.tsx";
 import { FEATURE_ICONS } from "./FeatureRow.tsx";
@@ -313,8 +314,11 @@ export function EndScreen({
 /** The page's tabs: the outcome and crew, the stats (once ended), and one per tracker (where global chat is readable). */
 type EndTab = "overview" | "stats" | TrackedFeature;
 
-/** The verdict over the ending art, opening the Overview tab once ended; `aside` sits at the verdict's right (the replay link). */
-function EndOutcome({ heading, ending, aside }: { heading: ReactNode; ending: Exclude<Ending, "retired">; aside?: ReactNode }) {
+/**
+ * The verdict over the ending art, opening the Overview tab once ended; `aside` sits at the verdict's right (the replay
+ * link), and `facts` over the art's top-left corner (the finished game page's days, cycles and date, as on a Voyages card).
+ */
+function EndOutcome({ heading, ending, aside, facts }: { heading: ReactNode; ending: Exclude<Ending, "retired">; aside?: ReactNode; facts?: ReactNode }) {
   return (
     <div className="end-outcome">
       {aside ? (
@@ -325,7 +329,14 @@ function EndOutcome({ heading, ending, aside }: { heading: ReactNode; ending: Ex
       ) : (
         heading
       )}
-      <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
+      {facts ? (
+        <div className="end-banner-box">
+          <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
+          {facts}
+        </div>
+      ) : (
+        <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
+      )}
     </div>
   );
 }
@@ -368,10 +379,10 @@ const FINISHED_TABS: readonly EndTab[] = ["overview", "stats", ...TRACKED_FEATUR
 /**
  * A finished game's end screen for anyone (#792, the finished game page): what the ended page shows, from
  * `FinishedGameEnd` with no viewer seat. No "you", no commentary form, no upvoting, no report button, no ×; Stats
- * starts from the first seat. The replay link (`replayId`) sits at the verdict's right, as on a Voyages card; `links`
- * closes the Overview tab (back to Voyages).
+ * starts from the first seat. The replay link (`replayId`) sits at the verdict's right and `facts` over the ending art,
+ * as on a Voyages card; `links` closes the Overview tab (back to Voyages).
  */
-export function FinishedEndScreen({ end, replayId, links }: { end: FinishedGameEnd; replayId?: string | undefined; links?: ReactNode }) {
+export function FinishedEndScreen({ end, replayId, links, facts }: { end: FinishedGameEnd; replayId?: string | undefined; links?: ReactNode; facts?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<EndTab>("overview");
   const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
@@ -385,6 +396,7 @@ export function FinishedEndScreen({ end, replayId, links }: { end: FinishedGameE
             <EndOutcome
               heading={<h2 className={`end-title ${end.winner}`}>{heading}</h2>}
               ending={end.ending}
+              facts={facts}
               aside={
                 replayId && (
                   <Link className="end-outcome-replay" to={`/replay/${encodeURIComponent(replayId)}`}>
@@ -481,8 +493,8 @@ export function PostGameRow({
         {faction && <span className={`end-crew-role ${faction}`}>{faction === "mush" ? t(($) => $.gameOver.roleMush) : t(($) => $.gameOver.roleHuman)}</span>}
       </div>
       <div className="end-row-body">
-        <div className="end-row-figure">
-          {art && <img className="end-row-art" src={art} alt="" />}
+        {/* The inspect panel's portrait (CharacterFigure), so phones crop it and size the skill slots the same way. */}
+        <CharacterFigure className="end-row-figure" art={art} alt="">
           {member && score !== null && (
             <span className="end-crew-glory">
               <img src={TRIUMPH_ICONS[member.role === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
@@ -491,7 +503,7 @@ export function PostGameRow({
             </span>
           )}
           {skillSlots}
-        </div>
+        </CharacterFigure>
         <div className="end-row-details">
           {member && member.titles.length > 0 && (
             <ul className="end-crew-titles" aria-label={t(($) => $.titles.label)}>

@@ -227,7 +227,6 @@
     "skillStats": "Habilidades",
     "shipStats": "Nave",
     "statColumn": "Estadística",
-    "seatPicker": "Personaje: {{name}}",
     "noStats": "No se registró ninguna estadística."
   },
   "shipCard": {

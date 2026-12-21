@@ -24,6 +24,7 @@ import { RichText } from "../emotes/Emote.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
+import { CharacterFigure } from "./CharacterFigure.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
 import { markPills, StatusIcon, StatusIcons, visibilityPills } from "./StatusIcons.tsx";
 import { ActionButton } from "./ActionButton.tsx";
@@ -317,13 +318,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
       const you = seat?.you ?? (isYou ? view.you : undefined);
       const shownStatuses = seat ? seat.statuses : isYou ? view.statuses : person.statuses;
       return (
-        <div className="inspect-figure">
-          <div className="inspect-figure-art">
-            {art ? (
-              <img className="inspect-art" src={art} alt={character ? displayName : ""} />
-            ) : (
-              <img className="inspect-portrait" src={portrait(person.character)} alt="" />
-            )}
+        <CharacterFigure art={art} alt={character ? displayName : ""} fallback={<img className="inspect-portrait" src={portrait(person.character)} alt="" />}>
             <SkillSlots
               view={view}
               skills={person.skills}
@@ -343,8 +338,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
               descParams={you ? expoPlanParams(you, names, sectorName) : undefined}
               ofOther={!isYou}
             />
-          </div>
-        </div>
+        </CharacterFigure>
       );
     }
     case "equipment": {

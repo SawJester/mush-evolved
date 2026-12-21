@@ -40,7 +40,7 @@ describe("PostGameRow (#749)", () => {
     expect(head.indexOf("someone")).toBeGreaterThanOrEqual(0);
     expect(head.indexOf("someone")).toBeLessThan(head.indexOf("Chun"));
     expect(head.indexOf("Chun")).toBeLessThan(head.indexOf("end-crew-role mush"));
-    expect(html).toMatch(/class="end-row-figure">.*class="end-crew-glory"><img src="[^"]*mush_triumph[^"]*"/);
+    expect(html).toMatch(/class="inspect-figure end-row-figure">.*class="end-crew-glory"><img src="[^"]*mush_triumph[^"]*"/);
     expect(html).toContain("Glory: 12");
   });
 
