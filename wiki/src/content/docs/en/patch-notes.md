@@ -3,6 +3,39 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.20.3
+
+### Stat Tracking
+
+- The post-game Stats tab shows many more stats, including a new Daily life group.
+- The post-game Stats tab now tracks morale, sanity, medical actions, spores removed, disease spread, symptoms, curses, and pyromania.
+- The post-game Stats tab now tracks engineering, ship systems, research and project AP, botany, books, and skills.
+- The post-game Stats tab now tracks navigation, astronomy, patrol and turret combat, and expedition fights, loot, accidents, and sabotages.
+- The post-game Stats tab now tracks comms, signals, merchant deals, missions, reports, documents, post-its, per-channel chat activity, announcements, plans, chitchats, STTs, retold jokes, speeches, coups, and Schrödinger caresses.
+- The post-game Stats tab now tracks combat, security, Persecutor, and Mush activity including punches, weapon hits, damage by target type, interrogations, guards, protections, throw-outs, ceasefires, hacks, Radio Piracy, delogs, anathemas, spores, spikes, traps, fairy rings, body transfers, Pheromodem queries, Ninja, and Nimble Fingers.
+- The post-game Stats tab now tracks ship-wide fire peaks and spread, hull losses by cause, pirates boarded, incident breakages, drone and Schrödinger activity, food spoilage, dried plants, deaths by cause, NERON announcements, and unlocked projects.
+- Added 25 skill stats tracking combat, stealth, expedition, trading and Scrapper outcomes.
+- Added 11 skill stats tracking rolls tipped by a skill's better odds (including Expert's extra dirt and injury risk and Shooter's firearm critical hits).
+
+### Skill changes
+
+- Determined is now a once-a-day action, Determination, that makes your next action with a chance of failure succeed at 99%.
+- Premonition now costs 1 more morale for each use, and the extra cost goes down by 1 each cycle.
+
+### Performance
+
+- Walking with whole-ship fog is smoother on slower devices.
+- Added a Star field frame rate setting (Auto, Smooth, Balanced, Battery saver, Still) in Settings under Appearance to save battery and CPU on slower devices.
+
+### Misc
+
+- Timed buffs and timed injuries show the cycles left on their status icon, and a new buff no longer shortens a longer one already running.
+
+### Bugfixes
+
+- After an update, a game tab left open reloads itself instead of showing a blank screen.
+- A run of failed attempts now raises an action's success chance to at most 99%, never a guaranteed success. The game wrongly allowed the failure streak to increase a success rate to 100%.
+
 ## 2026.12.20.2
 
 - After a game ends, the post-game tracker tabs show the ship's real research, project, plant, PILGRED and planet state.
