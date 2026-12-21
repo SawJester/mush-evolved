@@ -63,6 +63,7 @@ import { recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
 import { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
 import { INDEPENDENT, independentSucceeded } from "./modifiers/skills/unconcerned.ts";
+import { TERRIBLE_VISIONS } from "./actions/premonition.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { publicConfigView, SHIP_ROOMS } from "./config.ts";
@@ -1076,6 +1077,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   }
   if (yourStatuses.includes(COLD_BLOODED)) statusCounts[COLD_BLOODED] = { kind: "stacks", count: you.coldBloodStacks ?? 1 };
   if (yourStatuses.includes(INDEPENDENT) && you.independentStacks !== undefined) statusCounts[INDEPENDENT] = { kind: "stacks", count: you.independentStacks };
+  if (yourStatuses.includes(TERRIBLE_VISIONS) && you.terribleVisions !== undefined) statusCounts[TERRIBLE_VISIONS] = { kind: "stacks", count: you.terribleVisions };
   if (yourListSize !== null) statusCounts["the_list"] = { kind: "stacks", count: yourListSize };
   const calmedStatuses: StatusId[] = you.calmedDisorders
     ? Object.keys(you.calmedDisorders).filter((id) => yourStatuses.includes(id) && (you.calmedDisorders![id] ?? 0) > 0)

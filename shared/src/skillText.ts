@@ -83,7 +83,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
   caffeinomaniac: (c) => ({ ap: c.caffeinomaniac.ap }),
   physicist: (c) => ({ points: c.pilgred.pointsPerDay }),
   apprentice: (c) => ({ ap: c.apprenticeship.cost.ap }),
-  premonition: (c) => ({ morale: c.premonition.moraleCost }),
+  premonition: (c) => ({ morale: c.premonition.moraleCost, perStack: c.premonition.moralePerStack }),
   wrestler: (c) => ({
     damage: c.punch.effect.wrestlerBonusDamage,
     throwAp: c.throwOut.cost.ap,

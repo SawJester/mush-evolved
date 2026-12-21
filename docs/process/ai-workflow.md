@@ -9149,3 +9149,10 @@ Phone profiling (#196) put `anchors` in `IsoRoom.tsx` as the biggest JS hot spot
 ### 2026-12-20 — Comms, social and leadership stats (v2, #757)
 - Wired all 31 per-mind stats (13 in new `comms` group, 18 in `social` group) plus `ship_stts` in `PURE_SHIP_STAT_IDS` (with `stts_had` in `MULTI_PLAYER_STAT_IDS`) across comms, signals, merchants, missions, reports, documents/post-its, chat (`sendChat` and `spoofChat` via shared `recordChatStats`), announcements, private channels/invites, plans, chitchats, STTs, retold jokes, speeches, coups, and Schrödinger caresses.
 - Added en/fr/es labels to `web/src/locales/{en,fr,es}/site.json`, unit tests in `shared/tests/statsSocial.test.ts` (including Transfer, pre-selection, Mush role, and mid-game hidden-info checks for `chat_messages_mush`), and updated `implemented-rules.md` and `code-map/shared.md`.
+
+## 2026-12-20: Premonition's Terrible visions stacks
+
+- **Decision (owner):** each Premonition use adds a stack of a private "Terrible visions" status; Premonition costs 1 morale + 1 per stack; one stack wears off per cycle; no cap; stacks stay on the body in a Transfer.
+- **What worked:** Independent's stacks (`independentStacks`, derived status, `statusCounts` badge, own-only leak entry) were a ready template, so the change was a field, a cost helper in `actions/premonition.ts`, a decay step in `statusCycleChange`, and en/fr/es text. Asking the four open questions (cost formula, visibility, Transfer, cap) up front left nothing to guess.
+- **Needed correction:** a first test set morale to 100, which the max-morale clamp silently cut to 14; the test also read `view.you.statuses` when statuses live on `view.statuses`.
+- **My reading, flagged:** since the stacks stay on the body, a body that no longer has the skill keeps losing a stack each cycle too.

@@ -235,6 +235,11 @@ export function statusCycleChange(next: GameState): void {
       for (const [name, until] of Object.entries(player.diseaseImmunity)) if (next.cycle >= until) delete player.diseaseImmunity[name];
       if (Object.keys(player.diseaseImmunity).length === 0) delete player.diseaseImmunity;
     }
+    // Premonition's Terrible visions wear off one stack a cycle (owner, 2026-12-20), skill or not: they stay on the body.
+    if (player.terribleVisions !== undefined) {
+      if (player.terribleVisions <= 1) delete player.terribleVisions;
+      else player.terribleVisions -= 1;
+    }
     if (player.calmedDisorders) {
       let changed = false;
       for (const [name, left] of Object.entries(player.calmedDisorders)) {

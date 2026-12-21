@@ -159,6 +159,12 @@ export interface PlayerState extends Seat {
   coldBloodStacks?: number;
   /** Independent's stacks, one per cycle spent alone (modifiers/skills/unconcerned.ts); the `independent` status while above 0. Yours only. */
   independentStacks?: number;
+  /**
+   * Terrible visions: one stack per Premonition use, each making the next cost 1 more morale; one wears off at each
+   * cycle change (actions/premonition.ts). The `terrible_visions` status while above 0. Stays with the body in a
+   * Transfer. Yours only.
+   */
+  terribleVisions?: number;
   /** An Independent holder has shared a room with another living player since the last cycle change (unconcerned.ts). Yours only. */
   metThisCycle?: true;
   /**

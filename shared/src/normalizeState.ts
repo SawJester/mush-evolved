@@ -820,6 +820,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     lyingSince: raw.lyingSince,
     coldBloodStacks: raw.coldBloodStacks,
     independentStacks: raw.independentStacks,
+    terribleVisions: raw.terribleVisions,
     metThisCycle: raw.metThisCycle,
     boardedIcarus: raw.boardedIcarus,
     keepsCritical: raw.keepsCritical,
