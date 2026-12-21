@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759, #760): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759, #760, #761): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -279,7 +279,7 @@ export type StatGroupId = keyof typeof STAT_GROUPS;
 /** General (non-skill) per-mind gameplay statistic id (`STAT_GROUPS`). */
 export type GeneralStatId = (typeof STAT_GROUPS)[StatGroupId][number];
 
-/** Per-skill gameplay statistic ids (`PlayerState.stats`, per mind only; #685, #760). */
+/** Per-skill gameplay statistic ids (`PlayerState.stats`, per mind only; #685, #760, #761). */
 export const SKILL_STAT_IDS = [
   "skill_astrophysician_ap_saved",
   "skill_botanic_points_granted",
@@ -311,6 +311,41 @@ export const SKILL_STAT_IDS = [
   "skill_polymath_points_granted",
   "skill_sprint_mp_gained",
   "skill_sturdy_mp_saved",
+  "skill_abnegation_deaths_avoided",
+  "skill_antic_perfume_spores_blocked",
+  "skill_astrophysician_sectors_revealed",
+  "skill_biologist_research_progress",
+  "skill_biologist_drug_options_picked",
+  "skill_bodyguard_cycles_with_vip",
+  "skill_bodyguard_ap_surcharged",
+  "skill_confident_morale_generated",
+  "skill_confident_actions_revealed",
+  "skill_engineer_pilgred_progress",
+  "skill_first_aid_drug_options_picked",
+  "skill_green_thumb_graft_cycles_skipped",
+  "skill_leadership_morale_generated",
+  "skill_medic_research_progress",
+  "skill_medic_hp_healed_extra",
+  "skill_medic_medikit_surgeries",
+  "skill_neron_only_friend_research_progress",
+  "skill_neron_only_friend_projects_progress",
+  "skill_neron_only_friend_sectors_revealed",
+  "skill_neron_only_friend_bios_changes",
+  "skill_observant_covert_revealed",
+  "skill_optimistic_morale_generated",
+  "skill_physicist_pilgred_progress",
+  "skill_pilot_piloting_actions",
+  "skill_polymath_extra_channel_messages",
+  "skill_premonition_actions_revealed",
+  "skill_radio_expert_rebel_progress",
+  "skill_radio_expert_sol_links",
+  "skill_shrink_morale_generated",
+  "skill_skilful_research_progress",
+  "skill_skilful_drug_options_picked",
+  "skill_stickler_dirt_blocked",
+  "skill_strong_skin_spores_blocked",
+  "skill_strong_skin_diseases_blocked",
+  "skill_torturer_actions_revealed",
 ] as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[number];
@@ -323,25 +358,31 @@ export type StatId = GeneralStatId | SkillStatId;
  * general stats from #564/#753-#758. The post-game page (#764) reads this to group skill stats.
  */
 export const SKILL_STATS = {
-  astrophysician: ["skill_astrophysician_ap_saved"],
+  abnegation: ["skill_abnegation_deaths_avoided"],
+  antic_perfume: ["skill_antic_perfume_spores_blocked"],
+  astrophysician: ["skill_astrophysician_ap_saved", "skill_astrophysician_sectors_revealed"],
+  biologist: ["skill_biologist_research_progress", "skill_biologist_drug_options_picked"],
+  bodyguard: ["protects_used", "skill_bodyguard_cycles_with_vip", "skill_bodyguard_ap_surcharged"],
   botanic: ["skill_botanic_points_granted", "plants_grafted"],
   caffeinomaniac: ["skill_caffeinomaniac_ap_gained"],
   cold_blood: ["skill_cold_blood_ap_gained"],
+  confident: ["skill_confident_morale_generated", "skill_confident_actions_revealed"],
   computer: ["skill_computer_points_granted"],
   cook: ["skill_cook_points_granted"],
   creative: ["skill_creative_ap_gained"],
   designer: ["skill_designer_points_granted"],
   devoted: ["skill_devoted_ap_gained"],
-  engineer: ["skill_engineer_points_granted", "doors_reinforced", "items_dismantled"],
+  engineer: ["skill_engineer_points_granted", "skill_engineer_pilgred_progress", "doors_reinforced", "items_dismantled"],
   fast_backward: ["u_turns"],
   fireman: ["fires_extinguished_by_hand"],
-  first_aid: ["skill_first_aid_points_granted"],
+  first_aid: ["skill_first_aid_points_granted", "skill_first_aid_drug_options_picked"],
   frugivore: ["skill_frugivore_ap_gained"],
+  green_thumb: ["skill_green_thumb_graft_cycles_skipped"],
   gunman: ["skill_gunman_points_granted"],
   hauler: ["skill_hauler_mp_saved", "skill_hauler_cycles_four_items"],
   infantryman: ["skill_infantryman_points_granted"],
   juge: ["anathemata_cast"],
-  leadership: ["speeches_given"],
+  leadership: ["speeches_given", "skill_leadership_morale_generated"],
   lethargy: ["skill_lethargy_ap_gained"],
   logistics: ["skill_logistics_ap_given"],
   maintenance_agent: [
@@ -349,19 +390,33 @@ export const SKILL_STATS = {
     "skill_maintenance_agent_botany_points_granted",
     "skill_maintenance_agent_cooking_points_granted",
   ],
+  medic: ["skill_medic_research_progress", "skill_medic_hp_healed_extra", "skill_medic_medikit_surgeries"],
   motivator: ["speeches_given", "skill_motivator_mp_generated"],
   mycologist: ["spores_removed"],
-  observant: ["skill_observant_ap_saved"],
-  optimistic: ["jokes_told", "jokes_retold"],
+  neron_only_friend: [
+    "skill_neron_only_friend_research_progress",
+    "skill_neron_only_friend_projects_progress",
+    "skill_neron_only_friend_sectors_revealed",
+    "skill_neron_only_friend_bios_changes",
+  ],
+  observant: ["skill_observant_ap_saved", "skill_observant_covert_revealed"],
+  optimistic: ["jokes_told", "jokes_retold", "skill_optimistic_morale_generated"],
   panic: ["skill_panic_ap_gained", "skill_panic_mp_gained"],
   paranoid: ["skill_paranoid_ap_saved"],
-  physicist: ["skill_physicist_points_granted"],
+  physicist: ["skill_physicist_points_granted", "skill_physicist_pilgred_progress"],
+  pilot: ["skill_pilot_piloting_actions"],
   politician: ["coups_staged"],
-  polymath: ["skill_polymath_points_granted"],
+  polymath: ["skill_polymath_points_granted", "skill_polymath_extra_channel_messages"],
+  premonition: ["skill_premonition_actions_revealed"],
+  radio_expert: ["skill_radio_expert_rebel_progress", "skill_radio_expert_sol_links"],
   robotics: ["drones_upgraded"],
-  shrink: ["comforts_given"],
+  shrink: ["comforts_given", "skill_shrink_morale_generated"],
+  skilful: ["skill_skilful_research_progress", "skill_skilful_drug_options_picked"],
   sprint: ["skill_sprint_mp_gained"],
+  stickler: ["skill_stickler_dirt_blocked"],
+  strong_skin: ["skill_strong_skin_spores_blocked", "skill_strong_skin_diseases_blocked"],
   sturdy: ["skill_sturdy_mp_saved", "crew_thrown_out"],
+  torturer: ["interrogations", "skill_torturer_actions_revealed"],
   wrestler: ["crew_thrown_out"],
 } as const satisfies Partial<Record<SkillId, readonly StatId[]>>;
 

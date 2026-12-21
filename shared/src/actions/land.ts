@@ -6,6 +6,7 @@ import { logSecret } from "../log.ts";
 import { commandId, onPlanet, type PatrolShip, shipAboard, shipsInFlight } from "../patrol.ts";
 import { projectActive } from "../projects.ts";
 import { recordStat } from "../stats.ts";
+import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type LandActionData = { type: "land"; equipment: string };
@@ -47,6 +48,7 @@ export class LandAction extends Action<LandActionData> {
   override apply(state: GameState, player: PlayerState): void {
     const ship = shipAboard(player)!; // checked, so it exists
     recordStat(state, player, "patrol_landings");
+    if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");
     dock(state, player, ship);
     manoeuvre(state, player, ship);
   }

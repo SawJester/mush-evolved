@@ -99,11 +99,11 @@ describe("Spatial wave radar (RADAR_TRANS_VOID)", () => {
     for (let seed = 1; seed < 50; seed++) {
       const baseGame = ship(true);
       baseGame.rng = seed;
-      const avgGain = rollRebelGain(clone(baseGame), player(baseGame, "p0"));
+      const avgGain = rollRebelGain(clone(baseGame));
 
       const radarGame = clone(baseGame);
       radarGame.projects.RADAR_TRANS_VOID = PROJECT_COMPLETE;
-      const radarGain = rollRebelGain(clone(radarGame), player(radarGame, "p0"));
+      const radarGain = rollRebelGain(clone(radarGame));
 
       expect(radarGain).toBeGreaterThanOrEqual(avgGain);
       expect(radarGain).toBeLessThanOrEqual(config.comms.rebel.gainMax);
@@ -111,7 +111,7 @@ describe("Spatial wave radar (RADAR_TRANS_VOID)", () => {
 
       // Stacks with Kivanç Terzi
       radarGame.comms.xyloph.push("KIVANC_TERZI_CONTACT");
-      expect(rollRebelGain(clone(radarGame), player(radarGame, "p0"))).toBe(radarGain * (1 + config.comms.rebel.kivancBonus));
+      expect(rollRebelGain(clone(radarGame))).toBe(radarGain * (1 + config.comms.rebel.kivancBonus));
     }
     expect(sawHigher).toBe(true);
   });
@@ -126,7 +126,7 @@ describe("Spatial wave radar (RADAR_TRANS_VOID)", () => {
       a.rng = seed;
       const b = clone(a);
       b.projects.RADAR_TRANS_VOID = PROJECT_COMPLETE;
-      if (rollRebelGain(b, player(b, "p0")) > rollRebelGain(a, player(a, "p0"))) {
+      if (rollRebelGain(b) > rollRebelGain(a)) {
         chosenSeed = seed;
         break;
       }

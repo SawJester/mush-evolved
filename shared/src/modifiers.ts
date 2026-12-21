@@ -20,7 +20,7 @@ import { SKILL_MODIFIERS } from "./modifiers/skills/index.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
-import { skillsOf, withoutSkill } from "./skills.ts";
+import { hasSkill, skillsOf, withoutSkill } from "./skills.ts";
 import type { SkillStatId } from "./statIds.ts";
 import { recordStat } from "./stats.ts";
 import { TRAIT_MODIFIERS } from "./modifiers/traits/index.ts";
@@ -144,6 +144,8 @@ export interface SkillStatIds {
   refillMp?: SkillStatId;
   /** Points of each kind its daily point hook adds, after the cap (`grantDailyPoints`, `skillPicked`). */
   pointsGranted?: Readonly<Partial<Record<PointResource, SkillStatId>>>;
+  /** AP its `roomActionCost` adds to someone else's action in the holder's room (`recordRoomApAdded`, #761). */
+  othersApAdded?: SkillStatId;
 }
 
 export interface Modifier extends Partial<FoldHooks> {
@@ -671,6 +673,28 @@ export function recordApSaved(
   }
 }
 
+/**
+ * Records the AP each other living player in the actor's room with an `othersApAdded` stat added to the actor's action
+ * (#761, Bodyguard): `paid` less `costIn` a state where that holder lacks the skill.
+ */
+export function recordRoomApAdded(
+  next: GameState,
+  actor: PlayerState,
+  paid: ActionCost,
+  costIn: (state: GameState) => ActionCost,
+  registry: ModifierRegistry = MODIFIERS,
+): void {
+  for (const holder of next.players) {
+    if (holder.id === actor.id || !holder.alive || holder.room !== actor.room) continue;
+    for (const id of skillsOf(holder)) {
+      const stat = registry[id]?.skillStats?.othersApAdded;
+      if (!stat) continue;
+      const without = withoutSkill(holder, id);
+      recordStat(next, holder, stat, paid.ap - costIn({ ...next, players: next.players.map((p) => (p.id === holder.id ? without : p)) }).ap);
+    }
+  }
+}
+
 /** Whether a lying player's bed bonus is cancelled by Rejuvenation, Migraine or Rubella (`apRefill`). */
 function restSpoiled(next: GameState, player: PlayerState, registry: ModifierRegistry): boolean {
   return player.alive && player.modifiers.includes("lying_down") && allModifierIds(next, player).some((id) => registry[id]?.spoilsRest?.(next, player));
@@ -776,6 +800,22 @@ export const healAmount = (state: Readonly<GameState>, player: Readonly<PlayerSt
 /** HP a bandage restores (owner, 2026-11-07, #397): the configured amount folded through the same `healAmount` hook, plus HEALING_OINTMANT if complete. */
 export const bandageHealAmount = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
   fold("healAmount", state.config.bandage.effect.hp, state, player, registry) + ointmentHealBonus(state);
+
+/**
+ * #761: the HP Medic added to a heal or bandage that took `patient` from `hpBefore` to their HP now: what it healed less
+ * what `amountFor` would have given the healer without Medic, under the same max HP.
+ */
+export function recordMedicHeal(
+  state: GameState,
+  healer: PlayerState,
+  patient: Readonly<PlayerState>,
+  hpBefore: number,
+  amountFor: (state: Readonly<GameState>, player: Readonly<PlayerState>) => number,
+): void {
+  if (!hasSkill(healer, "medic")) return;
+  const without = Math.min(patient.maxHp, hpBefore + Math.max(0, amountFor(state, withoutSkill(healer, "medic")))) - hpBefore;
+  recordStat(state, healer, "skill_medic_hp_healed_extra", patient.hp - hpBefore - Math.max(0, without));
+}
 
 /** Satiety a human loses each cycle: the configured loss folded through the player's modifiers. */
 export const satietyLoss = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>

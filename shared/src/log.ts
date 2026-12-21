@@ -346,7 +346,10 @@ export function logCovert(state: GameState, actor: PlayerId, key: string, params
   const visibleTo = cameraSees(state, p.room, params) || noticer ? "all" : [actor];
   if (visibleTo === "all") recordStat(state, p, "secret_actions_leaked");
   pushLog(state, { key, ...(params && { params }), room: p.room, visibleTo, kind: "covert", ...spilled(visibleTo, "covert") });
-  if (noticer) withoutActor(() => logPublic(state, p.room, "observantNoticed", { name: noticer.character }));
+  if (noticer) {
+    recordStat(state, noticer, "skill_observant_covert_revealed");
+    withoutActor(() => logPublic(state, p.room, "observantNoticed", { name: noticer.character }));
+  }
 }
 
 /** The first living Observant in the actor's room, other than the actor, whose reveal roll succeeds. Rolls the seeded RNG once per Observant tried. */

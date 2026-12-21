@@ -2,7 +2,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { heal as healHp } from "../death.ts";
 import { isWorking, itemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
-import { healAmount, healed } from "../modifiers.ts";
+import { healAmount, healed, recordMedicHeal } from "../modifiers.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -49,7 +49,9 @@ export class SelfHealAction extends Action<SelfHealActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
+    const hp = player.hp;
     healHp(state, player, healAmount(state, player));
+    recordMedicHeal(state, player, player, hp, healAmount);
     recordStat(state, player, "self_heals");
     healed(state, player, player);
     logPrivate(state, player.id, "healedSelf");

@@ -121,6 +121,8 @@ export class SetBiosAction extends Action<SetBiosActionData> {
       return;
     }
     if (target.option === "cpu_priority") {
+      // #761: a change past the daily one is NERON's Only Friend's.
+      if (player.cpuPriorityChangedToday) recordStat(state, player, "skill_neron_only_friend_bios_changes");
       state.bios.cpu_priority = target.value;
       player.cpuPriorityChangedToday = true;
       logPrivate(state, player.id, CPU_PRIORITY_LOG_KEYS[target.value]);

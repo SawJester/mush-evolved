@@ -1,5 +1,5 @@
 import { Action, isString } from "./action.ts";
-import { drugOptions } from "../drugs.ts";
+import { drugOptions, recordDrugOptionPicked } from "../drugs.ts";
 import { EQUIPMENT_TYPES } from "../equipment.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import { isItemTypeId } from "../itemTypes.ts";
@@ -41,6 +41,7 @@ export class DispenseDrugAction extends Action<DispenseDrugActionData> {
 
   override apply(state: GameState, player: PlayerState, target: DispenseDrugActionData): void {
     state.drugDispenser.used = true;
+    recordDrugOptionPicked(state, player, target.drug);
     const { item, inInventory } = produceItem(state, player, target.drug);
     recordStat(state, player, "drugs_dispensed");
     logPublic(state, player.room, inInventory ? "tookFrom" : "tookFromKnocked", { name: player.character, item: item.type, equipment: "DRUG_DISP" });

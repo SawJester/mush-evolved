@@ -21,8 +21,16 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * 2026-11-30 and 2026-12-02, #541, #543). Mutates a state that the caller already cloned.
  */
 export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): void {
-  if (human.role !== "human" || !human.alive || isImmune(human)) return;
-  if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) return;
+  if (human.role !== "human" || !human.alive) return;
+  if (isImmune(human)) {
+    // #761: a shower's immunity is Antique Perfume's (a fruit's resistance gives the same status, so it counts too).
+    if (!hasImmunityTrait(human) && hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
+    return;
+  }
+  if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) {
+    recordStat(state, human, "skill_strong_skin_spores_blocked", amount);
+    return;
+  }
   const before = state.contamination[human.id] ?? 0;
   const level = before + amount;
   const capacity = contaminationCapacity(state, human);

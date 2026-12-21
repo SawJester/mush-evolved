@@ -1,5 +1,5 @@
 import { Action, type ActionCost, isString } from "./action.ts";
-import { canWorkProject, cpuPriorityBonus, neronFriendAboard } from "../bios.ts";
+import { canWorkProject, cpuPriorityBonus, friendCpuBonus, neronFriendsAboard } from "../bios.ts";
 import { equipmentHere } from "../equipment.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "../projects.ts";
 import { relayGainRange, rollRelayGain, touchRelay } from "../relay.ts";
@@ -68,11 +68,25 @@ export class ProjectAction extends Action<ProjectActionData> {
       cpuPriorityBonus(state, "projects"),
     );
     // NERON's Only Friend aboard: every contribution gets the top of its range, streak penalty included (owner, 2026-12-08).
-    const gain = genius ? PROJECT_COMPLETE : neronFriendAboard(state) ? range.max : rollRelayGain(state, range);
-    if (!genius) touchRelay(state.relay.projects, project, player.id);
+    const friends = genius ? [] : neronFriendsAboard(state);
+    const gain = genius ? PROJECT_COMPLETE : friends.length > 0 ? range.max : rollRelayGain(state, range);
     const before = state.projects[project] ?? 0;
     const progress = Math.min(PROJECT_COMPLETE, before + gain);
     if (progress > before) recordStat(state, player, "projects_progress_added", progress - before);
+    if (friends.length > 0) {
+      // #761 (owner, 2026-12-20): with no roll to compare, the Friend is credited the progress over the middle of the
+      // range the contribution would have had without it (its CPU priority bonus left out).
+      const without = relayGainRange(
+        projectProgressConfig(state.config.project.progress, project),
+        player,
+        projectSkillsFor(project, player),
+        state.relay.projects[project],
+        cpuPriorityBonus(state, "projects") - friendCpuBonus(state, "projects"),
+      );
+      const typical = Math.min(PROJECT_COMPLETE, before + Math.floor((without.min + without.max) / 2));
+      for (const holder of friends) recordStat(state, holder, "skill_neron_only_friend_projects_progress", progress - typical);
+    }
+    if (!genius) touchRelay(state.relay.projects, project, player.id);
     logPublic(state, player.room, progress >= PROJECT_COMPLETE ? "projectCompleted" : "projectWorked", { name: player.character, project, percent: progress });
     if (progress >= PROJECT_COMPLETE) {
       recordStat(state, player, "projects_completed");

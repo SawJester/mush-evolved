@@ -42,10 +42,10 @@ export class ChitchatAction extends Action<ChitchatActionData> {
   override apply(state: GameState, player: PlayerState, target: ChitchatActionData): void {
     const confidant = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     player.chitchatToday = true;
-    //player.morale = Math.min(player.maxMorale, player.morale + state.config.chitchat.morale);
-    gainMorale(state, player, state.config.chitchat.morale);
+    // The confider's morale and the actions revealed are the Confident's skill stats (#761).
+    recordStat(state, confidant, "skill_confident_morale_generated", gainMorale(state, player, state.config.chitchat.morale));
     recordStat(state, player, "chitchats");
     logPublic(state, player.room, "chitchatted", { name: player.character, target: confidant.character });
-    revealHistory(state, confidant, player, confidant.morale);
+    recordStat(state, confidant, "skill_confident_actions_revealed", revealHistory(state, confidant, player, confidant.morale));
   }
 }

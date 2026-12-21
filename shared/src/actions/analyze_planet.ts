@@ -1,9 +1,10 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { analysisSectors } from "../modifiers.ts";
-import { friendAstroRolls } from "../bios.ts";
+import { friendAstroRolls, neronFriendsAboard } from "../bios.ts";
 import { rollFloat } from "../rng.ts";
 import { logPublic } from "../log.ts";
 import { astroTerminalsHere, pickSeekSector, planetsOf } from "../planets.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -50,7 +51,8 @@ export class AnalyzePlanetAction extends Action<AnalyzePlanetActionData> {
     // NERON's Only Friend aboard with Astronavigation priority: a chance of one more sector (owner, 2026-12-08).
     const friend = friendAstroRolls(state) && rollFloat(state) < state.config.bios.friendAstroSectorChance ? 1 : 0;
     let revealed = 0;
-    for (let i = analysisSectors(state, player) + deep + friend; i > 0; i--) {
+    const sectors = analysisSectors(state, player) + deep + friend;
+    for (let i = sectors; i > 0; i--) {
       const [index, rng] = pickSeekSector(state.rng, planet);
       state.rng = rng;
       if (index === null) break;
@@ -60,5 +62,12 @@ export class AnalyzePlanetAction extends Action<AnalyzePlanetActionData> {
     logPublic(state, player.room, "analyzedPlanet", { name: player.character, planet: planet.name });
     recordStat(state, player, "planets_analyzed");
     recordStat(state, player, "sectors_revealed", revealed);
+    // #761: the sectors past what the analysis would have revealed without the skill (fewer when the planet ran out).
+    const extra = (skillSectors: number) => revealed - Math.min(revealed, sectors - skillSectors);
+    if (hasSkill(player, "astrophysician")) {
+      const skillSectors = analysisSectors(state, player) - analysisSectors(state, withoutSkill(player, "astrophysician"));
+      recordStat(state, player, "skill_astrophysician_sectors_revealed", extra(skillSectors));
+    }
+    if (friend > 0) for (const holder of neronFriendsAboard(state)) recordStat(state, holder, "skill_neron_only_friend_sectors_revealed", extra(friend));
   }
 }

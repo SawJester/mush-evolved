@@ -52,7 +52,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -584,6 +584,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   if (!actor.alive || next.phase !== "playing" || (isComatose(actor) && action.type !== "ready") || !def || def.check(next, actor, action) !== null) return false;
   const cost = def.cost(next, actor, action);
   recordApSaved(next, actor, cost, (p) => def.cost(next, p, action));
+  recordRoomApAdded(next, actor, cost, (s) => def.cost(s, findPlayer(s, actor.id)!, action));
   // Odds are read before the cost is paid, as the button showed them.
   const chance = def.chance(next, actor, action);
   const dirtyChance = def.dirtChanceMods(next, actor, action);
@@ -602,11 +603,12 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const triggersTrap = willTriggerRoomTrap(next, actor, action);
   const run = () => {
     if (chance < 1) {
-      const succeeded = rollFloat(next) < chance;
+      const roll = rollFloat(next);
+      const succeeded = roll < chance;
       def.recordOutcome(next, actor, succeeded);
       // Independent's stacks are used up by a success at odds, never by a failure or a sure action (owner, 2026-12-11).
       if (succeeded) independentSucceeded(actor);
-      if (succeeded) def.apply(next, actor, action, cost);
+      if (succeeded) def.apply(next, actor, action, cost, roll);
       else {
         recordStat(next, actor, "actions_failed");
         def.fail(next, actor, action);

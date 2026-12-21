@@ -2,6 +2,7 @@ import { Action, isString } from "./action.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { revealHistory } from "../history.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PremonitionActionData = { type: "premonition"; subject: string };
@@ -51,6 +52,6 @@ export class PremonitionAction extends Action<PremonitionActionData> {
     const subject = state.players.find((o) => o.id === target.subject)!; // checked, so it exists
     gainMorale(state, player, -premonitionCost(state, player));
     player.terribleVisions = (player.terribleVisions ?? 0) + 1;
-    revealHistory(state, player, subject, 1);
+    recordStat(state, player, "skill_premonition_actions_revealed", revealHistory(state, player, subject, 1));
   }
 }

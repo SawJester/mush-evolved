@@ -44,9 +44,9 @@ export function newJokeId(state: Readonly<GameState>): string {
  * `listener` hears `joke` from `teller` (owner, 2026-11-28): the text reaches them as a private log line; their active
  * disorders are all calmed for `tellJoke.disorderPauseCycles` (2-4, one roll for all), then they gain
  * `tellJoke.morale` (1-3) morale, after the calm so it counts against the raised cap (as Comfort does). They may then
- * retell it once. Mutates a state the caller already cloned.
+ * retell it once. Returns the morale they actually gained. Mutates a state the caller already cloned.
  */
-export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listener: PlayerState, joke: Joke): void {
+export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listener: PlayerState, joke: Joke): number {
   joke.heard.push(listener.id);
   joke.retellers.push(listener.id);
   logPrivate(state, listener.id, "heardJoke", { name: teller.character, text: joke.text });
@@ -61,5 +61,5 @@ export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listen
     }
     updateMaxValues(state, listener);
   }
-  gainMorale(state, listener, roll(state, [morale.min, morale.max]));
+  return gainMorale(state, listener, roll(state, [morale.min, morale.max]));
 }

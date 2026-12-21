@@ -321,7 +321,8 @@ export class Action<T extends { type: string }> {
     return null;
   }
 
-  apply(state: GameState, player: PlayerState, target: T, cost?: ActionCost): void {
+  /** `roll` is the success roll that passed (`performAction`), absent for a sure action: for skill stats that ask whether it would have failed without the skill (#761). */
+  apply(state: GameState, player: PlayerState, target: T, cost?: ActionCost, roll?: number): void {
     return;
   }
 

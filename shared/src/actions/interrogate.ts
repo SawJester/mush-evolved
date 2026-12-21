@@ -45,7 +45,7 @@ export class InterrogateAction extends Action<InterrogateActionData> {
     recordStat(state, player, "interrogations");
     logPublic(state, player.room, "interrogated", { name: player.character, target: victim.character });
     damage(state, victim, state.config.interrogate.damage, "assassinated", player);
-    revealHistory(state, player, victim, state.config.maxHp - victim.hp);
+    recordStat(state, player, "skill_torturer_actions_revealed", revealHistory(state, player, victim, state.config.maxHp - victim.hp));
   }
 
   override dirtChance(state: Readonly<GameState>): number {

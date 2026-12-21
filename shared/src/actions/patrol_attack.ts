@@ -7,6 +7,7 @@ import { hitMerchant, merchantInSpace, merchantsInSpace } from "../merchants.ts"
 import { commandId, onPlanet, patrolBlasterBonus, shipAboard, type PatrolShip } from "../patrol.ts";
 import { roll } from "../rng.ts";
 import { recordStat } from "../stats.ts";
+import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 /** `hunter`: a hunter's id, or a merchant's signal id (`signal-3`; owner, 2026-11-21). */
@@ -61,6 +62,7 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
   override apply(state: GameState, player: PlayerState, target: PatrolAttackActionData): void {
     spendCharge(state, player);
     recordStat(state, player, "patrol_shots_fired");
+    if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");
     recordStat(state, player, "patrol_hits");
     const amount = roll(state, state.config.patrol.shot.damage) + patrolDamageBonus(state) + patrolBlasterBonus(state);
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
@@ -81,6 +83,7 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
   override fail(state: GameState, player: PlayerState, target: PatrolAttackActionData): void {
     spendCharge(state, player);
     recordStat(state, player, "patrol_shots_fired");
+    if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) logPrivate(state, player.id, "merchantMiss", { merchant });
     else logPrivate(state, player.id, "turretMiss");

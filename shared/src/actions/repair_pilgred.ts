@@ -1,10 +1,12 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { neronAnnounce } from "../chat.ts";
 import { logPrivate, logPublic } from "../log.ts";
-import { contribute } from "../relay.ts";
+import { contribute, poolProgress, tokenBase } from "../relay.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
+import type { SkillStatId } from "../statIds.ts";
 import { recordStat } from "../stats.ts";
 
 export type RepairPilgredActionData = { type: "repair_pilgred"; equipment: string };
@@ -55,6 +57,7 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     const before = state.pilgred.progress;
     state.pilgred.progress = contribute(state, state.pilgred.pool, state.config.pilgred.progress, player, PILGRED_SKILLS, PILGRED_COMPLETE, 0);
     if (state.pilgred.progress > before) recordStat(state, player, "pilgred_progress_added", state.pilgred.progress - before);
+    recordPilgredSkillStats(state, player);
     pilgredGlory(state, before);
     if (!isPilgredRepaired(state)) {
       logPrivate(state, player.id, "pilgredRepaired");
@@ -63,5 +66,28 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     recordStat(state, player, "pilgred_repaired");
     logPublic(state, player.room, "pilgredDone", { name: player.character });
     neronAnnounce(state, "pilgredDoneCrew", { name: player.character });
+  }
+}
+
+/** Each PILGRED skill's progress stat (#761). */
+const PILGRED_SKILL_STATS: Readonly<Record<(typeof PILGRED_SKILLS)[number], SkillStatId>> = {
+  engineer: "skill_engineer_pilgred_progress",
+  physicist: "skill_physicist_pilgred_progress",
+};
+
+/**
+ * What the token just added took from each of `player`'s PILGRED skills (#761): the pool's progress less what it would
+ * be with that token, same roll, made without the skill.
+ */
+function recordPilgredSkillStats(state: GameState, player: PlayerState): void {
+  const { pool } = state.pilgred;
+  const config = state.config.pilgred.progress;
+  const last = pool.tokens.at(-1)!;
+  const withSkills = poolProgress(pool, config, PILGRED_COMPLETE).progress;
+  for (const skill of PILGRED_SKILLS) {
+    if (!hasSkill(player, skill)) continue;
+    const base = tokenBase(config, withoutSkill(player, skill), PILGRED_SKILLS, 0);
+    const without = poolProgress({ tokens: [...pool.tokens.slice(0, -1), { ...last, base }] }, config, PILGRED_COMPLETE).progress;
+    recordStat(state, player, PILGRED_SKILL_STATS[skill], withSkills - without);
   }
 }

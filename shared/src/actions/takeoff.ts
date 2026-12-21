@@ -11,6 +11,7 @@ import { canTakeoff, dockedHere, groundedBy, interfaceId, PATROL_SHIPS, type Pat
 import { roll, rollFloat } from "../rng.ts";
 import { setRoom } from "../spot.ts";
 import { recordShipMin, recordShipStat, recordStat } from "../stats.ts";
+import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState, RoomId } from "../types.ts";
 
 /** `critical`: the launch dialog's choice (critical.ts); left out, the critical items are left behind. */
@@ -57,6 +58,7 @@ export class TakeoffAction extends Action<TakeoffActionData> {
     logSecret(state, player.id, "patrolTakeoff", { name: player.character, room: ship.id });
     state.patrolShips[ship.id]!.out = true;
     recordStat(state, player, "patrol_takeoffs");
+    if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");
     const bay = player.room;
     const left = leaveBehind(state, player, bay, target.critical === "keep");
     board(state, player, ship.id);

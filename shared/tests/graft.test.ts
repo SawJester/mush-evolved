@@ -230,6 +230,8 @@ describe("the Graft action", () => {
     const next = mustApply(s, "p0", { type: "graft", item: pot.id, fruit: give(s, "fruit01") });
     expect(item(next, pot.id)!.plant!.age).toBe(8);
     expect(growCyclesFor(next, "graft_fruit01_fruit05")).toBe(32);
+    // #761: the head start is Green Thumb's skill stat, in cycles.
+    expect(player(next, "p0").stats.skill_green_thumb_graft_cycles_skipped).toBe(8);
   });
 
   it("a hybrid fruit sows into a hybrid plant that grows in its own time", () => {

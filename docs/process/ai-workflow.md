@@ -9229,3 +9229,20 @@ Added `createSceneCache(layout)` in `web/src/iso/placement.ts`, memoized `roomAs
 ### 2026-12-20: failure streak capped at 99%
 
 Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 damage or 2-3 on a 20% crit; Monte Carlo: about 12.8 AP with the failure streak). Checking against eMush with `npm run emush` found the punch numbers match, but eMush caps a rolled action at 99% while our streak reached 100%: `Action.chance` capped the streak at 1 and `actionSuccessRate` returns early on exactly 1, skipping its 0.99 clamp. Fix: the streak now caps at `MAX_ROLLED_CHANCE` (0.99, exported from modifiers.ts), and a base-certain action stays certain. Three tests (astro scan, Persistent) expected 100% and were updated. Worked: the first answer left out the streak, and the owner had to ask about it; checking eMush turned up the cap bug.
+
+## 2026-12-20: Skill stats for progress, morale, protection and reveals (#761)
+
+- **What:** 35 more per-mind `skill_*` stats on the #760 ledger. Each one is measured at its rule site against the same action without the skill: research and PILGRED re-score the pool with the token's base recomputed (same roll); rebel decoding was split into `rollRebelBase` and `rebelFactor`; Sol links compare the success roll, now passed to `Action.apply` as `roll`; Bodyguard's surcharge recomputes the cost in a state where the holder lacks the skill (`recordRoomApAdded`). `gainMorale` and `revealHistory` now return what they changed or showed.
+- **Worked:** the "without this skill" pattern from #760 (`withoutSkill`) covered almost every stat exactly, including chance-based ones, because the roll is known.
+- **Needed the owner:** NERON's Only Friend's project contribution skips its roll, so there is nothing to compare against. Asked before building; the owner chose "top minus the middle of the range without it".
+- **Corrections while testing:** Interrogate deals its damage before revealing, so the count is the missing HP after the hit; the default BIOS piloting lock grounds non-Pilots, so the test had to lift it; drug options aren't owned by position, so the counterfactual credits only the options past what the player would see without the skill.
+
+### 2026-12-20: perf-walk over CDP verified, #782 baseline (#789 closed)
+
+- `npm run perf-walk -- --cdp windows` and `--trace` worked first try against the owner's Windows Chrome (RTX 3070). A side probe confirmed the viewport and 4x throttling actually apply over CDP, since the output header only echoes the arguments. No code changes.
+- The baseline posted on #782 shows `describeScene` + `setScene` at ~35 ms of a ~135 ms walker-step React update, so #782's premise (from trace F) may overstate what it can save; flagged in the #782 handoff for the owner to decide scope.
+- Correction needed: my first summary ("the cost is the React update") was too terse for the owner to follow; explained the columns as nested timings instead.
+
+### 2026-12-20: #761 review round
+
+- The owner asked whether Bodyguard's "cycles with the VIP" count belonged in an `onCycle` hook rather than the `advanceCycle` loop in `rules.ts`. It did, and it moved to `modifiers/skills/bodyguard.ts`. The owner also suggested measuring Antique Perfume and Strong Skin with `withoutSkill`. The assistant explained why that doesn't work: Perfume protects through a timed `immune` status that removing the skill doesn't take away, and Strong Skin is a roll. The fruit-versus-shower gap stays as a known gap.

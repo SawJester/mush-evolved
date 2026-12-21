@@ -87,6 +87,7 @@ export class GraftAction extends Action<GraftActionData> {
     revealHybrid(state, hybrid);
     const age = hasSkill(player, "green_thumb") ? Math.floor(growCyclesFor(state, hybrid) * state.config.greenThumb.graftHeadStart) : 0;
     pot.plant = { species: hybrid, age, thirst: 0, sick: false };
+    recordStat(state, player, "skill_green_thumb_graft_cycles_skipped", age);
     pot.owner = player.id;
     delete pot.customName;
     recordStat(state, player, "plants_grafted");

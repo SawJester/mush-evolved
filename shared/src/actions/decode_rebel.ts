@@ -1,7 +1,8 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
-import { canUseComms, comTerminalsHere, decodeRebel, isOpen, rebelCall, rebelCalls, rollRebelGain } from "../comms.ts";
+import { bridgeRadioExperts, canUseComms, comTerminalsHere, decodeRebel, isOpen, REBEL_COMPLETE, rebelCall, rebelCalls, rebelFactor, rollRebelBase } from "../comms.ts";
 import { logPrivate } from "../log.ts";
 import { rebelGain } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DecodeRebelActionData = { type: "decode_rebel"; equipment: string; base: string };
@@ -46,8 +47,15 @@ export class DecodeRebelAction extends Action<DecodeRebelActionData> {
 
   override apply(state: GameState, player: PlayerState, target: DecodeRebelActionData): void {
     const call = rebelCall(state, target.base)!;
-    const { base } = call.rebel!;
-    if (decodeRebel(state, call, player, rebelGain(state, player, rollRebelGain(state, player)))) logPrivate(state, player.id, "rebelContacted", { base });
+    const { base, progress: before } = call.rebel!;
+    const roll = rollRebelBase(state);
+    const experts = bridgeRadioExperts(state);
+    const reached = decodeRebel(state, call, player, rebelGain(state, player, roll * rebelFactor(state)));
+    // #761: each Radio Expert on the Bridge is credited what the decode added over the same roll without them.
+    const added = call.rebel!.progress - before;
+    const without = Math.min(REBEL_COMPLETE - before, rebelGain(state, player, roll * rebelFactor(state, 1)));
+    for (const expert of experts) recordStat(state, expert, "skill_radio_expert_rebel_progress", added - Math.max(0, without));
+    if (reached) logPrivate(state, player.id, "rebelContacted", { base });
     else logPrivate(state, player.id, "rebelDecoded", { base, percent: call.rebel!.progress });
   }
 }

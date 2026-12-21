@@ -87,8 +87,15 @@ export const canChangeBios = (state: Readonly<GameState>, player: Readonly<Playe
  * Whether NERON's Only Friend (`neron_only_friend`) is in effect (owner, 2026-12-08): someone with the skill is alive and
  * aboard the Daedalus (not on a planet, nor in space after ejecting, #390). It counts for a Mush holder too.
  */
-export const neronFriendAboard = (state: Readonly<GameState>): boolean =>
-  state.players.some((p) => p.alive && hasSkill(p, "neron_only_friend") && !awayFromShip(state, p));
+export const neronFriendAboard = (state: Readonly<GameState>): boolean => neronFriendsAboard(state).length > 0;
+
+/** The holders of NERON's Only Friend who put it in effect (`neronFriendAboard`): each gets its skill stats (#761). */
+export const neronFriendsAboard = (state: Readonly<GameState>): PlayerState[] =>
+  state.players.filter((p) => p.alive && hasSkill(p, "neron_only_friend") && !awayFromShip(state, p));
+
+/** NERON's Only Friend's part of `cpuPriorityBonus`: `config.bios.friendCpuPriorityBonus` while it is in effect and the priority matches. */
+export const friendCpuBonus = (state: Readonly<GameState>, target: "projects" | "research"): number =>
+  state.bios.cpu_priority === target && neronFriendAboard(state) ? state.config.bios.friendCpuPriorityBonus : 0;
 
 /**
  * Flat progress added to each contribution after its roll when BIOS CPU priority matches `"projects"` or `"research"`
@@ -96,7 +103,7 @@ export const neronFriendAboard = (state: Readonly<GameState>): boolean =>
  * `config.bios.friendCpuPriorityBonus` while NERON's Only Friend is aboard (owner, 2026-12-08).
  */
 export const cpuPriorityBonus = (state: Readonly<GameState>, target: "projects" | "research"): number =>
-  state.bios.cpu_priority === target ? state.config.bios.cpuPriorityBonus + (neronFriendAboard(state) ? state.config.bios.friendCpuPriorityBonus : 0) : 0;
+  state.bios.cpu_priority === target ? state.config.bios.cpuPriorityBonus + friendCpuBonus(state, target) : 0;
 
 /** Extra sectors one remote analysis reveals with the BIOS Astronavigation priority, before NERON's Only Friend's roll. */
 export const astroPrioritySectors = (state: Readonly<GameState>): number =>

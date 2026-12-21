@@ -109,6 +109,7 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
       hasSkill(player, "strong_skin") &&
       rollFloat(state) < state.config.strongSkin.resistOdds
     ) {
+      recordStat(state, player, "skill_strong_skin_diseases_blocked");
       return;
     }
     if(state.config.diseases.allInjuries.includes(name)){

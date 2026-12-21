@@ -23,6 +23,7 @@ export function soil(state: GameState, player: PlayerState, options: SoilOptions
     logPrivate(state, player.id, "apronBlockedDirty", { name: player.character });
   } else if (!options.superDirty && hasSkill(player, "stickler")) {
     logPrivate(state, player.id, "sticklerBlockedDirty", { name: player.character });
+    recordStat(state, player, "skill_stickler_dirt_blocked");
   } else {
     addStatus(player, "dirty");
     recordStat(state, player, "times_soiled");

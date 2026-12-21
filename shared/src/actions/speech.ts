@@ -34,7 +34,7 @@ export class FierySpeechAction extends Action<FierySpeechActionData> {
   override apply(state: GameState, player: PlayerState): void {
     for (const o of peopleHere(state, player)) {
       const p = state.players.find((q) => q.id === o.id)!; // peopleHere reads the same state, so it exists
-      gainMorale(state, p, state.config.speech.fiery.morale);
+      recordStat(state, player, "skill_leadership_morale_generated", gainMorale(state, p, state.config.speech.fiery.morale));
     }
     recordStat(state, player, "speeches_given");
     logPublic(state, player.room, "fierySpeech", { name: player.character });

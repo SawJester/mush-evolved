@@ -4,6 +4,7 @@ import { neronAnnounce } from "../chat.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
 import { grantGlory } from "../glory.ts";
 import { logPrivate } from "../log.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -60,8 +61,9 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     return player.solTriedToday && !player.cheats.includes("freeHacking") ? "daily_cap" : null;
   }
 
-  override apply(state: GameState, player: PlayerState, _target: ContactSolActionData): void {
+  override apply(state: GameState, player: PlayerState, target: ContactSolActionData, _cost?: ActionCost, roll?: number): void {
     player.solTriedToday = true;
+    if (roll !== undefined) this.recordRadioExperts(state, player, target, roll);
     const firstTime = !state.comms.everLinked;
     state.comms.linked = true;
     state.comms.everLinked = true;
@@ -71,6 +73,19 @@ export class ContactSolAction extends Action<ContactSolActionData> {
       const morale = state.config.comms.sol.firstLinkMorale;
       if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale);
       grantGlory(state, "SOL_CONTACT", "humans"); // #544
+    }
+  }
+
+  /**
+   * #761: each Radio Expert whose bonus made this link (the actor, or one in their room) is credited it, when the same
+   * roll would have missed with that one expert's skill removed.
+   */
+  private recordRadioExperts(state: GameState, player: PlayerState, target: ContactSolActionData, roll: number): void {
+    for (const expert of state.players) {
+      if (!hasSkill(expert, "radio_expert") || !expert.alive || expert.room !== player.room) continue;
+      const without = withoutSkill(expert, "radio_expert");
+      const counterfactual = { ...state, players: state.players.map((p) => (p.id === expert.id ? without : p)) };
+      if (roll >= this.chance(counterfactual, expert.id === player.id ? without : player, target)) recordStat(state, expert, "skill_radio_expert_sol_links");
     }
   }
 

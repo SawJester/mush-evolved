@@ -45,6 +45,6 @@ export class TellJokeAction extends Action<TellJokeActionData> {
     const joke: Joke = { id: newJokeId(state), text: action.text, heard: [player.id], retellers: [] };
     state.jokes.push(joke);
     logPublic(state, player.room, "toldJoke", { name: player.character, target: listener.character });
-    hearJoke(state, player, listener, joke);
+    recordStat(state, player, "skill_optimistic_morale_generated", hearJoke(state, player, listener, joke));
   }
 }

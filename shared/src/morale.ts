@@ -12,6 +12,7 @@ import { shipInvincible } from "./cheats.ts";
 import { damage, killPlayer } from "./death.ts";
 import { logPrivate } from "./log.ts";
 import { hasSkill } from "./skills.ts";
+import { recordStat } from "./stats.ts";
 import { isHopeless } from "./statuses.ts";
 import type { GameState, PlayerId } from "./types.ts";
 
@@ -33,5 +34,7 @@ export function hopelessCycle(state: GameState, candidates: readonly PlayerId[])
     if (!p.alive) continue;
     logPrivate(state, p.id, "selfSacrificeHpLoss", {});
     damage(state, p, state.config.abnegation.hpPerCycle, "depression");
+    // #761: a death the skill put off, unless the HP loss killed them anyway.
+    if (p.alive) recordStat(state, p, "skill_abnegation_deaths_avoided");
   }
 }

@@ -209,17 +209,26 @@ export function decodeRebel(state: GameState, call: Signal, officer: PlayerState
  * Radio Expert (any state, the decoder included) on the Bridge, and for having contacted Kivanç Terzi
  * (additive: two make it x3; owner, 2026-10-21, 2026-11-16, 2026-12-07). The Rebel skill no longer adds to it (owner, 2026-12-07).
  */
-export function rollRebelGain(state: GameState, player: Readonly<PlayerState>): number {
-  const { gainMax, radioExpertBonus, radioExpertRoom, kivancBonus } = state.config.comms.rebel;
+export function rollRebelGain(state: GameState): number {
+  return rollRebelBase(state) * rebelFactor(state);
+}
+
+/** The rolled part of `rollRebelGain`, before its factor. Draws from the seeded RNG. */
+export function rollRebelBase(state: GameState): number {
+  const { gainMax } = state.config.comms.rebel;
   const a = rollInt(state, gainMax) + 1;
   const b = rollInt(state, gainMax) + 1;
-  const base = projectActive(state, "RADAR_TRANS_VOID") ? Math.max(a, b) : Math.floor((a + b) / 2);
-  const radioExperts = state.players.filter((o) => o.alive && o.room === radioExpertRoom && hasSkill(o, "radio_expert")).length;
-  const factor =
-    1 +
-    radioExperts * radioExpertBonus +
-    (xylophFound(state, "KIVANC_TERZI_CONTACT") ? kivancBonus : 0);
-  return base * factor;
+  return projectActive(state, "RADAR_TRANS_VOID") ? Math.max(a, b) : Math.floor((a + b) / 2);
+}
+
+/** The living Radio Experts on the Bridge, each adding to a decode's factor (`rebelFactor`) and credited for it (#761). */
+export const bridgeRadioExperts = (state: GameState): PlayerState[] =>
+  state.players.filter((o) => o.alive && o.room === state.config.comms.rebel.radioExpertRoom && hasSkill(o, "radio_expert"));
+
+/** `rollRebelGain`'s factor: +100% per Radio Expert on the Bridge (less `withoutExperts` of them) and for Kivanç's contact. */
+export function rebelFactor(state: GameState, withoutExperts = 0): number {
+  const { radioExpertBonus, kivancBonus } = state.config.comms.rebel;
+  return 1 + (bridgeRadioExperts(state).length - withoutExperts) * radioExpertBonus + (xylophFound(state, "KIVANC_TERZI_CONTACT") ? kivancBonus : 0);
 }
 
 /** A base's bonus when it is reached, for the ones with a one-off effect (Kaladaan's and Cygni's morale, Wolf's glory). */

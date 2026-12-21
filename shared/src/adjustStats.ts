@@ -7,9 +7,12 @@ import { hasSkill } from "./skills.ts";
 import { recordStat } from "./stats.ts";
 
 
-/** `lossKey` names the private log line for a loss, when a more specific one than `loseMorale` says why. */
-export function gainMorale(state: GameState, player: PlayerState, amount: number, lossKey = "loseMorale"): void {
-  if (!player.alive || (amount < 0 && shipInvincible(state))) return;
+/**
+ * `lossKey` names the private log line for a loss, when a more specific one than `loseMorale` says why. Returns the
+ * change actually made after the caps (0 for a dead player), for skill stats that count morale given (#761).
+ */
+export function gainMorale(state: GameState, player: PlayerState, amount: number, lossKey = "loseMorale"): number {
+  if (!player.alive || (amount < 0 && shipInvincible(state))) return 0;
   // Every loss goes through the holder's `moraleLoss` hooks (Addiction: one more).
   if (amount < 0) amount = -moraleLoss(state, player, -amount);
   const before = player.morale;
@@ -24,6 +27,7 @@ export function gainMorale(state: GameState, player: PlayerState, amount: number
   else if(amount < 0){
     logPrivate(state, player.id, lossKey, {amount: -amount});
   }
+  return delta;
 }
 
 /**

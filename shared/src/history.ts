@@ -21,11 +21,12 @@ export function recordAction(state: GameState, body: PlayerState, type: string):
  * Shows `viewer` the last `count` actions of `subject`'s body, newest first, as private log lines (or one line
  * saying there was nothing). Mutates a state the caller already cloned.
  */
-export function revealHistory(state: GameState, viewer: PlayerState, subject: Readonly<PlayerState>, count: number): void {
+export function revealHistory(state: GameState, viewer: PlayerState, subject: Readonly<PlayerState>, count: number): number {
   const shown = count > 0 ? subject.history.slice(-count).reverse() : [];
   if (shown.length === 0) {
     logPrivate(state, viewer.id, "historyNothing", { name: subject.character });
-    return;
+    return 0;
   }
   for (const action of shown) logPrivate(state, viewer.id, "historyRevealed", { name: subject.character, action });
+  return shown.length;
 }

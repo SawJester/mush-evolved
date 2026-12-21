@@ -60,6 +60,8 @@ export class SurgeryAction extends Action<SurgeryActionData> {
     const injuries = injuriesOf(state, patient);
     removeDisease(state, patient, injuries[rollInt(state, injuries.length)]!);
     recordStat(state, player, "surgeries_performed");
+    // #761: a Medic operating with the medikit, away from a Surgery Pod.
+    if (equipmentHere(state, player, SURGERY_POD).length === 0 && hasSkill(player, "medic")) recordStat(state, player, "skill_medic_medikit_surgeries");
     logPublic(state, player.room, patient.id === player.id ? "operatedSelf" : "operated", { name: player.character, target: patient.character });
     grantGlory(state, "NICE_SURGERY", "humans"); // #544: a success, to every living human
   }

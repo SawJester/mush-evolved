@@ -6,7 +6,9 @@ import { spawnInRoom } from "./items.ts";
 import { changeAP, changeMP, gainMorale } from "./adjustStats.ts";
 import { treatDisease } from "./diseases.ts";
 import { drugTaken } from "./modifiers.ts";
-import { skillsOf } from "./skills.ts";
+import { hasSkill, type SkillId, skillsOf, withoutSkill } from "./skills.ts";
+import type { SkillStatId } from "./statIds.ts";
+import { recordStat } from "./stats.ts";
 import { type HasRng, rollInt, rollShuffle } from "./rng.ts";
 import type { DeepReadonly, GameConfig, GameState, PlayerState } from "./types.ts";
 
@@ -106,6 +108,27 @@ export function drugOptionCount(config: DeepReadonly<GameConfig>, player: Readon
   const skills = skillsOf(player);
   const { base, nurse, biologist } = config.drugOptions;
   return base + (skills.includes("first_aid") ? nurse : 0) + (skills.includes("biologist") || skills.includes("skilful") ? biologist : 0);
+}
+
+/** Each skill that adds Drug Dispenser options, with its "options picked" stat (#761). */
+const DRUG_OPTION_SKILL_STATS = [
+  ["first_aid", "skill_first_aid_drug_options_picked"],
+  ["biologist", "skill_biologist_drug_options_picked"],
+  ["skilful", "skill_skilful_drug_options_picked"],
+] as const satisfies readonly (readonly [SkillId, SkillStatId])[];
+
+/**
+ * #761: a drug picked past what `player` would be shown without one of their option skills counts for that skill.
+ * Biologist and Skilful don't stack, so each is measured without both: options they share count for each, as
+ * overlapping savings do (#760).
+ */
+export function recordDrugOptionPicked(state: GameState, player: PlayerState, drug: ItemTypeId): void {
+  const index = state.drugDispenser.list.indexOf(drug);
+  for (const [skill, stat] of DRUG_OPTION_SKILL_STATS) {
+    if (!hasSkill(player, skill)) continue;
+    const without = skill === "first_aid" ? withoutSkill(player, skill) : withoutSkill(withoutSkill(player, "biologist"), "skilful");
+    if (index >= drugOptionCount(state.config, without)) recordStat(state, player, stat);
+  }
 }
 
 /** The first `drugOptionCount` drugs of the dispenser's list: what this player may choose from. */

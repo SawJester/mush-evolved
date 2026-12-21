@@ -16,6 +16,7 @@ import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
+import { hasSkill, withoutSkill } from "./skills.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
@@ -368,7 +369,12 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
     shipStats: { ...state.shipStats },
   };
   pushChat(next, channel, { from: p.id, isBot: p.isBot, text: body });
-  recordChatStats(next, findPlayer(next, p.id)!, channel, body);
+  const sender = findPlayer(next, p.id)!;
+  recordChatStats(next, sender, channel, body);
+  // #761: a message sent while in more private channels than the sender could be in without Polymath.
+  if (hasSkill(sender, "polymath") && channelCount(next, sender.id) > channelLimit(next, withoutSkill(sender, "polymath"))) {
+    recordStat(next, sender, "skill_polymath_extra_channel_messages");
+  }
   return { ok: true, state: next };
 }
 

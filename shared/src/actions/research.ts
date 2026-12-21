@@ -1,5 +1,5 @@
 import { Action, type ActionCost, type ActionVisibility, DIRTY, isString } from "./action.ts";
-import { canWorkResearch } from "../bios.ts";
+import { canWorkResearch, friendCpuBonus, neronFriendsAboard } from "../bios.ts";
 import { ANTI_MUSH_RESEARCH, ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_GLORY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
 import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -10,11 +10,13 @@ import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_YIELD } from "../itemTypes.ts";
 import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, PHEROMODEM_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { removeItem, spawnInRoom } from "../items.ts";
 import { xylophFound } from "../comms.ts";
-import { makeToken, type ResearchPool } from "../relay.ts";
+import { makeToken, type ResearchPool, type Sample, tokenBase } from "../relay.ts";
 import { assayDue, researchBatches, researchProgress, runAssay } from "../assay.ts";
 import { removeStatus } from "../statuses.ts";
 import { dropMycoAlarms } from "../mycoalarm.ts";
 import { buildForResearch } from "../builtEquipment.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
+import type { SkillStatId } from "../statIds.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "../types.ts";
 
@@ -76,6 +78,7 @@ export function addSample(state: GameState, player: PlayerState, research: Resea
   if (!spoiled) {
     const added = before.verified + before.pending - (prev.verified + prev.pending);
     if (added > 0) recordStat(state, player, "research_progress_added", added);
+    recordResearchSkillStats(state, player, pool, research, prev.verified + prev.pending, added);
   }
   // Owner, 2026-10-30: research is private; the sample list and the assay lines are the record of who worked.
   logPrivate(state, player.id, "researched", { name: player.character, research, percent: before.verified + before.pending });
@@ -94,6 +97,36 @@ export function addSample(state: GameState, player: PlayerState, research: Resea
     recordStat(state, player, "research_completed");
     completeResearch(state, player.room, research);
   }
+}
+
+/** Each research skill's progress stat (#761). */
+const RESEARCH_SKILL_STATS: Readonly<Record<(typeof RESEARCH_SKILLS)[number], SkillStatId>> = {
+  biologist: "skill_biologist_research_progress",
+  medic: "skill_medic_research_progress",
+  skilful: "skill_skilful_research_progress",
+};
+
+/**
+ * What the sample just added took from each of `player`'s research skills, and from NERON's Only Friend's CPU priority
+ * bonus (credited to each holder aboard; #761): `added` less what the same sample, same roll, would have added without
+ * it, from the same `prevTotal` (verified plus pending).
+ */
+function recordResearchSkillStats(state: GameState, player: PlayerState, pool: ResearchPool, research: ResearchId, prevTotal: number, added: number): void {
+  const progress = researchProgressConfig(state.config.research.progress, research);
+  const last = pool.pending.at(-1)!;
+  const addedWith = (sample: Sample) => {
+    const p = researchProgress({ ...pool, pending: [...pool.pending.slice(0, -1), sample] }, progress, RESEARCH_COMPLETE);
+    return p.verified + p.pending - prevTotal;
+  };
+  for (const skill of RESEARCH_SKILLS) {
+    if (!hasSkill(player, skill)) continue;
+    const base = tokenBase(progress, withoutSkill(player, skill), RESEARCH_SKILLS, 0);
+    recordStat(state, player, RESEARCH_SKILL_STATS[skill], added - addedWith({ ...last, base }));
+  }
+  const friend = friendCpuBonus(state, "research");
+  if (friend === 0) return;
+  const without = addedWith({ ...last, flat: (last.flat ?? 0) - friend });
+  for (const holder of neronFriendsAboard(state)) recordStat(state, holder, "skill_neron_only_friend_research_progress", added - without);
 }
 
 /** Genius (owner, 2026-11-05): uses up the status and completes the research now, skipping the assay. Requirements were already checked. */
