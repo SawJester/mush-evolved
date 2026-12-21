@@ -4,5 +4,6 @@ import type { Modifier } from "../../modifiers.ts";
 // (the original's IncrPAPerDay(PILGRED, 1) and IncrMaxPA(PILGRED, 2)). A point pays for one PILGRED repair
 // (actions/repair_pilgred.ts). The repair bonus itself is in pilgred.ts; its NERON project bonus is in PROJECTS (projects.ts).
 export const physicist: Modifier = {
+  skillStats: { pointsGranted: { pilgred: "skill_physicist_points_granted" } },
   pilgredPointsPerDay: (sum, _player, state) => sum + state.config.pilgred.pointsPerDay,
 };

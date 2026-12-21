@@ -1,6 +1,8 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759, #760): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
+
+import type { SkillId } from "./skills.ts";
 
 /** Per-mind gameplay statistic ids (`PlayerState.stats`), by group, in display order. */
 export const STAT_GROUPS = {
@@ -274,11 +276,97 @@ export const STAT_GROUPS = {
 
 export type StatGroupId = keyof typeof STAT_GROUPS;
 
+/** General (non-skill) per-mind gameplay statistic id (`STAT_GROUPS`). */
+export type GeneralStatId = (typeof STAT_GROUPS)[StatGroupId][number];
+
+/** Per-skill gameplay statistic ids (`PlayerState.stats`, per mind only; #685, #760). */
+export const SKILL_STAT_IDS = [
+  "skill_astrophysician_ap_saved",
+  "skill_botanic_points_granted",
+  "skill_caffeinomaniac_ap_gained",
+  "skill_cold_blood_ap_gained",
+  "skill_computer_points_granted",
+  "skill_cook_points_granted",
+  "skill_creative_ap_gained",
+  "skill_designer_points_granted",
+  "skill_devoted_ap_gained",
+  "skill_engineer_points_granted",
+  "skill_first_aid_points_granted",
+  "skill_frugivore_ap_gained",
+  "skill_gunman_points_granted",
+  "skill_hauler_mp_saved",
+  "skill_hauler_cycles_four_items",
+  "skill_infantryman_points_granted",
+  "skill_lethargy_ap_gained",
+  "skill_logistics_ap_given",
+  "skill_maintenance_agent_repair_points_granted",
+  "skill_maintenance_agent_botany_points_granted",
+  "skill_maintenance_agent_cooking_points_granted",
+  "skill_motivator_mp_generated",
+  "skill_observant_ap_saved",
+  "skill_panic_ap_gained",
+  "skill_panic_mp_gained",
+  "skill_paranoid_ap_saved",
+  "skill_physicist_points_granted",
+  "skill_polymath_points_granted",
+  "skill_sprint_mp_gained",
+  "skill_sturdy_mp_saved",
+] as const;
+
+export type SkillStatId = (typeof SKILL_STAT_IDS)[number];
+
 /** Per-mind gameplay statistic id (`PlayerState.stats`). */
-export type StatId = (typeof STAT_GROUPS)[StatGroupId][number];
+export type StatId = GeneralStatId | SkillStatId;
+
+/**
+ * Skill-stat ledger (#685, #760): maps each skill with stats to its stat ids, in display order, including reused
+ * general stats from #564/#753-#758. The post-game page (#764) reads this to group skill stats.
+ */
+export const SKILL_STATS = {
+  astrophysician: ["skill_astrophysician_ap_saved"],
+  botanic: ["skill_botanic_points_granted", "plants_grafted"],
+  caffeinomaniac: ["skill_caffeinomaniac_ap_gained"],
+  cold_blood: ["skill_cold_blood_ap_gained"],
+  computer: ["skill_computer_points_granted"],
+  cook: ["skill_cook_points_granted"],
+  creative: ["skill_creative_ap_gained"],
+  designer: ["skill_designer_points_granted"],
+  devoted: ["skill_devoted_ap_gained"],
+  engineer: ["skill_engineer_points_granted", "doors_reinforced", "items_dismantled"],
+  fast_backward: ["u_turns"],
+  fireman: ["fires_extinguished_by_hand"],
+  first_aid: ["skill_first_aid_points_granted"],
+  frugivore: ["skill_frugivore_ap_gained"],
+  gunman: ["skill_gunman_points_granted"],
+  hauler: ["skill_hauler_mp_saved", "skill_hauler_cycles_four_items"],
+  infantryman: ["skill_infantryman_points_granted"],
+  juge: ["anathemata_cast"],
+  leadership: ["speeches_given"],
+  lethargy: ["skill_lethargy_ap_gained"],
+  logistics: ["skill_logistics_ap_given"],
+  maintenance_agent: [
+    "skill_maintenance_agent_repair_points_granted",
+    "skill_maintenance_agent_botany_points_granted",
+    "skill_maintenance_agent_cooking_points_granted",
+  ],
+  motivator: ["speeches_given", "skill_motivator_mp_generated"],
+  mycologist: ["spores_removed"],
+  observant: ["skill_observant_ap_saved"],
+  optimistic: ["jokes_told", "jokes_retold"],
+  panic: ["skill_panic_ap_gained", "skill_panic_mp_gained"],
+  paranoid: ["skill_paranoid_ap_saved"],
+  physicist: ["skill_physicist_points_granted"],
+  politician: ["coups_staged"],
+  polymath: ["skill_polymath_points_granted"],
+  robotics: ["drones_upgraded"],
+  shrink: ["comforts_given"],
+  sprint: ["skill_sprint_mp_gained"],
+  sturdy: ["skill_sturdy_mp_saved", "crew_thrown_out"],
+  wrestler: ["crew_thrown_out"],
+} as const satisfies Partial<Record<SkillId, readonly StatId[]>>;
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
-export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly StatId[];
+export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly GeneralStatId[];
 export type MultiPlayerStatId = (typeof MULTI_PLAYER_STAT_IDS)[number];
 
 /** Pure ship-wide stats (#564, #759), in display order: tracked on `GameState.shipStats`, never on a single player. */
@@ -352,5 +440,5 @@ export type ShipMinStatId = Extract<PureShipStatId, "lowest_hull_reached" | "low
 /** Maximum-watermark ship stats (high-water marks, omitted until a positive value is reached). */
 export type ShipMaxStatId = Extract<PureShipStatId, "peak_simultaneous_fires">;
 
-/** Ship-wide gameplay statistic id (`GameState.shipStats`): every single-player per-mind stat plus the pure ship-wide stats. */
-export type ShipStatId = Exclude<StatId, MultiPlayerStatId> | PureShipStatId;
+/** Ship-wide gameplay statistic id (`GameState.shipStats`): every single-player general per-mind stat plus the pure ship-wide stats. Skill stats are per mind only. */
+export type ShipStatId = Exclude<GeneralStatId, MultiPlayerStatId> | PureShipStatId;

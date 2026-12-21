@@ -4,5 +4,6 @@ import type { Modifier } from "../../modifiers.ts";
 // picked: `skillPicked`), held up to config.designer.capPoints. They pay for NERON projects only (actions/project.ts), unlike the
 // more flexible Computer points. Its NERON project bonus is in PROJECTS (projects.ts).
 export const designer: Modifier = {
+  skillStats: { pointsGranted: { core: "skill_designer_points_granted" } },
   designerPointsPerDay: (sum, _player, state) => sum + state.config.designer.pointsPerDay,
 };

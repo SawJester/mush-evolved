@@ -4,5 +4,6 @@ import type { Modifier } from "../../modifiers.ts";
 // config.botany.capPoints (the original's +2 a day, max 4). A point pays for watering, treating or sowing a plant in
 // the garden (botany.ts). Seeing plant sickness is `isBotanistRole`, shared with the Skilful, who get no points.
 export const botanic: Modifier = {
+  skillStats: { pointsGranted: { garden: "skill_botanic_points_granted" } },
   gardenPointsPerDay: (sum, _player, state) => sum + state.config.botany.pointsPerDay,
 };

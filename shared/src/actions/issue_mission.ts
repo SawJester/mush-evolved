@@ -1,9 +1,10 @@
 import { Action, AT_CAPACITY, isString, type ActionVisibility } from "./action.ts";
-import { changeAP } from "../adjustStats.ts";
+import { changeAP, clampedChange } from "../adjustStats.ts";
 import { findPlayer } from "../helpers.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPrivate } from "../log.ts";
 import { missionAp } from "../modifiers.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerId, PlayerState } from "../types.ts";
 
@@ -51,8 +52,13 @@ export class IssueMissionAction extends Action<IssueMissionActionData> {
   override apply(state: GameState, player: PlayerState, action: IssueMissionActionData): void {
     const subordinate = findPlayer(state, action.subordinate);
     if (!subordinate) return;
+    const before = subordinate.ap;
     const amount = missionAp(state, subordinate);
-    changeAP(state, subordinate, amount);
+    const gained = changeAP(state, subordinate, amount);
+    if (hasSkill(subordinate, "devoted")) {
+      const withoutDevotion = clampedChange(before, missionAp(state, withoutSkill(subordinate, "devoted")), subordinate.maxAp);
+      recordStat(state, subordinate, "skill_devoted_ap_gained", gained - withoutDevotion);
+    }
     state.missionIssuedToday = true;
     recordStat(state, player, "missions_issued");
     logPrivate(state, player.id, "missionIssued", { target: subordinate.character });

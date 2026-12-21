@@ -9,6 +9,7 @@ import type { GameState } from "../../types.ts";
 const panicking = (state: Readonly<GameState>) => shipAlertTotal(state) >= state.config.panic.minAlerts;
 
 export const panic: Modifier = {
+  skillStats: { refillAp: "skill_panic_ap_gained", refillMp: "skill_panic_mp_gained" },
   apPerCycle: (gain, _player, state) => (panicking(state) ? gain + state.config.panic.bonusAp : gain),
   mpPerCycle: (gain, _player, state) => (panicking(state) ? gain + state.config.panic.bonusMp : gain),
 };

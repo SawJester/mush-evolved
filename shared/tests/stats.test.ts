@@ -116,15 +116,18 @@ describe("normalizer", () => {
 });
 
 describe("ship-wide ledger", () => {
-  it("mirrors single-player per-mind stats to shipStats, but not multi-player stats", () => {
+  it("mirrors single-player per-mind stats to shipStats, but not multi-player or skill stats", () => {
     const s = ship();
     recordStat(s, player(s, "p0"), "rooms_moved", 2);
     recordStat(s, player(s, "p1"), "rooms_moved", 3);
     recordStat(s, player(s, "p0"), "sectors_explored", 4);
     recordStat(s, player(s, "p1"), "expeditions_joined", 1);
+    recordStat(s, player(s, "p1"), "skill_observant_ap_saved", 5);
     expect(s.shipStats.rooms_moved).toBe(5);
     expect("sectors_explored" in s.shipStats).toBe(false);
     expect("expeditions_joined" in s.shipStats).toBe(false);
+    expect("skill_observant_ap_saved" in s.shipStats).toBe(false);
+    expect(player(s, "p1").stats.skill_observant_ap_saved).toBe(5);
   });
 
   it("records minimum watermarks including 0, and ignores negatives or ended games", () => {

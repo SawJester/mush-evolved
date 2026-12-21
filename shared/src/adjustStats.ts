@@ -27,20 +27,32 @@ export function gainMorale(state: GameState, player: PlayerState, amount: number
 }
 
 /**
- * Each change logs a private line with the amount asked for, even if a cap limited it, like `gainMorale`.
- * Pass `logged = false` when the caller logs a more specific line about the same change, so the player
- * doesn't get two notifications for it (Logistics).
+ * What adding `amount` to `from` actually changes once clamped to 0..`max`, as `changeAP` and `changeMP` clamp. Also
+ * the "without this skill" side of a skill stat (#760): the change a smaller amount would have made from the same start.
  */
-export function changeMP(state: GameState, player: PlayerState, amount: number, logged = true): void {
-  if (!player.alive) return;
-  player.mp = Math.max(0, Math.min(player.maxMp, player.mp + amount));
-  if (logged) logChange(state, player, amount, "Mp");
+export function clampedChange(from: number, amount: number, max: number): number {
+  return Math.max(0, Math.min(max, from + amount)) - from;
 }
 
-export function changeAP(state: GameState, player: PlayerState, amount: number, logged = true): void {
-  if (!player.alive) return;
-  player.ap = Math.max(0, Math.min(player.maxAp, player.ap + amount));
+/**
+ * Each change logs a private line with the amount asked for, even if a cap limited it, like `gainMorale`, and returns
+ * the change actually made (0 for a dead player). Pass `logged = false` when the caller logs a more specific line about
+ * the same change, so the player doesn't get two notifications for it (Logistics).
+ */
+export function changeMP(state: GameState, player: PlayerState, amount: number, logged = true): number {
+  if (!player.alive) return 0;
+  const applied = clampedChange(player.mp, amount, player.maxMp);
+  player.mp += applied;
+  if (logged) logChange(state, player, amount, "Mp");
+  return applied;
+}
+
+export function changeAP(state: GameState, player: PlayerState, amount: number, logged = true): number {
+  if (!player.alive) return 0;
+  const applied = clampedChange(player.ap, amount, player.maxAp);
+  player.ap += applied;
   if (logged) logChange(state, player, amount, "Ap");
+  return applied;
 }
 
 function logChange(state: GameState, player: PlayerState, amount: number, stat: "Ap" | "Mp"): void {

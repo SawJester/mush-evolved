@@ -52,7 +52,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, addPoints, apRefill, restApBonus, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRefillStats, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -60,7 +60,7 @@ import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
 import { recordStat } from "./stats.ts";
-import { hasSkill } from "./skills.ts";
+import { hasSkill, withoutSkill } from "./skills.ts";
 import { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
 import { INDEPENDENT, independentSucceeded } from "./modifiers/skills/unconcerned.ts";
 import { TERRIBLE_VISIONS } from "./actions/premonition.ts";
@@ -583,6 +583,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const def: ActionDef<Action> | undefined = ACTIONS[action.type];
   if (!actor.alive || next.phase !== "playing" || (isComatose(actor) && action.type !== "ready") || !def || def.check(next, actor, action) !== null) return false;
   const cost = def.cost(next, actor, action);
+  recordApSaved(next, actor, cost, (p) => def.cost(next, p, action));
   // Odds are read before the cost is paid, as the button showed them.
   const chance = def.chance(next, actor, action);
   const dirtyChance = def.dirtChanceMods(next, actor, action);
@@ -780,13 +781,18 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
       if (p.lyingIn !== undefined || p.modifiers.includes("lying_down")) recordStat(state, p, "cycles_slept");
       if (isInactive(p)) recordStat(state, p, "cycles_inactive");
       if (isComatose(p)) recordStat(state, p, "cycles_comatose");
+      if (hasSkill(p, "hauler") && itemsIn(state, { kind: "player", id: p.id }).length > inventorySlots(state, withoutSkill(p, "hauler"))) {
+        recordStat(state, p, "skill_hauler_cycles_four_items");
+      }
     }
+    const before = { ap: p.ap, mp: p.mp };
+    const refill = rollRefill(state, p);
+    const apAdded = changeAP(state, p, refill.ap);
     // The bed's share of the refill, up to what the AP cap let through.
-    const restBonus = p.modifiers.includes("lying_down") ? restApBonus(state, p) : 0;
-    const apBefore = p.ap;
-    changeAP(state, p, apRefill(state, p));
-    recordStat(state, p, "ap_gained_from_beds", Math.min(restBonus, p.ap - apBefore));
-    changeMP(state, p, mpGain(state, p));
+    recordStat(state, p, "ap_gained_from_beds", Math.min(restApBonus(state, p, refill), apAdded));
+    const mp = mpGain(state, p);
+    changeMP(state, p, mp);
+    recordRefillStats(state, p, before, refill, mp);
     p.ready = false;
   }
   if (at !== undefined) {
@@ -892,18 +898,9 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   if (newDay) state.apSpentToday = 0;
 }
 
-/** Day-start skill points: every living player gains what their skills grant, up to each kind's cap (`addPoints`). Mutates a state the caller already cloned. */
+/** Day-start skill points: every living player gains what their skills grant, up to each kind's cap (`grantDailyPoints`). Mutates a state the caller already cloned. */
 function grantCarePoints(state: GameState): void {
-  for (const p of state.players) if (p.alive) {
-    addPoints(state, p, "heal", carePointsGain(state, p));
-    addPoints(state, p, "comp", computerPointsGain(state, p));
-    addPoints(state, p, "shoot", shootPointsGain(state, p));
-    addPoints(state, p, "core", designerPointsGain(state, p));
-    addPoints(state, p, "eng", engineerPointsGain(state, p));
-    addPoints(state, p, "pilgred", pilgredPointsGain(state, p));
-    addPoints(state, p, "garden", gardenPointsGain(state, p));
-    addPoints(state, p, "cook", cookPointsGain(state, p));
-  }
+  for (const p of state.players) if (p.alive) grantDailyPoints(state, p);
 }
 
 /**

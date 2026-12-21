@@ -4,5 +4,6 @@ import type { Modifier } from "../../modifiers.ts";
 // A Cook point makes one `cook` action free (actions/cook.ts). Fruit lore (FRUIT_LORE_SKILLS in fruits.ts) and the
 // FOOD_RETAILER NERON project bonus (projects.ts) are already wired.
 export const cook: Modifier = {
+  skillStats: { pointsGranted: { cook: "skill_cook_points_granted" } },
   cookPointsPerDay: (sum, _player, state) => sum + state.config.cook.pointsPerDay,
 };

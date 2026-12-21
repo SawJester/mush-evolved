@@ -9181,3 +9181,9 @@ Wrote `.claude/skills/housekeeping/SKILL.md` from the first real `npm run housek
 - Added pure `FrameDropMonitor` (`web/src/iso/frameMonitor.ts`) to estimate display refresh rate from consecutive `rAF` intervals, track dropped frames over a 10 s active window, ignore room-change stalls and hidden-tab time, and handle capped sky-only intervals separately from uncapped `rAF` frames.
 - Updated `PixiRenderer` to cap sky-only draws, sleep with `setTimeout` + vsync `rAF` when only the sky is moving under a cap, keep star speed identical by widening sky `dt` clamping for 10 fps intervals, honor `Still` and `prefers-reduced-motion`, and feed `FrameDropMonitor`.
 - Added the setting row to `SettingsDialog` (Appearance tab) with en/fr/es translations and unit tests (`web/src/graphics.test.ts`, `web/tests/iso/frameMonitor.test.ts`). Verified with `npm run verify:web`.
+
+## 2026-12-20: #760 review follow-up (skill-stat tech debt)
+
+- An inline review of the #760 skill stats found counters re-deriving rule arithmetic. Fixed: Hauler/Solid now compare `movementRules` with and without both skills; `grantDailyPoints` calls `addPoints` once with the fold total and only splits the result (exact old totals, no additive-hook assumption); `changeAP`/`changeMP` return the change made and `clampedChange` gives the without-the-skill side; skills declare their stats on `Modifier.skillStats` instead of side tables in `rules.ts`/`modifiers.ts`.
+- Lethargy's special case went away once the refill rolled a spoiled rest once (`rollRefill` returns `restSpoiled`). Worked: the review turned up that the bed stat (#753) and the refill each rolled `spoilsRest` on their own, so the stat could disagree with the AP given; now one roll feeds both.
+- The owner dropped Hauler's "2 MP per move with 4 items held" (a stat-only config number with no rule behind it).

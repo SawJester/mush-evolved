@@ -5,6 +5,7 @@ import type { Modifier } from "../../modifiers.ts";
 // For firearms (`weapon.gun === true`), also doubles critical hit weights and non-fumble miss weights;
 // its NERON project bonus is in PROJECTS (projects.ts).
 export const gunman: Modifier = {
+  skillStats: { pointsGranted: { shoot: "skill_gunman_points_granted" } },
   shootPointsPerDay: (sum, _player, state) => sum + state.config.gunman.pointsPerDay,
   weaponOutcomeWeight: (weight, ctx) => {
     if (!ctx.weapon.gun) return weight;

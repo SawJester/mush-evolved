@@ -20,11 +20,14 @@ import { SKILL_MODIFIERS } from "./modifiers/skills/index.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
-import { skillsOf } from "./skills.ts";
+import { skillsOf, withoutSkill } from "./skills.ts";
+import type { SkillStatId } from "./statIds.ts";
+import { recordStat } from "./stats.ts";
 import { TRAIT_MODIFIERS } from "./modifiers/traits/index.ts";
 import { wheelchairHelpers } from "./modifiers/traits/wheelchair.ts";
 import { STATUS_MODIFIERS } from "./modifiers/status/index.ts";
 import { activeBuffIds } from "./modifiers/status/buffs/index.ts";
+import { clampedChange } from "./adjustStats.ts";
 import { catCarriedIn } from "./modifiers/status/disease/cat_allergy_disease.ts";
 import { isCurseId } from "./curses.ts";
 import type { ActionCost } from "./actions.ts";
@@ -131,7 +134,21 @@ export interface CycleTools {
 
 const NO_CYCLE_TOOLS: CycleTools = { rabiesBite: () => {} };
 
+/** A skill's own stats (#760) that shared code records for it. `SKILL_STATS` (statIds.ts) lists them for display. */
+export interface SkillStatIds {
+  /** AP its `actionCost` saves on the holder's actions (`recordApSaved`). */
+  apSaved?: SkillStatId;
+  /** Its share of the AP refill at a cycle change (`recordRefillStats`). */
+  refillAp?: SkillStatId;
+  /** Its share of the MP refill at a cycle change (`recordRefillStats`). */
+  refillMp?: SkillStatId;
+  /** Points of each kind its daily point hook adds, after the cap (`grantDailyPoints`, `skillPicked`). */
+  pointsGranted?: Readonly<Partial<Record<PointResource, SkillStatId>>>;
+}
+
 export interface Modifier extends Partial<FoldHooks> {
+  /** A skill's stats that shared code records for it (#760). Data only. */
+  skillStats?: SkillStatIds;
   /** Adjusts what one of the holder's own actions costs. Must be pure. */
   actionCost?: (cost: ActionCost, ctx: CostContext) => ActionCost;
   /** Adjusts what one of the holder's own actions success rates. Must be pure. */
@@ -574,26 +591,86 @@ export function actionFailed(next: GameState, player: PlayerState, apSpent: numb
   for (const id of allModifierIds(next, player)) registry[id]?.onActionFailed?.(next, player, apSpent);
 }
 
-/** The AP a player gains at this cycle change's refill: `apGain`, each modifier's onApRefill, then a spoiled rest. Mutates `next.rng`. */
-export function apRefill(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): number {
+/** A cycle change's refill (`rollRefill`): the AP it gives and whether a disease spoiled the rest (rolled once). */
+export interface Refill {
+  ap: number;
+  restSpoiled: boolean;
+}
+
+/**
+ * The AP a player gains at this cycle change's refill: `apGain`, each modifier's onApRefill, then a spoiled rest
+ * (Rejuvenation, Migraine, Rubella: the first that spoils it takes the bed's bonus, once; owner, 2026-11-18). The rest
+ * is rolled once here, so callers read `restSpoiled` instead of rolling again. Mutates `next.rng`.
+ */
+export function rollRefill(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): Refill {
   let gain = apGain(next, player, registry);
   for (const id of allModifierIds(next, player)) {
     const hook = registry[id]?.onApRefill;
     if (hook) gain = hook(gain, next, player);
   }
-  // Rejuvenation, Migraine, Rubella: the first that spoils the rest takes the bed's bonus, once (owner, 2026-11-18).
-  if (restSpoiled(next, player, registry)) gain -= bedBonus(next, player, registry);
-  return gain;
+  const spoiled = restSpoiled(next, player, registry);
+  if (spoiled) gain -= bedBonus(next, player, registry);
+  return { ap: gain, restSpoiled: spoiled };
+}
+
+/** The AP of `rollRefill`. Mutates `next.rng`. */
+export const apRefill = (next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): number => rollRefill(next, player, registry).ap;
+
+/** The part of `refill` that lying down added (`bedBonus`), or 0 when not lying down or the rest was spoiled. */
+export function restApBonus(state: Readonly<GameState>, player: Readonly<PlayerState>, refill: Refill, registry: ModifierRegistry = MODIFIERS): number {
+  return player.modifiers.includes("lying_down") && !refill.restSpoiled ? bedBonus(state, player, registry) : 0;
+}
+
+/**
+ * Records each held skill's share of a cycle change's refill (#760), once `refill` AP and `mp` MP were applied from
+ * `before`: what they added less what they would have added without that skill, under the same caps. A skill's AP share
+ * is its `apGain` share, less its `bedBonus` share when the rest was spoiled, so a bonus that comes from lying down
+ * (Lethargy's) is lost with a spoiled rest like the bed's. Pure folds only: nothing rolls again.
+ */
+export function recordRefillStats(
+  next: GameState,
+  player: PlayerState,
+  before: { ap: number; mp: number },
+  refill: Refill,
+  mp: number,
+  registry: ModifierRegistry = MODIFIERS,
+): void {
+  if (!player.alive) return;
+  for (const id of skillsOf(player)) {
+    const stats = registry[id]?.skillStats;
+    if (!stats?.refillAp && !stats?.refillMp) continue;
+    const without = withoutSkill(player, id);
+    if (stats.refillAp) {
+      const spoiledShare = refill.restSpoiled ? bedBonus(next, player, registry) - bedBonus(next, without, registry) : 0;
+      const share = apGain(next, player, registry) - apGain(next, without, registry) - spoiledShare;
+      const added = clampedChange(before.ap, refill.ap, player.maxAp) - clampedChange(before.ap, refill.ap - share, player.maxAp);
+      recordStat(next, player, stats.refillAp, added);
+    }
+    if (stats.refillMp) {
+      const share = mpGain(next, player, registry) - mpGain(next, without, registry);
+      const added = clampedChange(before.mp, mp, player.maxMp) - clampedChange(before.mp, mp - share, player.maxMp);
+      recordStat(next, player, stats.refillMp, added);
+    }
+  }
+}
+
+/** Records the AP each held skill with an `apSaved` stat saved on an action (#760): `costFor` the holder without it, less `paid`. */
+export function recordApSaved(
+  next: GameState,
+  player: PlayerState,
+  paid: ActionCost,
+  costFor: (p: PlayerState) => ActionCost,
+  registry: ModifierRegistry = MODIFIERS,
+): void {
+  for (const id of skillsOf(player)) {
+    const stat = registry[id]?.skillStats?.apSaved;
+    if (stat) recordStat(next, player, stat, costFor(withoutSkill(player, id)).ap - paid.ap);
+  }
 }
 
 /** Whether a lying player's bed bonus is cancelled by Rejuvenation, Migraine or Rubella (`apRefill`). */
 function restSpoiled(next: GameState, player: PlayerState, registry: ModifierRegistry): boolean {
   return player.alive && player.modifiers.includes("lying_down") && allModifierIds(next, player).some((id) => registry[id]?.spoilsRest?.(next, player));
-}
-
-/** The part of this cycle's AP refill that lying down adds (`bedBonus`), or 0 when the rest is spoiled. */
-export function restApBonus(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): number {
-  return restSpoiled(next, player, registry) ? 0 : bedBonus(next, player, registry);
 }
 
 /** What lying down adds to the player's AP refill now: the bed's +1 and Lethargy's bonus. */
@@ -705,30 +782,6 @@ export const satietyLoss = (state: Readonly<GameState>, player: Readonly<PlayerS
 export const mealApGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, ap: number, registry: ModifierRegistry = MODIFIERS) =>
   fold("mealAp", ap, state, player, registry);
 
-/** Care points a player gains at the start of a day: nothing by default, plus whatever their skills grant. */
-export const carePointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("carePointsPerDay", 0, state, player, registry);
-
-/** Computer points a player gains at the start of a day: nothing by default, plus what the computer scientist skill grants. */
-export const computerPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("computerPointsPerDay", 0, state, player, registry);
-
-/** Designer points a player gains at the start of a day: nothing by default, plus what the designer skill grants. */
-export const designerPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("designerPointsPerDay", 0, state, player, registry);
-
-/** Engineer points a player gains at the start of a day: nothing by default, plus what the engineer skill grants. */
-export const engineerPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("engineerPointsPerDay", 0, state, player, registry);
-
-/** PILGRED points a player gains at the start of a day: nothing by default, plus what the physicist skill grants. */
-export const pilgredPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("pilgredPointsPerDay", 0, state, player, registry);
-
-/** Shoot points a player gains at the start of a day: nothing by default, plus what the gunman skill grants. */
-export const shootPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("shootPointsPerDay", 0, state, player, registry);
-
 /** Most Computer points a player can hold: the configured cap folded through their modifiers (for Polymath). */
 export const computerPointsCap = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
   fold("computerPointsCap", state.config.computer.capPoints, state, player, registry);
@@ -765,14 +818,6 @@ export function waveShrinkChance(state: Readonly<GameState>, registry: ModifierR
   }
   return Math.min(1, Math.max(0, chance));
 }
-
-/** Garden points a player gains at the start of a day: nothing by default, plus what the botanist skill grants. */
-export const gardenPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("gardenPointsPerDay", 0, state, player, registry);
-
-/** Cook points a player gains at the start of a day: nothing by default, plus what skills grant. */
-export const cookPointsGain = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  fold("cookPointsPerDay", 0, state, player, registry);
 
 /** HP a punch removes: the rolled base damage folded through the puncher's modifiers. */
 export const punchDamage = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
@@ -971,17 +1016,42 @@ const POINTS_GAINED_KEYS: Readonly<Record<PointResource, string>> = {
   cook: "gainCookPoints",
 };
 
-/** Adds `amount` of a skill-point resource, up to its cap, and logs the points actually gained privately, as `heal` logs HP. Mutates a state the caller already cloned. */
-export function addPoints(state: GameState, player: PlayerState, resource: PointResource, amount: number, registry: ModifierRegistry = MODIFIERS): void {
+/** Adds `amount` of a skill-point resource, up to its cap, logs the points actually gained privately, and returns how many were added. Mutates a state the caller already cloned. */
+export function addPoints(state: GameState, player: PlayerState, resource: PointResource, amount: number, registry: ModifierRegistry = MODIFIERS): number {
   const before = player.resources[resource];
   player.resources[resource] = Math.min(pointsCap(state, player, resource, registry), before + amount);
   const gained = player.resources[resource] - before;
   if (gained > 0) logPrivate(state, player.id, POINTS_GAINED_KEYS[resource], { amount: gained });
+  return gained;
+}
+
+/**
+ * Day-start skill points for one living player: each kind gets its fold total, up to the cap (`addPoints`). The points
+ * actually added are then split among the skills that granted them, the larger daily grant first and ties in modifier
+ * order (owner, 2026-12-20, #760), and each skill's share goes to its `pointsGranted` stat.
+ */
+export function grantDailyPoints(state: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
+  const ids = allModifierIds(state, player);
+  for (const [hook, resource] of POINT_HOOKS) {
+    let left = addPoints(state, player, resource, fold(hook, 0, state, player, registry), registry);
+    const grants = ids
+      .map((id) => ({ id, amount: registry[id]?.[hook]?.(0, player, state) ?? 0 }))
+      .filter((g) => g.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+    for (const { id, amount } of grants) {
+      if (left <= 0) break;
+      const credited = Math.min(amount, left);
+      left -= credited;
+      const stat = registry[id]?.skillStats?.pointsGranted?.[resource];
+      if (stat) recordStat(state, player, stat, credited);
+    }
+  }
 }
 
 /**
  * Runs the picked skill's onPick hook, then grants `config.pickPointsDays` days' worth of each kind of point the skill
- * grants daily (owner, 2026-12-01: double the daily amount), up to the caps. Mutates a state the caller already cloned.
+ * grants daily (owner, 2026-12-01: double the daily amount), up to the caps, crediting the skill's stat (#760).
+ * Mutates a state the caller already cloned.
  */
 export function skillPicked(next: GameState, player: PlayerState, skill: string, registry: ModifierRegistry = MODIFIERS): void {
   const modifier = registry[skill];
@@ -989,7 +1059,11 @@ export function skillPicked(next: GameState, player: PlayerState, skill: string,
   modifier.onPick?.(next, player);
   for (const [hook, resource] of POINT_HOOKS) {
     const daily = modifier[hook]?.(0, player, next) ?? 0;
-    if (daily > 0) addPoints(next, player, resource, daily * next.config.pickPointsDays, registry);
+    if (daily > 0) {
+      const gained = addPoints(next, player, resource, daily * next.config.pickPointsDays, registry);
+      const stat = modifier.skillStats?.pointsGranted?.[resource];
+      if (stat) recordStat(next, player, stat, gained);
+    }
   }
 }
 

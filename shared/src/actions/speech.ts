@@ -67,10 +67,12 @@ export class BoringSpeechAction extends Action<BoringSpeechActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.boringToday = true;
+    let generated = 0;
     for (const o of peopleHere(state, player)) {
       const p = state.players.find((q) => q.id === o.id)!;
-      changeMP(state, p, state.config.speech.boring.mp);
+      generated += changeMP(state, p, state.config.speech.boring.mp);
     }
+    recordStat(state, player, "skill_motivator_mp_generated", generated);
     recordStat(state, player, "speeches_given");
     logPublic(state, player.room, "boringSpeech", { name: player.character });
   }

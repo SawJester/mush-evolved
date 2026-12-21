@@ -1,6 +1,7 @@
 import { changeAP } from "../../adjustStats.ts";
 import type { Modifier } from "../../modifiers.ts";
 import { hasSkill } from "../../skills.ts";
+import { recordStat } from "../../stats.ts";
 import { addStatus, removeStatus } from "../../statuses.ts";
 import type { GameState, PlayerState, RoomId } from "../../types.ts";
 
@@ -43,6 +44,8 @@ export function coldBloodAttacked(player: PlayerState): void {
 /** A Mush or hostile NPC died in `room`: each living Cold Blooded holder there gains AP. */
 export function coldBloodDeath(state: GameState, room: RoomId): void {
   for (const p of state.players) {
-    if (p.alive && p.room === room && hasSkill(p, "cold_blood")) changeAP(state, p, state.config.coldBlood.ap);
+    if (p.alive && p.room === room && hasSkill(p, "cold_blood")) {
+      recordStat(state, p, "skill_cold_blood_ap_gained", changeAP(state, p, state.config.coldBlood.ap));
+    }
   }
 }

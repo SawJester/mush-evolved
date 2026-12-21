@@ -6,6 +6,7 @@ import type { Modifier } from "../../modifiers.ts";
 // `bonusAp` on top of the bed's (owner's flow: lying down at 0 AP gives 2, 4, 6, then 9, 12, ...).
 // Getting up for any reason clears `lyingSince` (getUp), so the count restarts. Kept on becoming Mush, like every skill.
 export const lethargy: Modifier = {
+  skillStats: { refillAp: "skill_lethargy_ap_gained" },
   maxAp: (base, _player, state) => base * state.config.lethargy.maxApMultiplier,
   // The refill runs after `state.cycle` has advanced, so the Nth cycle change spent lying down sees `cycle - lyingSince === N`.
   apPerCycle: (gain, player, state) =>

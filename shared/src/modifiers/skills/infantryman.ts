@@ -9,6 +9,7 @@ import type { Modifier } from "../../modifiers.ts";
 //   inventory or room floor if full. Only the owner can fire it (`actions/attack.ts`), though anyone can carry it
 //   and its +1 expedition power counts for the crew.
 export const infantryman: Modifier = {
+  skillStats: { pointsGranted: { shoot: "skill_infantryman_points_granted" } },
   actionSucessRate: (chance, { tags, state }) => (tags.includes("shoot") ? chance * state.config.infantryman.accuracyFactor : chance),
   shootPointsPerDay: (sum, _player, state) => sum + state.config.infantryman.pointsPerDay,
   onPick: (next, player) => {
