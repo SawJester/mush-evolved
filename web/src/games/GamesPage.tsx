@@ -72,7 +72,8 @@ export default function GamesPage() {
 
 /**
  * One finished game as a row: the outcome over the ending art, then the game's facts, its humans and its Mush, and with
- * `replay` a link to watch it. Also the summary of a replay too old to read (`replay/ReplayNotice.tsx`), without the link.
+ * `replay` a link to watch it and the verdict linking to the game's page (#792). Also the summary of a replay too old to
+ * read (`replay/ReplayNotice.tsx`) and of a finished game page that can't show the end, without the links.
  */
 export function GameCard({ game, replay = false }: { game: FinishedGame; replay?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -88,7 +89,9 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
       {/* The art is the body's backdrop, drawn by .games-art (games.css). */}
       <article aria-label={t(($) => $.games.game, { date })} style={art ? ({ "--games-art": `url("${art}")` } as CSSProperties) : undefined}>
         <div className="games-outcome">
-          <h2 className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</h2>
+          <h2 className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>
+            {replay ? <Link to={`/games/${encodeURIComponent(game.id)}`}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</Link> : t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}
+          </h2>
           {replay && (
             <Link className="games-replay" to={`/replay/${encodeURIComponent(game.id)}`}>
               {t(($) => $.games.replay)}

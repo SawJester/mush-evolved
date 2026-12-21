@@ -305,7 +305,12 @@
     "mush": "Mush",
     "glory": "Gloria: {{score}}",
     "gloryNotRecorded": "Sin registrar",
-    "gloryNotRecordedLabel": "Gloria sin registrar"
+    "gloryNotRecordedLabel": "Gloria sin registrar",
+    "loadingGame": "Cargando partida…",
+    "errorGame": "No se pudo cargar la partida.",
+    "notFound": "No hay ninguna partida terminada que mostrar aquí: no existe, no ha terminado o no es pública.",
+    "notReady": "La pantalla final de esta partida aún no está lista.",
+    "unreadable": "La pantalla final de esta partida no se puede mostrar. Así terminó la partida."
   },
   "characters": {
     "profession": {

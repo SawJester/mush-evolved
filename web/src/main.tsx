@@ -24,6 +24,8 @@ const Mush2Kit = import.meta.env.DEV ? lazy(() => Promise.all([import("./designK
 // The finished games list (#155), at /games: loaded only when first visited.
 const GamesPage = lazy(() => import("./games/GamesPage.tsx"));
 // A finished game's replay (#370), at /replay/<id>: loaded only when first visited, alongside the game UI text.
+// A finished game's page (#792), at /games/:id: the end screen, with the game locale it needs, as the replay loads it.
+const FinishedGamePage = lazy(() => Promise.all([import("./games/FinishedGamePage.tsx"), loadGameLocale()]).then(([mod]) => mod));
 const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), loadGameLocale()]).then(([mod]) => mod));
 // The staff page (#352, #77), at /staff/*: also loaded only when first visited. The server checks every staff call.
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
@@ -46,6 +48,7 @@ createRoot(document.getElementById("root")!).render(
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/games" element={<GamesPage />} />
+                <Route path="/games/:id" element={<FinishedGamePage />} />
                 <Route path="/replay/:id" element={<ReplayPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />

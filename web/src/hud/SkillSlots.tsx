@@ -27,7 +27,8 @@ export function SkillSlots({
   isYou,
   onAction,
 }: {
-  view: PlayerView;
+  /** Only your own slots read it (the skills on offer); others' are read-only and may have none (#792). */
+  view?: PlayerView | undefined;
   skills: readonly string[];
   bookSkill?: string;
   mushSkills?: readonly string[];
@@ -41,7 +42,7 @@ export function SkillSlots({
   const [showMush, setShowMush] = useState(false);
   const canToggle = mushSkills !== undefined;
   const mush = canToggle && showMush;
-  const offered = isYou
+  const offered = isYou && view
     ? legalIn(view)
         .flatMap((a) => (a.type === "pick_skill" && isMushSkill(a.skill) === mush ? [a.skill] : []))
         .sort((a, b) => String(names.skill(a)).localeCompare(String(names.skill(b)), i18n.language))

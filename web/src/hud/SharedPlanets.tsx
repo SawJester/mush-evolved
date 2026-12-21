@@ -7,8 +7,8 @@
 // expedition's report is published under its planet (owner, 2026-12-09, #676): the card lists them oldest first, each
 // opening the report dialog; they are discussed in the planet's thread.
 
-import { useEffect, useRef, useState } from "react";
-import { planetPicture, type ChannelId, type ExpeditionReportView, type PlayerView, type SharedPlanet, type SharedPlanetId } from "@mush2/shared";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { planetPicture, type ChannelId, type ExpeditionReportView, type PlayerView, type SharedPlanet, type SharedPlanetId, type SharedPlanetView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { PLANET_IMAGES } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -61,10 +61,36 @@ export function PlanetCards({
   /** Opens a planet's thread in the iTrackie; absent where there is none to open. */
   onOpenThread?: ((id: SharedPlanetId) => void) | undefined;
 }) {
+  return (
+    <PlanetCardList
+      planets={view.finalTrackers ? view.finalTrackers.planets : view.sharedPlanets}
+      characterOf={(id) => (id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character}
+      unread={(id) => <UnreadChip channel={id} total={view.chatCounts[id] ?? 0} unheard={view.chatUnheard?.[id]} mentions={view.you.mentions[id]} />}
+      focus={focus}
+      onOpenThread={onOpenThread}
+    />
+  );
+}
+
+/** The planet cards from plain data: the tracker's (PlanetCards) and the finished game page's (#792), which has no chat. */
+export function PlanetCardList({
+  planets,
+  characterOf,
+  unread,
+  focus,
+  onOpenThread,
+}: {
+  planets: readonly SharedPlanetView[];
+  /** The character of a sharer's body id, for the by-line. */
+  characterOf: (id: string) => string | undefined;
+  /** The planet thread's unread chip, beside its name. */
+  unread?: ((id: SharedPlanetId) => ReactNode) | undefined;
+  focus: SharedPlanetId | null;
+  onOpenThread?: ((id: SharedPlanetId) => void) | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const names = useNames();
   const [reading, setReading] = useState<ExpeditionReportView | null>(null);
-  const planets = view.finalTrackers ? view.finalTrackers.planets : view.sharedPlanets;
   const focusedStale = planets.some((e) => e.id === focus && e.stale);
   // Client-only and off by default, but on when the planet asked for is one of them.
   const [showStale, setShowStale] = useState(focusedStale);
@@ -77,7 +103,7 @@ export function PlanetCards({
   useEffect(() => {
     if (focusShown) list.current?.querySelector(`[data-planet="${focus}"]`)?.scrollIntoView({ block: "nearest" });
   }, [focus, focusShown]);
-  const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
+  const author = (id: string) => names.character(characterOf(id) ?? id);
   // A planet the ship's orbit added has no sharer until someone shares it.
   const byLine = (e: SharedPlanet) => (e.by === null ? t(($) => $.itrackie.sharedPlanets.notShared) : t(($) => $.itrackie.sharedPlanets.by, { name: author(e.by), day: e.day, cycle: e.cycleOfDay }));
 
@@ -98,7 +124,7 @@ export function PlanetCards({
               <div className="shared-planet-body">
                 <p className="shared-planet-title">
                   <span className="shared-planet-name">{e.name}</span>
-                  <UnreadChip channel={e.id} total={view.chatCounts[e.id] ?? 0} unheard={view.chatUnheard?.[e.id]} mentions={view.you.mentions[e.id]} />
+                  {unread?.(e.id)}
                 </p>
                 <p className="sub">
                   {byLine(e)}

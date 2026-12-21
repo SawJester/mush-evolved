@@ -26,6 +26,8 @@ import {
   type CrewReveal,
   type CrewTitle,
   type CrewTitleSpan,
+  type Ending,
+  type FinishedGameEnd,
   type PlayerId,
   type PlayerView,
   type PostGameEntry,
@@ -49,7 +51,7 @@ import { useReportActions } from "./ReportDialog.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { TerminalTabList } from "./TerminalTabList.tsx";
-import { hasTrackers, TrackerBody } from "./TrackersOverlay.tsx";
+import { FinalTrackerBody, hasTrackers, TrackerBody } from "./TrackersOverlay.tsx";
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
 import { verdictKey } from "./verdict.ts";
 import "./settings.css";
@@ -169,12 +171,7 @@ export function EndScreen({
   const overview = (
     <>
       {/* Once ended, the verdict and the ending art open the Overview tab rather than sit over the tabs. */}
-      {ended && ending !== "retired" && (
-        <div className="end-outcome">
-          {title}
-          <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
-        </div>
-      )}
+      {ended && ending !== "retired" && <EndOutcome heading={title} ending={ending} />}
       {early && <p className="end-still-running">{t(($) => $.postGame.stillRunning)}</p>}
       <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
         {(ended ? crew : postGame!.entries).map((seat) => {
@@ -287,41 +284,15 @@ export function EndScreen({
             </div>
           )
         ) : (
-          // A terminal's tabs over its light card (terminal.css), one gold outline round both (TabOutline).
-          <Tabs.Root className="settings-tabs end-tabs" value={shownTab} onValueChange={(v) => setTab(v as EndTab)}>
-            {/* Once ended the page has no title line, so its × sits at the end of the tab line. */}
-            <div className="end-tab-row">
-              <TerminalTabList aria-label={t(($) => $.postGame.tabs)}>
-                {tabs.map((id) =>
-                  id === "overview" || id === "stats" ? (
-                    <Tabs.Tab key={id} className="settings-tab" value={id}>
-                      {t(($) => $.postGame[id])}
-                    </Tabs.Tab>
-                  ) : (
-                    <Hint key={id} label={t(($) => $.itrackie.features[id])}>
-                      <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(($) => $.itrackie.features[id])}>
-                        <img src={FEATURE_ICONS[id]} alt="" />
-                      </Tabs.Tab>
-                    </Hint>
-                  ),
-                )}
-              </TerminalTabList>
-              {ended && close}
-            </div>
-            <Tabs.Panel className="cut-card end-card" value={shownTab}>
-              {/* The card's outline is an absolute layer, so an inner box scrolls rather than the card. */}
-              <div className="end-scroll">
-                {shownTab === "overview" ? (
-                  overview
-                ) : shownTab === "stats" && crew ? (
-                  <EndStats crew={crew} shipStats={view.shipStats} youId={view.you.id} fmt={fmt} />
-                ) : shownTab !== "stats" ? (
-                  <TrackerBody feature={shownTab} view={view} />
-                ) : null}
-              </div>
-            </Tabs.Panel>
-            <TabOutline shape="cut" />
-          </Tabs.Root>
+          <EndTabs tabs={tabs} tab={shownTab} onTab={setTab} close={ended ? close : undefined}>
+            {shownTab === "overview" ? (
+              overview
+            ) : shownTab === "stats" && crew ? (
+              <EndStats crew={crew} shipStats={view.shipStats} youId={view.you.id} fmt={fmt} />
+            ) : shownTab !== "stats" ? (
+              <TrackerBody feature={shownTab} view={view} />
+            ) : null}
+          </EndTabs>
         )}
       </section>
 
@@ -341,6 +312,98 @@ export function EndScreen({
 
 /** The page's tabs: the outcome and crew, the stats (once ended), and one per tracker (where global chat is readable). */
 type EndTab = "overview" | "stats" | TrackedFeature;
+
+/** The verdict over the ending art, opening the Overview tab once ended. */
+function EndOutcome({ heading, ending }: { heading: ReactNode; ending: Exclude<Ending, "retired"> }) {
+  return (
+    <div className="end-outcome">
+      {heading}
+      <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
+    </div>
+  );
+}
+
+/** A terminal's tabs over its light card (terminal.css), one gold outline round both (TabOutline); `children` is the shown tab's content. */
+function EndTabs({ tabs, tab, onTab, close, children }: { tabs: readonly EndTab[]; tab: EndTab; onTab: (tab: EndTab) => void; close?: ReactNode; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <Tabs.Root className="settings-tabs end-tabs" value={tab} onValueChange={(v) => onTab(v as EndTab)}>
+      {/* Once ended the page has no title line, so its × sits at the end of the tab line. */}
+      <div className="end-tab-row">
+        <TerminalTabList aria-label={t(($) => $.postGame.tabs)}>
+          {tabs.map((id) =>
+            id === "overview" || id === "stats" ? (
+              <Tabs.Tab key={id} className="settings-tab" value={id}>
+                {t(($) => $.postGame[id])}
+              </Tabs.Tab>
+            ) : (
+              <Hint key={id} label={t(($) => $.itrackie.features[id])}>
+                <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(($) => $.itrackie.features[id])}>
+                  <img src={FEATURE_ICONS[id]} alt="" />
+                </Tabs.Tab>
+              </Hint>
+            ),
+          )}
+        </TerminalTabList>
+        {close}
+      </div>
+      <Tabs.Panel className="cut-card end-card" value={tab}>
+        {/* The card's outline is an absolute layer, so an inner box scrolls rather than the card. */}
+        <div className="end-scroll">{children}</div>
+      </Tabs.Panel>
+      <TabOutline shape="cut" />
+    </Tabs.Root>
+  );
+}
+
+const FINISHED_TABS: readonly EndTab[] = ["overview", "stats", ...TRACKED_FEATURES];
+
+/**
+ * A finished game's end screen for anyone (#792, the finished game page): what the ended page shows, from
+ * `FinishedGameEnd` with no viewer seat. No "you", no commentary form, no upvoting, no report button, no ×; Stats
+ * starts from the first seat. `links` closes the Overview tab (the replay and Voyages links).
+ */
+export function FinishedEndScreen({ end, links }: { end: FinishedGameEnd; links?: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const [tab, setTab] = useState<EndTab>("overview");
+  const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
+  const heading = t(($) => $.gameOver[verdictKey(end.ending, end.winner)]);
+  const characterOf = (id: string) => end.crew.find((m) => m.id === id)?.character;
+  return (
+    <section className="panel end-screen" aria-label={heading}>
+      <EndTabs tabs={FINISHED_TABS} tab={tab} onTab={setTab}>
+        {tab === "overview" ? (
+          <>
+            <EndOutcome heading={<h2 className={`end-title ${end.winner}`}>{heading}</h2>} ending={end.ending} />
+            <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
+              {end.crew.map((member) => {
+                const entry = end.postGame?.[member.id];
+                return (
+                  <PostGameRow
+                    key={member.id}
+                    character={member.character}
+                    you={false}
+                    member={member}
+                    faction={member.role}
+                    skillSlots={<SkillSlots skills={member.skills} bookSkill={member.bookSkill} mushSkills={member.mushSkills} isYou={false} onAction={() => {}} />}
+                    commentary={entry?.commentary ?? null}
+                    fmt={fmt}
+                    upvote={entry ? { kind: "total", count: entry.upvotes } : null}
+                  />
+                );
+              })}
+            </ul>
+            {links}
+          </>
+        ) : tab === "stats" ? (
+          <EndStats crew={end.crew} shipStats={end.shipStats} fmt={fmt} />
+        ) : (
+          <FinalTrackerBody feature={tab} final={end.finalTrackers} rebels={end.rebels} characterOf={characterOf} />
+        )}
+      </EndTabs>
+    </section>
+  );
+}
 
 /** What sits in a row's upper-left upvote spot (#749). */
 export type UpvoteSpot =

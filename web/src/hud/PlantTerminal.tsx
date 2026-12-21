@@ -13,13 +13,14 @@ import {
   sharedSickCycles,
   TREE_POT_ITEM,
   type EquipmentView,
+  type FinalPlantRow,
   type FruitEffect,
   type ItemTypeId,
   type ItemView,
   type PlayerView,
   type SharedPlantRow,
 } from "@mush2/shared";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { itemIcon } from "../art/assets.ts";
@@ -133,38 +134,51 @@ function BotanyBasics() {
  * effects instead. Read-only.
  */
 export function SharedPlantsScreen({ view }: { view: PlayerView }) {
+  return view.finalTrackers ? <FinalPlantsScreen plants={view.finalTrackers.plants} /> : <LiveSharedPlantsScreen view={view} />;
+}
+
+/** The Botany tracker once the game has ended (#767): the ship's real plants, not a share. Also the finished game page's (#792). */
+export function FinalPlantsScreen({ plants }: { plants: readonly FinalPlantRow[] }) {
   const { t } = useTranslation();
-  const final = view.finalTrackers;
+  const rows = plants.map((row, i) => (
+    <PlantStatusRow
+      key={`${row.species}-${i}`}
+      species={row.species}
+      thirst={row.thirst}
+      cyclesLeft={row.cyclesLeft}
+      young={row.young}
+      resources={RESOURCE_STATS.filter((stat) => (row.deltas[stat] ?? 0) !== 0).map((stat) => ({ stat, amount: row.deltas[stat]! }))}
+      notes={fruitNotes(row.fruit, t)}
+    />
+  ));
+  return <PlantsScreenFrame byLine={t(($) => $.trackers.finalReport)} rows={rows} />;
+}
+
+function LiveSharedPlantsScreen({ view }: { view: PlayerView }) {
+  const { t } = useTranslation();
   const shared = view.sharedPlants;
-  const byLine = useSharedBy(shared, view, final !== null);
-  if (!final && !shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
-  const rows = final
-    ? final.plants.map((row, i) => (
-        <PlantStatusRow
-          key={`${row.species}-${i}`}
-          species={row.species}
-          thirst={row.thirst}
-          cyclesLeft={row.cyclesLeft}
-          young={row.young}
-          resources={RESOURCE_STATS.filter((stat) => (row.deltas[stat] ?? 0) !== 0).map((stat) => ({ stat, amount: row.deltas[stat]! }))}
-          notes={fruitNotes(row.fruit, t)}
-        />
-      ))
-    : shared!.plants.map((row, i) => {
-        const { resources, notes } = splitEffects(row.effects, t);
-        return (
-          <PlantStatusRow
-            key={`${row.species}-${i}`}
-            species={row.species}
-            thirst={row.thirst}
-            cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
-            young={row.young}
-            resources={resources}
-            notes={notes}
-            unknown={resources.length === 0 && notes.length === 0 ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
-          />
-        );
-      });
+  const byLine = useSharedBy(shared, view);
+  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
+  const rows = shared.plants.map((row, i) => {
+    const { resources, notes } = splitEffects(row.effects, t);
+    return (
+      <PlantStatusRow
+        key={`${row.species}-${i}`}
+        species={row.species}
+        thirst={row.thirst}
+        cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
+        young={row.young}
+        resources={resources}
+        notes={notes}
+        unknown={resources.length === 0 && notes.length === 0 ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
+      />
+    );
+  });
+  return <PlantsScreenFrame byLine={byLine} rows={rows} note={shared.text} />;
+}
+
+function PlantsScreenFrame({ byLine, rows, note }: { byLine: string; rows: ReactNode[]; note?: string | undefined }) {
+  const { t } = useTranslation();
   return (
     <div className="plant-terminal" role="group" aria-label={t(($) => $.botanyTerminal.label)}>
       <BotanyBasics />
@@ -176,7 +190,7 @@ export function SharedPlantsScreen({ view }: { view: PlayerView }) {
           {rows}
         </ul>
       )}
-      {!final && shared?.text && <p className="shared-note">{shared.text}</p>}
+      {note && <p className="shared-note">{note}</p>}
     </div>
   );
 }

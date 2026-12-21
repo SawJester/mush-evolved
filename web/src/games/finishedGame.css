@@ -1,0 +1,35 @@
+/* A finished game's page (FinishedGamePage.tsx, #792). It sits in main.game for the game screen's panel look (card.css's
+   main.game .panel: chamfered on desktop, square on phones), as the design kit does, but flows as a site page: no
+   viewport-filling layout, and the end screen (endScreen.css) is in the page rather than over a room view. */
+main.game.finished-game-page {
+  display: block;
+  height: auto;
+  max-width: 64rem;
+  box-sizing: border-box;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.finished-game-page .end-screen {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  overflow: visible;
+}
+.finished-game-page .end-scroll {
+  overflow-y: visible;
+}
+.finished-game-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+}
+.finished-game-page > .finished-game-links,
+.finished-game-page .games-list {
+  margin-top: var(--space-3);
+}
+@media (max-width: 1023px) {
+  main.game.finished-game-page {
+    padding: 0.5rem;
+  }
+}

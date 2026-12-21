@@ -243,11 +243,13 @@ const noAction = () => {};
 
 /** The research lab's list as the Research tracker (#674): read-only, completed first, progress only where the view has it. */
 export function ResearchScreen({ view }: { view: PlayerView }) {
+  if (view.finalTrackers) return <FinalResearchScreen research={view.finalTrackers.research} />;
   return <ResearchList terminal={null} view={view} onAction={noAction} />;
 }
 
 /** NERON's core's list as the NERON projects tracker (#674): every implemented project, read-only, completed first. */
 export function ProjectScreen({ view }: { view: PlayerView }) {
+  if (view.finalTrackers) return <FinalProjectScreen projects={view.finalTrackers.projects} />;
   return <ProjectList terminal={null} view={view} onAction={noAction} />;
 }
 
@@ -294,22 +296,16 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
   const [spoiling, setSpoiling] = useState(false);
-  const final = !terminal ? view.finalTrackers : null;
   const spoilFor = (id: string) => view.actions.find(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal?.id && a.research === id);
   const canSpoil = !!terminal && view.actions.some(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal.id);
   const spoilOn = spoiling && canSpoil;
   return (
     <ProgressList
+      {...researchStatics(t, names)}
       readOnly={!terminal}
-      known={final ? () => true : undefined}
       intro={
         <>
-          <TerminalCollapsible heading={t(($) => $.research.basics)}>
-            <p>{t(($) => $.research.basicsWhat)}</p>
-            <p>{t(($) => $.research.basicsWork)}</p>
-            <p>{t(($) => $.research.basicsTeam)}</p>
-            <p>{t(($) => $.research.basicsNeeds)}</p>
-          </TerminalCollapsible>
+          <ResearchBasics />
           {canSpoil && (
             <div className="research-toolbar">
               <button type="button" className="research-spoil-toggle" aria-pressed={spoilOn} onClick={() => setSpoiling(!spoilOn)}>
@@ -320,17 +316,8 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
           )}
         </>
       }
-      label={t(($) => $.research.title)}
-      ids={RESEARCH_IDS}
-      progress={final ? final.research : view.research}
-      relay={final ? {} : view.relay.research}
-      complete={RESEARCH_COMPLETE}
-      marks={DEFAULT_CONFIG.research.assayMarks}
-      cards={RESEARCH_CARDS}
-      name={names.research}
-      desc={(id) => t(dynamicKey(`research.desc.${id}`), { defaultValue: "" }) || undefined}
-      flavor={(id) => t(dynamicKey(`research.flavor.${id}`), { defaultValue: "" }) || undefined}
-      unimplemented={(id) => researchStatus(id) === "none"}
+      progress={view.research}
+      relay={view.relay.research}
       needs={(id) => {
         const req = RESEARCH_REQUIRES[id as ResearchId];
         if (!req) return null;
@@ -370,14 +357,13 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
 function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
-  const final = !terminal ? view.finalTrackers : null;
   const discarded = new Set(view.discardedProjects);
   // The terminal lists what it knows of (done, offered, discarded); the tracker, away from it, every project, the ones
   // not done reading "not complete" (as the tracker before #674).
   // Away from the core, the tracker shows the latest share's percentages (#674) where the view has no live progress,
-  // or the ship's real progress once the game has ended (`view.finalTrackers`, #767).
+  // or the ship's real progress once the game has ended (FinalProjectScreen, #767).
   const sharedProgress = !terminal ? Object.fromEntries((view.sharedProjects?.cards ?? []).map((c) => [c.project, c.percent])) : {};
-  const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view, final !== null);
+  const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view);
   const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
   // Shown whenever a project is on offer, at the end of each tab (as Botany's share); disabled with the reason when you
   // can't share (no iTrackie).
@@ -402,24 +388,15 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
   );
   return (
     <ProgressList
+      {...projectStatics(t, names)}
       readOnly={!terminal}
-      known={(id) => (final ? id in final.projects : id in view.relay.projects || id in sharedProgress)}
-      intro={final ? <p className="sub shared-by">{sharedBy}</p> : sharedBy ? <p className="sub shared-by">{t(($) => $.trackers.projectsSharedBy, { by: sharedBy })}</p> : undefined}
+      known={(id) => id in view.relay.projects || id in sharedProgress}
+      intro={sharedBy ? <p className="sub shared-by">{t(($) => $.trackers.projectsSharedBy, { by: sharedBy })}</p> : undefined}
       footer={share}
-      label={t(($) => $.projects.title)}
       ids={ids}
-      progress={final ? final.projects : { ...sharedProgress, ...view.projects }}
-      relay={final ? {} : view.relay.projects}
-      complete={PROJECT_COMPLETE}
-      cards={PROJECT_CARDS}
-      name={names.project}
-      desc={(id) => t(dynamicKey(`projects.desc.${id}`), { defaultValue: "" }) || undefined}
-      tipList={(id) => projectSkillsTip(t, names, id)}
-      unimplemented={(id) => projectStatus(id) === "none"}
-      unimplementedLabel={t(($) => $.projects.unimplemented)}
-      discarded={(id) => (final ? false : discarded.has(id))}
-      discardedLabel={t(($) => $.projects.discarded)}
-      describeFinished
+      progress={{ ...sharedProgress, ...view.projects }}
+      relay={view.relay.projects}
+      discarded={(id) => discarded.has(id)}
       needs={(id) => {
         const skills = PROJECTS.find((p) => p.id === id)?.skills ?? [];
         // Only the worker's own skills speed up their work (relay.ts), so yours are the ones checked.
@@ -428,6 +405,79 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
       option={(id) => (terminal ? view.actions.find(({ action: a }) => a.type === "project" && a.equipment === terminal.id && a.project === id) : undefined)}
       view={view}
       onAction={onAction}
+    />
+  );
+}
+
+/** The research list's fixed props, shared by the lab, the tracker and the final tracker. */
+function researchStatics(t: TFunction, names: ReturnType<typeof useNames>) {
+  return {
+    label: t(($) => $.research.title),
+    ids: RESEARCH_IDS,
+    complete: RESEARCH_COMPLETE,
+    marks: DEFAULT_CONFIG.research.assayMarks,
+    cards: RESEARCH_CARDS,
+    name: names.research,
+    desc: (id: string) => t(dynamicKey(`research.desc.${id}`), { defaultValue: "" }) || undefined,
+    flavor: (id: string) => t(dynamicKey(`research.flavor.${id}`), { defaultValue: "" }) || undefined,
+    unimplemented: (id: string) => researchStatus(id) === "none",
+  };
+}
+
+/** The project list's fixed props, shared by NERON's core, the tracker and the final tracker. */
+function projectStatics(t: TFunction, names: ReturnType<typeof useNames>) {
+  return {
+    label: t(($) => $.projects.title),
+    complete: PROJECT_COMPLETE,
+    cards: PROJECT_CARDS,
+    name: names.project,
+    desc: (id: string) => t(dynamicKey(`projects.desc.${id}`), { defaultValue: "" }) || undefined,
+    tipList: (id: string) => projectSkillsTip(t, names, id),
+    unimplemented: (id: string) => projectStatus(id) === "none",
+    unimplementedLabel: t(($) => $.projects.unimplemented),
+    discardedLabel: t(($) => $.projects.discarded),
+    describeFinished: true,
+  };
+}
+
+/** The collapsed beginner's primer on research, at the top of the research list. */
+function ResearchBasics() {
+  const { t } = useTranslation();
+  return (
+    <TerminalCollapsible heading={t(($) => $.research.basics)}>
+      <p>{t(($) => $.research.basicsWhat)}</p>
+      <p>{t(($) => $.research.basicsWork)}</p>
+      <p>{t(($) => $.research.basicsTeam)}</p>
+      <p>{t(($) => $.research.basicsNeeds)}</p>
+    </TerminalCollapsible>
+  );
+}
+
+const noOption = () => undefined;
+
+/** The Research tracker once the game has ended (#767): every research's real progress. Also the finished game page's (#792). */
+export function FinalResearchScreen({ research }: { research: Record<string, number> }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  return <ProgressList {...researchStatics(t, names)} readOnly known={() => true} intro={<ResearchBasics />} progress={research} relay={{}} option={noOption} view={null} onAction={noAction} />;
+}
+
+/** The NERON projects tracker once the game has ended (#767): the real progress of the projects it lists. Also the finished game page's (#792). */
+export function FinalProjectScreen({ projects }: { projects: Record<string, number> }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  return (
+    <ProgressList
+      {...projectStatics(t, names)}
+      readOnly
+      known={(id) => id in projects}
+      intro={<p className="sub shared-by">{t(($) => $.trackers.finalReport)}</p>}
+      ids={PROJECT_IDS}
+      progress={projects}
+      relay={{}}
+      option={noOption}
+      view={null}
+      onAction={noAction}
     />
   );
 }
@@ -506,12 +556,25 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
  * instead. Read-only.
  */
 export function SharedPilgredScreen({ view }: { view: PlayerView }) {
+  return view.finalTrackers ? <FinalPilgredScreen percent={view.finalTrackers.pilgred} /> : <LiveSharedPilgredScreen view={view} />;
+}
+
+/** The PILGRED tracker once the game has ended (#767): the real repair percent. Also the finished game page's (#792). */
+export function FinalPilgredScreen({ percent }: { percent: number }) {
   const { t } = useTranslation();
-  const final = view.finalTrackers;
+  return <PilgredScreenFrame byLine={t(($) => $.trackers.finalReport)} percent={percent} />;
+}
+
+function LiveSharedPilgredScreen({ view }: { view: PlayerView }) {
+  const { t } = useTranslation();
   const shared = view.sharedPilgred;
-  const byLine = useSharedBy(shared, view, final !== null);
-  if (!final && !shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
-  const percent = final ? final.pilgred : shared!.percent;
+  const byLine = useSharedBy(shared, view);
+  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
+  return <PilgredScreenFrame byLine={byLine} percent={shared.percent} note={shared.text} />;
+}
+
+function PilgredScreenFrame({ byLine, percent, note }: { byLine: string; percent: number; note?: string | undefined }) {
+  const { t } = useTranslation();
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
       <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
@@ -528,7 +591,7 @@ export function SharedPilgredScreen({ view }: { view: PlayerView }) {
           <span>{t(($) => $.research.percent, { percent })}</span>
         </div>
       </div>
-      {!final && shared?.text && <p className="shared-note">{shared.text}</p>}
+      {note && <p className="shared-note">{note}</p>}
     </div>
   );
 }
@@ -714,7 +777,8 @@ interface ProgressListProps {
   workInRelay?: boolean;
   /** Other buttons beside the work button, from the view's offers (research: Contaminate), with their tooltip text. */
   more?: (id: string) => { option: ActionOption; label: string; hint?: string | undefined }[];
-  view: PlayerView;
+  /** Null only read-only with no relay (the final trackers, which may have no view: the finished game page, #792). */
+  view: PlayerView | null;
   onAction: (action: Action) => void;
   /**
    * The tracker (#674): one list with no tabs, done first, then the rest, then the discarded; unimplemented entries left
@@ -912,7 +976,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const caption = describeFinished ? desc?.(id) : undefined;
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 // A spoil adds nothing real, so only the true work button shows its gain.
-                const workButton = button && (
+                const workButton = button && view && (
                   <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={gainHint(t, relay[id]?.gain, button.option.chance)}>
                     <ActionLabel
                       text={workInRelay && button.option === option ? withGain(t, t(($) => $.research.work), relay[id]?.gain) : t(($) => $.research.work)}
@@ -953,7 +1017,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                           />
                         </div>
                       )}
-                      <RelayDetails target={relay[id]} view={view} lead={workInRelay && !finished ? workButton : undefined} />
+                      {view ? <RelayDetails target={relay[id]} view={view} lead={workInRelay && !finished ? workButton : undefined} /> : null}
                     </div>
                     {/* Under the bar: what the entry needs (its checklist) on the left, then the work button (and spoil, Contaminate) at the right,
                       wrapping as the row needs; what a button adds and its odds are in its tooltip. */}
@@ -980,7 +1044,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                         {!finished && footerButtons && (
                           <span className="research-actions">
                             {!workInRelay && workButton}
-                            {extras.map(({ option: extra, label: text, hint }) => (
+                            {view && extras.map(({ option: extra, label: text, hint }) => (
                               <ActionButton key={extra.action.type} view={view} option={extra} onAction={onAction} hint={hint}>
                                 <ActionLabel text={text} cost={extra.cost} chance={extra.chance} />
                               </ActionButton>

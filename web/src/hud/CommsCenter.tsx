@@ -5,7 +5,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL_BASES, type RebelBaseId, XYLOPH_IDS } from "@mush2/shared";
+import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
 import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
@@ -162,10 +162,10 @@ const REBEL_ORDER = { complete: 0, pending: 1, lost: 2 } as const;
  * (`view.comms.rebels`, all the view has away from the terminal), decoded ones first, then the rest, the lost last.
  * Read-only; hovering or tapping a name shows what the base gives.
  */
-export function RebelBasesScreen({ view }: { view: PlayerView }) {
+export function RebelBasesScreen({ rebels }: { rebels: RebelStatuses }) {
   const { t } = useTranslation();
   const names = useNames();
-  const status = (id: RebelBaseId) => view.comms.rebels[id] ?? "pending";
+  const status = (id: RebelBaseId) => rebels[id] ?? "pending";
   const ids = [...REBEL_BASES].sort((a, b) => REBEL_ORDER[status(a)] - REBEL_ORDER[status(b)]);
   const title = t(($) => $.itrackie.rebelTracker);
   return (

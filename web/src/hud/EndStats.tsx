@@ -43,7 +43,8 @@ export const EndStats = memo(function EndStats({
 }: {
   crew: readonly CrewReveal[];
   shipStats: PlayerView["shipStats"];
-  youId: string;
+  /** The viewer's seat, picked first; absent where there is no viewer (the finished game page, #792): the first seat. */
+  youId?: string | undefined;
   fmt: Intl.NumberFormat;
 }) {
   const { t, i18n } = useTranslation();
@@ -133,7 +134,7 @@ function CrewStatTable({
   shown: readonly CrewReveal[];
   seat: CrewReveal | undefined;
   onPick: (id: PlayerId) => void;
-  youId: string;
+  youId: string | undefined;
   fmt: Intl.NumberFormat;
   blankEmpty?: boolean;
 }) {

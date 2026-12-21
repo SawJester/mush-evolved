@@ -299,7 +299,12 @@
     "mush": "Mush",
     "glory": "Glory: {{score}}",
     "gloryNotRecorded": "Not recorded",
-    "gloryNotRecordedLabel": "Glory not recorded"
+    "gloryNotRecordedLabel": "Glory not recorded",
+    "loadingGame": "Loading game…",
+    "errorGame": "The game couldn't be loaded.",
+    "notFound": "There is no finished game to show here: it doesn't exist, hasn't ended, or isn't public.",
+    "notReady": "This game's end screen isn't ready yet.",
+    "unreadable": "This game's end screen can't be shown. Here is how it ended."
   },
   "characters": {
     "profession": {

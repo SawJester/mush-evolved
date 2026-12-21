@@ -11,16 +11,16 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs } from "@base-ui/react/tabs";
-import type { PlayerView, SharedPlanetId } from "@mush2/shared";
+import type { CharacterId, FinalTrackers, PlayerView, RebelStatuses, SharedPlanetId } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
 import { FEATURE_ICONS } from "./FeatureRow.tsx";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { RebelBasesScreen } from "./CommsCenter.tsx";
-import { SharedPlantsScreen } from "./PlantTerminal.tsx";
+import { FinalPlantsScreen, SharedPlantsScreen } from "./PlantTerminal.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
-import { PlanetCards } from "./SharedPlanets.tsx";
+import { PlanetCardList, PlanetCards } from "./SharedPlanets.tsx";
 import { TabOutline } from "./TabOutline.tsx";
-import { ProjectScreen, ResearchScreen, SharedPilgredScreen } from "./TerminalDialog.tsx";
+import { FinalPilgredScreen, FinalProjectScreen, FinalResearchScreen, ProjectScreen, ResearchScreen, SharedPilgredScreen } from "./TerminalDialog.tsx";
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
 import { useSwipeTabs } from "./useSwipeTabs.ts";
 import { useMobile } from "../useMobile.ts";
@@ -130,12 +130,44 @@ export function TrackerBody({
     case "neron":
       return <ProjectScreen view={view} />;
     case "comms":
-      return <RebelBasesScreen view={view} />;
+      return <RebelBasesScreen rebels={view.comms.rebels} />;
     case "botany":
       return <SharedPlantsScreen view={view} />;
     case "pilgred":
       return <SharedPilgredScreen view={view} />;
     case "astrophysics":
       return <PlanetCards view={view} focus={planet ?? null} onOpenThread={onOpenPlanet} />;
+  }
+}
+
+/**
+ * One feature's final tracker from plain data, with no view (#792, the finished game page): what TrackerBody shows
+ * once ended. The Com center's rebel bases are the ship-wide statuses an iTrackie holder sees.
+ */
+export function FinalTrackerBody({
+  feature,
+  final,
+  rebels,
+  characterOf,
+}: {
+  feature: TrackedFeature;
+  final: FinalTrackers;
+  rebels: RebelStatuses;
+  /** The character of a body id, for a planet's sharer. */
+  characterOf: (id: string) => CharacterId | undefined;
+}) {
+  switch (feature) {
+    case "research":
+      return <FinalResearchScreen research={final.research} />;
+    case "neron":
+      return <FinalProjectScreen projects={final.projects} />;
+    case "comms":
+      return <RebelBasesScreen rebels={rebels} />;
+    case "botany":
+      return <FinalPlantsScreen plants={final.plants} />;
+    case "pilgred":
+      return <FinalPilgredScreen percent={final.pilgred} />;
+    case "astrophysics":
+      return <PlanetCardList planets={final.planets} characterOf={characterOf} focus={null} />;
   }
 }

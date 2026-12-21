@@ -64,6 +64,15 @@
 .games-verdict.humans {
   color: var(--human);
 }
+/* The verdict links to the game's page (#792): a text link in the verdict's own colour. */
+.games-verdict a {
+  color: inherit;
+  text-decoration: none;
+}
+.games-verdict a:hover,
+.games-verdict a:focus-visible {
+  text-decoration: underline;
+}
 .games-replay {
   flex: none;
   margin-left: auto;

@@ -305,7 +305,12 @@
     "mush": "Mush",
     "glory": "Triomphe : {{score}}",
     "gloryNotRecorded": "Non enregistré",
-    "gloryNotRecordedLabel": "Triomphe non enregistré"
+    "gloryNotRecordedLabel": "Triomphe non enregistré",
+    "loadingGame": "Chargement de la partie…",
+    "errorGame": "Impossible de charger la partie.",
+    "notFound": "Aucune partie terminée à afficher ici : elle n'existe pas, n'est pas terminée, ou n'est pas publique.",
+    "notReady": "L'écran de fin de cette partie n'est pas encore prêt.",
+    "unreadable": "L'écran de fin de cette partie ne peut pas être affiché. Voici comment elle s'est terminée."
   },
   "characters": {
     "profession": {
