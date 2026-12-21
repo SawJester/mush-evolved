@@ -455,10 +455,22 @@
 }
 
 /* ---- Stats tab (EndStats.tsx) ---- */
+/* The Stats tab scrolls both axes in .end-scroll (no inner overflow-x box), so sticky column headers (character busts
+   and names) stay pinned to the top edge while scrolling down, and stat names stay pinned to the left while scrolling
+   sideways. Top padding moves onto .end-stats so top: 0 sits flush with the scrollport with no gap above thead. */
+.end-scroll:has(> .end-stats) {
+  overflow: auto;
+  padding-top: 0;
+  scrollbar-width: thin;
+  overscroll-behavior-x: none;
+}
 .end-stats {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 100%;
+  width: max-content;
+  padding-top: calc(var(--space-3) + 3px);
 }
 .end-stats-section {
   display: flex;
@@ -480,17 +492,15 @@
   image-rendering: pixelated;
 }
 .end-stats-heading {
+  position: sticky;
+  left: 0;
+  width: fit-content;
   margin: 0;
   font-size: 1rem;
   font-weight: bold;
 }
-/* Seats as columns: the table scrolls sideways in its own box, the stat names stay put. */
-.end-stats-scroll {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  overscroll-behavior-x: none;
-}
 .end-stats-table {
+  align-self: flex-start;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 0.9rem;
@@ -504,6 +514,15 @@
 .end-stats-table td {
   text-align: right;
 }
+/* Sticky header row: character busts and names stay at the top while scrolling down, with a divider underneath. */
+.end-stats-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-top: 0.35rem;
+  background: var(--terminal-bg);
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, var(--terminal-bg));
+}
 .end-stats-name {
   position: sticky;
   left: 0;
@@ -514,7 +533,8 @@
   font-weight: normal;
   background: var(--terminal-bg);
 }
-thead .end-stats-name {
+.end-stats-table thead .end-stats-name {
+  z-index: 3;
   vertical-align: bottom;
   font-weight: bold;
 }
@@ -537,13 +557,22 @@ thead .end-stats-name {
 .end-stats-seat[data-alive="false"] .end-stats-bust {
   opacity: 0.55;
 }
-.end-stats-table .you {
+.end-stats-table .you,
+.end-stats-table thead .you {
   background: var(--terminal-header-bg);
 }
 .end-stats-group-label {
   position: sticky;
   left: 0.45rem;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.end-stats-skill-icon {
+  display: block;
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
 }
 .end-stats-group th {
   padding-top: 0.6rem;

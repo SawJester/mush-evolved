@@ -224,6 +224,7 @@
     "overview": "Resumen",
     "stats": "Estadísticas",
     "crewStats": "Tripulación",
+    "skillStats": "Habilidades",
     "shipStats": "Nave",
     "statColumn": "Estadística",
     "seatPicker": "Personaje: {{name}}",

@@ -220,6 +220,7 @@
     "overview": "Overview",
     "stats": "Stats",
     "crewStats": "Crew",
+    "skillStats": "Skills",
     "shipStats": "Ship",
     "statColumn": "Stat",
     "seatPicker": "Character: {{name}}",

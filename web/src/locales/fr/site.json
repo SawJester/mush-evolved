@@ -224,6 +224,7 @@
     "overview": "Résumé",
     "stats": "Statistiques",
     "crewStats": "Équipage",
+    "skillStats": "Compétences",
     "shipStats": "Vaisseau",
     "statColumn": "Statistique",
     "seatPicker": "Personnage : {{name}}",

@@ -9259,3 +9259,9 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 
 - **Decision:** Implemented the 11 counterfactual odds skill stats in #763 (Determined, Expert successes/dirt/injuries, Independent, Gunner and Infantryman turret hits, IT Expert hacks, Medic surgeries, Technician repairs/renovations, and Shooter firearm critical hits), with en/fr/es labels.
 - **How it worked:** Adding `oddsSuccess`/`oddsDirty`/`oddsInjury` to `Modifier.skillStats` and computing per-skill counterfactual chances with `skillOdds` in `performAction` before `getUp`, streak resets, or Independent stack clearing meant all 8 action-success skills and both Expert downside stats handled stacking (e.g. Gunner + Infantryman, Independent + Expert) with one generic helper and zero extra RNG draws. Splitting `pickWeighted` out of `rollWeighted` let `AttackAction.apply` re-evaluate Shooter's firearm outcome weights on the same `rollFloat`.
+
+### 2026-12-20 — Skill stats on the post-game page (#764)
+
+- Added a Skills section to `web/src/hud/EndStats.tsx` driven directly from `SKILL_STATS`, reusing the per-seat table layout (and mobile seat picker) from the Crew section, with skill icons (`ownSkillIcon`) beside localized skill names (`skills.names.*`, sorted by localized name) and blank cells for empty seats.
+- Shared counters listed in both `STAT_GROUPS` and `SKILL_STATS` render in both tables from the same `PlayerState.stats` counter; added `postGame.skillStats` in `en`/`fr`/`es` `site.json` and unit tests covering desktop, mobile, shared counters, and en/fr/es labels.
+- Verified with `npm run verify:web` (typecheck, lint, 1805 tests, production build).
