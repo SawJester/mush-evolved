@@ -9277,3 +9277,7 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 
 A release tag's staging deploy stopped at the deploy guard (STATE_VERSION 125 -> 126) with no terminal to confirm in, and the owner only found out in Actions. `npm run release` now compares STATE_VERSION/MIN_STATE_VERSION at the commit with the previous release, asks you to type `staging` when either moved, and writes `Allow-Version-Change: staging from <state>/<min>` into the annotated tag's message; `deploy.ts` passes `--tag` to the guard, which accepts the line only for that env and only while the live build has exactly those versions. Chose the tag message over having the release script set the `ALLOW_VERSION_CHANGE` repository variable, because the workflow's token can't delete variables, so a variable would stay set for later deploys. Production still uses the variable. The version comparison and approval-line parsing moved into `releaseInfo.ts` (pure, tested); the guard reuses them.
 
+
+## 2026-12-20: Supercritical item attribute for the hacker kit
+
+Owner asked for the hacker kit to get its own item attribute: same star icon, but a "Supercritical" name and a card saying to keep it somewhere safe and make sure someone trusted knows where it is (unlike critical items, the crew shouldn't all know where it is). `ItemAttrIcons` picks the name and description with `isSupercriticalItem`; en/fr/es strings, a test and a design-kit sample. Worked first try; no rule change.

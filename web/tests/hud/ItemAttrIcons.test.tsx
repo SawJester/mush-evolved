@@ -135,4 +135,13 @@ describe("ItemAttrIcons", () => {
     const inspect = render(<InspectPanel view={view} target={{ kind: "item", id: item.id }} onAction={() => {}} onDeselect={() => {}} />);
     expect(inspect.container.querySelector('.inspect-item ul.status-icons button.status-icon[aria-label="Hidden"]')).not.toBeNull();
   });
+
+  it("labels the hacker kit Supercritical and other critical items Critical", () => {
+    const kit = render(<ItemAttrIcons item={{ type: "hacker_kit" }} mpPenalty={1} />);
+    expect(kit.container.querySelector('button.status-icon[aria-label="Supercritical"]')).not.toBeNull();
+    expect(kit.container.querySelector('button.status-icon[aria-label="Critical"]')).toBeNull();
+    cleanup();
+    const wrench = render(<ItemAttrIcons item={{ type: "wrench" }} mpPenalty={1} />);
+    expect(wrench.container.querySelector('button.status-icon[aria-label="Critical"]')).not.toBeNull();
+  });
 });

@@ -2013,7 +2013,9 @@
     "listSizeDesc": "Cuántos nombres tendría LA lista si se imprimiera ahora. Uno menos cada día.",
     "heavyDesc": "Transportarlo hace que cada desplazamiento entre salas cueste {{mp}} :mp: adicionales, independientemente de cuántos objetos pesados lleves. La habilidad Robusto anula esta penalización.",
     "critical": "Crítico",
-    "criticalDesc": "Imprescindible para la tripulación: no lo acapares. Déjalo donde los demás puedan usarlo y di a la tripulación dónde está."
+    "criticalDesc": "Imprescindible para la tripulación: no lo acapares. Déjalo donde los demás puedan usarlo y di a la tripulación dónde está.",
+    "supercritical": "Supercrítico",
+    "supercriticalDesc": "Imprescindible para la tripulación: no lo acapares. Guárdalo en un lugar seguro y asegúrate de que alguien de confianza sepa dónde está."
   },
   "botanyTerminal": {
     "label": "Estado de las plantas hidropónicas",

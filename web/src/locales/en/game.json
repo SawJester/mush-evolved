@@ -1958,7 +1958,9 @@
     "listSizeDesc": "How many names THE List would hold if printed now. One fewer each day.",
     "heavyDesc": "Carrying it makes every move between rooms cost {{mp}} extra :mp:, regardless of how many heavy objects you are carrying. The Solid skill cancels this.",
     "critical": "Critical",
-    "criticalDesc": "Crew essential: don't hoard it. Keep it where others can use it, and tell the crew where it is."
+    "criticalDesc": "Crew essential: don't hoard it. Keep it where others can use it, and tell the crew where it is.",
+    "supercritical": "Supercritical",
+    "supercriticalDesc": "Crew essential: don't hoard it. Keep it somewhere safe, and make sure someone you trust knows where it is."
   },
   "botanyTerminal": {
     "label": "Hydroponics plant status",

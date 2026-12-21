@@ -293,7 +293,7 @@ export function ItemAttrIconsSection() {
       about={
         <>
           The icon rows the Inspect panel shows under an item&apos;s name, styled like a player&apos;s statuses:{" "}
-          <code>hud/ItemAttrIcons.tsx</code> (heavy, with the MP penalty in its card; critical, the fav star) and <code>hud/PlantStates.tsx</code>{" "}
+          <code>hud/ItemAttrIcons.tsx</code> (heavy, with the MP penalty in its card; critical and supercritical, the fav star) and <code>hud/PlantStates.tsx</code>{" "}
           (a planted hydropot; sickness shows only to the Botanist). Hover, focus or tap one for its card.
         </>
       }
@@ -303,6 +303,9 @@ export function ItemAttrIconsSection() {
       </Figure>
       <Figure caption="Critical (must stay aboard)">
         <ItemAttrIcons item={{ type: "medikit" }} mpPenalty={DEFAULT_CONFIG.heavy.mpPenalty} />
+      </Figure>
+      <Figure caption="Supercritical (the hacker kit: left behind by everyone)">
+        <ItemAttrIcons item={{ type: "hacker_kit" }} mpPenalty={DEFAULT_CONFIG.heavy.mpPenalty} />
       </Figure>
       <Figure caption="Plant: young and thirsty">
         <PlantStates plant={{ species: "fruit_banana", age: 1, thirst: 1 }} />

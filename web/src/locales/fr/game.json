@@ -2011,7 +2011,9 @@
     "listSizeDesc": "Le nombre de noms que LA Liste contiendrait si elle était imprimée maintenant. Un de moins chaque jour.",
     "heavyDesc": "Le porter ajoute {{mp}} :mp: au coût de chaque déplacement entre deux pièces, indépendamment du nombre d'objets lourds que vous transportez. La compétence Robuste annule cette pénalité.",
     "critical": "Critique",
-    "criticalDesc": "Indispensable à l'équipage : ne le gardez pas pour vous. Laissez-le là où les autres peuvent s'en servir, et dites à l'équipage où il se trouve."
+    "criticalDesc": "Indispensable à l'équipage : ne le gardez pas pour vous. Laissez-le là où les autres peuvent s'en servir, et dites à l'équipage où il se trouve.",
+    "supercritical": "Supercritique",
+    "supercriticalDesc": "Indispensable à l'équipage : ne le gardez pas pour vous. Rangez-le en lieu sûr, et assurez-vous qu'une personne de confiance sache où il se trouve."
   },
   "botanyTerminal": {
     "label": "État des plantes hydroponiques",
