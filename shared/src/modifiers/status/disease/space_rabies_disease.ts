@@ -15,7 +15,7 @@ const ENTER_ATTACK_CHANCE = 0.16;
 // held weapon" is read as the carrier striking someone with their own weapon.
 export const space_rabies_disease: Modifier = {
   onCycle(next, player, tools) {
-    if (diseaseAffects(player)) damage(next, player, next.config.spaceRabies.cycleDamage, "injury", undefined, { unmodified: true });
+    if (diseaseAffects(player)) damage(next, player, next.config.spaceRabies.cycleDamage, "injury", undefined, { unmodified: true, disease: true });
     tools.rabiesBite(next, player);
   },
   onEnterRoom(next, player, tools) {

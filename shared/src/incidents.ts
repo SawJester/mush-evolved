@@ -93,7 +93,10 @@ const breakOne = (type?: string): Incident => {
       const shield = "i" in target ? target.i.shield : target.e.shield;
       if (shield && rollFloat(state) < shield / 100) return;
       if ("i" in target) breakItem(state, target.i, true);
-      else breakEquipment(state, target.e);
+      else {
+        breakEquipment(state, target.e);
+        if (target.e.broken) recordShipStat(state, "equipment_broken_by_incidents");
+      }
     },
   };
 };
@@ -133,7 +136,10 @@ const INCIDENTS: Record<IncidentId, Incident> = {
   },
   fire: {
     possible: (state) => daedalusRooms(state).some((room) => !isOnFire(state, room)),
-    apply: (state) => startFire(state, pick(state, daedalusRooms(state).filter((room) => !isOnFire(state, room)))),
+    apply: (state) => {
+      startFire(state, pick(state, daedalusRooms(state).filter((room) => !isOnFire(state, room))));
+      recordShipStat(state, "fires_started_by_incidents");
+    },
   },
   // Anyone living, Mush included (#190), once per cycle each.
   panic_attack: {
@@ -154,7 +160,10 @@ const INCIDENTS: Record<IncidentId, Incident> = {
     apply: (state) => {
       const room = pick(state, daedalusRooms(state).filter((r) => workingBreakable(state, r).length > 0));
       logPublic(state, room, "electricalOverload");
-      for (const equipment of workingBreakable(state, room)) breakEquipment(state, equipment);
+      for (const equipment of workingBreakable(state, room)) {
+        breakEquipment(state, equipment);
+        if (equipment.broken) recordShipStat(state, "equipment_broken_by_incidents");
+      }
       // Owner, 2026-11-11 (#411): it also breaks the items of a type that says so (drones) lying on the floor, not carried
       // ones. NERON announces each, as it does the equipment.
       for (const item of itemsIn(state, { kind: "room", id: room }).filter((i) => isWorking(i) && ITEM_TYPES[i.type]?.breaksInOverload)) breakItem(state, item, true);

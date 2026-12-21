@@ -12,6 +12,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { logPublic } from "./log.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
+import { recordShipStat } from "./stats.ts";
 import type { GameState, ItemState, PlayerState, SpoilStage } from "./types.ts";
 
 /** The stages in order; a fresh item has none. */
@@ -25,7 +26,9 @@ export function nextSpoilStage(stage: SpoilStage | undefined): SpoilStage {
 /** Day change: every perishable item spoils one stage. No randomness. Mutates a state the caller already cloned. */
 export function spoilFood(state: GameState): void {
   for (const item of state.items) {
-    if (ITEM_TYPES[item.type]?.perishable) item.spoil = nextSpoilStage(item.spoil);
+    if (!ITEM_TYPES[item.type]?.perishable) continue;
+    if (item.spoil === undefined) recordShipStat(state, "food_items_spoiled");
+    item.spoil = nextSpoilStage(item.spoil);
   }
 }
 

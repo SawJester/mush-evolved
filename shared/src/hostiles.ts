@@ -5,7 +5,7 @@
 
 import { neronAnnounce } from "./chat.ts";
 import { logPublic, withoutActor } from "./log.ts";
-import { recordStat } from "./stats.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { rollInt } from "./rng.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { HOSTILE_ID_PREFIX, hostileWho, type HostileNpc, type HostileState } from "./hostiles/hostile.ts";
@@ -53,6 +53,7 @@ export function boardingCycle(state: GameState): void {
     if (!boarding || ship.countdown !== 0) continue;
     const room = boarding.rooms[rollInt(state, boarding.rooms.length)]!;
     for (let i = 0; i < boarding.count; i++) spawnHostile(state, boarding.hostile, room);
+    if (boarding.hostile === PIRATE) recordShipStat(state, "pirates_boarded", boarding.count);
     ship.countdown = null;
     neronAnnounce(state, "piratesBoarded");
   }

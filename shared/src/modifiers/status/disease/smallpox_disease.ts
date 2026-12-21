@@ -17,7 +17,7 @@ export const smallpox_disease: Modifier = {
   onCycle(next, player) {
     if (!diseaseAffects(player)) return; // a Mush carries it but loses nothing
     if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, CYCLE_DAMAGE, "injury");
+    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, CYCLE_DAMAGE, "injury", undefined, { disease: true });
   },
   maxMorale: (value) => (value - 2 < 0 ? 1 : value - 2),
   maxHp: (value) => (value - 2 < 0 ? 1 : value - 2),

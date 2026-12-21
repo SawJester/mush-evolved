@@ -94,7 +94,7 @@ export function shieldAbsorbPercent(state: Readonly<GameState>): number {
  * Damage to the ship (hunters.ts): Armoured corridors reduces the incoming hit (floor 0), then the shield takes its
  * percentage (rounded to the nearest point) while it has points, the hull the rest. Mutates a state the caller already cloned.
  */
-export function damageShip(state: GameState, amount: number): void {
+export function damageShip(state: GameState, amount: number, source?: "hunter" | "asteroid"): void {
   if (shipInvincible(state)) return;
   const { ship } = state;
   const effective = projectActive(state, "ARMOUR_CORRIDOR")
@@ -106,7 +106,11 @@ export function damageShip(state: GameState, amount: number): void {
   ship.hull = Math.max(0, ship.hull - (effective - toShield));
   const hullLost = before - ship.hull;
   hullLostGlory(state, hullLost);
-  if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
+  if (hullLost > 0) {
+    recordShipStat(state, "hull_lost_total", hullLost);
+    if (source === "hunter") recordShipStat(state, "hull_lost_to_hunters", hullLost);
+    else if (source === "asteroid") recordShipStat(state, "hull_lost_to_asteroids", hullLost);
+  }
   recordShipMin(state, "lowest_hull_reached", ship.hull);
   if (toShield > 0 && ship.plasmaShield === 0) neronAnnounce(state, "shieldBreach");
 }

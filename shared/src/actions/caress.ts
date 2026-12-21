@@ -3,7 +3,7 @@ import { gainMorale } from "../adjustStats.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { logPublic } from "../log.ts";
-import { recordStat } from "../stats.ts";
+import { recordShipStat, recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 /** Reason code: a Germaphobe actor can't caress Schrödinger. Shown disabled rather than hidden (`isUnaffordableReason`). */
@@ -56,6 +56,9 @@ export class CaressAction extends Action<CaressActionData> {
 
   override onInjury(state: GameState, player: PlayerState, target: CaressActionData): void {
     const item = state.items.find((i) => i.id === target.item);
-    if (item?.type === CAT_ITEM && item.mush) contaminate(state, player, 1, [item.mushBy]);
+    if (item?.type === CAT_ITEM) {
+      recordShipStat(state, "schrodinger_scratches");
+      if (item.mush) contaminate(state, player, 1, [item.mushBy]);
+    }
   }
 }

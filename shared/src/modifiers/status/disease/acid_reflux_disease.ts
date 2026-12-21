@@ -14,7 +14,7 @@ export const acid_reflux_disease: Modifier = {
     if (diseaseAffects(player)) {
       changeAP(next, player, -1);
       gainMorale(next, player, -2);
-      damage(next, player, 2, "injury");
+      damage(next, player, 2, "injury", undefined, { disease: true });
     }
     vomit(next, player);
   },

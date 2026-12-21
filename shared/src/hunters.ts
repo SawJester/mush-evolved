@@ -206,7 +206,7 @@ function hunterAction(state: GameState, hunter: Hunter): void {
   hunter.hitChance = kind.hitChance;
   const amount = roll(state, kind.damage);
   if (hunter.target.kind === "ship") {
-    damageShip(state, amount);
+    damageShip(state, amount, "hunter");
     hunter.target = null;
     return;
   }
@@ -230,7 +230,7 @@ function hunterAction(state: GameState, hunter: Hunter): void {
 function asteroidImpact(state: GameState, asteroid: Hunter): void {
   state.hunters.list = state.hunters.list.filter((h) => h.id !== asteroid.id);
   recordShipStat(state, "asteroids_hit");
-  damageShip(state, asteroid.hp);
+  damageShip(state, asteroid.hp, "asteroid");
   dropDebris(state, state.config.hunters.types.asteroid.debris);
   neronAnnounce(state, "asteroidImpact");
 }

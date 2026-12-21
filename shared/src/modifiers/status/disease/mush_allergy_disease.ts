@@ -7,6 +7,6 @@ import type { Modifier } from "../../../modifiers.ts";
 export const mush_allergy_disease: Modifier = {
   onContaminate(next, player) {
     if (!player.alive || !diseaseAffects(player)) return; // converted (now Mush) or a Mush carrier: no effect
-    killPlayer(next, player, "injury");
+    killPlayer(next, player, "injury", undefined, { disease: true });
   },
 };

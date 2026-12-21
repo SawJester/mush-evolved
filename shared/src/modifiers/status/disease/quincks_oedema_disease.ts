@@ -18,7 +18,7 @@ export const quincks_oedema_disease: Modifier = {
   onPick(next, player) {
     updateMaxValues(next, player);
     if (!diseaseAffects(player)) return;
-    damage(next, player, CONTRACT_DAMAGE, "injury");
+    damage(next, player, CONTRACT_DAMAGE, "injury", undefined, { disease: true });
     if (player.alive) addDisease(next, player, BURNS[rollInt(next, BURNS.length)]!);
   },
 };

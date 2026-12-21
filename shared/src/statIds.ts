@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758, #759): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -281,27 +281,48 @@ export type StatId = (typeof STAT_GROUPS)[StatGroupId][number];
 export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly StatId[];
 export type MultiPlayerStatId = (typeof MULTI_PLAYER_STAT_IDS)[number];
 
-/** Pure ship-wide v1 Core stats (#564), in display order: tracked on `GameState.shipStats`, never on a single player. */
+/** Pure ship-wide stats (#564, #759), in display order: tracked on `GameState.shipStats`, never on a single player. */
 export const PURE_SHIP_STAT_IDS = [
   "total_days",
   "total_cycles",
   "humans_survived",
   "mush_survived",
   "total_deaths",
+  // v2, #759
+  "deaths_combat",
+  "deaths_fire",
+  "deaths_asphyxiation",
+  "deaths_disease",
+  "deaths_expedition",
+  "deaths_starvation",
+  "deaths_quarantine",
   "total_conversions",
   "total_mush_cured",
   "hull_lost_total",
+  // v2, #759
+  "hull_lost_to_hunters",
+  "hull_lost_to_asteroids",
+  "hull_lost_to_fires",
   "lowest_hull_reached",
   "lowest_oxygen_reached",
   "lowest_fuel_reached",
   "cycles_at_zero_oxygen",
+  // v2, #759
+  "cycles_with_active_fires",
+  "peak_simultaneous_fires",
+  "fires_started_by_incidents",
+  "fires_spread",
   "hunters_arrived",
   "hunters_destroyed",
   "hunters_escaped",
   "asteroids_arrived",
   "asteroids_hit",
   "asteroids_escaped",
+  // v2, #759
+  "pirates_boarded",
   "incidents_occurred",
+  // v2, #759
+  "equipment_broken_by_incidents",
   "jumps_completed",
   "planets_orbited",
   "ship_sectors_explored",
@@ -310,12 +331,26 @@ export const PURE_SHIP_STAT_IDS = [
   "patrol_ships_lost",
   "icarus_lost",
   "fruits_harvested",
+  // v2, #759
+  "plants_dried_out",
+  "food_items_spoiled",
   "ship_stts",
+  // v2, #759
+  "drone_repairs",
+  "drone_moves",
+  "schrodinger_moves",
+  "schrodinger_scratches",
+  "neron_announcements",
+  "neron_crazy_announcements",
+  "projects_unlocked",
 ] as const;
 export type PureShipStatId = (typeof PURE_SHIP_STAT_IDS)[number];
 
 /** Minimum-watermark ship stats where 0 is a meaningful recorded value (unlike additive counters). */
 export type ShipMinStatId = Extract<PureShipStatId, "lowest_hull_reached" | "lowest_oxygen_reached" | "lowest_fuel_reached">;
+
+/** Maximum-watermark ship stats (high-water marks, omitted until a positive value is reached). */
+export type ShipMaxStatId = Extract<PureShipStatId, "peak_simultaneous_fires">;
 
 /** Ship-wide gameplay statistic id (`GameState.shipStats`): every single-player per-mind stat plus the pure ship-wide stats. */
 export type ShipStatId = Exclude<StatId, MultiPlayerStatId> | PureShipStatId;

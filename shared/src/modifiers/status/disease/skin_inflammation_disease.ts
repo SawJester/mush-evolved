@@ -24,6 +24,6 @@ export const skin_inflammation_disease: Modifier = {
   },
   onShower(next, player) {
     if (!diseaseAffects(player)) return;
-    damage(next, player, SHOWER_DAMAGE, "injury");
+    damage(next, player, SHOWER_DAMAGE, "injury", undefined, { disease: true });
   },
 };

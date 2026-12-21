@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { swapMinds, swapSeats } from "../src/mind.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { createGame, seatViewFor, viewFor } from "../src/rules.ts";
-import { recordShipMin, recordShipStat, recordStat } from "../src/stats.ts";
+import { recordShipMax, recordShipMin, recordShipStat, recordStat } from "../src/stats.ts";
 import type { GameState } from "../src/types.ts";
 import type { StatId } from "../src/statIds.ts";
 import { endGame } from "../src/victory.ts";
@@ -143,6 +143,21 @@ describe("ship-wide ledger", () => {
     expect(s.shipStats.total_days).toBe(1);
     expect(s.shipStats.humans_survived).toBe(3);
     expect(s.shipStats.mush_survived).toBe(1);
+  });
+
+  it("records maximum watermarks only for positive finite values and ignores ended games", () => {
+    const s = ship();
+    recordShipMax(s, "peak_simultaneous_fires", 0);
+    recordShipMax(s, "peak_simultaneous_fires", -2);
+    recordShipMax(s, "peak_simultaneous_fires", Number.NaN);
+    expect(s.shipStats.peak_simultaneous_fires).toBeUndefined();
+    recordShipMax(s, "peak_simultaneous_fires", 2);
+    recordShipMax(s, "peak_simultaneous_fires", 1);
+    recordShipMax(s, "peak_simultaneous_fires", 4);
+    expect(s.shipStats.peak_simultaneous_fires).toBe(4);
+    endGame(s, "humans", "sol");
+    recordShipMax(s, "peak_simultaneous_fires", 9);
+    expect(s.shipStats.peak_simultaneous_fires).toBe(4);
   });
 });
 

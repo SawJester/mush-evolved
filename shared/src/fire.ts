@@ -20,7 +20,7 @@ import { projectActive } from "./projects.ts";
 import { forgetReports } from "./reports.ts";
 import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
-import { recordShipMin, recordShipStat } from "./stats.ts";
+import { recordShipMax, recordShipMin, recordShipStat } from "./stats.ts";
 import type { GameState, ItemState, PlayerId, RoomId } from "./types.ts";
 
 /** The Daedalus's own rooms: every room but the patrol ships' (incidents and fire stay aboard). */
@@ -49,6 +49,7 @@ export function ignitePending(state: GameState): void {
 export function startFire(state: GameState, room: RoomId, by?: PlayerId): void {
   if (isOnFire(state, room)) return;
   state.fires.push(room);
+  recordShipMax(state, "peak_simultaneous_fires", state.fires.length);
   if (by === undefined) delete state.fireBy[room];
   else {
     state.fireBy[room] = by;
@@ -76,6 +77,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
       return false;
     });
   }
+  if (state.fires.length > 0) recordShipStat(state, "cycles_with_active_fires");
   const config = state.config.fire;
   let spreads = 0;
   for (const room of [...state.fires]) {
@@ -84,6 +86,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     if (rollFloat(state) < config.spreadChance && spreads < config.maxSpreads && neighbours.length > 0) {
       spreads += 1;
       startFire(state, neighbours[rollInt(state, neighbours.length)]!, state.fireBy[room]);
+      recordShipStat(state, "fires_spread");
       continue;
     }
     for (const equipment of workingBreakable(state, room)) if (rollFloat(state) < config.breakChance) breakEquipment(state, equipment);
@@ -115,7 +118,10 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
         state.ship.hull = Math.max(0, state.ship.hull - loss);
         const hullLost = before - state.ship.hull;
         hullLostGlory(state, hullLost);
-        if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
+        if (hullLost > 0) {
+          recordShipStat(state, "hull_lost_total", hullLost);
+          recordShipStat(state, "hull_lost_to_fires", hullLost);
+        }
         recordShipMin(state, "lowest_hull_reached", state.ship.hull);
       }
       if (state.ship.hull === 0) {

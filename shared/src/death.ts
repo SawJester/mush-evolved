@@ -18,6 +18,7 @@ import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
 import { removeStatus } from "./statuses.ts";
+import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { strikeSlots } from "./plans.ts";
 import { refreshTitles } from "./titles.ts";
@@ -72,7 +73,7 @@ export function damage(
   amount: number,
   cause: DeathCause,
   killer?: Readonly<PlayerState>,
-  opts: { unmodified?: boolean } = {},
+  opts: { unmodified?: boolean; disease?: boolean } = {},
 ): void {
   if (!player.alive || shipInvincible(state)) return;
   if (player.cheats.includes("infiniteHp")) {
@@ -93,7 +94,7 @@ export function damage(
       recordStat(state, attacker, player.role === "human" ? "damage_dealt_to_humans" : "damage_dealt_to_mush", lost);
     }
   }
-  if (player.hp === 0) killPlayer(state, player, cause, killer);
+  if (player.hp === 0) killPlayer(state, player, cause, killer, opts.disease ? { disease: true } : undefined);
 }
 
 /**
@@ -133,15 +134,33 @@ export function withEndDeferred<T>(fn: () => T): T {
   }
 }
 
+/** Maps a death's cause (and whether a disease dealt the fatal blow) to its ship-wide cause counter (#759). */
+function deathCauseStat(cause: DeathCause, disease?: boolean): PureShipStatId | undefined {
+  if (disease || cause === "sepsis") return "deaths_disease";
+  switch (cause) {
+    case "assassinated": return "deaths_combat";
+    case "burnt": return "deaths_fire";
+    case "asphyxia": return "deaths_asphyxiation";
+    case "exploration":
+    case "exploration_combat":
+    case "exploration_lost": return "deaths_expedition";
+    case "starvation": return "deaths_starvation";
+    case "quarantined": return "deaths_quarantine";
+    default: return undefined;
+  }
+}
+
 /**
  * Kills a player at once, of `cause` (#177), by `killer`'s blow if anyone's (sanity.ts). Ends the game if that leaves
  * no living human or only inactive players, except inside `withEndDeferred`. Mutates a state the caller already cloned.
  */
-export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>): void {
+export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>, opts: { disease?: boolean } = {}): void {
   if (!player.alive) return;
   player.alive = false;
   player.deathCause = cause;
   recordShipStat(state, "total_deaths");
+  const causeStat = deathCauseStat(cause, opts.disease);
+  if (causeStat) recordShipStat(state, causeStat);
   const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
   if (attacker) recordStat(state, attacker, player.role === "human" ? "humans_killed" : "mush_killed");
   removeStatus(player, "guardian");

@@ -24,7 +24,7 @@ export const gastroenteritis_disease: Modifier = {
       return;
     }
     changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury");
+    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury", undefined, { disease: true });
     soil(next, player, { superDirty: true });
   },
   maxMorale: (value) => (value - 2 < 0 ? 1 : value - 2),

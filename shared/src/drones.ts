@@ -22,6 +22,7 @@ import { shortestPath } from "./paths.ts";
 import { doorOtherRoom, doorsOf, isDoorBroken, openDoors, repairDoor } from "./doors.ts";
 import { offShip } from "./patrol.ts";
 import { rollFloat, rollInt } from "./rng.ts";
+import { recordShipStat } from "./stats.ts";
 import type { DoorId, DroneState, Equipment, GameState, ItemState, LogParams, RoomId } from "./types.ts";
 
 export { DRONE_MAX_SERIAL, DRONE_NAMES, newDrone } from "./droneIdentity.ts";
@@ -74,7 +75,10 @@ function repair(state: GameState, item: ItemState, drone: DroneState, room: Room
   // Owner, 2026-11-11: a success resets the count, as for the crew (eMush keeps it).
   drone.failures.repair = success ? 0 : drone.failures.repair + 1;
   if ("door" in target) {
-    if (success) repairDoor(state, target.door);
+    if (success) {
+      repairDoor(state, target.door);
+      recordShipStat(state, "drone_repairs");
+    }
     logPublic(state, room, success ? "droneRepairedDoor" : "droneRepairFailedDoor", {
       ...droneParams(item, drone),
       room: doorOtherRoom(target.door, room)!,
@@ -87,6 +91,7 @@ function repair(state: GameState, item: ItemState, drone: DroneState, room: Room
   if (success) {
     if ("equipment" in target) repairEquipment(state, target.equipment);
     else delete target.item.broken;
+    recordShipStat(state, "drone_repairs");
   }
   logPublic(state, room, key, { ...droneParams(item, drone), ...what });
   return true;
@@ -128,6 +133,7 @@ function wander(state: GameState, item: ItemState, drone: DroneState, room: Room
   if (neighbours.length === 0) return room;
   const to = (hasUpgrade(item, "sensor") && sensorStep(state, item, room)) || neighbours[rollInt(state, neighbours.length)]!;
   item.at = { kind: "room", id: to };
+  recordShipStat(state, "drone_moves");
   logPublic(state, room, "droneLeft", { ...droneParams(item, drone), room: to });
   logPublic(state, to, "droneEntered", { ...droneParams(item, drone), room });
   return to;

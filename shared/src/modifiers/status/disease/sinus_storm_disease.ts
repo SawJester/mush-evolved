@@ -20,7 +20,7 @@ export const sinus_storm_disease: Modifier = {
   onCycle(next, player) {
     if (!diseaseAffects(player)) return;
     if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury");
+    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury", undefined, { disease: true });
   },
   onEnterRoom(next, player) {
     if (rollFloat(next) < ENTER_SNEEZE_CHANCE) sneeze(next, player);

@@ -20,6 +20,7 @@ import { openDoors } from "./doors.ts";
 import { shortestPath } from "./paths.ts";
 import { offShip } from "./patrol.ts";
 import { rollFloat, rollInt } from "./rng.ts";
+import { recordShipStat } from "./stats.ts";
 import type { DeepReadonly, GameConfig, GameState, ItemState, LogParams, PlayerId, RoomId } from "./types.ts";
 
 /** Where Schrödinger appears when his owner boards, or nothing if `character` isn't his owner. */
@@ -63,6 +64,7 @@ export const schrodinger: Npc = {
     const to = destination(state, room);
     if (to === undefined) return;
     item.at = { kind: "room", id: to };
+    recordShipStat(state, "schrodinger_moves");
     const cat: LogParams = item.customName ? { cat: item.customName } : {};
     logPublic(state, room, "catLeft", { ...cat, room: to });
     logPublic(state, to, "catEntered", { ...cat, room });

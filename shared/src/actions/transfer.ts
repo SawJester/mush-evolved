@@ -1,5 +1,5 @@
 import { Action, isString } from "./action.ts";
-import { recordStat } from "../stats.ts";
+import { recordShipStat, recordStat } from "../stats.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
@@ -83,6 +83,9 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
   override onInjury(state: GameState, player: PlayerState, target: { type: T; item: string }): void {
     if (this.type !== "take") return;
     const item = state.items.find((i) => i.id === target.item);
-    if (item?.type === CAT_ITEM && item.mush) contaminate(state, player, 1, [item.mushBy]);
+    if (item?.type === CAT_ITEM) {
+      recordShipStat(state, "schrodinger_scratches");
+      if (item.mush) contaminate(state, player, 1, [item.mushBy]);
+    }
   }
 }

@@ -3,7 +3,7 @@
 // replay chunks stay tiny) and hidden from every view until `phase === "ended"`.
 // This file is the only place `PlayerState.stats` and `GameState.shipStats` change (tools/tests/stats/statsWrites.test.ts).
 
-import { MULTI_PLAYER_STAT_IDS, type MultiPlayerStatId, type ShipMinStatId, type ShipStatId, type StatId } from "./statIds.ts";
+import { MULTI_PLAYER_STAT_IDS, type MultiPlayerStatId, type ShipMaxStatId, type ShipMinStatId, type ShipStatId, type StatId } from "./statIds.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under a different id. */
@@ -61,6 +61,17 @@ export function recordShipMin(state: GameState, stat: ShipMinStatId, value: numb
   if (state.phase === "ended" || !Number.isFinite(value) || value < 0) return;
   const prev = state.shipStats[stat];
   state.shipStats[stat] = prev === undefined ? value : Math.min(prev, value);
+}
+
+/**
+ * Updates a maximum-watermark ship stat (`peak_simultaneous_fires`). Unlike `recordShipMin`, `0` is omitted so a ship
+ * that never experienced the event doesn't show a 0 row. No-op once `phase === "ended"` or when `value` is not a
+ * positive finite number. Mutates a state the caller already cloned.
+ */
+export function recordShipMax(state: GameState, stat: ShipMaxStatId, value: number): void {
+  if (state.phase === "ended" || !(value > 0) || !Number.isFinite(value)) return;
+  const prev = state.shipStats[stat];
+  state.shipStats[stat] = prev === undefined ? value : Math.max(prev, value);
 }
 
 /**

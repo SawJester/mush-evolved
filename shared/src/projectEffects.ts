@@ -13,6 +13,7 @@ import { spawnInRoom } from "./items.ts";
 import { newDrone } from "./droneIdentity.ts";
 import { rollInt, rollShuffle } from "./rng.ts";
 import { rollBookSkill } from "./skills.ts";
+import { recordShipStat } from "./stats.ts";
 import type { DeepReadonly, GameConfig, GameCore, GameState, ItemState, PlayerState } from "./types.ts";
 
 /**
@@ -141,6 +142,7 @@ export function completeProject(state: GameState, project: ProjectId, retire: re
   state.projects[project] = PROJECT_COMPLETE;
   const retired = new Set(retire);
   state.projectDeck = state.projectDeck.filter((id) => !retired.has(id));
+  recordShipStat(state, "projects_unlocked");
   onProjectCompleted(state, project);
   // Kuan Ti's +2 per NERON project, however it was completed (#547).
   grantGlory(state, "MAGELLAN_ARK", "all");

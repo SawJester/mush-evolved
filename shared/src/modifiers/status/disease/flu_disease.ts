@@ -28,7 +28,7 @@ export const flu_disease: Modifier = {
       return;
     }
     if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury");
+    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury", undefined, { disease: true });
     if (rollFloat(next) < CYCLE_DIRTY_CHANCE) soil(next, player, { superDirty: true });
   },
   maxMorale: (value) => (value - 3 < 0 ? 1 : value - 3),

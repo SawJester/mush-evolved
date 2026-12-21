@@ -7,7 +7,7 @@ import type { Modifier } from "../../../modifiers.ts";
 export const extreme_tinnitus_disease: Modifier = {
   onShipMovement(next, player) {
     if (!diseaseAffects(player)) return;
-    damage(next, player, 2, "injury");
+    damage(next, player, 2, "injury", undefined, { disease: true });
     gainMorale(next, player, -2);
   },
   maxMorale: (damage, _player, state) => (damage -3 < 0) ? 1 : damage - 3,

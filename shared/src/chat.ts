@@ -16,7 +16,7 @@ import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
-import { recordStat } from "./stats.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
@@ -215,6 +215,8 @@ export function isNeronMessage(key: string): boolean {
 export function neronAnnounce(state: GameState, key: string, params?: LogParams): void {
   // NERON's mood when it speaks (#555): rolled and stored now, so the line never changes afterwards.
   const voice = neronVoice(state, key, params);
+  recordShipStat(state, "neron_announcements");
+  if (voice.mood === "crazy") recordShipStat(state, "neron_crazy_announcements");
   pushChat(state, ANNOUNCEMENTS_CHANNEL, { from: null, isBot: false, text: "", system: { key, ...(params ? { params } : {}), ...voice } });
 }
 

@@ -183,7 +183,9 @@ export function botanyDay(state: GameState): void {
         else logPublic(state, room, "plantExtraFruit", { item: plant.species });
       }
     }
+    const wasThirst = plant.thirst;
     plant.thirst = Math.min(2, plant.thirst + 1) as PlantState["thirst"];
+    if (wasThirst < 2 && plant.thirst === 2) recordShipStat(state, "plants_dried_out");
   }
 }
 
