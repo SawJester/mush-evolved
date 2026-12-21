@@ -9174,3 +9174,10 @@ Phone profiling (#196) put `anchors` in `IsoRoom.tsx` as the biggest JS hot spot
 ### 2026-12-20: housekeeping skill (phase 2)
 
 Wrote `.claude/skills/housekeeping/SKILL.md` from the first real `npm run housekeeping -- --top 30` output: it drops known noise (eMush names in rules-design and mush-assets, R2 object names, play screenshot names, drift-only docs, the scan's own TODO regex, the deliberately unused `repairPilgred.ts`, unused exports as one low item), judges 5 to 8 candidates inline, prints a ranked report with effort and a first step, keeps the last report in `docs/scratchpad/housekeeping-last.md` (untracked) to mark new and recurring items, and only files issues the owner picks. Owner-typed only (`disable-model-invocation`). Report storage and the noise list were AI choices, open to the owner's correction.
+
+## 2026-12-20 — Star field frame rate setting with Auto (#791)
+
+- Added `web/src/graphics.ts` (stored under `mush2.graphics` JSON so future graphics options can join without migration) with five star field choices (`auto`, `smooth`, `balanced`, `saver`, `still`), device defaults (Balanced below 1024px or on coarse pointers, Smooth otherwise), and one-way Auto step-down (`smooth -> balanced -> saver`, never `still`) remembered per device.
+- Added pure `FrameDropMonitor` (`web/src/iso/frameMonitor.ts`) to estimate display refresh rate from consecutive `rAF` intervals, track dropped frames over a 10 s active window, ignore room-change stalls and hidden-tab time, and handle capped sky-only intervals separately from uncapped `rAF` frames.
+- Updated `PixiRenderer` to cap sky-only draws, sleep with `setTimeout` + vsync `rAF` when only the sky is moving under a cap, keep star speed identical by widening sky `dt` clamping for 10 fps intervals, honor `Still` and `prefers-reduced-motion`, and feed `FrameDropMonitor`.
+- Added the setting row to `SettingsDialog` (Appearance tab) with en/fr/es translations and unit tests (`web/src/graphics.test.ts`, `web/tests/iso/frameMonitor.test.ts`). Verified with `npm run verify:web`.

@@ -200,6 +200,16 @@
       "two": "2 rooms out",
       "all": "Whole ship"
     },
+    "starfield": {
+      "label": "Star field",
+      "auto": "Auto",
+      "smooth": "Smooth",
+      "balanced": "Balanced (30 fps)",
+      "saver": "Battery saver (10 fps)",
+      "still": "Still",
+      "autoUsing": "Using {{level}}.",
+      "reducedMotion": "Reduced motion is on, so the stars stay still."
+    },
     "announce": {
       "label": "Announcements (screen reader)",
       "all": "Everything",

@@ -32,6 +32,8 @@ import { Application, Container, type Filter, GlProgram, Graphics, Rectangle, Re
 import "pixi.js/unsafe-eval";
 import { FX_SHEET } from "../../art/assets.ts";
 import { keyedUrl } from "../../art/keyedSprite.ts";
+import { getEffectiveStarfieldLevel, getStarfieldSetting, nextAutoStepDown, starfieldFrameMs, stepDownAutoStarfield, subscribeGraphics } from "../../graphics.ts";
+import { FrameDropMonitor } from "../frameMonitor.ts";
 import { animId, animStep, type Cutaway, FADE_MS, frameAt, PACE_SPEED, type FrameUpdate, type Scene, type SceneImage, type SceneOutline, type ScenePicture, type SceneSprite, type ShipTurn } from "../scene.ts";
 import { orbitField, type OrbitField, orbitSearchCorners, shiftTile, stepOrbitStar, stepTurn, tilePosition, type TurnLimits } from "../skyTurn.ts";
 import { gridToPx } from "../placement.ts";
@@ -339,6 +341,15 @@ export class PixiRenderer {
   /** Images still loading; the host says `data-art="ready"` once none are and a frame is drawn (tools/src/play waits on it). */
   private loading = 0;
   private raf = 0;
+  /** Wake-up timer when only the sky is moving under a frame rate cap (#791). */
+  private skyTimer = 0;
+  /** Timestamp (performance.now) of the last stage draw, for enforcing the sky-only cap. */
+  private lastSkyDraw = 0;
+  /** How the next tick was scheduled, so FrameDropMonitor distinguishes rAF cadence from capped-timer cadence. */
+  private nextTickSource: "raf" | "capped" | "none" = "none";
+  private readonly frameMonitor = new FrameDropMonitor();
+  private lastRoom: string | null = null;
+  private unsubscribeGraphics: (() => void) | null = null;
   private resize: ResizeObserver | null = null;
   /** The canvas's size in device pixels, as the resize observer last measured it (null where the browser can't say). */
   private device: { width: number; height: number } | null = null;
@@ -372,8 +383,66 @@ export class PixiRenderer {
     private readonly base = 1,
   ) {
     this.surface = backdrop ?? host.closest(".iso-zoom")?.parentElement ?? host;
+    this.unsubscribeGraphics = subscribeGraphics(this.onSkyPrefsChange);
+    this.reducedMotion.addEventListener("change", this.onSkyPrefsChange);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    this.frameMonitor.onVisibilityChange(document.hidden, performance.now());
     this.init().catch((e: unknown) => console.error("Pixi renderer failed to start", e));
   }
+
+  /** True when the star field should not move: prefers-reduced-motion always wins, otherwise the Still setting (#791). */
+  private skyStill(): boolean {
+    return this.reducedMotion.matches || getEffectiveStarfieldLevel() === "still";
+  }
+
+  /** Minimum ms between sky-only draws (0 = display refresh rate, Infinity = still). */
+  private skyCapMs(): number {
+    return this.reducedMotion.matches ? Infinity : starfieldFrameMs(getEffectiveStarfieldLevel());
+  }
+
+  /** Whether Auto should monitor frame timing for a possible step-down. */
+  private shouldMonitorFrames(): boolean {
+    if (this.reducedMotion.matches || getStarfieldSetting() !== "auto") return false;
+    const level = getEffectiveStarfieldLevel();
+    return level !== "still" && nextAutoStepDown(level) !== null;
+  }
+
+  private onVisibilityChange = () => {
+    this.frameMonitor.onVisibilityChange(document.hidden, performance.now());
+  };
+
+  private onSkyPrefsChange = () => {
+    this.frameMonitor.resetWindow();
+    if (!this.ready || !this.scene) return;
+    if (this.skyStill()) {
+      this.cruise = 0;
+      this.speed = 0;
+      this.speedFrom = 0;
+      this.ramp = 1;
+      this.orbiting = false;
+      this.orbitBlend = 0;
+      this.orbitFrom = 0;
+      this.orbitRamp = 1;
+      this.angle = this.heading;
+      this.spin = 0;
+      this.placeSky();
+    } else {
+      const cruise = PACE_SPEED[this.scene.pace];
+      const orbiting = this.scene.pace === "orbiting";
+      if (this.cruise === 0 && !this.orbiting && (cruise !== 0 || orbiting)) {
+        this.cruise = cruise;
+        this.speed = cruise;
+        this.speedFrom = cruise;
+        this.ramp = 1;
+        this.orbiting = orbiting;
+        this.orbitBlend = orbiting ? 1 : 0;
+        this.orbitFrom = this.orbitBlend;
+        this.orbitRamp = 1;
+        this.placeSky();
+      }
+    }
+    this.requestRender();
+  };
 
   private async init() {
     const size = this.deviceSize();
@@ -517,6 +586,10 @@ export class PixiRenderer {
   }
 
   setScene(scene: Scene) {
+    if (this.lastRoom !== null && this.lastRoom !== scene.room) {
+      this.frameMonitor.onRoomChange(performance.now());
+    }
+    this.lastRoom = scene.room;
     this.scene = scene;
     if (!this.ready) return;
     const ftl = scene.pace === "ftl";
@@ -529,8 +602,9 @@ export class PixiRenderer {
       this.sky[1]!.sprite.texture = ftl ? ftlStars() : stars();
       this.placeSky();
     }
-    const cruise = this.reducedMotion.matches ? 0 : PACE_SPEED[scene.pace];
-    const orbiting = scene.pace === "orbiting" && !this.reducedMotion.matches;
+    const still = this.skyStill();
+    const cruise = still ? 0 : PACE_SPEED[scene.pace];
+    const orbiting = scene.pace === "orbiting" && !still;
     if (!this.paceSeen) {
       this.paceSeen = true;
       this.speed = cruise;
@@ -549,7 +623,7 @@ export class PixiRenderer {
     }
     this.cruise = cruise;
     this.orbiting = orbiting;
-    if (this.reducedMotion.matches && this.orbitBlend !== 0) {
+    if (still && this.orbitBlend !== 0) {
       this.orbitBlend = 0;
       this.orbitFrom = 0;
       this.orbitRamp = 1;
@@ -666,7 +740,7 @@ export class PixiRenderer {
     const { camera } = frame;
     const x = Math.round(camera.x);
     const y = Math.round(camera.y);
-    if (!this.reducedMotion.matches) {
+    if (!this.skyStill()) {
       const dx = camera.x - this.camera.x;
       const dy = camera.y - this.camera.y;
       this.shiftSky((l) => ({ x: dx * l.parallax, y: dy * l.parallax }));
@@ -734,7 +808,7 @@ export class PixiRenderer {
     this.turnSeen = turn?.n ?? 0;
     if (seen === null || !turn || turn.n <= seen) return;
     this.heading += ((turn.side === "left" ? 1 : -1) * Math.PI) / 2;
-    if (this.reducedMotion.matches) {
+    if (this.skyStill()) {
       this.angle = this.heading;
       this.spin = 0;
       this.placeSky();
@@ -866,6 +940,12 @@ export class PixiRenderer {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.skyTimer);
+    this.skyTimer = 0;
+    this.unsubscribeGraphics?.();
+    this.unsubscribeGraphics = null;
+    this.reducedMotion.removeEventListener("change", this.onSkyPrefsChange);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.resize?.disconnect();
     if (this.ready) {
       this.app.canvas.removeEventListener("webglcontextlost", this.onContextLost);
@@ -1059,11 +1139,18 @@ export class PixiRenderer {
   private requestRender() {
     this.dirty = true;
     this.worldDirty = true;
-    if (!this.raf) this.raf = requestAnimationFrame(this.tick);
+    if (this.skyTimer) {
+      clearTimeout(this.skyTimer);
+      this.skyTimer = 0;
+    }
+    if (!this.raf) {
+      this.nextTickSource = "none";
+      this.raf = requestAnimationFrame(this.tick);
+    }
   }
 
   /** Draws the canvas, redrawing the world first unless only the sky changed (`world` false). */
-  private renderNow(world = true) {
+  private renderNow(world = true, now = performance.now()) {
     this.dirty = false;
     if (world) this.worldDirty = true;
     if (!this.ready || this.lost || !this.host.clientWidth || !this.host.clientHeight) return;
@@ -1073,6 +1160,7 @@ export class PixiRenderer {
       this.worldDirty = false;
     }
     this.app.renderer.render(this.app.stage);
+    this.lastSkyDraw = now;
     const art = this.loading ? "loading" : "ready";
     if (this.host.dataset.art !== art) this.host.dataset.art = art;
     if (art === "ready" && this.scene) sceneDrawn();
@@ -1089,8 +1177,18 @@ export class PixiRenderer {
 
   /** Steps the animations, renders if anything changed, and keeps going while anything animates. */
   private tick = (now: number) => {
+    const source = this.nextTickSource;
+    this.nextTickSource = "none";
     this.raf = 0;
     if (this.destroyed || !this.ready) return;
+    if (this.shouldMonitorFrames()) {
+      if (source === "raf") {
+        if (this.frameMonitor.recordRaf(now)) stepDownAutoStarfield();
+      } else if (source === "capped") {
+        const cap = this.skyCapMs();
+        if (cap > 0 && Number.isFinite(cap) && this.frameMonitor.recordCapped(now, cap)) stepDownAutoStarfield();
+      }
+    }
     // Animations that have ended (a door left open or shut) stop asking for frames.
     let playing = false;
     for (const d of this.animated) {
@@ -1134,39 +1232,41 @@ export class PixiRenderer {
       this.worldDirty = true;
     }
     if (!flashes) this.flashing = this.flashing.filter((d) => d.flash);
-    const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 0;
+    const rawDt = this.lastTick ? (now - this.lastTick) / 1000 : 0;
+    const capMs = this.skyCapMs();
+    // Sky dt allows capped intervals (100 ms+ at 10 fps) so cruising, turning and orbit keep their speed (#791).
+    const skyDt = Math.min(Math.max(0.1, Number.isFinite(capMs) ? (capMs / 1000) * 2.5 : 0.1), rawDt);
+    const dt = Math.min(0.1, rawDt);
     this.lastTick = now;
     const turning = this.turning();
-    if (turning) ({ angle: this.angle, velocity: this.spin } = stepTurn({ angle: this.angle, velocity: this.spin }, this.heading, dt, TURN));
+    if (turning) ({ angle: this.angle, velocity: this.spin } = stepTurn({ angle: this.angle, velocity: this.spin }, this.heading, skyDt, TURN));
     const orbitTarget = !this.ftl && this.orbiting ? 1 : 0;
     const orbitingAnim = this.orbitBlend !== orbitTarget;
     if (orbitingAnim) {
-      this.orbitRamp = Math.min(1, this.orbitRamp + dt / EASE_SECONDS);
+      this.orbitRamp = Math.min(1, this.orbitRamp + skyDt / EASE_SECONDS);
       const eased = this.orbitRamp * this.orbitRamp * (3 - 2 * this.orbitRamp);
       this.orbitBlend = this.orbitRamp === 1 ? orbitTarget : this.orbitFrom + (orbitTarget - this.orbitFrom) * eased;
     }
     const streaming = this.speed !== this.cruise;
     if (this.speed !== 0 || streaming) {
-      this.ramp = Math.min(1, this.ramp + dt / EASE_SECONDS);
+      this.ramp = Math.min(1, this.ramp + skyDt / EASE_SECONDS);
       const eased = this.ramp * this.ramp * (3 - 2 * this.ramp);
       this.speed = this.ramp === 1 ? this.cruise : this.speedFrom + (this.cruise - this.speedFrom) * eased;
-      const step = this.speed * dt;
+      const step = this.speed * skyDt;
       this.shiftSky((l) => ({ x: step * l.rate, y: (step * l.rate) / 2 }));
     }
     const orbitDrift = !this.ftl && this.orbitBlend > 0;
-    if (orbitDrift && dt > 0 && this.orbitPool.length) {
+    if (orbitDrift && skyDt > 0 && this.orbitPool.length) {
       const field = orbitField(this.app.screen);
-      const dist = ORBIT_STARS_SPEED * this.orbitBlend * STARS_DRIFT * dt;
+      const dist = ORBIT_STARS_SPEED * this.orbitBlend * STARS_DRIFT * skyDt;
       for (const p of this.orbitPool) {
         const next = stepOrbitStar(p, field, dist);
         p.x = next.x;
         p.y = next.y;
       }
     }
-    if (turning || orbitingAnim || this.speed !== 0 || streaming || orbitDrift) {
-      this.placeSky();
-      this.dirty = true;
-    }
+    const skyMoved = turning || orbitingAnim || this.speed !== 0 || streaming || orbitDrift;
+    if (skyMoved) this.dirty = true;
     const streams = this.speed !== 0 || this.speed !== this.cruise || this.turning() || this.orbitBlend !== orbitTarget || (!this.ftl && this.orbitBlend > 0);
     const particles = this.fire.active || this.smoke.active;
     if (dt > 0 && this.fire.active) {
@@ -1190,8 +1290,33 @@ export class PixiRenderer {
       this.selectionUniforms.uniforms.uGlowAlpha = glow;
       this.worldDirty = true;
     }
-    // Only the sky moved: the world is drawn from its texture.
-    if (this.worldDirty || this.dirty) this.renderNow(this.worldDirty);
-    if (playing || pulse || selecting || streams || bobs || particles || fades || flashes) this.raf = requestAnimationFrame(this.tick);
+    // Sky-only frames respect the star field cap; any world change draws at the display's rate and brings the sky with it.
+    const skyDue = capMs === 0 || !this.lastSkyDraw || now - this.lastSkyDraw >= capMs - 2;
+    if (this.worldDirty || (this.dirty && skyDue)) {
+      if (skyMoved || this.dirty) this.placeSky();
+      this.renderNow(this.worldDirty, now);
+    }
+    const worldNeedsRaf = playing || pulse || selecting || bobs || particles || fades || flashes;
+    if (worldNeedsRaf) {
+      this.nextTickSource = "raf";
+      this.raf = requestAnimationFrame(this.tick);
+    } else if (streams || this.dirty) {
+      if (capMs === 0) {
+        this.nextTickSource = "raf";
+        this.raf = requestAnimationFrame(this.tick);
+      } else if (Number.isFinite(capMs)) {
+        // Only the sky is moving under a cap: sleep until just before the next sky draw so the page isn't woken on every display rAF.
+        const elapsed = this.lastSkyDraw ? now - this.lastSkyDraw : 0;
+        const delay = Math.max(1, Math.floor(capMs - elapsed - 8));
+        this.skyTimer = window.setTimeout(() => {
+          this.skyTimer = 0;
+          if (this.destroyed || !this.ready || this.raf) return;
+          this.nextTickSource = "capped";
+          this.raf = requestAnimationFrame(this.tick);
+        }, delay);
+      }
+    } else {
+      this.frameMonitor.noteBreak();
+    }
   };
 }

@@ -91,6 +91,16 @@ button.dialog-header-close:active:not(:disabled, .action-disabled) {
   gap: 0.5rem;
 }
 
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.settings-note {
+  margin: 0;
+}
+
 /* Development cheats: native checkboxes, with rows tall enough to tap. */
 .settings-cheats {
   display: flex;

@@ -207,6 +207,16 @@
       "two": "2 salles autour",
       "all": "Tout le vaisseau"
     },
+    "starfield": {
+      "label": "Champ d'étoiles",
+      "auto": "Auto",
+      "smooth": "Fluide",
+      "balanced": "Équilibré (30 ips)",
+      "saver": "Économie d'énergie (10 ips)",
+      "still": "Immobile",
+      "autoUsing": "Actuellement : {{level}}.",
+      "reducedMotion": "La réduction des animations est activée : les étoiles restent immobiles."
+    },
     "announce": {
       "label": "Annonces (lecteur d'écran)",
       "all": "Tout",

@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { SETTINGS_ICON } from "../art/assets.ts";
 import { parseVerbosity, setVerbosity, useVerbosity } from "../announce.ts";
 import { parseFogDepth, setFogDepth, useFogDepth } from "../fogDepth.ts";
+import { parseStarfieldSetting, setStarfieldSetting, STARFIELD_SETTINGS, useEffectiveStarfieldLevel, useReducedMotion, useStarfieldSetting } from "../graphics.ts";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { resetDoublePressCount, setSinglePress, useDoublePressesDone, useSinglePress } from "../pressMode.ts";
 import { setDamageFlash, useDamageFlashPref } from "../fx/prefs.ts";
@@ -75,6 +76,9 @@ export function SettingsDialog({
   const { t } = useTranslation();
   const fogDepth = useFogDepth();
   const uiScale = useUiScale();
+  const starfield = useStarfieldSetting();
+  const effectiveStarfield = useEffectiveStarfieldLevel();
+  const reducedMotion = useReducedMotion();
   const verbosity = useVerbosity();
   const tips = useTipPrefs();
   const singlePress = useSinglePress();
@@ -162,6 +166,21 @@ export function SettingsDialog({
             <option value="all">{t(($) => $.settings.fogDepth.all)}</option>
           </select>
         </label>
+        <div className="settings-group">
+          <label className="settings-row">
+            <span>{t(($) => $.settings.starfield.label)}</span>
+            <select value={starfield} onChange={(e) => setStarfieldSetting(parseStarfieldSetting(e.target.value))}>
+              {STARFIELD_SETTINGS.map((s) => (
+                <option key={s} value={s}>{t(($) => $.settings.starfield[s])}</option>
+              ))}
+            </select>
+          </label>
+          {reducedMotion ? (
+            <p className="sub settings-note">{t(($) => $.settings.starfield.reducedMotion)}</p>
+          ) : starfield === "auto" ? (
+            <p className="sub settings-note">{t(($) => $.settings.starfield.autoUsing, { level: t(($) => $.settings.starfield[effectiveStarfield]) })}</p>
+          ) : null}
+        </div>
         {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
         <div className="settings-row">
           <label>

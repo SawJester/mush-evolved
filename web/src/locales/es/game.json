@@ -207,6 +207,16 @@
       "two": "2 salas alrededor",
       "all": "Toda la nave"
     },
+    "starfield": {
+      "label": "Campo de estrellas",
+      "auto": "Auto",
+      "smooth": "Fluido",
+      "balanced": "Equilibrado (30 fps)",
+      "saver": "Ahorro de batería (10 fps)",
+      "still": "Estático",
+      "autoUsing": "Usando: {{level}}.",
+      "reducedMotion": "El movimiento reducido está activado, así que las estrellas no se mueven."
+    },
     "announce": {
       "label": "Anuncios (lector de pantalla)",
       "all": "Todo",
