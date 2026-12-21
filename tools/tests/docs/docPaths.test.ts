@@ -62,6 +62,8 @@ describe("doc paths", () => {
     const broken: Broken[] = [];
     for (const f of files) {
       for (const { line, target } of rootedPaths(readFileSync(resolve(ROOT, f), "utf8"))) {
+        // Scratchpad files are untracked notes that may not exist yet (a skill writes its own there).
+        if (target.startsWith("docs/scratchpad/")) continue;
         if (!existsSync(resolve(ROOT, target))) broken.push({ where: `${f}:${line}`, target });
       }
     }
