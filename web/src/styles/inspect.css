@@ -23,7 +23,7 @@
 /* The item face (see .item-face) at inspect size: 4x the 50px item art, snapped to whole device pixels. */
 .inspect-item {
   position: relative;
-  --tile: calc(50px * var(--art-4));
+  --tile: calc(50px * var(--ui-art-4));
   width: var(--tile);
   max-width: 100%;
   margin: 0 auto;
@@ -513,7 +513,7 @@
 }
 .action-risks img {
   justify-self: center;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .action-risks span {
@@ -612,7 +612,7 @@ button.inspect-head-report::before {
 }
 button.inspect-head-report > img {
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 button.inspect-head-report:focus-visible {
@@ -635,7 +635,7 @@ button.inspect-head-report:active > img {
   gap: var(--space-1);
 }
 .inspect-broken img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 
@@ -673,7 +673,7 @@ button.inspect-head-report:active > img {
 }
 .stat-amounts .stat-amount-icon {
   justify-self: start;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 

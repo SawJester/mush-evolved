@@ -175,9 +175,9 @@ button.bios-radio {
 button.bios-radio::before {
   content: "";
   flex: none;
-  width: calc(11px * var(--art-1));
-  height: calc(13px * var(--art-1));
-  background: url("../../../Mush/derived/ui/pa_empty.png") center / calc(11px * var(--art-1)) calc(13px * var(--art-1)) no-repeat;
+  width: calc(11px * var(--ui-art-1));
+  height: calc(13px * var(--ui-art-1));
+  background: url("../../../Mush/derived/ui/pa_empty.png") center / calc(11px * var(--ui-art-1)) calc(13px * var(--ui-art-1)) no-repeat;
   image-rendering: pixelated;
 }
 button.bios-radio[aria-checked="false"]:not(:disabled, .action-disabled) {
@@ -480,8 +480,8 @@ li.research-item .research-title {
 }
 .relay-chip img {
   display: block;
-  width: calc(16px * var(--art-2));
-  height: calc(16px * var(--art-2));
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 /* The chip's percent, in the iTrackie tab badges' style (itrackie.css .tab-badge): info by default. */
@@ -1120,7 +1120,7 @@ li.signal-next {
 
 .xyloph-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 72px);
+  grid-template-columns: repeat(auto-fill, calc(72px * var(--ui-art-1)));
   gap: 4px;
   margin: 6px 0 0;
   padding: 0;
@@ -1136,8 +1136,8 @@ li.signal-next {
 
 .xyloph-grid img {
   display: block;
-  width: calc(72px * var(--art-1));
-  height: calc(56px * var(--art-1));
+  width: calc(72px * var(--ui-art-1));
+  height: calc(56px * var(--ui-art-1));
   image-rendering: pixelated;
 }
 
@@ -1311,8 +1311,8 @@ li.signal-next {
 
 .document-row img {
   /* The 16x16 bust at exactly 2x, so its pixels stay crisp. */
-  width: calc(16px * var(--art-2));
-  height: calc(16px * var(--art-2));
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 
@@ -1350,7 +1350,9 @@ li.signal-next {
 
 /* The Crew tab (dev servers in pre-selection): the 16px pixel busts (never the chibi portraits), drawn at 3x. */
 .kube-item.kube-crew > img {
+  /* fixed scale: the dev-only Superkube's grid, whose 50px item icons are fixed too */
   width: calc(16px * var(--art-3));
+  /* fixed scale: as above */
   height: calc(16px * var(--art-3));
   image-rendering: pixelated;
 }

@@ -108,7 +108,7 @@
   gap: var(--space-1);
 }
 .game-tip-head img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .game-tip-about {
@@ -547,13 +547,13 @@
   gap: var(--space-2);
   min-height: 2rem;
 }
-/* The art is drawn at its own size (they differ, 12-16px), never scaled. */
+/* The art is drawn at its own size (they differ, 12-16px) times the UI scale, never stretched to a box. */
 .menu-item-icon {
   display: block;
   flex: none;
   width: auto;
   height: auto;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 

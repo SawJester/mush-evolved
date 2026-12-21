@@ -69,6 +69,8 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
     "--art-4": fmt(snapArtScale(4, safeDpr)),
     "--ui-art-1": int ? "var(--ui-zoom, 1)" : fmt(snapArtScale(safeZoom, safeDpr)),
     "--ui-art-2": int ? "calc(2 * var(--ui-zoom, 1))" : fmt(snapArtScale(2 * safeZoom, safeDpr)),
+    "--ui-art-3": int ? "calc(3 * var(--ui-zoom, 1))" : fmt(snapArtScale(3 * safeZoom, safeDpr)),
+    "--ui-art-4": int ? "calc(4 * var(--ui-zoom, 1))" : fmt(snapArtScale(4 * safeZoom, safeDpr)),
     "--ui-art-1-up": int ? "var(--ui-zoom, 1)" : fmt(snapArtScaleUp(safeZoom, safeDpr)),
     "--item-tile": itemTile,
     "--item-tile-compact": itemTileCompact,

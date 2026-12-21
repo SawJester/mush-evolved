@@ -285,7 +285,7 @@
 }
 /* The lying pose, doubled (a whole multiple, so the pixels stay crisp). */
 .death-notice-sprite {
-  width: calc(50px * var(--art-2));
+  width: calc(50px * var(--ui-art-2));
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }

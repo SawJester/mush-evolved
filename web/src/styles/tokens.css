@@ -101,6 +101,8 @@
   --art-4: 4;
   --ui-art-1: var(--ui-zoom, 1);
   --ui-art-2: calc(2 * var(--ui-zoom, 1));
+  --ui-art-3: calc(3 * var(--ui-zoom, 1));
+  --ui-art-4: calc(4 * var(--ui-zoom, 1));
   --ui-art-1-up: var(--ui-zoom, 1); /* as --ui-art-1, rounded up at fractional DPR (snapArtScaleUp, hudPixels.ts) */
   /* The room view's corner buttons (sack, notes, trackers, the phone's ship button): regular icon buttons, square. */
   --corner-button: 2rem;

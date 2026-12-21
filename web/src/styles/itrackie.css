@@ -475,8 +475,8 @@
 }
 .channel-member img {
   display: block;
-  width: calc(16px * var(--art-2));
-  height: calc(16px * var(--art-2));
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 .channel-empty {
@@ -1012,7 +1012,7 @@ button.blurred-vision {
 }
 .plant-row-icon {
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .plant-row-side {
@@ -1063,7 +1063,7 @@ button.blurred-vision {
 }
 .plant-status-state img {
   flex: none;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .plant-status-sick,
@@ -1090,7 +1090,7 @@ button.blurred-vision {
 }
 .plant-status-icon {
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .plant-status-name {

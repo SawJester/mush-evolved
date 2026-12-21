@@ -45,7 +45,7 @@
 /* A stat's gem in a line of help text ("1 [AP gem]"), at its own pixel size, sitting on the text's baseline. */
 .inline-stat-icon {
   vertical-align: -2px;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1-up);
   image-rendering: pixelated;
 }
 .resource img {

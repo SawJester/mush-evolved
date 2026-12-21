@@ -1127,8 +1127,8 @@ button.unread-bar:focus-visible .unread-bar-jump {
 /* 16px pixel bust drawn at 2x (whole multiple, crisp pixels). */
 .mention-option-bust {
   flex: none;
-  width: calc(16px * var(--art-2));
-  height: calc(16px * var(--art-2));
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -1158,7 +1158,7 @@ button.unread-bar:focus-visible .unread-bar-jump {
   font-size: 0.72rem;
 }
 .mention-option-dead-icon {
-  width: calc(16px * var(--art-1));
-  height: calc(16px * var(--art-1));
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
   image-rendering: pixelated;
 }

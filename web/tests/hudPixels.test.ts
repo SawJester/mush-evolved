@@ -50,7 +50,7 @@ describe("hudPixels", () => {
     for (const dpr of [1.25, 1.5, 1.75, 1.875]) {
       for (const uiZoom of [1, 1.125, 1.25, 1.5]) {
         const vars = hudPixelVars(dpr, uiZoom);
-        for (const key of ["--art-1", "--art-2", "--art-3", "--art-4", "--ui-art-1", "--ui-art-2", "--ui-art-1-up"] as const) {
+        for (const key of ["--art-1", "--art-2", "--art-3", "--art-4", "--ui-art-1", "--ui-art-2", "--ui-art-3", "--ui-art-4", "--ui-art-1-up"] as const) {
           const cssScale = Number(vars[key]);
           const devicePxPerArtPx = cssScale * dpr;
           expect(devicePxPerArtPx).toBeGreaterThanOrEqual(1 - 1e-4);

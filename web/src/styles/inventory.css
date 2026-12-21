@@ -73,6 +73,7 @@
 .inventory-toggle > :is(.inventory-badge, .tab-badge) {
   top: 0;
   right: 0;
+  /* fixed scale: matches the button art's 5px edge (buttons.css), which keeps its size */
   translate: calc(0.375rem + 5px * var(--art-1)) calc(-0.375rem - 5px * var(--art-1));
 }
 /* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */

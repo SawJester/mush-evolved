@@ -13,6 +13,7 @@ button {
   --btn-right: url("../../../Mush/www/img/design/butright.png");
   margin: var(--space-1);
   height: 1.3125rem;
+  /* fixed scale: the button sprite's 5px edge stays 1:1 at every UI scale (owner, 2026-12-21) */
   background:
     var(--btn-left) left / calc(5px * var(--art-1)) 100% no-repeat,
     var(--btn-right) right / calc(5px * var(--art-1)) 100% no-repeat,
@@ -150,7 +151,9 @@ button.icon-tiny img {
   margin: 0;
   padding: 0;
   background: none;
+  /* fixed scale: as above */
   border: calc(5px * var(--art-1)) solid transparent;
+  /* fixed scale: as above */
   border-image: var(--ib) 5 fill / calc(5px * var(--art-1)) stretch;
   color: #fff;
   font-size: 0.8rem;
@@ -199,11 +202,13 @@ button:active:not(:disabled) > .icon-regular {
   z-index: 1;
 }
 .button-strip > button:first-child:not(:last-child) {
+  /* fixed scale: as above */
   background:
     var(--btn-left) left / calc(5px * var(--art-1)) 100% no-repeat,
     var(--btn-mid) right / calc(100% - 5px * var(--art-1)) 100% no-repeat;
 }
 .button-strip > button:last-child:not(:first-child) {
+  /* fixed scale: as above */
   background:
     var(--btn-right) right / calc(5px * var(--art-1)) 100% no-repeat,
     var(--btn-mid) left / calc(100% - 5px * var(--art-1)) 100% no-repeat;
@@ -224,16 +229,21 @@ button:active:not(:disabled) > .icon-regular {
 }
 .icon-strip-vertical > :is(.icon-small, .icon-regular):not(:last-child) {
   border-bottom-width: 0;
+  /* fixed scale: as above */
   padding-bottom: calc(5px * var(--art-1));
+  /* fixed scale: as above */
   border-image-width: calc(5px * var(--art-1)) calc(5px * var(--art-1)) 0;
 }
 .icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child) {
   position: relative;
   border-top-width: 0;
+  /* fixed scale: as above */
   padding-top: calc(5px * var(--art-1));
+  /* fixed scale: as above */
   border-image-width: 0 calc(5px * var(--art-1)) calc(5px * var(--art-1));
 }
 .icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child, :last-child) {
+  /* fixed scale: as above */
   border-image-width: 0 calc(5px * var(--art-1));
 }
 .icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child)::before {
@@ -241,7 +251,9 @@ button:active:not(:disabled) > .icon-regular {
   position: absolute;
   top: 0;
   /* Padding box is inset by the 5px border-image; extend to the inner edge of the 1px outer rim so the divider is one straight line across. */
+  /* fixed scale: as above */
   left: calc(-4px * var(--art-1));
+  /* fixed scale: as above */
   right: calc(-4px * var(--art-1));
   height: 1px;
   background: rgb(0 0 30 / 0.55);

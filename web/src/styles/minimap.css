@@ -141,8 +141,8 @@
   vertical-align: middle;
 }
 .minimap-fire img {
-  width: calc(16px * var(--art-1));
-  height: calc(16px * var(--art-1));
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
   image-rendering: pixelated;
 }
 .minimap-caption button {
