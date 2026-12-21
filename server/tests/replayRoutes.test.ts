@@ -1,10 +1,37 @@
 // The replay routes (#337): what is served, to whom, and that a running game, an unconfirmed copy and another
 // account's single-player game return nothing.
 
-import { CHARACTERS, type ChatMessage, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, retireGame, type Seat } from "@mush2/shared";
+import {
+  CHARACTERS,
+  type ChatMessage,
+  createGame,
+  DEFAULT_CONFIG,
+  endGame,
+  type ChunkEntry,
+  fullViewFor,
+  type GameState,
+  HISTORY_VERSION,
+  type ReplayIndex,
+  replayKeys,
+  retireGame,
+  type Seat,
+  seatStarts,
+  STATE_VERSION,
+  swapMinds,
+} from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
-import { FinishedGameSchema, FinishedGameStatsSchema, NotFoundSchema, NotReadySchema, ReplayChatSchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
+import {
+  FinishedGameEndSchema,
+  FinishedGameSchema,
+  FinishedGameStatsSchema,
+  NotFoundSchema,
+  NotReadySchema,
+  ReplayChatSchema,
+  ReplayChunkSchema,
+  ReplayIndexSchema,
+  UnreadableSchema,
+} from "../src/apiSchemas.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
 import { asOperator, grantRole } from "../src/staff.ts";
@@ -28,7 +55,7 @@ beforeEach(() => {
 const seat = (i: number): Seat => ({ id: `p${i}`, name: `Player ${i}`, isBot: false, character: CHARACTERS[i]!.id });
 
 /** Lists an ended game under `roomId`, as its room does when the game ends. */
-async function list(roomId: string, singlePlayer = false, accountsBySeat: Record<string, string> = {}): Promise<void> {
+async function list(roomId: string, singlePlayer = false, accountsBySeat: Record<string, string> = {}): Promise<GameState> {
   const g = createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" });
   g.players[0]!.stats = { rooms_moved: 3 };
   endGame(g, "humans", "sol");
@@ -36,6 +63,7 @@ async function list(roomId: string, singlePlayer = false, accountsBySeat: Record
   const entry = finishedEntry(g, { roomId, language: "en", singlePlayer, startedAt: 1, endedAt: 2, rulesVersion: "test", starts, accounts: accountsBySeat });
   if (!entry) throw new Error("not listed");
   await games.recordFinished(entry);
+  return g;
 }
 
 const CHUNKS: ChunkEntry[][] = [
@@ -53,8 +81,8 @@ async function gzip(text: string): Promise<ArrayBuffer> {
 }
 
 /** Writes the chunks, chat.json.gz, and the index unless `confirmed` is false (a copy that stopped before its index). */
-async function copy(roomId: string, confirmed = true, withChat = true): Promise<ReplayIndex> {
-  for (const [n, entries] of CHUNKS.entries()) {
+async function copy(roomId: string, confirmed = true, withChat = true, chunks: ChunkEntry[][] = CHUNKS): Promise<ReplayIndex> {
+  for (const [n, entries] of chunks.entries()) {
     await bucket.put(replayKeys.chunk(roomId, n), await gzip(JSON.stringify(entries)), { httpMetadata: { contentType: "application/json", contentEncoding: "gzip" } });
   }
   if (withChat) {
@@ -66,7 +94,7 @@ async function copy(roomId: string, confirmed = true, withChat = true): Promise<
     rulesVersion: "test",
     endedAt: 2,
     seats: [{ seat: "p0", role: "mush", character: CHARACTERS[0]!.id }],
-    chunks: CHUNKS.map((entries, n) => ({ cycle: n, firstInput: n * 2, inputs: entries.length, from: entries[0]!.at, to: entries.at(-1)!.at })),
+    chunks: chunks.map((entries, n) => ({ cycle: n, firstInput: n * 2, inputs: entries.length, from: entries[0]!.at, to: entries.at(-1)!.at })),
   };
   if (confirmed) {
     await bucket.put(
@@ -352,5 +380,110 @@ describe("GET /api/games/<id>/stats (#568)", () => {
     expect(own.status).toBe(200);
     expect(own.headers.get("Cache-Control")).toBe("no-store");
     expect(FinishedGameStatsSchema.parse(await own.json())).toEqual({ shipStats: null, crew: { p0: null, p1: null, p2: null } });
+  });
+});
+
+/** Chunks whose last frame is a full copy of `state`, as a room records a `cycle` input. */
+function chunksOf(state: GameState): ChunkEntry[][] {
+  return [
+    CHUNKS[0]!,
+    [{ at: 30, history: { v: HISTORY_VERSION, full: fullViewFor(state, seatStarts(state)), build: { stateVersion: STATE_VERSION, rulesVersion: "test" } } }],
+  ];
+}
+
+describe("GET /api/games/<id>/end (#792)", () => {
+  it("serves a listed multiplayer game's end to anyone, cacheable, with D1's commentary and upvotes", async () => {
+    const ann = await signedIn("Ann");
+    const g = await list("room-1", false, { p0: ann.id });
+    await games.recordPostGame("room-1", "p1", { commentary: "gg", upvotes: ["p0"] });
+    await copy("room-1", true, true, chunksOf(g));
+    const response = await get("/api/games/room-1/end");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    const text = await response.text();
+    expect(text).not.toContain(ann.id);
+    const body = FinishedGameEndSchema.parse(JSON.parse(text));
+    expect(body).toMatchObject({ winner: "humans", ending: "sol", singlePlayer: false, cyclesPerDay: g.config.cyclesPerDay });
+    expect(body.crew.map((c) => c.id)).toEqual(["p0", "p1", "p2"]);
+    expect(body.crew[0]).toMatchObject({ role: "mush" });
+    expect(body.postGame).toEqual({ p0: { commentary: null, upvotes: 1 }, p1: { commentary: "gg", upvotes: 0 }, p2: { commentary: null, upvotes: 0 } });
+    // Only the end screen's fields: nothing of the state itself (rooms, items, the RNG, the log).
+    expect(Object.keys(body).sort()).toEqual(["crew", "cycle", "cyclesPerDay", "ending", "finalTrackers", "postGame", "rebels", "shipStats", "singlePlayer", "winner"]);
+  });
+
+  it("keys commentary and upvotes by body after a Transfer, and leaves out bots", async () => {
+    const g = createGame([seat(0), seat(1), seat(2), { ...seat(4), id: "p3", isBot: true }], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" });
+    // Seat p1's mind ends in body p0 and seat p0's in body p1.
+    swapMinds(g, g.players.find((p) => p.id === "p0")!, g.players.find((p) => p.id === "p1")!);
+    endGame(g, "mush", "humans_dead");
+    const entry = finishedEntry(g, { roomId: "room-t", language: "en", singlePlayer: false, startedAt: 1, endedAt: 2, rulesVersion: "test", starts: seatStarts(g), accounts: {} });
+    await games.recordFinished(entry!);
+    await games.recordPostGame("room-t", "p1", { commentary: "from seat p1", upvotes: ["p2"] });
+    await copy("room-t", true, true, chunksOf(g));
+    const body = FinishedGameEndSchema.parse(await (await get("/api/games/room-t/end")).json());
+    expect(body.postGame).toEqual({ p0: { commentary: "from seat p1", upvotes: 0 }, p1: { commentary: null, upvotes: 0 }, p2: { commentary: null, upvotes: 1 } });
+  });
+
+  it("answers not_ready without a confirmed copy, and 404 for a running or unknown game", async () => {
+    const g = await list("room-1");
+    await copy("room-1", false, true, chunksOf(g));
+    const response = await get("/api/games/room-1/end");
+    expect(response.status).toBe(409);
+    expect(NotReadySchema.parse(await response.json())).toEqual({ error: "not_ready" });
+    await copy("running", true, true, chunksOf(g));
+    expect((await get("/api/games/running/end")).status).toBe(404);
+    expect((await get("/api/games/nope/end")).status).toBe(404);
+    expect((await get("/api/games/a%20b/end")).status).toBe(404);
+  });
+
+  it("answers unreadable for a last frame it can't read or that hasn't ended", async () => {
+    await list("garbage");
+    await copy("garbage");
+    const garbage = await get("/api/games/garbage/end");
+    expect(garbage.status).toBe(409);
+    expect(UnreadableSchema.parse(await garbage.json())).toEqual({ error: "end_unreadable" });
+
+    await list("running-frame");
+    const running = createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" });
+    await copy("running-frame", true, true, chunksOf(running));
+    const notEnded = await get("/api/games/running-frame/end");
+    expect(notEnded.status).toBe(409);
+    expect(await notEnded.json()).toEqual({ error: "end_unreadable" });
+  });
+
+  it("serves a single-player game's end only to the account that played it, never stored, without a post-game", async () => {
+    const ann = await signedIn("Ann");
+    const bob = await signedIn("Bob");
+    const g = await list("solo", true, { p0: ann.id });
+    await copy("solo", true, true, chunksOf(g));
+    expect((await get("/api/games/solo/end")).status).toBe(404);
+    expect((await get("/api/games/solo/end", { session: bob.session })).status).toBe(404);
+    const own = await get("/api/games/solo/end", { session: ann.session });
+    expect(own.status).toBe(200);
+    expect(own.headers.get("Cache-Control")).toBe("no-store");
+    const text = await own.text();
+    expect(text).not.toContain(ann.id);
+    expect(FinishedGameEndSchema.parse(JSON.parse(text))).toMatchObject({ singlePlayer: true, postGame: null });
+  });
+
+  it("answers unreadable to staff for a staff-retired ship, and 404 to everyone else", async () => {
+    const mod = await signedIn("Mod");
+    const staffDeps = { accounts, staff, now: 1 };
+    await grantRole(staffDeps, asOperator(staffDeps, "grant"), "moderator", "Mod", null);
+    const retired = retireGame(createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" }));
+    if (!retired.ok) throw new Error("retire failed");
+    await games.recordFinished(
+      finishedEntry(retired.state, { roomId: "retired-room", language: "en", singlePlayer: false, startedAt: 1, endedAt: 2, rulesVersion: "test", starts: seatStarts(retired.state), accounts: {} })!,
+    );
+    await copy("retired-room", true, true, chunksOf(retired.state));
+    expect((await get("/api/games/retired-room/end")).status).toBe(404);
+    const own = await get("/api/games/retired-room/end", { session: mod.session });
+    expect(own.status).toBe(409);
+    expect(own.headers.get("Cache-Control")).toBe("no-store");
+    expect(await own.json()).toEqual({ error: "end_unreadable" });
+  });
+
+  it("refuses other methods", async () => {
+    expect((await get("/api/games/room-1/end", { method: "POST" })).status).toBe(405);
   });
 });

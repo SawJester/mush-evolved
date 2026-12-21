@@ -521,6 +521,39 @@ export const FinishedGameStatsSchema = named(
   z.object({ shipStats: StoredStatsSchema, crew: z.record(z.string(), StoredStatsSchema) }),
 );
 
+/**
+ * Not held to `FinishedGameEnd`: the crew reveal and the final trackers are the game's own view types, described here
+ * only in words (as a replay chunk's steps are). The top-level fields are checked.
+ */
+export const FinishedGameEndSchema = named(
+  "FinishedGameEnd",
+  "What a finished game's ended post-game page shows every player (#792), from its replay's last frame: the verdict, the crew reveal, the ship's stats, the final trackers and the rebel bases, plus each seat's post-game commentary and upvotes (null in single player).",
+  z.object({
+    winner: z.enum(["mush", "humans"]),
+    ending: z.enum(["sol", "eden", "humans_dead", "ship_destroyed"]),
+    cycle: z.int(),
+    cyclesPerDay: z.int().min(1),
+    crew: z.array(z.record(z.string(), z.unknown()).meta({ description: "One seat's reveal (shared `CrewReveal`), in seat order." })),
+    shipStats: z.record(z.string(), z.number()),
+    finalTrackers: z.record(z.string(), z.unknown()).meta({ description: "The ship's real tracker state at the end (shared `FinalTrackers`)." }),
+    rebels: z.record(z.string(), z.enum(["complete", "lost"])),
+    postGame: z.record(z.string(), z.object({ commentary: z.string().nullable(), upvotes: z.int().min(0) })).nullable(),
+    singlePlayer: z.boolean(),
+  }),
+);
+
+export const UnreadableSchema = named(
+  "Unreadable",
+  "The game's end can't be read from its replay: recorded by an older build in a shape this one can't read, or a staff-retired ship.",
+  z.object({ error: z.literal("end_unreadable") }),
+);
+
+export const GameEndConflictSchema = named(
+  "GameEndConflict",
+  "`not_ready`: the replay isn't copied yet; try again later. `end_unreadable`: its end can't be read (an older build's shape, or a staff-retired ship).",
+  z.union([z.object({ error: z.literal("not_ready") }), z.object({ error: z.literal("end_unreadable") })]),
+);
+
 export const FinishedGamesResponseSchema = named(
   "FinishedGamesResponse",
   "Finished multiplayer games, newest first. `next` is the cursor for the page of older games (`before`), or null on the last page.",

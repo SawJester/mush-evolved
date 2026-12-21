@@ -15,6 +15,8 @@ import type { Context, Env as HonoEnv } from "hono";
 import * as z from "zod";
 import {
   apiSchemas,
+  FinishedGameEndSchema,
+  GameEndConflictSchema,
   FinishedGameSchema,
   FinishedGameStatsSchema,
   FinishedGamesResponseSchema,
@@ -478,6 +480,20 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           responses: {
             "200": jsonResponse("The stats.", FinishedGameStatsSchema),
             "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/games/{id}/end": {
+        get: {
+          summary: "One finished game's end screen",
+          description:
+            "What the ended post-game page shows every player (#792), read from the replay's last frame, with each seat's post-game commentary and upvotes. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it (never cached).",
+          parameters: [param("path", "id", { description: "The game's `id` from the list." })],
+          responses: {
+            "200": jsonResponse("The end screen's data.", FinishedGameEndSchema),
+            "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
+            "409": jsonResponse("The replay isn't ready yet (`not_ready`), or its end can't be read (`end_unreadable`).", GameEndConflictSchema),
             ...rateLimited,
           },
         },

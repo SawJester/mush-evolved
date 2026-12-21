@@ -3,8 +3,9 @@
 // (#332 lists them to their own player). An entry never holds an account ID: `name` is the player's name at the time.
 
 import type { CharacterId } from "./characters.ts";
+import type { RebelStatuses } from "./comms.ts";
 import type { LobbyLanguage } from "./lobby.ts";
-import type { Ending, PlayerId, Role, Winner } from "./types.ts";
+import type { CrewReveal, Ending, FinalTrackers, PlayerId, PlayerView, Role, Winner } from "./types.ts";
 
 /** Most games one page holds; also the default. */
 export const MAX_GAMES_PAGE = 20;
@@ -68,6 +69,38 @@ export type StoredStats = Record<string, number>;
 export interface FinishedGameStats {
   shipStats: StoredStats | null;
   crew: Record<PlayerId, StoredStats | null>;
+}
+
+/** One seat's post-game standing on the finished game's page: its final commentary and the upvotes it received. */
+export interface FinishedPostGame {
+  commentary: string | null;
+  upvotes: number;
+}
+
+/**
+ * `GET /api/games/<id>/end` (#792): what the ended post-game page shows every player, for the finished game's page at
+ * `/games/<id>`. Built from the replay's last frame (the game's ended state), never from one seat's view, and holds
+ * only what the end screen reveals to everyone: the crew reveal, the ship's stats, the final trackers and the comms
+ * tracker's rebel bases. A staff-retired ship has none (its end screen shows no crew).
+ */
+export interface FinishedGameEnd {
+  winner: Winner;
+  ending: Exclude<Ending, "retired">;
+  /** The last cycle (`GameState.cycle`) and the ship's cycles per day. */
+  cycle: number;
+  cyclesPerDay: number;
+  /** Every seat, in seat order, as `PlayerView.crew` reveals it once the game has ended. */
+  crew: CrewReveal[];
+  shipStats: NonNullable<PlayerView["shipStats"]>;
+  finalTrackers: FinalTrackers;
+  /** The comms tracker's rebel bases (`PlayerView.comms.rebels`). */
+  rebels: RebelStatuses;
+  /**
+   * Commentary and upvotes received, by body (`CrewReveal.id`) as the live post-game entries are: people only, never
+   * a bot. Null in single player, which has no post-game.
+   */
+  postGame: Record<PlayerId, FinishedPostGame> | null;
+  singlePlayer: boolean;
 }
 
 /**

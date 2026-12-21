@@ -14,6 +14,7 @@
 //   GET  /api/games?before=&limit=         finished multiplayer games (#155), in gameRoutes.ts
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/stats             one finished game's ship and seat stats (#568), in replayRoutes.ts
+//   GET  /api/games/<id>/end               what one finished game's ended post-game page shows (#792), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
@@ -50,7 +51,7 @@ import { DOCUMENT_PATH, docsPageRoute, docsWrongMethodRoute, documentRoute } fro
 import { listGames } from "./gameRoutes.ts";
 import type { GameStore } from "./gameStore.ts";
 import { allowAuthRequest } from "./rateLimit.ts";
-import { gameStatsRoute, gameSummaryRoute, replayChatRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
+import { gameEndRoute, gameStatsRoute, gameSummaryRoute, replayChatRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import type { RoomRetireOutcome } from "./staff.ts";
@@ -539,6 +540,8 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/games/:id", methodNotAllowed)
   .get("/api/games/:id/stats", (c) => gameStatsRoute(c.req.param("id"), replayDeps(c.req.raw, c.env)))
   .all("/api/games/:id/stats", methodNotAllowed)
+  .get("/api/games/:id/end", (c) => gameEndRoute(c.req.param("id"), replayDeps(c.req.raw, c.env)))
+  .all("/api/games/:id/end", methodNotAllowed)
   .get("/api/games/:id/replay", (c) => replayIndexRoute(c.req.param("id"), replayDeps(c.req.raw, c.env)))
   .all("/api/games/:id/replay", methodNotAllowed)
   .get("/api/games/:id/replay/chat", (c) =>

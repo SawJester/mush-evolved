@@ -3,6 +3,8 @@
 //
 //   GET /api/games/<id>              FinishedGame: the game's summary (#368), from D1 only
 //   GET /api/games/<id>/stats        FinishedGameStats: the ship's and each seat's stats (#568), from D1 only
+//   GET /api/games/<id>/end          FinishedGameEnd: what the ended post-game page shows (#792), from the replay's
+//                                    last frame plus D1's commentary and upvotes
 //   GET /api/games/<id>/replay       ReplayIndex: the game's index
 //   GET /api/games/<id>/replay/chat  ChatMessage[]: every moderated message of the game (#606), as gzipped JSON
 //   GET /api/games/<id>/replay/<n>   ChunkEntry[]: chunk n, as gzipped JSON
@@ -25,9 +27,26 @@
 // immutable. A single-player answer is never stored (`no-store`), so another account on the same browser can't read it
 // from the cache.
 
-import { type ChatMessage, type ChunkEntry, type FinishedGame, type FinishedGameStats, type ReplayIndex, replayKeys } from "@mush2/shared";
+import {
+  type ChatMessage,
+  type ChunkEntry,
+  crewRevealView,
+  type FinishedGame,
+  type FinishedGameEnd,
+  type FinishedGameStats,
+  type FinishedPostGame,
+  finalTrackersView,
+  type PlayerId,
+  readFrame,
+  rebelStatuses,
+  rebuildHistory,
+  type ReplayIndex,
+  replayKeys,
+  stateOfFull,
+} from "@mush2/shared";
 import type { GameStore } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
+import { logWarn, snapshotFailure } from "./log.ts";
 
 /** What the routes read from an R2 object (R2ObjectBody's parts). */
 export interface ReplayObject {
@@ -61,9 +80,11 @@ const INDEX_CACHE = "public, max-age=3600";
 
 type NotFound = JsonResponse<{ error: "not_found" }, 404>;
 type NotReady = JsonResponse<{ error: "not_ready" }, 409>;
+type Unreadable = JsonResponse<{ error: "end_unreadable" }, 409>;
 
 const notFound = (): NotFound => json({ error: "not_found" as const }, 404);
 const notReady = (): NotReady => json({ error: "not_ready" as const }, 409);
+const unreadable = (): Unreadable => json({ error: "end_unreadable" as const }, 409);
 
 /** Who may see a listed game's replay. Share links (a token in the request) would be accepted here. */
 async function mayView(access: { singlePlayer: boolean; retired: boolean; accounts: string[] }, deps: ReplayRouteDeps): Promise<boolean> {
@@ -123,6 +144,66 @@ export async function gameStatsRoute(roomId: string, deps: ReplayRouteDeps): Pro
   const response = json<FinishedGameStats>(stats);
   if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
   return response;
+}
+
+/**
+ * `GET /api/games/<id>/end` (#792): what the ended post-game page shows every player, for the finished game's page.
+ * Read from the replay's last frame, the game's ended state (D1 keeps only the summary and the stats), so it needs a
+ * confirmed copy like the replay (409 `not_ready` until then). Only the end screen's own fields leave: the crew reveal
+ * (`crewRevealView`), the ship's stats, the final trackers and the rebel bases, every one of which the ended page shows
+ * every seat. D1's commentary and upvotes are merged in, as they may change after the copy. A frame this build can't
+ * read (an older shape), a staff-retired ship (no crew reveal) or a last frame that hasn't ended answers 409
+ * `end_unreadable`, and the page falls back to the game's summary. Never changes once the game ends: cached like the index.
+ */
+export async function gameEndRoute(roomId: string, deps: ReplayRouteDeps): Promise<JsonResponse<FinishedGameEnd> | NotFound | NotReady | Unreadable> {
+  const opened = await openReplay(roomId, deps);
+  if (opened instanceof Response) return opened;
+  const game = await deps.games.finished(roomId);
+  if (!game) return notFound();
+  const last = opened.index.chunks.length - 1;
+  if (last < 0) return unreadable();
+  const object = await deps.replays.get(replayKeys.chunk(roomId, last));
+  if (!object) return notFound();
+  let end: Omit<FinishedGameEnd, "postGame" | "singlePlayer">;
+  let bodies: { id: PlayerId; mind: PlayerId }[];
+  try {
+    const entries = (await new Response(object.body.pipeThrough(new DecompressionStream("gzip"))).json()) as ChunkEntry[];
+    const frame = rebuildHistory(entries.map((e) => e.history)).at(-1);
+    if (!frame) return unreadable();
+    const state = stateOfFull(readFrame(frame));
+    const crew = crewRevealView(state);
+    const finalTrackers = finalTrackersView(state);
+    if (state.phase !== "ended" || state.ending === null || state.ending === "retired" || state.winner === null || !crew || !finalTrackers) return unreadable();
+    end = {
+      winner: state.winner,
+      ending: state.ending,
+      cycle: state.cycle,
+      cyclesPerDay: state.config.cyclesPerDay,
+      crew,
+      shipStats: structuredClone(state.shipStats),
+      finalTrackers,
+      rebels: rebelStatuses(state),
+    };
+    // As the live post-game entries (`postGameViewFor`): people only, keyed by body, never a bot or an unclaimed body.
+    bodies = state.players.filter((p) => !p.isBot && !p.unclaimed).map((p) => ({ id: p.id, mind: p.mind }));
+  } catch (e) {
+    logWarn("game_end_unreadable", { roomId, ...snapshotFailure(e) });
+    return unreadable();
+  }
+  const response = json<FinishedGameEnd>({ ...end, postGame: game.singlePlayer ? null : postGameOf(game, bodies), singlePlayer: game.singlePlayer });
+  if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
+  return response;
+}
+
+/** Each body's commentary and upvotes, from its seat's (its mind's) row in the game's D1 entry. */
+function postGameOf(game: FinishedGame, bodies: { id: PlayerId; mind: PlayerId }[]): Record<PlayerId, FinishedPostGame> {
+  const bySeat = new Map(game.crew.map((m) => [m.seat, m]));
+  return Object.fromEntries(
+    bodies.flatMap(({ id, mind }) => {
+      const row = bySeat.get(mind);
+      return row ? [[id, { commentary: row.commentary, upvotes: row.upvotes }]] : [];
+    }),
+  );
 }
 
 /** `GET /api/games/<id>/replay`. */

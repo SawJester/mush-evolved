@@ -9309,3 +9309,10 @@ Owner asked for the hacker kit to get its own item attribute: same star icon, bu
 ## 2026-12-21: Voyages list chip and divider tweaks
 
 Owner asked for the finished-games list to drop bold from player names and score counts, put each count before its icon (icons in a fixed 16px box at the row's right end so counts and icons line up), and add dividers between the facts, humans and Mush sections. Done in `GamesPage.tsx`/`games.css`: dividers are `::before` lines centred in the column gap (horizontal in the row gap on phones); the body's column gap went from 0.5rem to 1rem to make room, and the humans' inner column gap follows it so the three columns stay equal. Worked first time; `verify:web` passed.
+
+### 2026-12-21: Finished game end route (#792, server half)
+
+- Picked up a handoff note and finished the server half of `GET /api/games/<id>/end`: tests built from a real ended game written as a replay chunk (found, not_ready, running/unknown 404, garbage and not-ended last frames, a retired ship for staff, single player owner vs. others, a Transfer with a bot seat). The UI is left to another session.
+- The leak check (forked skill) found no leak, and noted no test covered the bot filter or the body-to-mind mapping; added that case.
+- Needed correction: the error code `unreadable` failed the i18n wire-text ratchet (a one-word string under `error:` counts as English; only multi-word snake_case passes), so it became `end_unreadable`. The blanket `sed` for that rename also hit the unrelated staff-retire `unreadable` reason and broke `SchemasMatchShared`; caught by typecheck and reverted. Lesson: rename by file and line, not by pattern across files.
+- The OpenAPI 409 used an inline `z.union` the document builder can't reference; registered it as `GameEndConflictSchema`, as other routes do.
