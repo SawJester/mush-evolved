@@ -48,6 +48,7 @@ export class SabotageDoorAction extends Action<SabotageDoorActionData> {
     breakDoor(state, target.door);
     grantGlory(state, "DOOR_SABOTAGE", player.id);
     recordStat(state, player, "sabotages");
+    recordStat(state, player, "doors_sabotaged");
     logCovert(state, player.id, "doorSabotaged", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
   }
 }

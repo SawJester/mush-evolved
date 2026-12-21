@@ -4,6 +4,7 @@ import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type ReinforceActionData = { type: "reinforce"; equipment: string } | { type: "reinforce"; item: string };
@@ -69,6 +70,7 @@ export class ReinforceAction extends Action<ReinforceActionData> {
     const scrap = findScrap(state, player, "item" in target ? target.item : undefined)!; // checked, so it exists
     removeItem(state, scrap.id);
     thing.shield = Math.min(max, (thing.shield ?? 0) + gain[scrap.type]!);
+    recordStat(state, player, "doors_reinforced");
     if ("item" in target) logPrivate(state, player.id, "reinforcedItem", { item: thing.type, shield: thing.shield });
     else logPrivate(state, player.id, "reinforced", { equipment: thing.type, shield: thing.shield });
   }

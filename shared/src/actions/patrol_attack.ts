@@ -60,6 +60,8 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
 
   override apply(state: GameState, player: PlayerState, target: PatrolAttackActionData): void {
     spendCharge(state, player);
+    recordStat(state, player, "patrol_shots_fired");
+    recordStat(state, player, "patrol_hits");
     const amount = roll(state, state.config.patrol.shot.damage) + patrolDamageBonus(state) + patrolBlasterBonus(state);
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) {
@@ -78,6 +80,7 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
 
   override fail(state: GameState, player: PlayerState, target: PatrolAttackActionData): void {
     spendCharge(state, player);
+    recordStat(state, player, "patrol_shots_fired");
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) logPrivate(state, player.id, "merchantMiss", { merchant });
     else logPrivate(state, player.id, "turretMiss");

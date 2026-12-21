@@ -3,6 +3,8 @@
 // with the room triggers the trap, consuming it and contaminating the actor (Mush or Immune players waste the spore).
 
 import { contaminate } from "./infection.ts";
+import { bodyOf } from "./mind.ts";
+import { recordStat } from "./stats.ts";
 import type { Action, GameState, PlayerState, RoomId } from "./types.ts";
 
 /** Whether `room` currently has an active spore trap. */
@@ -56,5 +58,9 @@ export function triggerRoomTrap(state: GameState, actor: PlayerState, room: Room
   state.trappedRooms.splice(index, 1);
   const setBy = state.trapSetBy[room];
   delete state.trapSetBy[room];
+  if (actor.role === "human" && setBy !== undefined) {
+    const trapper = state.players.find((p) => p.id === bodyOf(state, setBy));
+    if (trapper) recordStat(state, trapper, "traps_triggered_by_victim");
+  }
   contaminate(state, actor, 1, [setBy]);
 }

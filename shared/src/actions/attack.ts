@@ -87,6 +87,8 @@ export class AttackAction extends Action<AttackActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: AttackActionData): void {
+    recordStat(state, player, "weapon_attacks");
+    recordStat(state, player, "weapon_hits");
     coldBloodAttacked(player);
     const { weapon, charged } = spend(state, target);
     const { type } = weapon;
@@ -140,6 +142,7 @@ export class AttackAction extends Action<AttackActionData> {
   }
 
   override fail(state: GameState, player: PlayerState, target: AttackActionData): void {
+    recordStat(state, player, "weapon_attacks");
     const { weapon, charged } = spend(state, target);
     const { type } = weapon;
     const stats = state.config.weapons.types[type]!;

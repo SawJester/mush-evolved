@@ -4,6 +4,7 @@ import { HACKER_KIT_ITEM } from "../itemIds.ts";
 import { isWorking, itemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { hasTitleAccess } from "../titles.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type HackActionData = { type: "hack"; equipment: string };
@@ -48,6 +49,7 @@ export class HackAction extends Action<HackActionData> {
     const equip = state.equipment[player.room]!.find((e) => e.id === target.equipment)!;
     const hacked = (player.hackedEquipment ??= []);
     if (!hacked.includes(equip.id)) hacked.push(equip.id);
+    recordStat(state, player, "hacks_performed");
     logPrivate(state, player.id, "hacked", { equipment: equip.type });
   }
 

@@ -8,6 +8,7 @@ import { logPrivate, logPublic } from "../log.ts";
 import { emptyQueue } from "../queueCore.ts";
 import { leaveTerminal } from "../spot.ts";
 import { removeStatus, setStatusCycles } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { ANTI_MUSH_SERUM_ITEM } from "../itemIds.ts";
 
@@ -41,6 +42,7 @@ export class VaccinateAction extends Action<VaccinateActionData> {
   override apply(state: GameState, player: PlayerState, target: VaccinateActionData): void {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     removeItem(state, serumOf(state, player)!.id);
+    recordStat(state, player, "vaccinations_given");
     logPublic(state, player.room, "vaccinated", { name: player.character, target: patient.character });
     const wasMush = patient.role === "mush";
     const cured = cure(state, patient);

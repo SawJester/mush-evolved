@@ -13,11 +13,15 @@
 import { addDisease } from "./diseases.ts";
 import { logPrivate } from "./log.ts";
 import { rollFloat, rollInt } from "./rng.ts";
+import { recordStat } from "./stats.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
 /** Lowers a player's sanity by `amount`, never below 0. */
-function loseSanity(player: PlayerState, amount: number): void {
+function loseSanity(state: GameState, player: PlayerState, amount: number): void {
+  const before = player.sanity;
   player.sanity = Math.max(0, player.sanity - amount);
+  const lost = before - player.sanity;
+  if (lost > 0) recordStat(state, player, "sanity_lost", lost);
 }
 
 /**
@@ -28,13 +32,13 @@ export function humanDied(state: GameState, victim: Readonly<PlayerState>, kille
   const { deathLoss, witnessLoss, killLoss } = state.config.sanity;
   for (const p of state.players) {
     if (!p.alive || p.id === victim.id) continue;
-    loseSanity(p, deathLoss);
+    loseSanity(state, p, deathLoss);
     if (p.room === victim.room) {
-      loseSanity(p, witnessLoss);
+      loseSanity(state, p, witnessLoss);
       p.witnessedDeath = true;
     }
     if (killer !== undefined && p.id === killer.id) {
-      loseSanity(p, killLoss);
+      loseSanity(state, p, killLoss);
       p.killedHuman = true;
     }
   }

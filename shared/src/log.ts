@@ -29,6 +29,10 @@ export { DELOGGED_KEY, SOMEONE };
 /** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
 export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "cycle">): void {
   const masked = ninjaMasked(state, entry);
+  if (masked !== entry && ninjaActorId !== null) {
+    const ninja = state.players.find((p) => p.id === ninjaActorId);
+    if (ninja) recordStat(state, ninja, "ninja_dodges");
+  }
   const swallowed = masked.room !== undefined && isDefaced(state, masked.room);
   let stored = masked;
   if (swallowed) {
@@ -272,6 +276,8 @@ export function withNimbleActor<T>(actor: PlayerId | null, fn: () => T): T {
  */
 export function logPublic(state: GameState, room: RoomId | undefined, key: string, params?: LogParams, level?: LogLevel): void {
   if (room !== undefined && nimbleActorId !== null) {
+    const nimble = state.players.find((p) => p.id === nimbleActorId);
+    if (nimble) recordStat(state, nimble, "nimble_uses");
     logSecretIn(state, nimbleActorId, room, key, params);
     return;
   }

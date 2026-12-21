@@ -1,6 +1,7 @@
 import { Action, IN_PRESELECTION, type ActionCost } from "./action.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type CeasefireActionData = { type: "ceasefire" };
@@ -39,6 +40,7 @@ export class CeasefireAction extends Action<CeasefireActionData> {
     player.ceasefireUsed = true;
     player.ceasefireRoom = player.room;
     state.ceasefires[player.room] = state.config.ceasefire.durationCycles;
+    recordStat(state, player, "ceasefires_called");
     logPublic(state, player.room, "ceasefire", { name: player.character });
   }
 }

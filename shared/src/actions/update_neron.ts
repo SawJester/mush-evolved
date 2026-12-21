@@ -2,6 +2,7 @@ import { Action, type ActionCost, type ActionVisibility, isString } from "./acti
 import { advanceNeron, canUseComms, comTerminalsHere, rollNeronGain } from "../comms.ts";
 import { logPrivate } from "../log.ts";
 import { neronProgress } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type UpdateNeronActionData = { type: "update_neron"; equipment: string };
@@ -46,6 +47,7 @@ export class UpdateNeronAction extends Action<UpdateNeronActionData> {
       logPrivate(state, player.id, "neronUpdating", { percent: state.comms.neron.progress });
       return;
     }
+    recordStat(state, player, "neron_updates", state.comms.neron.version - version);
     const params = { version: state.comms.neron.version };
     if (project) logPrivate(state, player.id, "neronUpdatedProject", { ...params, project });
     else logPrivate(state, player.id, "neronUpdated", params);

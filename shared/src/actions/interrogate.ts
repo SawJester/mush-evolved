@@ -3,6 +3,7 @@ import { damage } from "../death.ts";
 import { revealHistory } from "../history.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type InterrogateActionData = { type: "interrogate"; target: string };
@@ -41,6 +42,7 @@ export class InterrogateAction extends Action<InterrogateActionData> {
   override apply(state: GameState, player: PlayerState, target: InterrogateActionData): void {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     player.interrogatedToday = true;
+    recordStat(state, player, "interrogations");
     logPublic(state, player.room, "interrogated", { name: player.character, target: victim.character });
     damage(state, victim, state.config.interrogate.damage, "assassinated", player);
     revealHistory(state, player, victim, state.config.maxHp - victim.hp);

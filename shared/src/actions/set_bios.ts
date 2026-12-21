@@ -23,6 +23,7 @@ import { logPrivate } from "../log.ts";
 import { isToggleableProject, toggleableProjects } from "../projectEffects.ts";
 import { PROJECT_IDS, projectActive, projectDone, type ProjectId } from "../projects.ts";
 import { leaveTerminal } from "../spot.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SetBiosActionData =
@@ -112,6 +113,7 @@ export class SetBiosAction extends Action<SetBiosActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SetBiosActionData): void {
+    recordStat(state, player, "bios_changes");
     if (target.option === "project") {
       const others = state.bios.disabledProjects.filter((id) => id !== target.project);
       state.bios.disabledProjects = target.value ? others : [...others, target.project];

@@ -1,6 +1,7 @@
 import { Action } from "./action.ts";
 import { onExpedition, turnBack } from "../expeditions.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type UTurnActionData = { type: "u_turn" };
@@ -33,6 +34,7 @@ export class UTurnAction extends Action<UTurnActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
+    recordStat(state, player, "u_turns");
     turnBack(state, player);
   }
 }

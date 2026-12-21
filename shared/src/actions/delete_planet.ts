@@ -1,5 +1,6 @@
 import { Action, isString } from "./action.ts";
 import { astroTerminalsHere, planetsOf } from "../planets.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DeletePlanetActionData = { type: "delete_planet"; equipment: string; planet: string };
@@ -31,5 +32,6 @@ export class DeletePlanetAction extends Action<DeletePlanetActionData> {
 
   override apply(state: GameState, player: PlayerState, target: DeletePlanetActionData): void {
     state.planets[player.id] = planetsOf(state, player.id).filter((planet) => planet.id !== target.planet);
+    recordStat(state, player, "planets_deleted");
   }
 }

@@ -793,7 +793,7 @@ export interface GameConfig {
     fiery: { ap: number; morale: number }; // The `leadership` skill's Fiery speech: AP cost, morale given to each other living person in the room (owner, 2026-10-24; eMushpedia). No daily limit.
     boring: { ap: number; mp: number }; // The `motivator` skill's Boring speech: AP cost, MP given to each other living person in the room, once a day (owner, 2026-10-24; eMushpedia).
   };
-  premonition: { moraleCost: number }; // The `premonition` skill's action: the morale it costs (owner, 2026-11-13).
+  premonition: { moraleCost: number; moralePerStack: number }; // The `premonition` skill's action: its base morale cost, and the extra morale per Terrible visions stack (owner, 2026-11-13 and 2026-12-20).
   chitchat: { cost: { ap: number }; morale: number }; // Confiding in a `confident` in your room: AP cost and the morale you gain; once a day (owner, 2026-10-24).
   comfort: { cost: { ap: number }; morale: number; disorderPauseCycles: { min: number; max: number } }; // The Shrink's Comfort: AP cost and the morale the roommate gains; no daily limit (owner, 2026-10-26). One of their disorders is calmed for min-max cycles (owner, 2026-11-25).
   tellJoke: { cost: { ap: number }; retellCost: { ap: number }; morale: { min: number; max: number }; disorderPauseCycles: { min: number; max: number } }; // The Optimist's Tell joke (2 AP, once a day) and anyone's Retell (1 AP): the listener gains min-max morale and has every active disorder calmed for min-max cycles (owner, 2026-11-28).

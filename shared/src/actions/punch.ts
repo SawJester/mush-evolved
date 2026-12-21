@@ -6,6 +6,7 @@ import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, punchDamage } from "../modifiers.ts";
 import { roll, rollFloat } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PunchActionData = { type: "punch"; target: string };
@@ -44,6 +45,8 @@ export class PunchAction extends Action<PunchActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: PunchActionData): void {
+    recordStat(state, player, "punches_thrown");
+    recordStat(state, player, "punches_landed");
     coldBloodAttacked(player);
     const crit = rollFloat(state) < state.config.punch.crit.chance;
     const amount = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
@@ -64,6 +67,7 @@ export class PunchAction extends Action<PunchActionData> {
   }
 
   override fail(state: GameState, player: PlayerState, target: PunchActionData): void {
+    recordStat(state, player, "punches_thrown");
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
       logPublic(state, player.room, "punchMissedHostile", { name: player.character, ...hostileWho(hostile) });

@@ -66,7 +66,10 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     if (item.spoil !== undefined) recordStat(state, player, "spoiled_food_eaten");
     if (item.type === "coffee") recordStat(state, player, "coffees_drunk");
     if (item.spores && item.spores > 0) recordStat(state, player, "spiked_food_eaten");
-    if (ITEM_TYPES[item.type]!.drug) player.drugCycle = state.cycle;
+    if (ITEM_TYPES[item.type]!.drug) {
+      player.drugCycle = state.cycle;
+      recordStat(state, player, "drugs_taken");
+    }
     if (player.role !== "human") {
       // Mush get no food effects, but the meal still fills them (owner, 2026-11-05). The one exception is morale, the
       // food's and a drug's, so a Mush's morale follows a human's and they never have to track it (owner, 2026-11-11).

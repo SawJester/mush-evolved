@@ -5,6 +5,7 @@ import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { revealHybrid } from "../fruits.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 /** `item` is the planted pot (so the button sits on the plant's panel); `fruit` the alien fruit you hold. */
@@ -88,6 +89,7 @@ export class GraftAction extends Action<GraftActionData> {
     pot.plant = { species: hybrid, age, thirst: 0, sick: false };
     pot.owner = player.id;
     delete pot.customName;
+    recordStat(state, player, "plants_grafted");
     logPublic(state, player.room, "graftedPlant", { name: player.character, item: hybrid });
   }
 }

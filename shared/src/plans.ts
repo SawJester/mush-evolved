@@ -13,6 +13,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { isPilgredRepaired } from "./pilgred.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "./projects.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS } from "./research.ts";
+import { recordStat } from "./stats.ts";
 import { PLAN_PURPOSES } from "./types/plan.ts";
 import type { ChannelId, DraftSlot, GameState, Plan, PlanDraft, PlanSlot, PlanStatus, PlanTask, PlayerId, PrivateChannel, PrivateChannelId } from "./types.ts";
 
@@ -131,6 +132,7 @@ export function postPlan(state: GameState, authorId: PlayerId, draft: PlanDraft)
     status: "open",
     postedDay: dayOf(next).day,
   });
+  recordStat(next, findPlayer(next, authorId)!, "plans_posted");
   return { ok: true, state: next };
 }
 

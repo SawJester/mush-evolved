@@ -623,8 +623,8 @@ export function IsoRoom({
   // whichever is in front covers the other. Display only: where people stand isn't game state.
   const nearbyKey = JSON.stringify(Object.entries(nearby).map(([r, os]) => [r, os?.map((o) => o.id)]));
   // biome-ignore lint/correctness/useExhaustiveDependencies: occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, walkersKey, flownKey and leavers stand in for occupants, corpses, drones, hostiles, nearby, walkers, flown ships and those walking out: positions only change when who or what is where changes.
-  const { scene, sprites, neighborSprites, neighbors, box, ownCells, fireSlots } = useMemo(() => {
-    if (!roomLayout || !prepared) return { scene: [], sprites: [], neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined };
+  const { scene, sprites, spriteKeys, neighborSprites, neighbors, box, ownCells, fireSlots } = useMemo(() => {
+    if (!roomLayout || !prepared) return { scene: [], sprites: [], spriteKeys: new Set<string>(), neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined };
     const flown = new Set(flownKey.split(","));
     const actors = [
       ...drawnPeople.map((o, i) => ({
@@ -676,7 +676,9 @@ export function IsoRoom({
       const [x, y] = c.split(",").map(Number) as [number, number];
       for (const [ax, ay] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) ownCells.add(`${ax},${ay}`);
     }
-    return { scene, sprites, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots : undefined };
+    // For looking up whether a drawn sprite is this room's (`anchors`) without scanning `sprites` each time (#196).
+    const spriteKeys = new Set(sprites.map((s) => s.key));
+    return { scene, sprites, spriteKeys, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots : undefined };
   }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hasCamera, dynarcadeDone, unbuiltKey, flownKey, leavers, onFire, burningNeighbors]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
@@ -880,7 +882,8 @@ export function IsoRoom({
   );
   // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {
-    if (!sprites.some((p) => p.key === s.key)) return [];
+    // Only people and hostiles get anchors, so the tiles (thousands in whole-ship fog) skip the lookup.
+    if ((s.kind !== "actor" && s.role !== "person") || !spriteKeys.has(s.key)) return [];
     const hostile = s.kind === "actor" && s.key.startsWith(`a:${HOSTILE_PREFIX}`) ? hostiles.find((h) => s.key === `a:${HOSTILE_PREFIX}${h.id}`) : undefined;
     if (hostile) return hostile.statuses?.length ? [{ key: s.key, x: s.x, y: s.y, width: s.width, height: s.height, person: { id: `${HOSTILE_PREFIX}${hostile.id}`, statuses: hostile.statuses } }] : [];
     const person = s.role === "person" ? byId.get(s.key.slice(2)) : undefined;

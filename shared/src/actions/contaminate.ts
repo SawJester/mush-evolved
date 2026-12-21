@@ -6,6 +6,7 @@ import { equipmentHere } from "../equipment.ts";
 import { logPrivate } from "../log.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS } from "../research.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContaminateActionData = { type: "contaminate"; equipment: string; research: string };
@@ -55,7 +56,7 @@ export class ContaminateAction extends Action<ContaminateActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: ContaminateActionData): void {
-    contaminate(state, researchPool(state, target.research), player.id);
+    if (contaminate(state, researchPool(state, target.research), player.id)) recordStat(state, player, "research_spoiled_others");
     logPrivate(state, player.id, "contaminated", { name: player.character, research: target.research });
   }
 }

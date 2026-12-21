@@ -2,6 +2,7 @@ import { Action, IN_PRESELECTION, type ActionVisibility } from "./action.ts";
 import { onExpedition } from "../expeditions.ts";
 import { deface } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DelogActionData = { type: "delog" };
@@ -38,6 +39,7 @@ export class DelogAction extends Action<DelogActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.delogToday = true;
+    recordStat(state, player, "delogs_performed");
     deface(state, player.room, player.character);
   }
 }

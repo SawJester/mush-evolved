@@ -47,7 +47,8 @@ export const SKILLS_CONFIG = {
   // +2 morale; the Torturer's Interrogate costs 1 AP once a day, deals 1 damage, 15% dirt, 10% injury.
   chitchat: { cost: { ap: 1 }, morale: 2 },
   // Owner, 2026-11-13 (eMushpedia Pressentiment): Premonition costs 1 morale and no AP, and shows a crewmate's last action.
-  premonition: { moraleCost: 1 },
+  // Owner, 2026-12-20: +1 morale per Terrible visions stack (one per use, one wears off per cycle).
+  premonition: { moraleCost: 1, moralePerStack: 1 },
   // Shrink (owner, 2026-10-26, eMushpedia Psy): Comfort costs 1 AP and gives a roommate 2 morale; lying in a bed with a Shrink in the room gives 1 morale a cycle.
   comfort: { cost: { ap: 1 }, morale: 2, disorderPauseCycles: { min: 2, max: 8 } },
   // Owner, 2026-11-28: the Optimist (skill id `optimistic`). Tell joke: 2 AP, once a day; the listener

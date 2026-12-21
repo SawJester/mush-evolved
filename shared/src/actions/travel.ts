@@ -11,6 +11,7 @@ import { commandTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState, Planet } from "../types.ts";
 import { shipMoved } from "../modifiers.ts";
 import { markSharedPlanetsStale } from "../sharedPlanets.ts";
+import { recordStat } from "../stats.ts";
 
 export type TravelActionData = { type: "travel"; equipment: string };
 
@@ -59,6 +60,7 @@ export class TravelAction extends Action<TravelActionData> {
       return;
     }
     state.ship.combustion = 0;
+    recordStat(state, player, "jumps_triggered");
     jump(state, player, distance);
   }
 }

@@ -2,6 +2,7 @@ import { Action, IN_PRESELECTION } from "./action.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { addStatus, removeStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { ActionTag } from "./action.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -41,6 +42,7 @@ export class GuardAction extends Action<GuardActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     addStatus(player, GUARDIAN);
+    recordStat(state, player, "guards_started");
     logPublic(state, player.room, "guarded", { name: player.character });
   }
 }

@@ -3,6 +3,7 @@ import { SPACE_CAPSULE_ITEM } from "../itemIds.ts";
 import { canReachItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { rollInt } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type OpenCapsuleActionData = { type: "open_capsule"; item: string };
@@ -42,6 +43,7 @@ export class OpenCapsuleAction extends Action<OpenCapsuleActionData> {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     const { contents } = state.config.spaceCapsule;
     item.type = contents[rollInt(state, contents.length)]!;
+    recordStat(state, player, "space_capsules_opened");
     logPublic(state, player.room, "capsuleOpened", { name: player.character, item: item.type });
   }
 }

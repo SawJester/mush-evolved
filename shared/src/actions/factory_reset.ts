@@ -3,6 +3,7 @@ import { ITRACKIE_ITEM } from "../itemIds.ts";
 import { itemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { resetHacksOn } from "../radioPiracy.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type FactoryResetActionData = { type: "factory_reset"; item: string };
@@ -37,6 +38,7 @@ export class FactoryResetAction extends Action<FactoryResetActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     resetHacksOn(state, player);
+    recordStat(state, player, "factory_resets");
     logPrivate(state, player.id, "factoryReset");
   }
 }

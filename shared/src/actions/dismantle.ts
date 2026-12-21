@@ -6,6 +6,7 @@ import { logPrivate, logPublic } from "../log.ts";
 import { getUp } from "./lie_down.ts";
 import { isFortified } from "./reinforce.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -93,6 +94,7 @@ export class DismantleAction extends Action<DismantleActionData> {
     spawnInRoom(state, player.room, "metal_scraps", scraps.metal);
     spawnInRoom(state, player.room, "plastic_scraps", scraps.plastic);
     for (const type of scraps.extra ?? []) spawnInRoom(state, player.room, type);
+    recordStat(state, player, "items_dismantled");
   }
 }
 

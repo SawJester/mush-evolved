@@ -8,6 +8,7 @@ import { logPublic } from "../log.ts";
 import { enterRoom, enteredRoom } from "../modifiers.ts";
 import { hasSkill } from "../skills.ts";
 import { arrive } from "../spot.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ThrowOutActionData = { type: "throw_out"; target: string; to: string };
@@ -73,6 +74,7 @@ export class ThrowOutAction extends Action<ThrowOutActionData> {
     if (pushed) delete pushed.pushedBy;
 
     arrive(state, victim, target.to, from);
+    recordStat(state, player, "crew_thrown_out");
     logPublic(state, from, "threwOut", { name: player.character, target: victim.character, room: target.to });
     logPublic(state, target.to, "thrownIn", { target: victim.character, room: from });
     enteredRoom(state, victim, { attackWithHeldWeapon });

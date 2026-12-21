@@ -62,6 +62,7 @@ export class SpikeAction extends Action<SpikeActionData> {
   override apply(state: GameState, player: PlayerState, target: SpikeActionData): void {
     player.spores -= 1;
     recordStat(state, player, "spores_placed");
+    recordStat(state, player, "direct_contaminations");
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;
     else [state.spikedOn[player.id], state.spikeCount[player.id]] = [state.cycle, 1];
     const vermin = state.hostiles.find((h) => h.id === target.target);

@@ -65,7 +65,7 @@ import { projectActive, projectDone } from "./projects.ts";
 import { combatDamage, itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
-import { recordShipStat, recordStat } from "./stats.ts";
+import { recordGroupStat, recordShipStat, recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
 import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
@@ -352,8 +352,10 @@ function returnExpedition(state: GameState): void {
   const report = state.expeditions.find((r) => r.id === away.report)!;
   const craft = expeditionCraft(state);
   const ship = away.ship === null ? undefined : patrolShip(away.ship);
-  const back = report.members.some((id) => withCrew(state, state.players.find((p) => p.id === id)!));
+  const returning = report.members.map((id) => state.players.find((p) => p.id === id)!).filter((p) => withCrew(state, p));
+  const back = returning.length > 0;
   if (!back) recordShipStat(state, "expeditions_lost_or_stranded");
+  else recordReturnedLoot(state, report, returning);
   deliver(state, away, report);
   endExpedition(state, away);
   // Vermin incident (owner, 2026-12-09): a crew back from a Forest, Swamp or Predators sector it resolved may bring
@@ -383,6 +385,36 @@ function returnExpedition(state: GameState): void {
     // A lost member isn't back: they stay on the planet (owner, 2026-11-08).
     if (!(p.alive && isLostPlace(p.room))) logPrivate(state, p.id, "expeditionReturned", { planet: report.planet, report: report.id });
   }
+}
+
+/**
+ * Records loot items brought back on a returning expedition (#756): total items (fruits, steaks, artifacts, starmaps,
+ * fight loot; excluding corpses and carried gear) plus separate counts for fruits, artifacts and starmaps, credited to
+ * each returning member and once on the ship.
+ */
+function recordReturnedLoot(state: GameState, report: Readonly<ExpeditionReport>, returning: readonly PlayerState[]): void {
+  const loot = state.config.expedition.loot;
+  let total = 0;
+  let fruits = 0;
+  let artifacts = 0;
+  let starmaps = 0;
+  const countItem = (item: ItemTypeId, n: number) => {
+    total += n;
+    if (item === loot.starmap) starmaps += n;
+    else if (loot.artifacts.includes(item)) artifacts += n;
+    else if (loot.harvest.includes(item)) fruits += n;
+  };
+  for (const e of report.events) {
+    if ((e.kind === "harvest" || e.kind === "provision" || e.kind === "artifact" || e.kind === "starmap") && e.item && e.amount) {
+      countItem(e.item, e.amount);
+    } else if (e.kind === "fight" && e.found) {
+      for (const f of e.found) countItem(f.item, f.count);
+    }
+  }
+  recordGroupStat(state, returning, "expedition_loot_brought_back", total);
+  recordGroupStat(state, returning, "expedition_fruits_brought_back", fruits);
+  recordGroupStat(state, returning, "expedition_artifacts_brought_back", artifacts);
+  recordGroupStat(state, returning, "expedition_starmaps_brought_back", starmaps);
 }
 
 /**
@@ -671,7 +703,10 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       // A rope spares its bearer in some sectors: the Accident happens, with no effect (owner, 2026-11-08).
       const { rope } = rules.gear;
       if (rope.tags.includes(sector) && carries(state, victim, rope.item)) event.avoided = { name: victim.character, item: rope.item };
-      else hurt(ctx, event, new Map([[victim, hp]]), "exploration");
+      else {
+        recordStat(state, victim, "expedition_accidents_suffered");
+        hurt(ctx, event, new Map([[victim, hp]]), "exploration");
+      }
       break;
     }
     case "catastrophe":
@@ -960,7 +995,10 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
   event.creature = creature;
   event.amount = strength;
   event.fight = { strength: crew, grenades: used, won };
-  if (won) event.found = fightLoot(state, foe.loot);
+  if (won) {
+    recordGroupStat(state, members, "expedition_fights_won");
+    event.found = fightLoot(state, foe.loot);
+  }
   const hits = new Map<PlayerState, number>();
   for (let i = 0; i < strength - withAllGrenades; i++) {
     const p = members[rollInt(state, members.length)]!;

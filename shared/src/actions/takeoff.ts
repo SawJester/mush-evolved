@@ -92,6 +92,8 @@ export function manoeuvre(state: GameState, pilot: PlayerState, ship: PatrolShip
   hullLostGlory(state, hullLost);
   if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
   recordShipMin(state, "lowest_hull_reached", state.ship.hull);
+  recordStat(state, pilot, "rough_manoeuvres");
+  if (shipState.armor === 0) recordStat(state, pilot, "patrol_ships_destroyed_by_pilot");
   logPrivate(state, pilot.id, "patrolRough", { hull, armor: rough.armor, hp });
   if (state.ship.hull === 0) {
     withEndDeferred(() => {

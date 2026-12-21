@@ -1,6 +1,7 @@
 import { Action, peopleHere, type ActionVisibility, isString } from "./action.ts";
 import { skillPicked } from "../modifiers.ts";
 import { hasSkill, isSkill, type SkillId } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ApprenticeshipActionData = { type: "apprenticeship"; target: string; skill: string };
@@ -43,6 +44,7 @@ export class ApprenticeshipAction extends Action<ApprenticeshipActionData> {
     else player.bookSkill = target.skill as SkillId;
     player.apprenticeUsed = true;
     skillPicked(state, player, target.skill);
+    recordStat(state, player, "apprenticeships_used");
   }
 }
 

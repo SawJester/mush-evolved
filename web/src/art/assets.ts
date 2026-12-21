@@ -484,7 +484,7 @@ const injuryStatusIcons = Object.fromEntries(ALL_INJURIES.map((id) => [id, statu
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,daunting,nimble_fingers,ninja,nightmare,massggedon,cold_blood,hunt,fast_backward,traitor,rebel}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,daunting,nimble_fingers,ninja,nightmare,massggedon,cold_blood,hunt,fast_backward,traitor,rebel,premonition}.png", { eager: true, query: "?url", import: "default" }),
 );
 export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ...diseaseStatusIcons,
@@ -533,6 +533,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   cold_blooded: traitSkillIcons["cold_blood"]!,
   // Independent's stacks (owner, 2026-12-11): the Independent skill icon, which is Daunting's file (see skillIcons below).
   independent: traitSkillIcons["daunting"]!,
+  // Premonition's Terrible visions stacks (owner, 2026-12-20): the Premonition skill icon, with the count on its corner.
+  terrible_visions: traitSkillIcons["premonition"]!,
   // A Tracker's THE List size (owner, 2026-12-16): the Tracker skill icon, with the count on its corner.
   the_list: traitSkillIcons["hunt"]!,
   // An Expo Plan (owner, 2026-12-18): the icon of the skill it is for.

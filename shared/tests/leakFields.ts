@@ -155,6 +155,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   boardedIcarus: { reach: "room", test: "expeditions.test.ts", note: "As `OtherPlayerView.boarded`, to the bay (#469)." },
   coldBloodStacks: { reach: "own", test: "cold_blood.test.ts", note: "Cold Blooded's buff stacks, private like its status." },
   independentStacks: { reach: "own", test: "independent.test.ts", note: "Independent's stacks, private like its status." },
+  terribleVisions: { reach: "own", test: "history.test.ts", note: "Premonition's Terrible visions stacks, private like its status." },
   metThisCycle: { reach: "own", test: "independent.test.ts", note: "Independent's encounter flag; only set while the holder shares a room, which they can see anyway." },
   lyingSince: { reach: "never", test: "leaks.test.ts", note: "Lethargy's count; only its AP reaches the owner." },
   keepsCritical: { reach: "own", test: "critical.test.ts", note: "A Mush's launch-dialog choice at boarding (#517), read at the Icarus's takeoff. Would out them as Mush to anyone else." },

@@ -6,7 +6,7 @@ import { historyLength } from "../src/history.ts";
 import { swapMinds } from "../src/mind.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameConfig, GameState, LogEntry, PlayerId } from "../src/types.ts";
-import { makeSeats, mustApply, nextDay, offered, player, pickSkill, testConfig } from "./support.ts";
+import { makeSeats, mustApply, nextCycle, nextDay, offered, player, pickSkill, testConfig } from "./support.ts";
 
 // No dirt or injury rolls by default, so HP and log lines are exact; one test turns the real odds back on.
 const base = testConfig({ interrogate: { dirtyChance: 0, injuryChance: 0 } });
@@ -238,14 +238,14 @@ describe("Premonition", () => {
     s = mustApply(s, "p0", premonition("p2"));
     expect(revealedActions(s, "p0")).toEqual(["fiery_speech"]);
     expect([player(s, "p0").ap, player(s, "p0").morale]).toEqual([ap, 4]);
-    expect([DEFAULT_CONFIG.premonition.moraleCost]).toEqual([1]);
+    expect([DEFAULT_CONFIG.premonition.moraleCost, DEFAULT_CONFIG.premonition.moralePerStack]).toEqual([1, 1]);
   });
 
   it("says so when they have done nothing, with no daily limit, and leaves no trace for anyone else", () => {
     let s = ship("premonition");
     s = mustApply(s, "p0", premonition("p1"), premonition("p1"));
     expect(revealedTo(s, "p0").map((l) => l.key)).toEqual(["historyNothing", "historyNothing"]);
-    expect(player(s, "p0").morale).toBe(3);
+    expect(player(s, "p0").morale).toBe(5 - 1 - 2); // the second use pays 1 more for one Terrible visions stack
     expect(player(s, "p0").history).toEqual([]);
     for (const id of ["p1", "p2", "p3"]) expect(revealedTo(s, id)).toEqual([]);
     expect(s.log.filter((l) => l.key === "premonition")).toEqual([]);
@@ -264,5 +264,62 @@ describe("Premonition", () => {
     expect(offered(s, "p0").some((a) => a.type === "premonition")).toBe(false);
     expect(applyAction(s, "p0", premonition("p2"))).toMatchObject({ ok: false });
     expect(JSON.stringify(s)).toBe(before);
+  });
+
+  describe("Terrible visions (owner, 2026-12-20)", () => {
+    const { moraleCost: cost, moralePerStack: perStack } = DEFAULT_CONFIG.premonition;
+
+    it("adds a stack per use, each making the next use cost 1 more morale, with no cap", () => {
+      let s = ship("premonition");
+      player(s, "p0").morale = 14; // the max: enough for 1 + 2 + 3 + 4
+      for (let n = 0; n < 4; n++) {
+        const before = player(s, "p0").morale;
+        s = mustApply(s, "p0", premonition("p1"));
+        expect([before - player(s, "p0").morale, player(s, "p0").terribleVisions]).toEqual([cost + perStack * n, n + 1]);
+      }
+    });
+
+    it("is refused, leaving state unchanged, when morale can't cover the stacks", () => {
+      const s = ship("premonition");
+      player(s, "p0").terribleVisions = 2;
+      player(s, "p0").morale = cost + 2 * perStack - 1;
+      const before = JSON.stringify(s);
+      expect(offered(s, "p0").some((a) => a.type === "premonition")).toBe(false);
+      expect(applyAction(s, "p0", premonition("p2"))).toMatchObject({ ok: false });
+      expect(JSON.stringify(s)).toBe(before);
+      player(s, "p0").morale = cost + 2 * perStack;
+      expect(player(mustApply(s, "p0", premonition("p2")), "p0").morale).toBe(0);
+    });
+
+    it("loses one stack at each cycle change, and the status goes with the last", () => {
+      let s = ship("premonition");
+      player(s, "p0").terribleVisions = 2;
+      s = nextCycle(s);
+      expect(player(s, "p0").terribleVisions).toBe(1);
+      s = nextCycle(s);
+      expect(player(s, "p0").terribleVisions).toBeUndefined();
+      expect(viewFor(s, "p0").statuses).not.toContain("terrible_visions");
+    });
+
+    it("shows as a private status with its count, to its holder only", () => {
+      const s = mustApply(ship("premonition"), "p0", premonition("p1"), premonition("p1"));
+      const own = viewFor(s, "p0");
+      expect(own.statuses).toContain("terrible_visions");
+      expect(own.statusCounts["terrible_visions"]).toEqual({ kind: "stacks", count: 2 });
+      for (const id of ["p1", "p2", "p3"]) {
+        const text = JSON.stringify(viewFor(s, id));
+        expect(text).not.toContain("terrible_visions");
+        expect(text).not.toContain("terribleVisions");
+      }
+    });
+
+    it("stays with the body in a Transfer, and wears off there without the skill", () => {
+      let s = ship("premonition");
+      player(s, "p0").terribleVisions = 2;
+      swapMinds(s, player(s, "p0"), player(s, "p1"));
+      expect([player(s, "p0").terribleVisions, player(s, "p1").terribleVisions]).toEqual([2, undefined]);
+      s = nextCycle(s);
+      expect(player(s, "p0").terribleVisions).toBe(1);
+    });
   });
 });

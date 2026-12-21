@@ -199,7 +199,8 @@ export class ResearchAction extends Action<ResearchActionData> {
     return null;
   }
 
-  override apply(state: GameState, player: PlayerState, target: ResearchActionData): void {
+  override apply(state: GameState, player: PlayerState, target: ResearchActionData, cost?: ActionCost): void {
+    if (cost) recordStat(state, player, "research_ap_contributed", cost.ap);
     if (player.statuses.includes("genius")) finishAtOnce(state, player, target.research as ResearchId);
     else addSample(state, player, target.research as ResearchId, false);
   }

@@ -5,6 +5,7 @@ import { BLUEPRINT_ITEM } from "../itemIds.ts";
 import { produceItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { rollWeighted } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PrintBlueprintActionData = { type: "print_blueprint"; equipment: string };
@@ -49,6 +50,7 @@ export class PrintBlueprintAction extends Action<PrintBlueprintActionData> {
     const { item } = produceItem(state, player, BLUEPRINT_ITEM);
     item.builds = builds;
     state.neroxPrintDay = dayOf(state).day;
+    recordStat(state, player, "blueprints_printed");
     logPublic(state, player.room, "printedBlueprint", { name: player.character, item: BLUEPRINT_ITEM, builds });
   }
 }

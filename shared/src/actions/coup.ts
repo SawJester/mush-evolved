@@ -2,6 +2,7 @@ import { Action, type ActionVisibility } from "./action.ts";
 import { equipmentHere } from "../equipment.ts";
 import { logSecret } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import { isTitleId, TITLE_IDS, type TitleId } from "../titles.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -51,6 +52,7 @@ export class CoupAction extends Action<CoupActionData> {
 
   override apply(state: GameState, player: PlayerState, target: CoupActionData): void {
     player.coupPending = target.title;
+    recordStat(state, player, "coups_staged");
     logSecret(state, player.id, "coup", { name: player.character });
   }
 }

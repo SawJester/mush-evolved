@@ -2,6 +2,7 @@ import { Action, type ActionVisibility, isString } from "./action.ts";
 import { equipmentHere } from "../equipment.ts";
 import { combustionLevel } from "./capsule.ts";
 import { logPrivate } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type CheckCombustionActionData = { type: "check_combustion"; equipment: string };
@@ -26,6 +27,7 @@ export class CheckCombustionAction extends Action<CheckCombustionActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, _target: CheckCombustionActionData): void {
+    recordStat(state, player, "combustion_checks");
     logPrivate(state, player.id, "checkedCombustion", combustionLevel(state));
   }
 }

@@ -78,6 +78,8 @@ const FIXED_STATUS_META = {
   cold_blooded: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-12-11: Independent's stacks (`unconcerned`); private to its holder.
   independent: { polarity: "buff", public: false, overhead: true },
+  // Owner, 2026-12-20: Premonition's Terrible visions stacks (`PlayerState.terribleVisions`); private to its holder.
+  terrible_visions: { polarity: "debuff", public: false, overhead: true },
   // Owner, 2026-12-16: a Tracker's THE List size (theList.ts `trackerListSize`, count in `you.listSize`); private, never overhead.
   the_list: { polarity: "neutral", public: false, overhead: false },
   // Owner, 2026-12-18: an Expo Plan per skill (expoPlan.ts); private, never overhead.
@@ -91,7 +93,7 @@ const STATUS_META: Readonly<Record<string, StatusMeta>> = FIXED_STATUS_META;
 /** Fixed-duration injuries whose remaining cycles are shown as a corner badge on the holder's own status icon. */
 const TIMED_INJURY_COUNTDOWN_IDS: readonly StatusId[] = ["stiff_neck_injury", "stunned_injury"];
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "terrible_visions", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
@@ -271,6 +273,8 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(isComatose(p) ? ["coma"] : []),
     // Independent's stacks (modifiers/skills/unconcerned.ts).
     ...((p.independentStacks ?? 0) > 0 ? ["independent"] : []),
+    // Premonition's stacks (actions/premonition.ts).
+    ...((p.terribleVisions ?? 0) > 0 ? ["terrible_visions"] : []),
     // Expo Plans with at least one sector, for a skill still held (expoPlan.ts).
     ...expoPlanStatuses(p),
   ];

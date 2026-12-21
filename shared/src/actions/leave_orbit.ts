@@ -11,6 +11,7 @@ import { commandTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { shipMoved } from "../modifiers.ts";
 import { markSharedPlanetsStale } from "../sharedPlanets.ts";
+import { recordStat } from "../stats.ts";
 
 export type LeaveOrbitActionData = { type: "leave_orbit"; equipment: string };
 
@@ -52,6 +53,7 @@ export class LeaveOrbitAction extends Action<LeaveOrbitActionData> {
       return;
     }
     state.ship.combustion -= fuel;
+    recordStat(state, player, "jumps_triggered");
     shipMoved(state);
     huntersFollow(state);
     endRebelCalls(state);

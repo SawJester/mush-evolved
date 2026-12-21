@@ -4,6 +4,7 @@ import { destroyPatrolShip, shootingHunters } from "../hunters.ts";
 import { logPrivate } from "../log.ts";
 import { canScavenge, commandId, onPlanet, shipAboard } from "../patrol.ts";
 import { roll, rollFloat, rollShuffle, rollWeighted } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type CollectScrapActionData = { type: "collect_scrap"; equipment: string };
@@ -47,6 +48,7 @@ export class CollectScrapAction extends Action<CollectScrapActionData> {
     const picked = new Set(rollShuffle(state, state.space).slice(0, count));
     for (const debris of picked) state.items.push({ ...debris, at: { kind: "room", id: ship.id } });
     state.space = state.space.filter((debris) => !picked.has(debris));
+    recordStat(state, player, "scraps_collected", count);
     if (count > 0) logPrivate(state, player.id, "scrapCollected", { count });
     else logPrivate(state, player.id, "scrapNotFound");
     // Only hunters that shoot: asteroids don't (owner, 2026-11-12, #388; eMush's CollectScrap).

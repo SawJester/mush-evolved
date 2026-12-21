@@ -5,6 +5,7 @@ import { SUPPORT_DRONE_ITEM } from "../itemIds.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type UpgradeDroneActionData = { type: "upgrade_drone"; item: string; upgrade: string };
@@ -59,6 +60,7 @@ export class UpgradeDroneAction extends Action<UpgradeDroneActionData> {
     if (item.owner === undefined) item.owner = player.id;
     drone.upgrades.push(target.upgrade);
     grantGlory(state, "ROBOTIC_GRAAL", player.id); // #547: Terrence's, when he makes it
+    recordStat(state, player, "drones_upgraded");
     logPublic(state, player.room, "droneUpgraded", { name: player.character, ...droneParams(item, drone), upgrade: target.upgrade });
   }
 }

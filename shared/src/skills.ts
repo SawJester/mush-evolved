@@ -264,7 +264,7 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   wrestler: "full",
   // Free heal points (2/day) and reads drug properties and gets +1 Drug Dispenser option (owner, 2026-11-13).
   first_aid: "full",
-  // Premonition: reveals a crewmate's last action for 1 morale (owner, 2026-11-13, actions/premonition.ts).
+  // Premonition: reveals a crewmate's last action for 1 morale, +1 per Terrible visions stack (owner, 2026-11-13 and 2026-12-20, actions/premonition.ts).
   premonition: "full",
   // Computer points (research, NERON projects, comms, planet analysis, hack) and doubled hack odds (modifiers/skills/computer.ts, actions/hack.ts).
   computer: "full",

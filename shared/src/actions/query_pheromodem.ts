@@ -2,6 +2,7 @@ import { Action, AT_CAPACITY, isString, type ActionCost, type ActionVisibility }
 import { canReachItem, isWorking } from "../items.ts";
 import { PHEROMODEM_ITEM } from "../itemIds.ts";
 import { logPrivate, logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type QueryPheromodemActionData = { type: "query_pheromodem"; item: string };
@@ -35,6 +36,7 @@ export class QueryPheromodemAction extends Action<QueryPheromodemActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.pheromodemUsedToday = true;
+    recordStat(state, player, "pheromodem_queries");
     logPublic(state, player.room, "pheromodemQueried", { name: player.character });
     const mushAlive = state.players.some((p) => p.alive && p.role === "mush");
     logPrivate(state, player.id, mushAlive ? "pheromodemYes" : "pheromodemNo");

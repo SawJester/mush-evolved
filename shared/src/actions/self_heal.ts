@@ -3,6 +3,7 @@ import { heal as healHp } from "../death.ts";
 import { isWorking, itemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { healAmount, healed } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 /** On a medikit you carry, or, carrying none, in a heal room (the sick bay) on yourself. */
@@ -49,6 +50,7 @@ export class SelfHealAction extends Action<SelfHealActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     healHp(state, player, healAmount(state, player));
+    recordStat(state, player, "self_heals");
     healed(state, player, player);
     logPrivate(state, player.id, "healedSelf");
   }

@@ -1,6 +1,7 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { applyXyloph, canUseComms, comTerminalsHere, drawXyloph, xylophLeft } from "../comms.ts";
 import { logPrivate } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContactXylophActionData = { type: "contact_xyloph"; equipment: string };
@@ -43,6 +44,7 @@ export class ContactXylophAction extends Action<ContactXylophActionData> {
     if (!entry) return;
     state.comms.xyloph.push(entry);
     applyXyloph(state, entry);
+    recordStat(state, player, "xyloph_contacts");
     logPrivate(state, player.id, "xylophContacted", { entry });
   }
 }

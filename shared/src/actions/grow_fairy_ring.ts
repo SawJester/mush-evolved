@@ -3,6 +3,7 @@ import { fairyRingIn } from "../fairyRings.ts";
 import { logSecret } from "../log.ts";
 import { offShip } from "../patrol.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type GrowFairyRingActionData = { type: "grow_fairy_ring" };
@@ -43,6 +44,7 @@ export class GrowFairyRingAction extends Action<GrowFairyRingActionData> {
     player.spores -= state.config.myceliumSpirit.grow.spores;
     player.fairyRingUsed = true;
     state.fairyRings.push({ room: player.room, owner: player.mind });
+    recordStat(state, player, "fairy_rings_grown");
     logSecret(state, player.id, "fairyRingGrown", { name: player.character });
   }
 }

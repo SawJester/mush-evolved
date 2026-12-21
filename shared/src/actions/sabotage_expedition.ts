@@ -2,6 +2,7 @@ import { grantGlory } from "../glory.ts";
 import { Action, type ActionVisibility } from "./action.ts";
 import { onExpedition, sabotage } from "../expeditions.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SabotageExpeditionActionData = { type: "sabotage_expedition" };
@@ -35,6 +36,7 @@ export class SabotageExpeditionAction extends Action<SabotageExpeditionActionDat
 
   override apply(state: GameState, player: PlayerState): void {
     sabotage(state, player.id);
+    recordStat(state, player, "expeditions_sabotaged");
     grantGlory(state, "EXPEDITION_SABOTAGE", player.id);
   }
 }

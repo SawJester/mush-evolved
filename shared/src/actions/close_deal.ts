@@ -5,6 +5,7 @@ import { closeDeal, dealBlock, dealProjectCount, merchantsInOrbit, validProjectP
 import { tradableProjects } from "../projectEffects.ts";
 import type { ProjectId } from "../projects.ts";
 import { findSignal, signalOption } from "../signals.ts";
+import { recordStat } from "../stats.ts";
 import { hasTitleAccess } from "../titles.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -77,6 +78,8 @@ export class CloseDealAction extends Action<CloseDealActionData> {
   override apply(state: GameState, player: PlayerState, target: CloseDealActionData): void {
     const kind = findSignal(state, target.signal)!.merchant!.kind;
     const traded = closeDeal(state, player, target.signal, target.deal, (target.projects ?? []) as ProjectId[]);
+    recordStat(state, player, "merchant_deals_closed");
+    if (traded.length > 0) recordStat(state, player, "crew_traded_to_merchants", traded.length);
     logPrivate(state, player.id, "merchantDealClosed", { kind, traded: traded.length });
   }
 }

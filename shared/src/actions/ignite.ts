@@ -47,6 +47,7 @@ export class IgniteAction extends Action<IgniteActionData> {
     if (compelledToBurn(player)) {
       delete player.compelledCycles;
       player.compulsionGrace = state.config.pyromania.graceCycles;
+      recordStat(state, player, "pyromania_fires_lit");
     }
     logSecret(state, player.id, "ignited", { name: player.character });
   }

@@ -8,6 +8,6 @@ import type { Modifier } from "../../modifiers.ts";
 export const mycologist: Modifier = {
   onHeal(next, player, patient) {
     if (player.role !== "human") return;
-    removeContamination(next, patient, next.config.heal.effect.mycologistSpores);
+    removeContamination(next, patient, next.config.heal.effect.mycologistSpores, player);
   },
 };

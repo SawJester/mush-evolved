@@ -3,6 +3,7 @@ import { comTerminalsHere } from "../comms.ts";
 import { logPrivate } from "../log.ts";
 import { merchantsInOrbit, refuseMerchant } from "../merchants.ts";
 import { findSignal, signalOption } from "../signals.ts";
+import { recordStat } from "../stats.ts";
 import { hasTitleAccess } from "../titles.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -42,6 +43,7 @@ export class RefuseSignalAction extends Action<RefuseSignalActionData> {
 
   override apply(state: GameState, player: PlayerState, target: RefuseSignalActionData): void {
     refuseMerchant(state, findSignal(state, target.signal)!, player);
+    recordStat(state, player, "signals_refused");
     logPrivate(state, player.id, "signalRefused");
   }
 }

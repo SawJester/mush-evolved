@@ -19,6 +19,7 @@ import { completeProject } from "./projectEffects.ts";
 import { roll, rollInt } from "./rng.ts";
 import { addSignal, loseSignal, officerSays, type Signal, signalsView, say } from "./signals.ts";
 import { hasSkill, rollBookSkill } from "./skills.ts";
+import { recordStat } from "./stats.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { CommsTerminalView, DeepReadonly, GameConfig, GameState, ItemState, PlayerState, RoomId } from "./types.ts";
 import { REBEL_BASES, type RebelBaseId } from "./rebelBases.ts";
@@ -183,9 +184,12 @@ export const rebelMessageKey = (base: RebelBaseId): string => `signals.rebel.mes
  * at the new progress. At 100% the message is whole and closes the conversation: the base is reached and its bonus
  * applies. Returns whether it was reached. Mutates a state the caller already cloned.
  */
-export function decodeRebel(state: GameState, call: Signal, officer: Readonly<PlayerState>, gain: number): boolean {
+export function decodeRebel(state: GameState, call: Signal, officer: PlayerState, gain: number): boolean {
   const rebel = call.rebel!;
+  const before = rebel.progress;
   rebel.progress = Math.min(REBEL_COMPLETE, rebel.progress + gain);
+  const added = rebel.progress - before;
+  if (added > 0) recordStat(state, officer, "rebel_decode_progress", added);
   officerSays(state, call, officer, "signals.officer.decode");
   const message = { from: "signal", key: rebelMessageKey(rebel.base), params: { progress: rebel.progress } } as const;
   if (rebel.progress < REBEL_COMPLETE) {
@@ -194,6 +198,7 @@ export function decodeRebel(state: GameState, call: Signal, officer: Readonly<Pl
   }
   say(state, call, { ...message, closes: true });
   call.status = "reached";
+  recordStat(state, officer, "rebel_bases_decoded");
   rebelReached(state, rebel.base);
   return true;
 }

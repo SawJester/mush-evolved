@@ -5,6 +5,7 @@ import { BLUEPRINT_ITEM, MASTER_BLUEPRINT_ITEM, SUPPORT_DRONE_ITEM } from "../it
 import { logPublic } from "../log.ts";
 import { initNpc } from "../npcs.ts";
 import { offShip } from "../patrol.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 /** `recipe` only with the master blueprint (a development cheat): which of BLUEPRINTS to build. */
@@ -100,11 +101,13 @@ export class BuildAction extends Action<BuildActionData> {
     if ("equipment" in makes) {
       // Built equipment joins the per-room list, beside the equipment from the map.
       (state.equipment[player.room] ??= []).push({ id: `${player.room}:${makes.equipment}:${state.nextItemId++}`, type: makes.equipment });
+      recordStat(state, player, "equipment_built");
       logPublic(state, player.room, "built", { name: player.character, equipment: makes.equipment });
     } else {
       const built = produceItem(state, player, makes.item).item;
       initNpc(state, built);
       if (built.type === SUPPORT_DRONE_ITEM) built.owner = player.id;
+      recordStat(state, player, "items_built");
       logPublic(state, player.room, "builtItem", { name: player.character, item: makes.item });
     }
   }

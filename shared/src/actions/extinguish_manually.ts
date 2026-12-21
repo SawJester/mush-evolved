@@ -57,6 +57,7 @@ export class ExtinguishManuallyAction extends Action<ExtinguishManuallyActionDat
     state.fires = state.fires.filter((room) => room !== player.room);
     grantGlory(state, "FIRE_PUT_OUT", player.id);
     recordStat(state, player, "fires_extinguished");
+    recordStat(state, player, "fires_extinguished_by_hand");
     logPublic(state, player.room, "fireExtinguished", { name: player.character });
   }
 

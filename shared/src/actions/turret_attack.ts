@@ -56,6 +56,8 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
 
   override apply(state: GameState, player: PlayerState, target: TurretAttackActionData): void {
     spendCharge(state, target.equipment);
+    recordStat(state, player, "turret_shots_fired");
+    recordStat(state, player, "turret_hits");
     const amount = turretDamage(state, player, roll(state, state.config.turrets.damage));
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) {
@@ -74,6 +76,7 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
 
   override fail(state: GameState, player: PlayerState, target: TurretAttackActionData): void {
     spendCharge(state, target.equipment);
+    recordStat(state, player, "turret_shots_fired");
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) logPrivate(state, player.id, "merchantMiss", { merchant });
     else logPrivate(state, player.id, "turretMiss");

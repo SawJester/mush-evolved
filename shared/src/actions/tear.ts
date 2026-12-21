@@ -1,6 +1,7 @@
 import { Action, isString } from "./action.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { DOCUMENT_ITEM, POST_IT_ITEM } from "../itemIds.ts";
 
@@ -30,6 +31,7 @@ export class TearAction extends Action<TearActionData> {
 
   override apply(state: GameState, player: PlayerState, target: TearActionData): void {
     removeItem(state, target.item);
+    recordStat(state, player, "documents_torn");
     logPublic(state, player.room, "documentTorn", { name: player.character });
   }
 }

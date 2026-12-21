@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756, #757, #758): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -66,9 +66,64 @@ export const STAT_GROUPS = {
     "corpses_jettisoned",
   ],
   // Health & Medical
-  health: ["hp_lost", "hp_healed", "heals_given", "diseases_treated", "surgeries_performed", "diseases_caught", "injuries_sustained", "disorders_gained"],
+  health: [
+    "hp_lost",
+    "hp_healed",
+    "heals_given",
+    "diseases_treated",
+    "surgeries_performed",
+    "diseases_caught",
+    "injuries_sustained",
+    "disorders_gained",
+    // v2, #754
+    "morale_lost",
+    "morale_gained",
+    "sanity_lost",
+    "deaths_witnessed",
+    "self_heals",
+    "bandages_used",
+    "ultraheals_used",
+    "drugs_dispensed",
+    "drugs_taken",
+    "vaccinations_given",
+    "spores_removed",
+    "diseases_spread",
+    "disorders_calmed",
+    "curses_suffered",
+    "vomits",
+    "sneezes",
+    "stomach_rumbles",
+    "itches",
+    "pyromania_compulsions_resisted",
+    "pyromania_fires_lit",
+  ],
   // Engineering, Maintenance & Fire
-  engineering: ["repairs_completed", "hull_repaired", "fires_extinguished", "fires_started", "fuel_injected"],
+  engineering: [
+    "repairs_completed",
+    "hull_repaired",
+    "fires_extinguished",
+    "fires_started",
+    "fuel_injected",
+    // v2, #755
+    "fires_extinguished_by_hand",
+    "equipment_built",
+    "items_built",
+    "blueprints_printed",
+    "items_dismantled",
+    "scraps_collected",
+    "equipment_installed",
+    "equipment_uninstalled",
+    "patrol_ships_renovated",
+    "doors_reinforced",
+    "drones_upgraded",
+    "fuel_capsules_moved",
+    "oxygen_capsules_moved",
+    "space_capsules_opened",
+    "neron_updates",
+    "bios_changes",
+    "factory_resets",
+    "combustion_checks",
+  ],
   // Science, Research, Projects, PILGRED & Botany
   science: [
     "research_progress_added",
@@ -78,15 +133,143 @@ export const STAT_GROUPS = {
     "pilgred_progress_added",
     "pilgred_repaired",
     "plants_watered",
+    // v2, #755
+    "research_ap_contributed",
+    "projects_ap_contributed",
+    "pilgred_ap_contributed",
+    "plants_sown",
+    "plants_grafted",
+    "books_read",
+    "skills_picked",
+    "skills_reset",
+    "apprenticeships_used",
+    "genius_activations",
   ],
   // Navigation, Space Combat & Expeditions
-  navigation: ["planets_scanned", "planets_analyzed", "sectors_explored", "expeditions_joined", "hunters_killed", "asteroids_destroyed", "patrol_takeoffs"],
-  // Social & Chat
-  social: ["chat_messages_total", "jokes_told", "comforts_given"],
+  navigation: [
+    "planets_scanned",
+    "planets_analyzed",
+    "sectors_explored",
+    "expeditions_joined",
+    "hunters_killed",
+    "asteroids_destroyed",
+    "patrol_takeoffs",
+    // v2, #756
+    "sectors_revealed",
+    "planets_deleted",
+    "jumps_triggered",
+    "ship_turns",
+    "u_turns",
+    "eden_computations",
+    "patrol_landings",
+    "rough_manoeuvres",
+    "patrol_ships_destroyed_by_pilot",
+    "turret_shots_fired",
+    "turret_hits",
+    "patrol_shots_fired",
+    "patrol_hits",
+    "expedition_fights_won",
+    "expedition_loot_brought_back",
+    "expedition_fruits_brought_back",
+    "expedition_artifacts_brought_back",
+    "expedition_starmaps_brought_back",
+    "expedition_accidents_suffered",
+    "expeditions_sabotaged",
+  ],
+  // Comms, Signals, Merchants & Diplomacy (v2, #757)
+  comms: [
+    "rebel_bases_decoded",
+    "rebel_decode_progress",
+    "sol_contacts",
+    "xyloph_contacts",
+    "signals_contacted",
+    "signals_refused",
+    "merchant_deals_closed",
+    "crew_traded_to_merchants",
+    "missions_issued",
+    "reports_filed",
+    "the_list_printed",
+    "documents_torn",
+    "post_its_written",
+  ],
+  // Social, Chat, Leadership & Pets
+  social: [
+    "chat_messages_total",
+    "jokes_told",
+    "comforts_given",
+    // v2, #757
+    "chat_messages_global",
+    "chat_messages_room",
+    "chat_messages_feature",
+    "chat_messages_private",
+    "chat_messages_mush",
+    "chat_characters_typed",
+    "announcements_made",
+    "private_channels_created",
+    "channel_invites_sent",
+    "plans_posted",
+    "plan_tasks_completed",
+    "chitchats",
+    "stts_had",
+    "jokes_retold",
+    "speeches_given",
+    "coups_staged",
+    "schrodinger_petted",
+    "schrodinger_mush_caresses",
+  ],
   // Combat & Security
-  combat: ["damage_dealt_to_crew", "humans_killed", "mush_killed", "hostiles_killed"],
+  combat: [
+    "damage_dealt_to_crew",
+    "humans_killed",
+    "mush_killed",
+    "hostiles_killed",
+    // v2, #758
+    "punches_thrown",
+    "punches_landed",
+    "weapon_attacks",
+    "weapon_hits",
+    "damage_dealt_to_humans",
+    "damage_dealt_to_mush",
+    "damage_dealt_to_hostiles",
+    "interrogations",
+    "guards_started",
+    "protects_used",
+    "crew_thrown_out",
+    "ceasefires_called",
+    "snoops_performed",
+    "hacks_performed",
+    "radio_piracy_uses",
+    "delogs_performed",
+    "anathemata_cast",
+  ],
   // Mush
-  mush: ["spores_extracted", "spores_placed", "conversions", "sabotages", "secret_actions_leaked"],
+  mush: [
+    "spores_extracted",
+    "spores_placed",
+    "conversions",
+    "sabotages",
+    "secret_actions_leaked",
+    // v2, #758
+    "spores_consumed",
+    "items_spiked",
+    "direct_contaminations",
+    "doors_sabotaged",
+    "research_spoiled",
+    "research_spoiled_others",
+    "diseases_given",
+    "nightmares_given",
+    "demoralizes_used",
+    "green_jelly_made",
+    "mass_moulderings",
+    "fairy_rings_grown",
+    "fairy_rings_tapped",
+    "rooms_trapped",
+    "traps_triggered_by_victim",
+    "body_transfers",
+    "pheromodem_queries",
+    "ninja_dodges",
+    "nimble_uses",
+  ],
 } as const;
 
 export type StatGroupId = keyof typeof STAT_GROUPS;
@@ -95,7 +278,7 @@ export type StatGroupId = keyof typeof STAT_GROUPS;
 export type StatId = (typeof STAT_GROUPS)[StatGroupId][number];
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
-export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined"] as const satisfies readonly StatId[];
+export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly StatId[];
 export type MultiPlayerStatId = (typeof MULTI_PLAYER_STAT_IDS)[number];
 
 /** Pure ship-wide v1 Core stats (#564), in display order: tracked on `GameState.shipStats`, never on a single player. */
@@ -127,6 +310,7 @@ export const PURE_SHIP_STAT_IDS = [
   "patrol_ships_lost",
   "icarus_lost",
   "fruits_harvested",
+  "ship_stts",
 ] as const;
 export type PureShipStatId = (typeof PURE_SHIP_STAT_IDS)[number];
 

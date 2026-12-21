@@ -2,6 +2,7 @@ import { Action, IN_PRESELECTION, peopleHere, type ActionTag, type ActionVisibil
 import { addCurse } from "../diseases.ts";
 import { logCovert } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type NightmareActionData = { type: "nightmare"; target: string };
@@ -43,6 +44,7 @@ export class NightmareAction extends Action<NightmareActionData> {
   override apply(state: GameState, player: PlayerState, target: NightmareActionData): void {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     logCovert(state, player.id, "cursedBadLuck", { name: player.character, target: victim.character });
+    recordStat(state, player, "nightmares_given");
     addCurse(state, victim, "bad_luck_curse");
   }
 }

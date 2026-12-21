@@ -3,6 +3,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { interfaceId, PATROL_SHIPS, type PatrolShip } from "../patrol.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 import { HULL_REPAIR_ITEM } from "../itemIds.ts";
@@ -54,6 +55,7 @@ export class RenovateAction extends Action<RenovateActionData> {
     removeItem(state, scrapFor(state, player)!.id);
     state.patrolShips[ship.id]!.armor = state.config.patrol.armor[ship.kind];
     grantGlory(state, "REPAIR", player.id);
+    recordStat(state, player, "patrol_ships_renovated");
     logPublic(state, player.room, "patrolRenovated", { name: player.character, room: ship.id });
   }
 

@@ -17,7 +17,7 @@ import { neronVoice } from "./neronMood.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
-import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
 
@@ -366,8 +366,19 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
     shipStats: { ...state.shipStats },
   };
   pushChat(next, channel, { from: p.id, isBot: p.isBot, text: body });
-  recordStat(next, findPlayer(next, p.id)!, "chat_messages_total");
+  recordChatStats(next, findPlayer(next, p.id)!, channel, body);
   return { ok: true, state: next };
+}
+
+/** Records total, per-channel, and character-count chat stats for one posted message (shared with `spoofChat`). */
+export function recordChatStats(state: GameState, sender: PlayerState, channel: ChannelId, body: string): void {
+  recordStat(state, sender, "chat_messages_total");
+  recordStat(state, sender, "chat_characters_typed", body.length);
+  if (channel === "global" || channel.startsWith("th-")) recordStat(state, sender, "chat_messages_global");
+  else if (isRoomChannel(channel)) recordStat(state, sender, "chat_messages_room");
+  else if (channel === MUSH_CHANNEL) recordStat(state, sender, "chat_messages_mush");
+  else if (channel.startsWith("pc-")) recordStat(state, sender, "chat_messages_private");
+  else if ((FEATURE_CHANNELS as readonly string[]).includes(channel) || channel.startsWith("sp-")) recordStat(state, sender, "chat_messages_feature");
 }
 
 /** Clones only the players `sendChat` / `pushChat` may mutate (`stats` for sender, `unheard` for deaf/comatose, `chatMentions` when `body` has `@`). */
@@ -513,7 +524,16 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
   const id: PrivateChannelId = `pc-${next.nextChannelId++}`;
   const channel = { id, name, members: [playerId], createdBy: playerId, ...dayOf(next) };
   next.channels.push(channel);
-  for (const m of members) if (canJoin(next, channel.members, m)) join(next, channel, m);
+  const creator = findPlayer(next, playerId)!;
+  recordStat(next, creator, "private_channels_created");
+  let invited = 0;
+  for (const m of members) {
+    if (canJoin(next, channel.members, m)) {
+      join(next, channel, m);
+      invited++;
+    }
+  }
+  if (invited > 0) recordStat(next, creator, "channel_invites_sent", invited);
   return { ok: true, state: next };
 }
 
@@ -529,6 +549,7 @@ export function inviteToChannel(state: GameState, playerId: PlayerId, channelId:
   if (!canJoin(state, channel.members, inviteeId)) return fail("channel_invite_refused");
   const next = cloneState(state);
   join(next, next.channels.find((c) => c.id === channelId)!, inviteeId);
+  recordStat(next, findPlayer(next, playerId)!, "channel_invites_sent");
   return { ok: true, state: next };
 }
 

@@ -1,6 +1,7 @@
 import { Action, peopleHere, type ActionTag } from "./action.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { changeMP, gainMorale } from "../adjustStats.ts";
 
@@ -35,6 +36,7 @@ export class FierySpeechAction extends Action<FierySpeechActionData> {
       const p = state.players.find((q) => q.id === o.id)!; // peopleHere reads the same state, so it exists
       gainMorale(state, p, state.config.speech.fiery.morale);
     }
+    recordStat(state, player, "speeches_given");
     logPublic(state, player.room, "fierySpeech", { name: player.character });
   }
 }
@@ -69,6 +71,7 @@ export class BoringSpeechAction extends Action<BoringSpeechActionData> {
       const p = state.players.find((q) => q.id === o.id)!;
       changeMP(state, p, state.config.speech.boring.mp);
     }
+    recordStat(state, player, "speeches_given");
     logPublic(state, player.room, "boringSpeech", { name: player.character });
   }
 }

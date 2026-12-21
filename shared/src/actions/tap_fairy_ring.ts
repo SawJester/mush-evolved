@@ -4,6 +4,7 @@ import { fairyRingIn } from "../fairyRings.ts";
 import { grantGlory } from "../glory.ts";
 import { logSecret } from "../log.ts";
 import { sporesPerDay } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type TapFairyRingActionData = { type: "tap_fairy_ring" };
@@ -46,6 +47,7 @@ export class TapFairyRingAction extends Action<TapFairyRingActionData> {
     player.spores += state.config.myceliumSpirit.tap.spores;
     state.sporesToday += state.config.myceliumSpirit.tap.spores;
     grantGlory(state, "SPORE_EXTRACTED", player.id);
+    recordStat(state, player, "fairy_rings_tapped");
     logSecret(state, player.id, "fairyRingTapped", { name: player.character });
   }
 }

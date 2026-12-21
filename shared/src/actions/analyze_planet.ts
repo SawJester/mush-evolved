@@ -49,13 +49,16 @@ export class AnalyzePlanetAction extends Action<AnalyzePlanetActionData> {
     const deep = state.navigation.orbit === planet.id ? state.config.astro.analyze.orbitExtraSectors : 0;
     // NERON's Only Friend aboard with Astronavigation priority: a chance of one more sector (owner, 2026-12-08).
     const friend = friendAstroRolls(state) && rollFloat(state) < state.config.bios.friendAstroSectorChance ? 1 : 0;
+    let revealed = 0;
     for (let i = analysisSectors(state, player) + deep + friend; i > 0; i--) {
       const [index, rng] = pickSeekSector(state.rng, planet);
       state.rng = rng;
       if (index === null) break;
       planet.sectors[index]!.known = true;
+      revealed++;
     }
     logPublic(state, player.room, "analyzedPlanet", { name: player.character, planet: planet.name });
     recordStat(state, player, "planets_analyzed");
+    recordStat(state, player, "sectors_revealed", revealed);
   }
 }

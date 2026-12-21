@@ -27,6 +27,22 @@ export function recordStat(state: GameState, player: PlayerState, stat: StatId, 
 }
 
 /**
+ * Records a multi-player event under the same stat id: adds `n` (default 1) to each eligible player's
+ * `player.stats[stat]` and once to `state.shipStats[stat]`. No-op once `phase === "ended"`, when `n` is not a positive
+ * finite number, or when no eligible (claimed) player is passed. Mutates a state the caller already cloned.
+ */
+export function recordGroupStat(state: GameState, players: readonly PlayerState[], stat: Exclude<StatId, MultiPlayerStatId>, n = 1): void {
+  if (state.phase === "ended" || !(n > 0) || !Number.isFinite(n)) return;
+  let any = false;
+  for (const p of players) {
+    if (p.unclaimed === true) continue;
+    p.stats[stat] = (p.stats[stat] ?? 0) + n;
+    any = true;
+  }
+  if (any) state.shipStats[stat] = (state.shipStats[stat] ?? 0) + n;
+}
+
+/**
  * Adds `n` (default 1) to `state.shipStats[stat]`. Used for pure ship-wide stats and once-per-event multi-player
  * counterparts (`ship_sectors_explored`, `expeditions_launched`). No-op once `phase === "ended"` or when `n` is not a
  * positive finite number. Mutates a state the caller already cloned.

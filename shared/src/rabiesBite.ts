@@ -7,6 +7,7 @@ import { combatDamage, targetedSuccessRate } from "./modifiers.ts";
 import { coldBloodHit } from "./modifiers/skills/cold_blood.ts";
 import { isStunned } from "./modifiers/status/injury/stunned_injury.ts";
 import { rollFloat, rollInt, rollWeighted } from "./rng.ts";
+import { recordStat } from "./stats.ts";
 import type { GameState, LogParams, PlayerState } from "./types.ts";
 
 /** The disease a bite passes on. */
@@ -48,7 +49,9 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
       const dealt = critical ? amount : combatDamage(state, victim, amount, "hit");
       damage(state, victim, dealt, "injury", player);
       coldBloodHit(victim, dealt);
-      if (victim.alive && (critical || rollFloat(state) < bite.hitRabiesChance)) addDisease(state, victim, SPACE_RABIES, chainOf(state, player, SPACE_RABIES));
+      if (victim.alive && (critical || rollFloat(state) < bite.hitRabiesChance)) {
+        if (addDisease(state, victim, SPACE_RABIES, chainOf(state, player, SPACE_RABIES))) recordStat(state, player, "diseases_spread");
+      }
     } else {
       damageHostile(state, hostile!, critical ? amount : hostileCombatDamage(state, hostile!, amount));
     }

@@ -71,14 +71,18 @@ export function contaminateAtSelection(state: GameState, rng: HasRng): void {
 /**
  * Lowers a living human's contamination by `amount` (floor 0), deleting the entry when it reaches 0.
  * Silent: neither the human nor the Mush channel is told (Mycologist, confirmed 2026-11-14).
+ * Credits `by` (defaults to `player`) with `spores_removed` for the spores actually removed.
  */
-export function removeContamination(state: GameState, player: PlayerState, amount = 1): void {
-  if (player.role !== "human" || !player.alive) return;
+export function removeContamination(state: GameState, player: PlayerState, amount = 1, by: PlayerState = player): number {
+  if (player.role !== "human" || !player.alive) return 0;
   const level = state.contamination[player.id] ?? 0;
-  if (level <= 0) return;
+  if (level <= 0) return 0;
+  const removed = Math.min(level, amount);
   const next = level - amount;
   if (next <= 0) delete state.contamination[player.id];
   else state.contamination[player.id] = next;
+  if (removed > 0) recordStat(state, by, "spores_removed", removed);
+  return removed;
 }
 
 /** A system message in the Mush channel (decided 2026-10-16). Names the human and the level, never the Mush responsible. */
