@@ -1,0 +1,59 @@
+---
+// The rows a generated item or equipment page shares in its Details list (#680): hiding it, dismantling it (price, odds
+// and the scrap it leaves, linked) and a Mush's sabotage, each with the price the rules give.
+import { wikiItemUrl, type ItemTypeId, type WikiItemFacts } from "@mush2/shared";
+import { actionName, fillText, itemIcon, itemName, percent, priceText } from "../game.ts";
+import RichText from "./RichText.astro";
+
+interface Props {
+  facts: Pick<WikiItemFacts, "dismantle" | "sabotage"> & { hide?: WikiItemFacts["hide"] };
+  lang: string;
+}
+const { facts, lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const scrap = (n: number, item: ItemTypeId) => ({ n, item });
+const d = facts.dismantle;
+---
+
+{
+        facts.hide && (
+          <>
+            <dt>{actionName(lang, "hide")}</dt>
+            <dd>
+              <RichText text={priceText({ ap: facts.hide.ap, mp: 0 })} lang={lang} />
+            </dd>
+          </>
+        )
+}
+{
+        d && (
+          <>
+            <dt>{actionName(lang, "dismantle")}</dt>
+            <dd>
+              <RichText text={fillText(t("wiki.priceAndChance"), { price: priceText({ ap: d.ap, mp: 0 }), percent: percent(lang, d.chance) })} lang={lang} />
+              <ul class="wiki-list wiki-scrap">
+                {[
+                  ...(d.metal > 0 ? [scrap(d.metal, "metal_scraps")] : []),
+                  ...(d.plastic > 0 ? [scrap(d.plastic, "plastic_scraps")] : []),
+                  ...d.extra.map((e) => scrap(1, e)),
+                ].map((s) => (
+                  <li>
+                    {itemIcon(s.item) && <img src={itemIcon(s.item)} alt="" />}
+                    {s.n} × <a href={wikiItemUrl(lang, s.item)}>{itemName(lang, s.item)}</a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )
+}
+{
+        facts.sabotage && (
+          <>
+            <dt>{actionName(lang, "sabotage")}</dt>
+            <dd>
+              <RichText text={`${priceText({ ap: facts.sabotage.ap, mp: 0 })} · :mush: Mush`} lang={lang} />
+            </dd>
+          </>
+        )
+}

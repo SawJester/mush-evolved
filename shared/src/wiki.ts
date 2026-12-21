@@ -3,6 +3,7 @@
 // translating something never changes its URL. The game and the wiki's page generators build URLs only through
 // `wikiUrl`, so the scheme lives here alone.
 
+import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, HYBRID_FRUIT_ITEMS } from "./itemIds.ts";
 import { LOBBY_LANGUAGES, type LobbyLanguage } from "./lobby.ts";
 
 /** Where the wiki is served, on the game's own origin. Matches `base` in `wiki/astro.config.mjs`. */
@@ -57,4 +58,42 @@ export function wikiPatchNotesUrl(lang: string, release?: string): string {
 export function wikiUrl(lang: string, section: WikiSection, id: string): string {
   if (!ID_PATTERN.test(id)) throw new Error(`wikiUrl: not a wiki page id: ${JSON.stringify(id)}`);
   return `${WIKI_BASE}/${wikiLanguage(lang)}/${section}/${id}/`;
+}
+
+/**
+ * Item families shown on one page each (#680), since what tells their members apart (a drug's effects, a fruit's, a
+ * hybrid's) is drawn per game. The page's id is the group's key; each member has an anchor of its own id on it.
+ */
+export const WIKI_ITEM_GROUPS = { drug: DRUG_ITEMS, alien_fruit: ALIEN_FRUIT_ITEMS, hybrid: HYBRID_FRUIT_ITEMS } as const;
+export type WikiItemGroup = keyof typeof WIKI_ITEM_GROUPS;
+
+/** The group page an item type is shown on, or undefined for a type with a page of its own. */
+export function wikiItemGroup(type: string): WikiItemGroup | undefined {
+  return (Object.keys(WIKI_ITEM_GROUPS) as WikiItemGroup[]).find((g) => (WIKI_ITEM_GROUPS[g] as readonly string[]).includes(type));
+}
+
+/** An item type's wiki page: its own, or its group's anchored at it (`/wiki/en/items/alien_fruit/#fruit05`). */
+export function wikiItemUrl(lang: string, type: string): string {
+  const group = wikiItemGroup(type);
+  return group ? `${wikiUrl(lang, "items", group)}#${type}` : wikiUrl(lang, "items", type);
+}
+
+/** The Plants page (#680): every species as a hydropot plant on one page, optionally anchored at one (`#fruit05`). */
+export function wikiPlantsUrl(lang: string, species?: string): string {
+  if (species !== undefined && !ID_PATTERN.test(species)) throw new Error(`wikiPlantsUrl: not a species id: ${JSON.stringify(species)}`);
+  const anchor = species === undefined ? "" : `#${species}`;
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/plants/${anchor}`;
+}
+
+/**
+ * An equipment type's page slug (#680): its id lower-cased (`ASTRO_MODULE` → `astro_module`), since equipment ids are
+ * upper-case and URL path segments here are not.
+ */
+export function wikiEquipmentSlug(type: string): string {
+  return type.toLowerCase();
+}
+
+/** An equipment type's wiki page, e.g. `/wiki/en/equipment/astro_module/`. */
+export function wikiEquipmentUrl(lang: string, type: string): string {
+  return wikiUrl(lang, "equipment", wikiEquipmentSlug(type));
 }

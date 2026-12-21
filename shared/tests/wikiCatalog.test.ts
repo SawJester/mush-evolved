@@ -1,0 +1,232 @@
+import { describe, expect, it } from "vitest";
+import { ACTIONS } from "../src/actions.ts";
+import { startCharges } from "../src/charges.ts";
+import { DEFAULT_CONFIG } from "../src/config.ts";
+import { EQUIPMENT_TYPES } from "../src/equipment.ts";
+import { ITEM_TYPES } from "../src/itemTypes.ts";
+import type { ItemTypeId } from "../src/itemIds.ts";
+import { MUSH_SKILLS } from "../src/skills.ts";
+import type { GameState, PlantState, PlayerState } from "../src/types.ts";
+import {
+  ALIEN_FRUIT_ACTIONS,
+  DRUG_ACTIONS,
+  EQUIPMENT_ACTIONS,
+  HYBRID_ACTIONS,
+  ITEM_ACTIONS,
+  PLANT_ACTIONS,
+  WIKI_PLANT_PROBE,
+  WIKI_PROBE,
+  type WikiActionEntry,
+  wikiEquipmentFacts,
+  wikiEquipmentTypes,
+  wikiItemFacts,
+  wikiItemTypes,
+  wikiPlantFacts,
+  wikiProbeShip,
+} from "../src/wikiCatalog.ts";
+import { WIKI_ITEM_GROUPS, wikiItemGroup } from "../src/wiki.ts";
+
+type Probe = { kind: "item"; type: ItemTypeId; plant?: PlantState } | { kind: "equipment"; type: string };
+type Setup = (state: GameState, player: PlayerState) => void;
+
+const probeItem = (s: GameState) => s.items.find((i) => i.id === WIKI_PROBE)!;
+/** Moves the player, and equipment they probe, to the first room holding equipment of this type. */
+const goTo = (type: string): Setup => (s, p) => {
+  const room = Object.keys(s.equipment).find((r) => s.equipment[r]!.some((e) => e.type === type && e.id !== WIKI_PROBE))!;
+  const probe = s.equipment[p.room]!.find((e) => e.id === WIKI_PROBE);
+  if (probe) {
+    s.equipment[p.room] = s.equipment[p.room]!.filter((e) => e !== probe);
+    s.equipment[room]!.push(probe);
+  }
+  p.room = room;
+};
+const withCrewmate: Setup = (s, p) => {
+  s.players[1]!.room = p.room;
+};
+const loaded: Setup = (s) => {
+  probeItem(s).charges = startCharges(s.config, probeItem(s).type);
+};
+const emptyPot: Setup = (s, p) => {
+  s.items.push({ id: "pot", type: "tree_pot", at: { kind: "player", id: p.id } });
+};
+const both = (...steps: Setup[]): Setup => (s, p) => steps.forEach((step) => step(s, p));
+
+/** What each entry needs before the game offers it, keyed `type/action`. */
+const SETUPS: Record<string, Setup> = {
+  ...Object.fromEntries(
+    ["blaster", "stun_gun", "customized_blaster", "rebel_blaster", "natamy_riffle", "sniper_riffle", "machine_gun", "missile_launcher"].map((w) => [
+      `${w}/attack`,
+      both(loaded, withCrewmate),
+    ]),
+  ),
+  "extinguisher/extinguish": (s, p) => {
+    s.fires.push(p.room);
+  },
+  "lunchbox/open_lunchbox": loaded,
+  "uncooked_ration/cook": goTo("KITCHEN"),
+  "alien_steak/cook": goTo("KITCHEN"),
+  "corpse/cook": goTo("KITCHEN"),
+  "corpse/jettison": (s, p) => {
+    p.room = s.config.jettison.rooms[0]!;
+  },
+  "fruit_banana/sow": emptyPot,
+  "fruit03/sow": emptyPot,
+  "graft_fruit01_fruit02/sow": emptyPot,
+  "fuel_capsule/load_fuel": goTo("COMBUSTION_CHAMBER_ACCESS"),
+  "fuel_capsule/return_fuel": goTo("FUEL_TANK"),
+  "oxy_capsule/return_oxygen": goTo("OXYGEN_TANK"),
+  "alien_oil/inject_fuel": goTo("COMBUSTION_CHAMBER_ACCESS"),
+  "hacker_kit/hack": goTo("COM_CENTER"),
+  "metal_scraps/repair_hull": (s) => {
+    s.ship.hull = s.config.ship.hull.max - 10;
+  },
+  "book/read_book": (s) => {
+    probeItem(s).teaches = "pilot";
+  },
+  "body_cat/mush_caress": (s, p) => {
+    p.spores = 1;
+  },
+  "tree_pot/water": (s) => {
+    probeItem(s).plant!.thirst = 1;
+  },
+  "tree_pot/treat": (s) => {
+    probeItem(s).plant!.sick = true;
+  },
+  "tree_pot/graft": (s, p) => {
+    probeItem(s).plant!.species = "fruit01";
+    s.items.push({ id: "alien", type: "fruit03", at: { kind: "player", id: p.id } });
+  },
+  "fruit03/graft": (s, p) => {
+    s.items.push({ id: "pot", type: "tree_pot", at: { kind: "player", id: p.id }, plant: { species: "fruit01", age: null, thirst: 0, sick: false } });
+  },
+  "KITCHEN/cook": (s, p) => {
+    goTo("KITCHEN")(s, p);
+    s.items.push({ id: "ration", type: "uncooked_ration", at: { kind: "player", id: p.id } });
+  },
+};
+
+/**
+ * Entries the test can't reach without staging a whole situation (a signal, a planet in orbit, a patrol flight, Eden).
+ * Their prices are still read from the rules; only the "does the game offer it here" check is skipped.
+ */
+const NEEDS_SITUATION: Record<string, string> = {
+  "blueprint/build": "its ingredients at hand",
+  "BEAT_BOX/listen_jukebox": "your own song playing",
+  "SURGERY_POD/surgery": "an injured patient",
+  "input_tube/tube_transfer": "both tubes installed",
+  "output_tube/tube_transfer": "both tubes installed",
+  "support_drone/upgrade_drone": "an upgrade available",
+  "ASTRO_MODULE/analyze_planet": "a scanned planet",
+  "ASTRO_MODULE/delete_planet": "a scanned planet",
+  "COMBUSTION_CHAMBER_ACCESS/load_fuel": "a fuel capsule carried",
+  "COMBUSTION_CHAMBER_ACCESS/unload_fuel": "fuel in the chamber",
+  "COM_CENTER/decode_rebel": "a rebel signal",
+  "COM_CENTER/contact_xyloph": "the Xyloph database found",
+  "COM_CENTER/update_neron": "a NERON update",
+  "COM_CENTER/contact_signal": "a signal",
+  "COM_CENTER/close_deal": "a merchant",
+  "COM_CENTER/refuse_signal": "a signal",
+  "DRUG_DISP/dispense_drug": "a drug in stock",
+  "FUEL_TANK/return_fuel": "a fuel capsule carried",
+  "OXYGEN_TANK/return_oxygen": "an oxygen capsule carried",
+  "ICARUS_COMMAND/board_icarus": "a planet in orbit",
+  "NEROX_MACHINE/print_blueprint": "the daily print unused",
+  "PATROL_INTERFACE/takeoff": "a docked patrol ship",
+  "PATROL_COMMAND/patrol_attack": "flying, with hunters",
+  "PATROL_COMMAND/land": "flying",
+  "PASIPHAE_COMMAND/collect_scrap": "flying, with debris",
+  "PASIPHAE_COMMAND/land": "flying",
+  "PILGRED/return_to_sol": "PILGRED repaired",
+  "PILOT_MODULE/travel": "a destination",
+  "PILOT_MODULE/turn_ship": "a turn to make",
+  "PILOT_MODULE/leave_orbit": "in orbit",
+  "PILOT_MODULE/land_on_planet": "in orbit",
+  "RESEARCH_LAB/contaminate": "research under way",
+  "SUPER_CALC/compute_eden": "enough fragments",
+  "SUPER_CALC/travel_to_eden": "Eden computed",
+};
+
+/** Every (probe, entry) pair the table holds, a group's entries probed on its first member. */
+function allEntries(): { probe: Probe; entry: WikiActionEntry; key: string }[] {
+  const rows: { probe: Probe; entry: WikiActionEntry; key: string }[] = [];
+  const add = (probe: Probe, entries: readonly WikiActionEntry[]) => entries.forEach((entry) => rows.push({ probe, entry, key: `${probe.type}/${entry.action}` }));
+  for (const [type, entries] of Object.entries(ITEM_ACTIONS)) add({ kind: "item", type: type as ItemTypeId }, entries!);
+  add({ kind: "item", type: "drug_1" }, DRUG_ACTIONS);
+  add({ kind: "item", type: "fruit03" }, ALIEN_FRUIT_ACTIONS);
+  add({ kind: "item", type: "graft_fruit01_fruit02" }, HYBRID_ACTIONS);
+  add(WIKI_PLANT_PROBE, PLANT_ACTIONS);
+  for (const [type, entries] of Object.entries(EQUIPMENT_ACTIONS)) add({ kind: "equipment", type }, entries!);
+  return rows;
+}
+
+/** Whether the game offers the entry's action, naming the probe where the action names anything, with or without its requirements met. */
+function offered(probe: Probe, entry: WikiActionEntry, key: string, meetRequirements: boolean): boolean {
+  const { state, player } = wikiProbeShip(DEFAULT_CONFIG, probe);
+  player.ap = 12;
+  player.mp = 12;
+  SETUPS[key]?.(state, player);
+  if (meetRequirements && entry.requires?.mush) player.role = "mush";
+  const skill = meetRequirements ? entry.requires?.skill : undefined;
+  if (skill) ((MUSH_SKILLS as readonly string[]).includes(skill) ? player.mushSkills : player.skills).push(skill);
+  const def = ACTIONS[entry.action] as unknown as {
+    candidates(s: GameState, p: PlayerState): Record<string, unknown>[];
+    check(s: GameState, p: PlayerState, a: unknown): string | null;
+  };
+  const legal = def.candidates(state, player).filter((a) => def.check(state, player, a) === null);
+  // An item's action may name other equipment (a capsule names the tank), and equipment's may name an item (the kitchen
+  // names the ration): only the fields of the probe's own kind must name it.
+  const fields = probe.kind === "item" ? ["item", "weapon", "fruit"] : ["equipment"];
+  return legal.some((a) => fields.every((f) => !(f in a)) || fields.some((f) => a[f] === WIKI_PROBE));
+}
+
+describe("wiki catalog", () => {
+  it("lists only types that have a page, and every equipment type it names exists", () => {
+    const pages = new Set<string>(wikiItemTypes());
+    for (const type of Object.keys(ITEM_ACTIONS)) expect(pages.has(type), type).toBe(true);
+    for (const type of Object.keys(EQUIPMENT_ACTIONS)) expect(wikiEquipmentTypes(), type).toContain(type);
+    expect(wikiEquipmentTypes()).not.toContain("SUPERKUBE");
+    expect(Object.keys(EQUIPMENT_TYPES)).toContain("SUPERKUBE");
+  });
+
+  it("leaves out types with no effect yet, and gives each grouped family one page", () => {
+    const unbuilt = (Object.keys(ITEM_TYPES) as ItemTypeId[]).filter((t) => ITEM_TYPES[t].notImplemented);
+    expect(unbuilt.length).toBeGreaterThan(0);
+    for (const t of unbuilt) expect(wikiItemTypes()).not.toContain(t);
+    for (const [group, ids] of Object.entries(WIKI_ITEM_GROUPS)) {
+      for (const id of ids) {
+        expect(wikiItemGroup(id)).toBe(group);
+        expect(wikiItemTypes()).not.toContain(id);
+      }
+    }
+  });
+
+  it("offers every listed action in its situation, and only with its requirements met", () => {
+    const missing: string[] = [];
+    const ungated: string[] = [];
+    for (const { probe, entry, key } of allEntries()) {
+      if (key in NEEDS_SITUATION) continue;
+      if (!offered(probe, entry, key, true)) missing.push(key);
+      else if (entry.requires && offered(probe, entry, key, false)) ungated.push(key);
+    }
+    expect(missing).toEqual([]);
+    expect(ungated).toEqual([]);
+  });
+
+  it("reads prices from the rules", () => {
+    const knife = wikiItemFacts(DEFAULT_CONFIG, "knife");
+    expect(knife.actions).toEqual([{ action: "attack", ap: DEFAULT_CONFIG.weapons.cost.ap, mp: 0, chance: DEFAULT_CONFIG.weapons.types.knife!.accuracy }]);
+    expect(knife.dismantle?.ap).toBe(DEFAULT_CONFIG.dismantle.cost.ap);
+    expect(knife.hide?.ap).toBe(DEFAULT_CONFIG.hide.cost.ap);
+    const pod = wikiEquipmentFacts(DEFAULT_CONFIG, "SURGERY_POD");
+    expect(pod.actions[0]).toMatchObject({ action: "surgery", ap: DEFAULT_CONFIG.surgery.cost.apOther });
+  });
+
+  it("is the same whatever the seed, so nothing drawn per game reaches a page", () => {
+    const catalog = (seed: number) => ({
+      items: [...wikiItemTypes(), "drug_1", "fruit03", "graft_fruit01_fruit02"].map((t) => wikiItemFacts(DEFAULT_CONFIG, t as ItemTypeId, seed)),
+      equipment: wikiEquipmentTypes().map((t) => wikiEquipmentFacts(DEFAULT_CONFIG, t, seed)),
+      plants: wikiPlantFacts(DEFAULT_CONFIG, seed),
+    });
+    expect(catalog(7)).toEqual(catalog(1234));
+  });
+});

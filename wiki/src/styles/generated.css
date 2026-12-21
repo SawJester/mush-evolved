@@ -176,3 +176,95 @@
 .wiki-list:has(.wiki-skill-note) li + li {
   margin-top: var(--wiki-unit);
 }
+
+/* The generated item pages (#680). */
+.wiki-item-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.wiki-flavour {
+  font-style: italic;
+}
+/* The actions table: narrow enough for a 360px screen, cells wrap. */
+.wiki-actions {
+  width: 100%;
+}
+.wiki-actions td,
+.wiki-actions th {
+  vertical-align: middle;
+}
+.wiki-skill-link {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+.wiki-skill-link img {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  image-rendering: pixelated;
+}
+.wiki-facts dt {
+  font-weight: 600;
+}
+.wiki-facts dd {
+  margin: 0 0 0.5rem;
+}
+.wiki-scrap {
+  margin: 0.25rem 0 0;
+}
+/* A family's members (drugs, fruits, 66 hybrids) in columns as wide as the screen allows. */
+.wiki-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+.wiki-members li {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+}
+/* The icon keeps its slot; a long name wraps beside it. */
+.wiki-members img {
+  flex: none;
+  margin: 0;
+}
+.wiki-members span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Starlight's content rule gives each element after the first a top margin; a grid gap spaces them instead. */
+.wiki-members li + li {
+  margin-top: 0;
+}
+/* An equipment page's sprite: a cut of the ship's sheet, one em wide (the page sets the font size to a whole multiple). */
+.wiki-equipment-sprite {
+  flex: none;
+  width: 1em;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.wiki-inline-icon {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.wiki-inline-icon img {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  image-rendering: pixelated;
+}
+/* What an action requires, on its own line under the action's name. */
+.wiki-requires {
+  display: block;
+  font-size: var(--sl-text-sm);
+}
+/* A card's text sits beside its art when there is room, under it on a narrow screen. */
+.wiki-card > p {
+  flex: 1 1 14rem;
+}
