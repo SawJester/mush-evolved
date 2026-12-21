@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "server": {
+      "entry": ["scripts/*.trial.ts", "scripts/vitest.trial.config.ts", "src/*.typecheck.ts", "src/apiTypes.ts"]
+    },
+    "tools": {
+      "entry": ["src/dev/seedSalt/setup.ts", "src/dev/seedSalt/vitest.config.ts", "src/ops/deployGuard.ts"]
+    },
+    "web": {
+      "ignoreDependencies": ["@fontsource/days-one", "@fontsource/jersey-10", "@fontsource/kanit"]
+    }
+  }
+}
