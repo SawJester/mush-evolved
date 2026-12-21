@@ -2,6 +2,7 @@ import { Action, isString, REACTOR_BROKEN, TRAVEL_UNDERWAY } from "./action.ts";
 import { logPublic } from "../log.ts";
 import { canSteer, canTurn, isTraveling, isTurnSide, TURN_SIDES, turned, type TurnSide } from "../navigation.ts";
 import { commandTerminalsHere } from "../pilgred.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type TurnShipActionData = { type: "turn_ship"; equipment: string; side: TurnSide };
@@ -39,6 +40,7 @@ export class TurnShipAction extends Action<TurnShipActionData> {
   override apply(state: GameState, player: PlayerState, target: TurnShipActionData): void {
     state.navigation.heading = turned(state.navigation.heading, target.side);
     state.navigation.lastTurn = { n: (state.navigation.lastTurn?.n ?? 0) + 1, side: target.side };
+    recordStat(state, player, "ship_turns");
     logPublic(state, player.room, "turnedShip", { name: player.character, direction: state.navigation.heading });
   }
 }

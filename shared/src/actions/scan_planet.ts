@@ -64,9 +64,10 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
     const [position, rng] = pickPosition(state.rng, freePositions(state), state.config.astro.distance);
     const [planet, next] = generatePlanet(rng, `planet-${state.nextPlanetId++}`, position!, sizeRangeOn(state.config.astro, dayOf(state).day));
     state.rng = next;
-    revealWithMaps(state, planet);
+    const revealed = revealWithMaps(state, planet);
     state.planets[player.id] = [...planetsOf(state, player.id), planet];
     recordStat(state, player, "planets_scanned");
+    recordStat(state, player, "sectors_revealed", revealed);
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetFound", { planet: planet.name });
     grantGlory(state, "PLANET_SEARCHER", player.id); // #548: Frieda's
@@ -79,15 +80,18 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
 }
 
 /** The Magellan Liquid Maps' sectors on a newly found planet (`ScanPlanetAction`). Mutates a state the caller already cloned. */
-function revealWithMaps(state: GameState, planet: Planet): void {
+function revealWithMaps(state: GameState, planet: Planet): number {
   const { room, sectors } = state.config.liquidMap;
   const maps = itemsIn(state, { kind: "room", id: room }).filter((i) => i.type === LIQUID_MAP_ITEM && isWorking(i) && i.hiddenBy === undefined).length;
+  let revealed = 0;
   for (let m = 0; m < maps; m++) {
     for (let n = roll(state, sectors); n > 0; n--) {
       const [index, rng] = pickSeekSector(state.rng, planet);
       state.rng = rng;
-      if (index === null) return;
+      if (index === null) return revealed;
       planet.sectors[index]!.known = true;
+      revealed++;
     }
   }
+  return revealed;
 }

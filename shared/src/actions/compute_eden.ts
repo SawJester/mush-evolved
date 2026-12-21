@@ -1,6 +1,7 @@
 import { Action, type ActionCost, DIRTY, isString } from "./action.ts";
 import { edenFragmentsIn, superCalcsHere } from "../eden.ts";
 import { logPrivate, logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ComputeEdenActionData = { type: "compute_eden"; equipment: string };
@@ -48,6 +49,7 @@ export class ComputeEdenAction extends Action<ComputeEdenActionData> {
   override apply(state: GameState, player: PlayerState): void {
     state.eden.computed = true;
     state.eden.computedBy = player.mind;
+    recordStat(state, player, "eden_computations");
     logPublic(state, player.room, "edenComputed", { name: player.character });
   }
 

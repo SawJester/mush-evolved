@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753, #754, #755): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755, #756): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -146,7 +146,36 @@ export const STAT_GROUPS = {
     "genius_activations",
   ],
   // Navigation, Space Combat & Expeditions
-  navigation: ["planets_scanned", "planets_analyzed", "sectors_explored", "expeditions_joined", "hunters_killed", "asteroids_destroyed", "patrol_takeoffs"],
+  navigation: [
+    "planets_scanned",
+    "planets_analyzed",
+    "sectors_explored",
+    "expeditions_joined",
+    "hunters_killed",
+    "asteroids_destroyed",
+    "patrol_takeoffs",
+    // v2, #756
+    "sectors_revealed",
+    "planets_deleted",
+    "jumps_triggered",
+    "ship_turns",
+    "u_turns",
+    "eden_computations",
+    "patrol_landings",
+    "rough_manoeuvres",
+    "patrol_ships_destroyed_by_pilot",
+    "turret_shots_fired",
+    "turret_hits",
+    "patrol_shots_fired",
+    "patrol_hits",
+    "expedition_fights_won",
+    "expedition_loot_brought_back",
+    "expedition_fruits_brought_back",
+    "expedition_artifacts_brought_back",
+    "expedition_starmaps_brought_back",
+    "expedition_accidents_suffered",
+    "expeditions_sabotaged",
+  ],
   // Social & Chat
   social: ["chat_messages_total", "jokes_told", "comforts_given"],
   // Combat & Security
