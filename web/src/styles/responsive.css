@@ -291,6 +291,7 @@
     margin: 0;
   }
   /* How many actions the row clipped: the --badge blue, informational. Count is in the label. */
+  /* More: a regular icon button (styles/buttons.css) with the Inspect tab's icon. */
   .peek-more {
     position: relative;
   }

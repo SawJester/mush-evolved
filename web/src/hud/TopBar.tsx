@@ -115,7 +115,7 @@ export function TopBar({
       <ShipStatus preselection={view.preselection} orbit={view.navigation.orbitName} traveling={view.navigation.traveling} launched={view.launched?.destination ?? null} expedition={view.expedition} shared={sharedPlanet} sharedBy={sharedPlanetBy} />
     </span>
   );
-  // Phones: the actions live in a hamburger menu, at the strip's right end, to save top bar space.
+  // Phones: the actions (End cycle, Settings, Main menu) live in a hamburger menu, at the strip's right end, to save top bar space.
   const menu = mobile && (
     <Menu.Root>
       <Menu.Trigger className="icon-regular" aria-label={t(($) => $.menu.open)}>
@@ -140,6 +140,9 @@ export function TopBar({
               <img className="menu-item-icon" src={SETTINGS_ICON} alt="" />
               {t(($) => $.settings.title)}
             </Menu.Item>
+            <Menu.Item nativeButton render={<button type="button" />} onClick={onLeave}>
+              {t(($) => $.topBar.mainMenu)}
+            </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
@@ -157,6 +160,7 @@ export function TopBar({
       leaveShip={!onLeaveShip || view.phase === "ended" ? null : !view.you.alive || watching ? "dead" : view.preselection ? "preselection" : null}
       onLeave={onLeave}
       hideTrigger={mobile}
+      mainMenu={!mobile}
       {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}
     />
   );

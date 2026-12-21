@@ -43,6 +43,7 @@ export function SettingsDialog({
   open,
   onOpenChange,
   hideTrigger = false,
+  mainMenu = true,
 }: {
   /** The server's dev flag. Without it the Cheats tab is not drawn at all. */
   cheatsAllowed: boolean;
@@ -72,6 +73,8 @@ export function SettingsDialog({
   onOpenChange?: (open: boolean) => void;
   /** Leave out the gear button when something else opens the dialog. */
   hideTrigger?: boolean;
+  /** The Main menu button in the title bar; phones have it in the top bar's menu instead. */
+  mainMenu?: boolean;
 }) {
   const { t } = useTranslation();
   const fogDepth = useFogDepth();
@@ -97,7 +100,7 @@ export function SettingsDialog({
       <FramedDialog
         heading={t(($) => $.settings.title)}
         closeLabel={t(($) => $.settings.close)}
-        actions={<button type="button" className="settings-main-menu" onClick={onLeave}>{t(($) => $.topBar.mainMenu)}</button>}
+        actions={mainMenu && <button type="button" className="settings-main-menu" onClick={onLeave}>{t(($) => $.topBar.mainMenu)}</button>}
       >
         <Tabs.Root className="settings-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
           <TerminalTabList>

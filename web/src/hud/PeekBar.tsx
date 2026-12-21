@@ -253,11 +253,11 @@ function Bar({
       {/* The badge counts the actions clipped off the row; informational (blue), not an alert. */}
       <button
         type="button"
-        className="peek-more"
+        className="peek-more icon-regular"
         onClick={onMore}
         aria-label={clipped > 0 ? t(($) => $.peek.moreHidden, { count: clipped }) : t(($) => $.peek.more)}
       >
-        <img className="tab-icon" src={TAB_ICONS.inspect} alt="" />
+        <img src={TAB_ICONS.inspect} alt="" />
         {clipped > 0 && (
           <span className="peek-more-badge" aria-hidden="true">
             {clipped}

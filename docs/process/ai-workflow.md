@@ -9347,7 +9347,12 @@ Owner asked to drop the performance-based step-down. Auto is now fixed per devic
 - Cells showed to the left of the sticky stat names and header cell (both pages): sticky `left: 0` sticks at the scroller's content edge, so the scroller's side padding was a strip where scrolled cells stayed visible. Moved the side padding onto `.end-stats`, as the top padding already was for the same reason.
 - Replay link moved to the verdict's right as on a Voyages card; the "Game that ended {date}" heading replaced by plain Voyages.
 
+## 2026-12-21: Phone top bar: Main menu in the hamburger, crew count as a badge
+
+- Phones: Main menu moved out of the Settings title bar into the top bar's hamburger menu (SettingsDialog `mainMenu` prop, off on mobile; desktop keeps it in Settings). The compact crew button is now a regular icon button with the living figure and the living count on an info `tab-badge` over its corner, like the room view's ship button. Interpreted "the extra resources" as the ship resources button's alert badge; worth confirming with the owner.
+
 ## 2026-12-21: Replay transport tidy-up (phone strip, day notches)
 
 - Dropped the phone strip's cycle label (the timeline and sr-only status already say it), moved All-seeing into the ⋯ menu, and made the step, play and ⋯ buttons `icon-regular`. Day notches mark where each day begins on the scrubber (`dayStarts` in `replay/transport.ts`, tested).
 - Correction: I first moved the channel picker into the ⋯ menu as radio items; the owner preferred an `icon-regular` trigger with the global chat icon that pulses (the watch button's spectating glow) while a channel is followed, with the switcher growing to fill the strip.
+- Follow-up: the crew count badge sits centred on the button's top edge (the corner badge covered the figure), and the peek bar's More (Inspect) button is a regular icon button (`icon-regular`).
