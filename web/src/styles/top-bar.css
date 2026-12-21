@@ -766,6 +766,7 @@
    button's centring leave room for the badge's upper half). `top` is from the padding box, inside the button art's 5px
    edge, so it moves up by that edge to reach the art's outer edge. */
 .crew-button > .tab-badge {
+  /* fixed scale: matches the button art's 5px edge (buttons.css), which keeps its size */
   top: calc(-5px * var(--art-1));
   left: 50%;
   right: auto;
