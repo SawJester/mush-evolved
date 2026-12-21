@@ -1232,7 +1232,6 @@
     "nobodyAboard": "Le vaisseau attend son équipage : personne n'est encore monté à bord.",
     "transport": "Commandes du replay",
     "dayCycle": "Jour {{day}} · cycle {{cycle}}",
-    "cycleSelect": "Aller au cycle",
     "timeline": "Chronologie",
     "stepBack": "Pas en arrière",
     "stepForward": "Pas en avant",

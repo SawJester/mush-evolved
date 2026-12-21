@@ -388,6 +388,8 @@ export default function ReplayPage() {
     }
     setAllSeeing(all);
   }, []);
+  // A double press on a door or a minimap room watches that room, keeping all-seeing as it is.
+  const watchRoom = useCallback((room: RoomId) => onPerspective({ kind: "room", room }, allSeeing), [onPerspective, allSeeing]);
   // Back to where the game is listed: the finished games, or the lobby for a single-player game (never in the list).
   const home = replay.summary?.singlePlayer ? "/" : "/games";
   const leave = useCallback(() => navigate(home), [navigate, home]);
@@ -468,6 +470,7 @@ export default function ReplayPage() {
             snapWalks={walk.snap}
             replayHud={replayHud}
             observer={followedRoom !== null}
+            onWatchRoom={watchRoom}
           />
         </ChatSearchProvider>
       </ChatPagesProvider>

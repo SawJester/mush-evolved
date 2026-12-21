@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
+import { DOUBLE_PRESS_MS } from "./hud/DoublePress.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
 import { ComaNotice } from "./hud/ComaNotice.tsx";
 import { DeathNotice } from "./hud/DeathNotice.tsx";
@@ -109,7 +110,16 @@ export interface GameViewProps {
    * scene occupants, minimap, crew bar, mentions, search and damage flashes.
    */
   observer?: boolean | undefined;
+  /**
+   * A replay's room camera switch: a double press on a room in the minimap, or on one of the room's doors, watches
+   * that room (in place of the move a door's double press makes in a live game). Every door of the room counts.
+   */
+  onWatchRoom?: ((room: RoomId) => void) | undefined;
 }
+
+/** Two presses on the same door or minimap room within this long make a double press (the action buttons' window). */
+const WATCH_PRESS_MS = DOUBLE_PRESS_MS;
+const ignoreMove = () => {};
 
 const LIVE: ServerClock = { offset: 0 };
 /**
@@ -124,7 +134,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false }: GameViewProps) {
+export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false, onWatchRoom }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -286,7 +296,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
 
   const { you } = view;
   const comatose = !observer && you.alive && view.statuses.includes("coma") && view.phase !== "ended";
-  const reachable = new Set(legalIn(view).flatMap((a) => (a.type === "move" ? [a.to] : [])));
+  const reachable = onWatchRoom ? new Set(view.doors.map((d) => d.to)) : new Set(legalIn(view).flatMap((a) => (a.type === "move" ? [a.to] : [])));
   // Away with an expedition, or aboard the docked Icarus (owner, 2026-11-17): both show the Icarus panel. Aboard, you
   // are still in the bay (#469), where the others see you and can reach you.
   const isLost = !observer && isLostPlace(you.room);
@@ -331,12 +341,32 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const flashes = useDamageFlashes(view, snapWalks, observer);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
-  const move = (to: string) => act({ type: "move", to });
+  const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
+  // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
+  // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.
+  const doorPress = useRef<{ to: RoomId; at: number; inspect: ReturnType<typeof setTimeout> | null } | null>(null);
+  useEffect(() => () => {
+    const pending = doorPress.current?.inspect;
+    if (pending) clearTimeout(pending);
+  }, []);
   const select = (t: Target | null) => {
     markSelected();
     setSelected(t);
   };
   const tapDoor = (to: RoomId) => {
+    if (onWatchRoom) {
+      const last = doorPress.current;
+      if (last?.inspect) clearTimeout(last.inspect);
+      if (last && last.to === to && performance.now() - last.at < WATCH_PRESS_MS) {
+        doorPress.current = null;
+        onWatchRoom(to);
+        return;
+      }
+      select({ kind: "door", id: doorId(you.room, to) });
+      const inspect = observer && mobile ? setTimeout(() => showPanel("inspect"), WATCH_PRESS_MS) : null;
+      doorPress.current = { to, at: performance.now(), inspect };
+      return;
+    }
     select({ kind: "door", id: doorId(you.room, to) });
     if (observer && mobile) showPanel("inspect");
   };
@@ -586,7 +616,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 teleport={!observer && you.cheats.includes("instantActions")}
                 snap={snapWalks}
                 doorMoves={doorMoves}
-                onMove={move}
+                // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
+                onMove={onWatchRoom ? ignoreMove : move}
                 onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
@@ -708,6 +739,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   onOpenChange={openChange.map}
                   hoverable={focus === "none" || focus === "map"}
                   onTeleport={!observer && kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
+                  onWatchRoom={onWatchRoom}
                 />
               </div>
             )}

@@ -9,13 +9,15 @@
 // hover, so a tap expands it (with a close button) and tapping a room names it
 // the same way. Keyboard focus on a room names it too. In development, with the infiniteMp cheat on, a double click
 // on a room teleports you there through the Superkube's teleport option. Presentational only: whether it is open is the room view's
-// focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open.
+// focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open. In a replay,
+// a double press on a room (two clicks or taps) switches the room camera to it.
 
-import { useState, type CSSProperties, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DoorId, RoomId } from "@mush2/shared";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
 import type { MinimapBrokenEquipment } from "./plan.ts";
+import { DOUBLE_PRESS_MS } from "../hud/DoublePress.tsx";
 
 export function Minimap({
   here,
@@ -30,6 +32,7 @@ export function Minimap({
   onOpenChange,
   hoverable,
   onTeleport,
+  onWatchRoom,
 }: {
   /** The room you are in. */
   here: RoomId;
@@ -53,6 +56,8 @@ export function Minimap({
   hoverable: boolean;
   /** Development only, with the infiniteMp cheat: a double click on a room teleports you there (the Superkube's teleport). */
   onTeleport?: ((room: RoomId) => void) | undefined;
+  /** A replay: a double press on a room (two clicks, taps or Enter presses) watches it with the room camera. */
+  onWatchRoom?: ((room: RoomId) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [hovering, setHovering] = useState(false);
@@ -71,6 +76,19 @@ export function Minimap({
   const close = () => {
     onOpenChange(false);
     setPointed(null);
+  };
+
+  // Counted from clicks, not the dblclick event, so two taps work too (as the action buttons count them).
+  const lastPress = useRef<{ room: RoomId; at: number } | null>(null);
+  const pressRoom = (room: RoomId) => {
+    const last = lastPress.current;
+    const now = performance.now();
+    if (last && last.room === room && now - last.at < DOUBLE_PRESS_MS) {
+      lastPress.current = null;
+      if (room !== here) onWatchRoom?.(room);
+      return;
+    }
+    lastPress.current = { room, at: now };
   };
 
   // Only real pointers hover; touch taps instead.
@@ -101,6 +119,7 @@ export function Minimap({
         interactive={expanded}
         onPoint={setPointed}
         onDoubleClickRoom={onTeleport ? (room) => room !== here && onTeleport(room) : undefined}
+        onSelectRoom={onWatchRoom ? pressRoom : undefined}
         onPointerUpSvg={(e) => touch(e) && !expanded && onOpenChange(true)}
         onPointerUpRoom={(room, e) => touch(e) && expanded && setPointed(room)}
       />

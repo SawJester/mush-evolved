@@ -9333,6 +9333,14 @@ Picked up from a handoff note after the server route landed. Each tracker screen
 
 Owner asked to drop the performance-based step-down. Auto is now fixed per device: Smooth on desktop, Balanced on the phone layout or a coarse pointer. Removed `FrameDropMonitor` (`web/src/iso/frameMonitor.ts` and its test) and the renderer's tick-source tracking, plus `stepDownAutoStarfield`, `nextAutoStepDown` and the remembered `autoLevel` in `graphics.ts`. A stored `autoLevel` from the old version is dropped when settings load, so devices that were lowered go back to their default. Worked first time apart from a missed test file under `web/tests/iso/`, which `verify:web` caught.
 
+## 2026-12-21: Replay polish: no cycle drop-down, scrubber tooltip, double press to watch a room, trackers/notes swap
+
+- Removed the replay's desktop cycle drop-down (the scrubber does the job); its `replay.cycleSelect` string went from en/fr/es. While the scrubber is dragged, a tooltip on the thumb shows the day and cycle the thumb is over, slid along so it stays inside the bar at either end.
+- The trackers button now stands next to the sack (phones: the ship button), with notes left of it, so a replay (no notes) leaves no gap; CSS only, with fallbacks for no trackers, dead and the cockpit stack.
+- A replay passes `onWatchRoom` to `GameView`: a double press on a minimap room or on a door switches to that room's camera. The two presses are counted from clicks (the `DOUBLE_PRESS_MS` window), not the dblclick event, so taps and Enter work; the room view's own dblclick move is replaced by a no-op there so a switch doesn't fire twice. On a phone room camera a door tap opens Inspect only after the window passes. Every door of the room counts as reachable in a replay.
+- Checked in headless Chromium: the drop-down is gone, the tooltip shows while dragging and goes on release, the minimap and door double press switch the camera on desktop and phone. Headless taps were too slow (550 ms apart) to test the phone room camera's door double tap.
+- Not done: the report that the replay's tabs don't swipe on phones. The iTrackie's swipe works the same in a replay as in a live game when driven with pointer events, so it needs the owner to say which tabs.
+
 ## 2026-12-21: Finished game page fixes (sticky stats header, replay link, heading)
 
 - The Stats tab's header row didn't stick on /games/<id>: the stats box scrolled sideways, so it was the sticky cells' scrollport, but it had no height, so nothing scrolled vertically inside it. Capped its height at a screen on that page.

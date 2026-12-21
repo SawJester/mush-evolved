@@ -129,10 +129,7 @@ export function Transport(props: TransportProps) {
         </>
       ) : (
         <>
-          <div className="replay-row">
-            <CycleSelect index={index} position={replay.position} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
-            {timeline}
-          </div>
+          <div className="replay-row">{timeline}</div>
           <div className="replay-row">
             {stepButton("eventBack", "⇤")}
             {stepButton("stepBack", "◀")}
@@ -166,40 +163,6 @@ function useChunkLabel(index: ReplayIndex, cyclesPerDay: number) {
     const day = dayAt(index, cycleStart(index, n), { cyclesPerDay });
     return day ? t(($) => $.replay.dayCycle, { day: day.day, cycle: day.cycleOfDay }) : "";
   };
-}
-
-interface CycleProps {
-  index: ReplayIndex;
-  position: number;
-  cyclesPerDay: number;
-  seek: (seq: number) => void;
-}
-
-function CycleSelect({ index, position, cyclesPerDay, seek }: CycleProps) {
-  const { t } = useTranslation();
-  const chunkLabel = useChunkLabel(index, cyclesPerDay);
-  const n = chunkOf(index, position);
-  return (
-    <Select.Root value={n} onValueChange={(v) => v !== null && seek(cycleStart(index, v))}>
-      <Select.Trigger className="replay-select" aria-label={t(($) => $.replay.cycleSelect)}>
-        <Select.Value>{() => chunkLabel(n)}</Select.Value>
-        <Select.Icon aria-hidden="true">▾</Select.Icon>
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="feature-select-positioner">
-          <Select.Popup className="feature-select-popup replay-select-popup">
-            <Select.List>
-              {index.chunks.map((_, c) => (
-                <Select.Item key={c} value={c} className="feature-select-item">
-                  <Select.ItemText>{chunkLabel(c)}</Select.ItemText>
-                </Select.Item>
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
-    </Select.Root>
-  );
 }
 
 interface TimelineProps {
@@ -285,7 +248,15 @@ function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDa
             className="replay-scrubber-thumb"
             aria-label={t(($) => $.replay.timeline)}
             getAriaValueText={(_, v) => chunkLabel(chunkAtTime(index, span.start + v))}
-          />
+          >
+            {/* While dragging, the day and cycle the thumb is over, where letting go lands. */}
+            {drag !== null && (
+              // Slid along with the thumb so it never runs off either end: its left edge at the start, its right edge at the end.
+              <span className="tooltip replay-scrubber-tip" style={{ transform: `translateX(${(-100 * Math.min(length, Math.max(0, drag))) / Math.max(1, length)}%)` }} aria-hidden="true">
+                {chunkLabel(chunkAtTime(index, span.start + drag))}
+              </span>
+            )}
+          </Slider.Thumb>
         </Slider.Track>
       </Slider.Control>
     </Slider.Root>

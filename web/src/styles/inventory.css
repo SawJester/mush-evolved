@@ -88,15 +88,15 @@
 }
 /* Zoom in, zoom out (and recenter while panned; ZoomControls, #727): one vertical strip of small icon buttons
    (.icon-strip-vertical, styles/buttons.css), flush with the corner's right edge, over whatever stands in the corner
-   (the sack, or the notes button when dead). On the overlays' layer, before them in the DOM, so an open panel covers it. */
+   (the sack, or the trackers or notes button when dead). On the overlays' layer, before them in the DOM, so an open panel covers it. */
 .zoom-controls {
   position: absolute;
   z-index: 3;
   right: 0.5rem;
   bottom: calc(0.5rem + var(--corner-button) + var(--space-2) + var(--peek-clear, 0px));
 }
-/* Nothing in the corner (no sack and no notes, as a replay's room camera would be): the strip takes it. */
-.room-view:not(:has(> .inventory-overlay, > .notes-overlay)) .zoom-controls {
+/* Nothing in the corner (no sack, trackers or notes): the strip takes it. */
+.room-view:not(:has(> .inventory-overlay, > .trackers-overlay, > .notes-overlay)) .zoom-controls {
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 /* Phones: the ship button in the lower-right corner, just left of the sack. Its card (a RoomOverlay panel)
@@ -247,25 +247,33 @@
   border: 0;
 }
 
-/* Private notes (#503, NotesOverlay, a RoomOverlay): a button just left of the sack (on phones, left of the ship
-   button), and a panel in the shared band. */
-.notes-controls {
+/* The trackers button (#673, TrackersOverlay, a RoomOverlay): just left of the sack (on phones, left of the ship button),
+   and a panel in the shared band. */
+.trackers-controls {
   position: absolute;
   right: calc(0.5rem + var(--corner-button) + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
-/* Dead, there is no sack: the corner is the notes button's. */
-.room-view:not(:has(> .inventory-overlay)) .notes-controls {
+/* Dead, there is no sack: the corner is the trackers button's. */
+.room-view:not(:has(> .inventory-overlay)) .trackers-controls {
   right: 0.5rem;
 }
-/* The trackers button (#673, TrackersOverlay): one slot left of the notes button, wherever that stands. */
-.trackers-controls {
+/* Private notes (#503, NotesOverlay): one slot left of the trackers button, wherever that stands, so a replay (no notes)
+   leaves no gap in the row. */
+.notes-controls {
   position: absolute;
   right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
-.room-view:not(:has(> .inventory-overlay)) .trackers-controls {
+.room-view:not(:has(> .inventory-overlay)) .notes-controls {
   right: calc(0.5rem + var(--corner-button) + 0.5rem);
+}
+/* No trackers (global chat unreadable): the notes button takes their slot. */
+.room-view:not(:has(> .trackers-overlay)) .notes-controls {
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
+}
+.room-view:not(:has(> .inventory-overlay)):not(:has(> .trackers-overlay)) .notes-controls {
+  right: 0.5rem;
 }
 .trackers-popup {
   display: flex;
@@ -510,33 +518,45 @@ button.notes-title-button {
 }
 
 @media (max-width: 1023px) {
-  /* Phones: left of the ship button, which sits left of the sack. */
-  .notes-controls {
+  /* Phones: the trackers button left of the ship button, which sits left of the sack. */
+  .trackers-controls {
     right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   }
-  /* Where the ship button stands on the sack instead (the patrol cockpit, the turret, the Icarus), the notes button stands on the
+  /* Where the ship button stands on the sack instead (the patrol cockpit, the turret, the Icarus), the trackers button stands on the
      ship button, so the corner stays one button wide and the panel keeps the width. */
-  .room-view:has(> .space-cockpit) .notes-controls,
-  .room-view:has(> .icarus-cabin) .notes-controls {
+  .room-view:has(> .space-cockpit) .trackers-controls,
+  .room-view:has(> .icarus-cabin) .trackers-controls {
     right: 0.5rem;
     bottom: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead, the sack's corner is free (the rule above the media query), so the ship button keeps its place. */
-  .room-view:not(:has(> .inventory-overlay)) .notes-controls {
+  .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
     right: 0.5rem;
   }
-  /* The trackers button: left of the notes button, so four in a row (sack, ship, notes, trackers). */
-  .trackers-controls {
+  /* The notes button: left of the trackers button, so four in a row (sack, ship, trackers, notes). */
+  .notes-controls {
     right: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem));
   }
-  /* Stacked on the notes button where that stands on the ship button. */
-  .room-view:has(> .space-cockpit) .trackers-controls,
-  .room-view:has(> .icarus-cabin) .trackers-controls {
+  /* Stacked on the trackers button where that stands on the ship button. */
+  .room-view:has(> .space-cockpit) .notes-controls,
+  .room-view:has(> .icarus-cabin) .notes-controls {
     right: 0.5rem;
     bottom: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
-  /* Dead: notes in the corner, the ship button left of it, the trackers button left of that. */
-  .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
+  /* Dead: trackers in the corner, the ship button left of it, the notes button left of that. */
+  .room-view:not(:has(> .inventory-overlay)) .notes-controls {
     right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
+  }
+  /* No trackers: the notes button takes their place in each of the above. */
+  .room-view:not(:has(> .trackers-overlay)) .notes-controls {
+    right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
+  }
+  .room-view:has(> .space-cockpit):not(:has(> .trackers-overlay)) .notes-controls,
+  .room-view:has(> .icarus-cabin):not(:has(> .trackers-overlay)) .notes-controls {
+    right: 0.5rem;
+    bottom: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
+  }
+  .room-view:not(:has(> .inventory-overlay)):not(:has(> .trackers-overlay)) .notes-controls {
+    right: 0.5rem;
   }
 }

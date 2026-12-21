@@ -1232,7 +1232,6 @@
     "nobodyAboard": "La nave espera a su tripulación: todavía no ha subido nadie a bordo.",
     "transport": "Controles de la repetición",
     "dayCycle": "Día {{day}} · ciclo {{cycle}}",
-    "cycleSelect": "Ir al ciclo",
     "timeline": "Cronología",
     "stepBack": "Paso atrás",
     "stepForward": "Paso adelante",

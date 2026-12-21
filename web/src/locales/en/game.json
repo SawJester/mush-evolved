@@ -1215,7 +1215,6 @@
     "nobodyAboard": "The ship is waiting for its crew: nobody has boarded yet.",
     "transport": "Replay controls",
     "dayCycle": "Day {{day}} · cycle {{cycle}}",
-    "cycleSelect": "Go to cycle",
     "timeline": "Timeline",
     "stepBack": "Step back",
     "stepForward": "Step forward",

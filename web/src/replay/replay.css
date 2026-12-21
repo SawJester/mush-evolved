@@ -215,6 +215,15 @@ button.replay-older-build:focus-visible {
   outline: none;
 }
 
+/* The day and cycle under the thumb while dragging (Timeline): a tooltip above it. */
+.replay-scrubber-thumb .replay-scrubber-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+  max-width: none;
+  white-space: nowrap;
+}
+
 .replay-scrubber-thumb:focus-visible {
   box-shadow: 0 0 0 3px var(--highlight);
 }
