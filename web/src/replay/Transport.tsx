@@ -1,6 +1,6 @@
 // The replay's playback controls (#370, docs/plans/replay-viewer.md, story 4), in GameView's `transport` slot. A
-// desktop bar with every control, or a phone strip (the timeline over step back, play, step forward, the cycle, the
-// switcher, the channel picker as an icon) with the rest in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
+// desktop bar with every control, or a phone strip (the timeline over step back, play, step forward, the switcher and
+// the channel picker as an icon) with the rest (All-seeing among them) in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
 
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
@@ -8,12 +8,12 @@ import { Slider } from "@base-ui/react/slider";
 import { type ChannelId, characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
+import { CHECK_ICON, TAB_ICONS, UNCHECK_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";
-import { chunkAtTime, cycleStart, dayAt, type FilteredStop, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
+import { chunkAtTime, cycleStart, dayAt, dayStarts, type FilteredStop, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
 import type { Replay } from "./useReplay.ts";
 
 /** A replay's frozen clock: the step's time, and the next stop's while playing. */
@@ -97,12 +97,12 @@ export function Transport(props: TransportProps) {
     </span>
   );
   const stepButton = (key: Exclude<TransportKey, "playPause">, glyph: string) => (
-    <button type="button" className="replay-icon-button" aria-label={t(($) => $.replay[key])} disabled={targets[key] === null} onClick={() => go(key)}>
+    <button type="button" className="icon-regular" aria-label={t(($) => $.replay[key])} disabled={targets[key] === null} onClick={() => go(key)}>
       <span aria-hidden="true">{glyph}</span>
     </button>
   );
   const play = (
-    <button type="button" className="replay-icon-button replay-play" aria-label={playing ? t(($) => $.replay.pause) : t(($) => $.replay.play)} aria-pressed={playing} onClick={onPlayPause}>
+    <button type="button" className="icon-regular replay-play" aria-label={playing ? t(($) => $.replay.pause) : t(($) => $.replay.play)} aria-pressed={playing} onClick={onPlayPause}>
       <span aria-hidden="true">{playing ? "❚❚" : "▶"}</span>
     </button>
   );
@@ -119,9 +119,7 @@ export function Transport(props: TransportProps) {
             {stepButton("stepBack", "◀")}
             {play}
             {stepButton("stepForward", "▶")}
-            <span className="replay-cycle-label" aria-hidden="true">
-              {props.searching ? t(($) => $.replay.searching) : label}
-            </span>
+            {searching}
             <Perspective {...props} />
             <ChannelSelect {...props} />
             <MoreMenu {...props} />
@@ -209,6 +207,7 @@ function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDa
   // A time dragged to whose cycle is still loading: where to go once it comes.
   const [pending, setPending] = useState<number | null>(null);
   const span = timeSpan(index);
+  const days = useMemo(() => dayStarts(index, { cyclesPerDay }), [index, cyclesPerDay]);
 
   useEffect(() => {
     if (pending === null) return;
@@ -243,6 +242,10 @@ function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDa
       <Slider.Control className="replay-scrubber-control">
         <Slider.Track className="replay-scrubber-track">
           <Slider.Indicator className="replay-scrubber-fill" />
+          {/* A notch where each day begins; the thumb's value text already says the day, so a screen reader skips these. */}
+          {days.map((d) => (
+            <span key={d.day} className="replay-day-notch" style={{ left: `${(100 * (d.at - span.start)) / length}%` }} aria-hidden="true" />
+          ))}
           <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} start={span.start} length={length} />
           <Slider.Thumb
             className="replay-scrubber-thumb"
@@ -319,6 +322,13 @@ function useSeatName() {
   return (s: SeatAt) => (s.moved ? t(($) => $.replay.seatMoved, { character: characterGivenName(s.character), start: characterGivenName(s.start) }) : characterGivenName(s.character));
 }
 
+/** What the switcher follows now: the followed room, else the followed seat (null before the seats are known). */
+function perspectiveTarget({ seats, followed, followedRoom }: TransportProps["replay"]): PerspectiveTarget | null {
+  if (followedRoom !== null) return { kind: "room", room: followedRoom };
+  const seat = seats.find((s) => s.seat === followed);
+  return seat ? { kind: "seat", seat: seat.seat } : null;
+}
+
 /** The perspective switcher ("All-seeing" or a seat's own / room-public view) with seats followed by the ship's rooms (#654). */
 function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProps) {
   const { t, i18n } = useTranslation();
@@ -330,12 +340,7 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
     [rooms, names, i18n.language],
   );
   const currentSeat = followedRoom === null ? seats.find((s) => s.seat === followed) : undefined;
-  const currentTarget: PerspectiveTarget | null =
-    followedRoom !== null
-      ? { kind: "room", room: followedRoom }
-      : currentSeat
-        ? { kind: "seat", seat: currentSeat.seat }
-        : null;
+  const currentTarget = perspectiveTarget(replay);
   if (!currentTarget) return null;
 
   const value = currentTarget.kind === "room" ? `room:${currentTarget.room}` : `seat:${currentTarget.seat}`;
@@ -357,12 +362,13 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
 
   return (
     <div className="replay-perspective">
-      {/* A checkbox chip like the room log's Room and Personal (RoomLog.tsx `ModeChips`): the plain sprite either way. */}
-      <button type="button" className="replay-all-seeing" aria-pressed={allSeeing} onClick={() => onPerspective(currentTarget, !allSeeing)}>
-        <img className="log-chip-box" src={allSeeing ? CHECK_ICON : UNCHECK_ICON} alt="" />
-        {mobile ? <span aria-hidden="true">👁</span> : t(($) => $.replay.allSeeing)}
-        {mobile && <span className="sr-only">{t(($) => $.replay.allSeeing)}</span>}
-      </button>
+      {/* A checkbox chip like the room log's Room and Personal (RoomLog.tsx `ModeChips`): the plain sprite either way. On a phone it is in the ⋯ menu. */}
+      {!mobile && (
+        <button type="button" className="replay-all-seeing" aria-pressed={allSeeing} onClick={() => onPerspective(currentTarget, !allSeeing)}>
+          <img className="log-chip-box" src={allSeeing ? CHECK_ICON : UNCHECK_ICON} alt="" />
+          {t(($) => $.replay.allSeeing)}
+        </button>
+      )}
       <Select.Root value={value} onValueChange={onSelect}>
         <Select.Trigger className="replay-select replay-seat" aria-label={t(($) => $.replay.perspective)}>
           <Select.Value>{() => (mobile ? shortLabel : badge)}</Select.Value>
@@ -407,7 +413,7 @@ const NO_CHANNEL = "";
 
 /**
  * The channel picker (#655): follow one of the channels this perspective reads, or none. On a phone the trigger is an
- * icon, outlined while a channel is followed (the followed channel is open in the iTrackie).
+ * icon button with the global chat's icon, pulsing while a channel is followed (as the watch button does while spectating).
  */
 function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps) {
   const { t } = useTranslation();
@@ -415,11 +421,16 @@ function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps)
   const shown = current ? t(($) => $.replay.followingChannel, { name: current.name }) : t(($) => $.replay.noChannel);
   return (
     <Select.Root value={channel ?? NO_CHANNEL} onValueChange={(v) => v !== null && onChannel(v === NO_CHANNEL ? null : (v as ChannelId))}>
-      <Select.Trigger className="replay-select replay-channel" aria-label={t(($) => $.replay.channel)} data-following={current ? "" : undefined}>
-        <Select.Value>{() => (mobile ? <span aria-hidden="true">💬</span> : shown)}</Select.Value>
-        {mobile && <span className="sr-only">{shown}</span>}
-        <Select.Icon aria-hidden="true">▾</Select.Icon>
-      </Select.Trigger>
+      {mobile ? (
+        <Select.Trigger className="icon-regular replay-channel-icon" aria-label={`${t(($) => $.replay.channel)}: ${shown}`} data-following={current ? "" : undefined}>
+          <img src={TAB_ICONS.global} alt="" />
+        </Select.Trigger>
+      ) : (
+        <Select.Trigger className="replay-select replay-channel" aria-label={t(($) => $.replay.channel)}>
+          <Select.Value>{() => shown}</Select.Value>
+          <Select.Icon aria-hidden="true">▾</Select.Icon>
+        </Select.Trigger>
+      )}
       <Select.Portal>
         <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="feature-select-positioner">
           <Select.Popup className="feature-select-popup replay-select-popup">
@@ -440,9 +451,10 @@ function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps)
   );
 }
 
-/** The phone strip's overflow: events, cycles, speed, skip, and only this player. */
-function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onOnly }: TransportProps) {
+/** The phone strip's overflow: events, cycles, All-seeing, skip, only this player and speed. */
+function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onOnly, allSeeing, onPerspective }: TransportProps) {
   const { t } = useTranslation();
+  const target = perspectiveTarget(replay);
   const item = (key: "eventBack" | "eventForward" | "cycleBack" | "cycleForward") => (
     <Menu.Item render={<button type="button" />} nativeButton disabled={targets[key] === null} onClick={() => go(key)}>
       {t(($) => $.replay[key])}
@@ -450,7 +462,7 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
   );
   return (
     <Menu.Root>
-      <Menu.Trigger className="replay-icon-button" aria-label={t(($) => $.replay.more)}>
+      <Menu.Trigger className="icon-regular" aria-label={t(($) => $.replay.more)}>
         <span aria-hidden="true">⋯</span>
       </Menu.Trigger>
       <Menu.Portal>
@@ -460,6 +472,14 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
             {item("eventForward")}
             {item("cycleBack")}
             {item("cycleForward")}
+            {target && (
+              <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={allSeeing} onCheckedChange={(v) => onPerspective(target, v)} closeOnClick={false}>
+                <Menu.CheckboxItemIndicator keepMounted className="replay-check">
+                  {allSeeing ? "☑" : "☐"}
+                </Menu.CheckboxItemIndicator>
+                {t(($) => $.replay.allSeeing)}
+              </Menu.CheckboxItem>
+            )}
             <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={skip} onCheckedChange={onSkip} closeOnClick={false}>
               <Menu.CheckboxItemIndicator keepMounted className="replay-check">
                 {skip ? "☑" : "☐"}

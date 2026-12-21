@@ -26,6 +26,7 @@ import {
   type ChunkMarks,
   cycleStart,
   dayAt,
+  dayStarts,
   filteredSteps,
   followableChannel,
   glideAt,
@@ -451,6 +452,15 @@ describe("timeline", () => {
     expect(timeSpan(index)).toEqual({ start: 0, end: 2900 });
     expect(timeSpan(makeIndex(0))).toBeNull();
     expect(timeSpan(makeIndex(1))).toEqual({ start: 0, end: 900 });
+  });
+
+  it("puts a day notch where each day after the first begins", () => {
+    // Cycles 1..7 at 3 a day: days begin at cycles 4 and 7 (chunks 3 and 6).
+    expect(dayStarts(makeIndex(7), { cyclesPerDay: 3 })).toEqual([
+      { day: 2, at: 3000 },
+      { day: 3, at: 6000 },
+    ]);
+    expect(dayStarts(makeIndex(0), { cyclesPerDay: 3 })).toEqual([]);
   });
 
   it("finds the chunk on screen at a time, gaps belonging to the chunk before", () => {

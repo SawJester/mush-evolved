@@ -105,7 +105,7 @@ describe("Transport room perspective (#654)", () => {
     expect(onPerspective).toHaveBeenCalledWith({ kind: "room", room: "COMMAND_CENTER" }, true);
   });
 
-  it("shows room badges in all-seeing and room-public modes, toggles all-seeing, and updates the filter label", () => {
+  it("shows room badges in all-seeing and room-public modes, toggles all-seeing, and updates the filter label", async () => {
     const onPerspective = vi.fn();
     const { rerender } = render(
       <Transport
@@ -136,7 +136,7 @@ describe("Transport room perspective (#654)", () => {
     );
     expect(screen.getByRole("combobox", { name: "Point of view" }).textContent).toContain("Room · Bridge");
 
-    // Re-render on mobile: compact room name on trigger, All-seeing toggle still works.
+    // Re-render on mobile: compact room name on trigger; All-seeing is in the ⋯ menu.
     rerender(
       <Transport
         {...makeProps({
@@ -148,7 +148,9 @@ describe("Transport room perspective (#654)", () => {
       />,
     );
     expect(screen.getByRole("combobox", { name: "Point of view" }).textContent).toContain("Bridge");
-    fireEvent.click(screen.getByRole("button", { name: "All-seeing" }));
+    expect(screen.queryByRole("button", { name: "All-seeing" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More controls" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "All-seeing" }));
     expect(onPerspective).toHaveBeenLastCalledWith({ kind: "room", room: "COMMAND_CENTER" }, true);
   });
 });

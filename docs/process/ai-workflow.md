@@ -9346,3 +9346,8 @@ Owner asked to drop the performance-based step-down. Auto is now fixed per devic
 - The Stats tab's header row didn't stick on /games/<id>: the stats box scrolled sideways, so it was the sticky cells' scrollport, but it had no height, so nothing scrolled vertically inside it. Capped its height at a screen on that page.
 - Cells showed to the left of the sticky stat names and header cell (both pages): sticky `left: 0` sticks at the scroller's content edge, so the scroller's side padding was a strip where scrolled cells stayed visible. Moved the side padding onto `.end-stats`, as the top padding already was for the same reason.
 - Replay link moved to the verdict's right as on a Voyages card; the "Game that ended {date}" heading replaced by plain Voyages.
+
+## 2026-12-21: Replay transport tidy-up (phone strip, day notches)
+
+- Dropped the phone strip's cycle label (the timeline and sr-only status already say it), moved All-seeing into the ⋯ menu, and made the step, play and ⋯ buttons `icon-regular`. Day notches mark where each day begins on the scrubber (`dayStarts` in `replay/transport.ts`, tested).
+- Correction: I first moved the channel picker into the ⋯ menu as radio items; the owner preferred an `icon-regular` trigger with the global chat icon that pulses (the watch button's spectating glow) while a channel is followed, with the switcher growing to fill the strip.

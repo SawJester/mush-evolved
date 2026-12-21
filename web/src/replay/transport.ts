@@ -344,6 +344,16 @@ export function timeSpan(index: Index): { start: number; end: number } | null {
   return { start: first.from, end: last.to };
 }
 
+/** Where each day after the first begins on the timeline: the times of the chunks that are a day's first cycle. */
+export function dayStarts(index: Index, config: Pick<GameConfig, "cyclesPerDay">): { day: number; at: number }[] {
+  const span = timeSpan(index);
+  if (!span) return [];
+  return index.chunks.flatMap((c) => {
+    const d = dayOf({ cycle: c.cycle, config });
+    return d.cycleOfDay === 1 && c.from > span.start && c.from < span.end ? [{ day: d.day, at: c.from }] : [];
+  });
+}
+
 /** The chunk on screen at game time `t`: the last one that began at or before it (chunk 0 before the game began). */
 export function chunkAtTime(index: Index, t: number): number {
   const { chunks } = index;

@@ -95,13 +95,6 @@ button.replay-older-build:focus-visible {
 }
 
 /* Buttons keep the global Mush style: only their size here. */
-.replay-icon-button {
-  margin: 0;
-  min-width: 2.25rem;
-  min-height: 2rem;
-  padding: 0 0.5rem;
-}
-
 .replay-select {
   display: flex;
   align-items: center;
@@ -130,13 +123,23 @@ button.replay-older-build:focus-visible {
   margin: var(--space-1) 0;
 }
 
-.replay-cycle-label {
+/* The phone strip's switcher takes the room left between the step buttons and the icons. */
+.replay-transport[data-mobile] .replay-perspective,
+.replay-transport[data-mobile] .replay-seat {
   flex: 1;
-  min-width: 0;
-  font-size: 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/* The phone's channel picker: the global chat icon, pulsing with the selection glow while a channel is followed
+   (as the watch button does while spectating, layout.css). */
+.replay-channel-icon[data-following] img {
+  --sel: var(--highlight);
+  filter: drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 2px var(--sel));
+  animation: sel-pulse 0.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay-channel-icon[data-following] img {
+    animation: none;
+  }
 }
 
 .replay-skip {
@@ -167,7 +170,6 @@ button.replay-older-build:focus-visible {
 }
 
 .replay-transport[data-mobile] .replay-seat {
-  max-width: 7rem;
   overflow: hidden;
 }
 
@@ -205,6 +207,18 @@ button.replay-older-build:focus-visible {
 .replay-scrubber-fill {
   border-radius: 2px;
   background: var(--glow-rim);
+}
+
+/* Where each day begins on the timeline. */
+.replay-day-notch {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--text);
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .replay-scrubber-thumb {
@@ -379,15 +393,10 @@ button.replay-older-build:focus-visible {
   white-space: nowrap;
 }
 
-/* Following a channel (#655): the picker's trigger stays narrow; on a phone, an icon outlined while one is followed. */
+/* Following a channel (#655): the desktop picker's trigger stays narrow. */
 .replay-channel {
   min-width: 0;
   max-width: 14rem;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.replay-transport[data-mobile] .replay-channel[data-following] {
-  outline: 2px solid var(--highlight);
-  outline-offset: -2px;
 }
