@@ -300,6 +300,29 @@ describe("stats in the record (#568)", () => {
     expect(await store.finishedStats("room-1")).toEqual({ shipStats: null, crew: { p0: null, p1: null, p2: null } });
   });
 
+  it("lists each seat's final glory and the ship's cycles per day; null where not recorded", async () => {
+    const g = game();
+    endGame(g, "humans", "sol");
+    g.players[0]!.glory.score = 17;
+    await store.recordFinished(finishedEntry(g, context(g, { roomId: "glory" }))!);
+    await record("old", 100);
+    await db.prepare("UPDATE games SET cycles_per_day = NULL WHERE room_id = ?").bind("old").run();
+    await db.prepare("UPDATE game_players SET glory = NULL WHERE room_id = ?").bind("old").run();
+    const byId = Object.fromEntries((await store.listFinished()).games.map((game) => [game.id, game]));
+    expect(byId.glory!.cyclesPerDay).toBe(g.config.cyclesPerDay);
+    expect(byId.glory!.crew[0]!.glory).toBe(17);
+    expect(byId.old!.cyclesPerDay).toBeNull();
+    expect(byId.old!.crew.every((c) => c.glory === null)).toBe(true);
+  });
+
+  it("stores no glory for a staff-retired ship", async () => {
+    const retired = retireGame(playedGame());
+    if (!retired.ok) throw new Error("retire failed");
+    await store.recordFinished(finishedEntry(retired.state, context(retired.state))!);
+    const { results } = await db.prepare("SELECT glory FROM game_players WHERE room_id = ?").bind("room-1").all<{ glory: number | null }>();
+    expect(results.map((r) => r.glory)).toEqual([null, null, null]);
+  });
+
   it("reads null for a game recorded before stats were kept, and null for an unknown game", async () => {
     await record("old", 200);
     await db.prepare("UPDATE games SET ship_stats = NULL WHERE room_id = ?").bind("old").run();

@@ -101,6 +101,8 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
       commentary: postGame?.get(seat)?.commentary ?? null,
       // Stats belong to the mind, so they follow the seat through a Transfer (#568).
       stats: retired ? null : statMap(body.stats),
+      // Glory belongs to the mind too, and is settled by the time the game ends.
+      glory: retired ? null : body.glory.score,
     };
   });
   const upvotes: FinishedUpvote[] = [];
@@ -118,6 +120,7 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
     startedAt: ctx.startedAt,
     endedAt: ctx.endedAt,
     cycles: game.cycle,
+    cyclesPerDay: game.config.cyclesPerDay,
     winner: game.winner,
     ending: game.ending,
     setupId: game.config.setupId ?? null,
@@ -172,12 +175,13 @@ interface GameRow {
   startedAt: number;
   endedAt: number;
   cycles: number;
+  cyclesPerDay: number | null;
   winner: string;
   ending: string;
 }
 
 /** The `games` columns a `GameRow` reads. */
-const GAME_COLUMNS = "room_id AS id, language, single_player AS singlePlayer, started_at AS startedAt, ended_at AS endedAt, cycles, winner, ending";
+const GAME_COLUMNS = "room_id AS id, language, single_player AS singlePlayer, started_at AS startedAt, ended_at AS endedAt, cycles, cycles_per_day AS cyclesPerDay, winner, ending";
 
 interface PlayerRow {
   roomId: string;
@@ -190,6 +194,7 @@ interface PlayerRow {
   endRole: string;
   alive: number;
   commentary: string | null;
+  glory: number | null;
 }
 
 interface UpvoteCountRow {
@@ -207,6 +212,7 @@ function finishedGame(g: GameRow, crew: FinishedCrewMember[]): FinishedGame {
     startedAt: g.startedAt,
     endedAt: g.endedAt,
     cycles: g.cycles,
+    cyclesPerDay: g.cyclesPerDay ?? null,
     winner: g.winner === "mush" || g.winner === "humans" ? g.winner : null,
     ending: g.ending as Ending,
     crew,
@@ -227,8 +233,8 @@ export class GameStore {
     await this.db.batch([
       this.db
         .prepare(
-          `INSERT OR IGNORE INTO games (room_id, language, single_player, started_at, ended_at, cycles, winner, ending, setup_id, rules_version, ship_stats)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO games (room_id, language, single_player, started_at, ended_at, cycles, cycles_per_day, winner, ending, setup_id, rules_version, ship_stats)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           record.id,
@@ -237,6 +243,7 @@ export class GameStore {
           record.startedAt,
           record.endedAt,
           record.cycles,
+          record.cyclesPerDay,
           record.winner ?? "none",
           record.ending,
           record.setupId,
@@ -246,8 +253,8 @@ export class GameStore {
       ...record.crew.map((p) =>
         this.db
           .prepare(
-            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary, stats)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary, stats, glory)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             record.id,
@@ -262,6 +269,7 @@ export class GameStore {
             p.alive ? 1 : 0,
             record.singlePlayer ? null : p.commentary,
             p.stats === null ? null : JSON.stringify(p.stats),
+            p.glory,
           ),
       ),
       ...(record.singlePlayer
@@ -462,7 +470,7 @@ export class GameStore {
       this.db
         .prepare(
           `SELECT room_id AS roomId, seat, name, is_bot AS isBot, start_character AS startCharacter, end_character AS endCharacter,
-             start_role AS startRole, end_role AS endRole, alive, commentary
+             start_role AS startRole, end_role AS endRole, alive, commentary, glory
            FROM game_players WHERE room_id IN (${placeholders})`,
         )
         .bind(...roomIds)
@@ -492,6 +500,7 @@ export class GameStore {
         alive: row.alive === 1,
         commentary: row.commentary ?? null,
         upvotes: upvoteCounts.get(`${row.roomId}:${row.seat}`) ?? 0,
+        glory: row.glory ?? null,
       });
       crews.set(row.roomId, crew);
     }

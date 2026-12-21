@@ -292,7 +292,14 @@
     "cycles_one": "{{count}} cycle",
     "cycles_other": "{{count}} cycles",
     "game": "Game that ended {{date}}",
-    "watchReplay": "Watch the replay"
+    "replay": "Replay",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "humans": "Humans",
+    "mush": "Mush",
+    "glory": "Glory: {{score}}",
+    "gloryNotRecorded": "Not recorded",
+    "gloryNotRecordedLabel": "Glory not recorded"
   },
   "characters": {
     "profession": {

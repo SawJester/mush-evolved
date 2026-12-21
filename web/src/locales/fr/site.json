@@ -297,7 +297,15 @@
     "cycles_many": "{{count}} de cycles",
     "cycles_other": "{{count}} cycles",
     "game": "Partie terminée le {{date}}",
-    "watchReplay": "Voir le replay"
+    "replay": "Replay",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} de jours",
+    "days_other": "{{count}} jours",
+    "humans": "Humains",
+    "mush": "Mush",
+    "glory": "Triomphe : {{score}}",
+    "gloryNotRecorded": "Non enregistré",
+    "gloryNotRecordedLabel": "Triomphe non enregistré"
   },
   "characters": {
     "profession": {

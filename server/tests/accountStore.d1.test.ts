@@ -128,8 +128,8 @@ it("runs every game and ship store statement on D1", async () => {
   const created = await accounts.createAccount("Finisher", "google", "g-games", 1000);
   if (!created.ok) throw new Error(created.reason);
   const crew = [
-    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true, commentary: "Good game!", stats: { rooms_moved: 2 } },
-    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false, commentary: null, stats: null },
+    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true, commentary: "Good game!", stats: { rooms_moved: 2 }, glory: 12 },
+    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false, commentary: null, stats: null, glory: 3 },
   ] as const;
   const record = (id: string, endedAt: number) => ({
     id,
@@ -138,6 +138,7 @@ it("runs every game and ship store statement on D1", async () => {
     startedAt: 1,
     endedAt,
     cycles: 3,
+    cyclesPerDay: 8,
     winner: "mush" as const,
     ending: "humans_dead" as const,
     setupId: null,
@@ -160,6 +161,7 @@ it("runs every game and ship store statement on D1", async () => {
   const first = await games.listFinished({ limit: 1 });
   expect(first.games.map((g) => g.id)).toEqual(["g2"]);
   expect(first.games[0]!.crew).toHaveLength(2);
+  expect(first.games[0]).toMatchObject({ cyclesPerDay: 8, crew: [{ glory: 12 }, { glory: 3 }] });
   const second = await games.listFinished({ limit: 1, before: first.next! });
   expect(second).toMatchObject({ games: [{ id: "g1" }], next: null });
   expect(await games.finishedStats("g1")).toEqual({ shipStats: { rooms_moved: 2 }, crew: { p0: { rooms_moved: 2 }, p1: null } });

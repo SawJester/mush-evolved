@@ -9277,7 +9277,18 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 
 A release tag's staging deploy stopped at the deploy guard (STATE_VERSION 125 -> 126) with no terminal to confirm in, and the owner only found out in Actions. `npm run release` now compares STATE_VERSION/MIN_STATE_VERSION at the commit with the previous release, asks you to type `staging` when either moved, and writes `Allow-Version-Change: staging from <state>/<min>` into the annotated tag's message; `deploy.ts` passes `--tag` to the guard, which accepts the line only for that env and only while the live build has exactly those versions. Chose the tag message over having the release script set the `ALLOW_VERSION_CHANGE` repository variable, because the workflow's token can't delete variables, so a variable would stay set for later deploys. Production still uses the variable. The version comparison and approval-line parsing moved into `releaseInfo.ts` (pure, tested); the guard reuses them.
 
+## 2026-12-20: Finished games page redesign (glory and day length stored)
+
+- Owner asked for a new Voyages layout: one row per game over the ending banner (card-tall, true aspect ratio), outcome top-left, then facts (days, cycles, date as subtitle), humans and Mush, each player a bust with name/character and glory/upvotes; no commentary; on phones the outcome is a full-width banner.
+- Glory and cycles per day weren't in D1, so Claude asked before adding migration `0018_finished_glory.sql`; older games show no glory and count days at the default 8 cycles.
+- "Rows max out at 4 on desktop" was ambiguous (games per page vs players per column); Claude asked, and the owner meant each crew list's columns.
+- Needed correction: the glory label lived in the lazily loaded game catalog, so the site page needed its own `games.glory` key; a real-D1 test fixture built records without the type and only failed at bind time.
 
 ## 2026-12-20: Supercritical item attribute for the hacker kit
 
 Owner asked for the hacker kit to get its own item attribute: same star icon, but a "Supercritical" name and a card saying to keep it somewhere safe and make sure someone trusted knows where it is (unlike critical items, the crew shouldn't all know where it is). `ItemAttrIcons` picks the name and description with `isSupercriticalItem`; en/fr/es strings, a test and a design-kit sample. Worked first try; no rule change.
+
+## 2026-12-21: Finished games page, owner's visual pass
+
+- Owner dropped "4 rows max" for a plain grid: facts, then three equal columns (two of humans, Mush always rightmost), every player a same-sized dark chip like the item attributes, names on one line with an ellipsis; the verdict line became an opaque header band. On phones the ending art moved from a banner under the verdict to the background of the facts, the verdict and the link (now just "Replay") share one row that doesn't wrap.
+- Needed correction: Claude first started a ResizeObserver hook picking the fewest rows that fit, from an over-literal read of "balance"; the owner stopped it and wanted the fixed grid. Glory showed NaN because the client checked `!== null` and an older server left the field out; it now checks for a number and shows the glory icon with "Not recorded". A `title=` on truncated names failed the repo's no-title a11y test and was removed.

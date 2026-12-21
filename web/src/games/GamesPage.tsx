@@ -1,14 +1,15 @@
 // The public list of finished games (#155), at /games: newest first, a page at a time (`GET /api/games`). Each game
-// shows when it ended, how long it ran, its lobby's language, how it ended, and its crew: the character each player
-// ended in, their name at the time, alpha Mush, beta Mush or Human, and whether they survived. Single-player games
-// are never here. Each entry links to its replay (#372).
+// is a row over its ending art: how it ended, how long it ran and when, then its humans and its Mush, each player with
+// their name at the time, the character they ended in (alpha or beta for a Mush), whether they survived, their glory and
+// their upvotes. Post-game commentary is not shown here. Single-player games are never here. Each entry links to its
+// replay (#372).
 
-import { crewRoleLabel, type FinishedCrewMember, type FinishedGame, type FinishedGamesResponse, type LobbyLanguage, MAX_GAMES_PAGE } from "@mush2/shared";
-import { useCallback, useState } from "react";
+import { crewRoleLabel, dayOf, DEFAULT_CONFIG, type FinishedCrewMember, type FinishedGame, type FinishedGamesResponse, MAX_GAMES_PAGE, type Role } from "@mush2/shared";
+import { type CSSProperties, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, throwIfRateLimited } from "../account/api.ts";
-import { DEAD_ICON, STAR_ICON, bustIcon } from "../art/assets.ts";
+import { DEAD_ICON, ENDING_ART, STAR_ICON, TRIUMPH_ICONS, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/verdict.ts";
 import { useNames } from "../i18n/names.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
@@ -69,48 +70,64 @@ export default function GamesPage() {
   );
 }
 
-/** A language's name in that language (they are never translated). */
-function languageName(language: LobbyLanguage): string {
-  return new Intl.DisplayNames([language], { type: "language" }).of(language) ?? language;
-}
-
 /**
- * One finished game: its facts and crew, and with `replay` a link to watch it. Also the summary of a replay too old to
- * read (`replay/ReplayNotice.tsx`), without the link.
+ * One finished game as a row: the outcome over the ending art, then the game's facts, its humans and its Mush, and with
+ * `replay` a link to watch it. Also the summary of a replay too old to read (`replay/ReplayNotice.tsx`), without the link.
  */
 export function GameCard({ game, replay = false }: { game: FinishedGame; replay?: boolean }) {
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(game.endedAt);
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
+  // Games recorded before the day length was stored count days at the default.
+  const { day } = dayOf({ cycle: game.cycles, config: { cyclesPerDay: game.cyclesPerDay ?? DEFAULT_CONFIG.cyclesPerDay } });
+  const humans = game.crew.filter((m) => m.endRole === "human");
+  const mush = game.crew.filter((m) => m.endRole === "mush");
+  const art = game.ending === "retired" ? undefined : ENDING_ART[game.ending];
   return (
     <li className="games-card">
-      <article aria-label={t(($) => $.games.game, { date })}>
-        <div className="games-facts">
-          <time dateTime={new Date(game.endedAt).toISOString()}>{date}</time>
-          <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
-          {game.language && <span lang={game.language}>{languageName(game.language)}</span>}
+      {/* The art is a layer behind the card on desktop and the facts' background on a phone (games.css). */}
+      <article aria-label={t(($) => $.games.game, { date })} style={art ? ({ "--games-art": `url("${art}")` } as CSSProperties) : undefined}>
+        {art && <span className="games-art" aria-hidden="true" />}
+        <div className="games-outcome">
+          <h2 className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</h2>
           {replay && (
             <Link className="games-replay" to={`/replay/${encodeURIComponent(game.id)}`}>
-              {t(($) => $.games.watchReplay)}
+              {t(($) => $.games.replay)}
             </Link>
           )}
-          <span className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</span>
         </div>
-        <ul className="games-crew">
-          {game.crew.map((member) => (
-            <CrewMember key={member.seat} member={member} fmt={fmt} />
-          ))}
-        </ul>
+        <div className="games-body">
+          <div className="games-facts">
+            <span>{t(($) => $.games.days, { count: day })}</span>
+            <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
+            <time className="sub games-date" dateTime={new Date(game.endedAt).toISOString()}>
+              {date}
+            </time>
+          </div>
+          {humans.length > 0 && <CrewList heading={t(($) => $.games.humans)} faction="human" crew={humans} fmt={fmt} />}
+          {mush.length > 0 && <CrewList heading={t(($) => $.games.mush)} faction="mush" crew={mush} fmt={fmt} />}
+        </div>
       </article>
     </li>
   );
 }
 
-const ROLE_KEYS = {
-  alpha_mush: "alphaMush",
-  beta_mush: "betaMush",
-  human: "human",
-} as const;
+/** One side's players: on desktop two columns of humans or one of Mush, on a phone one column. */
+function CrewList({ heading, faction, crew, fmt }: { heading: string; faction: Role; crew: FinishedCrewMember[]; fmt: Intl.NumberFormat }) {
+  const id = useId();
+  return (
+    <section className={`games-side ${faction}`} aria-labelledby={id}>
+      <h3 id={id} className="games-side-heading">
+        {heading}
+      </h3>
+      <ul className="games-crew">
+        {crew.map((member) => (
+          <CrewMember key={member.seat} member={member} fmt={fmt} />
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.NumberFormat }) {
   const { t } = useTranslation();
@@ -118,27 +135,44 @@ function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.Num
   const role = crewRoleLabel(member);
   return (
     <li className="games-member" data-alive={member.alive}>
-      <div className="games-member-row">
+      <span className="games-bust-box">
         <img className="games-bust" src={bustIcon(member.endCharacter)} alt="" />
-        <span className="games-names">
-          <span className="games-character">{names.character(member.endCharacter)}</span>
-          <span className="games-player">
-            {/* Player names are never translated. */}
-            {member.name ?? t(($) => $.gameOver.nameHidden)}
-            {member.isBot && <span className="games-ai"> · {t(($) => $.common.ai)}</span>}
-          </span>
+        {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t(($) => $.gameOver.dead)} />}
+      </span>
+      <span className="games-names">
+        <span className="games-player">
+          {/* Player names are never translated. */}
+          {member.name ?? t(($) => $.gameOver.nameHidden)}
+          {member.isBot && <span className="games-ai"> · {t(($) => $.common.ai)}</span>}
         </span>
+        <span className="sub games-character">
+          {names.character(member.endCharacter)}
+          {role !== "human" && ` · ${t(($) => $.faction[role === "alpha_mush" ? "alphaMush" : "betaMush"].name)}`}
+        </span>
+      </span>
+      <span className="games-scores">
+        {/* A number check, not just null: older servers leave the field out entirely. */}
+        {typeof member.glory === "number" ? (
+          <span className="games-score">
+            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
+            <span aria-hidden="true">{fmt.format(member.glory)}</span>
+            <span className="sr-only">{t(($) => $.games.glory, { score: fmt.format(member.glory) })}</span>
+          </span>
+        ) : (
+          <span className="games-score games-no-glory">
+            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
+            <span className="sub" aria-hidden="true">{t(($) => $.games.gloryNotRecorded)}</span>
+            <span className="sr-only">{t(($) => $.games.gloryNotRecordedLabel)}</span>
+          </span>
+        )}
         {member.upvotes > 0 && (
-          <span className="games-upvotes">
+          <span className="games-score">
             <img src={STAR_ICON} alt="" />
             <span aria-hidden="true">{fmt.format(member.upvotes)}</span>
             <span className="sr-only">{t(($) => $.postGame.upvotesReceived, { count: member.upvotes })}</span>
           </span>
         )}
-        {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t(($) => $.gameOver.dead)} />}
-        <span className={`games-role ${role === "human" ? "human" : "mush"}`}>{t(($) => $.faction[ROLE_KEYS[role]].name)}</span>
-      </div>
-      {member.commentary && <p className="games-commentary">{member.commentary}</p>}
+      </span>
     </li>
   );
 }

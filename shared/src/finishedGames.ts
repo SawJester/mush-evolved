@@ -33,6 +33,8 @@ export interface FinishedCrewMember {
   commentary: string | null;
   /** Post-game upvotes received (#634); 0 when none (always 0 in single player). */
   upvotes: number;
+  /** Final glory score; null for a staff-retired ship or a game recorded before glory was stored. */
+  glory: number | null;
 }
 
 export interface FinishedGame {
@@ -45,6 +47,8 @@ export interface FinishedGame {
   endedAt: number;
   /** Cycles played, from launch. */
   cycles: number;
+  /** The ship's cycles per day; null for a game recorded before it was stored. */
+  cyclesPerDay: number | null;
   /** Who won, or null when staff retired the ship (#353: no winner). */
   winner: Winner | null;
   ending: Ending;
