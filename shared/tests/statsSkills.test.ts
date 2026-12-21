@@ -45,7 +45,7 @@ describe("SKILL_STATS ledger", () => {
     for (const [id, modifier] of Object.entries(MODIFIERS)) {
       const s = modifier.skillStats;
       if (!s) continue;
-      const declared = [s.apSaved, s.refillAp, s.refillMp, s.othersApAdded, ...Object.values(s.pointsGranted ?? {})].filter((x) => x !== undefined);
+      const declared = [s.apSaved, s.refillAp, s.refillMp, s.othersApAdded, s.oddsSuccess, s.oddsDirty, s.oddsInjury, ...Object.values(s.pointsGranted ?? {})].filter((x) => x !== undefined);
       const listed: readonly string[] = SKILL_STATS[id as keyof typeof SKILL_STATS] ?? [];
       for (const stat of declared) expect(listed, `${id}: ${stat}`).toContain(stat);
     }

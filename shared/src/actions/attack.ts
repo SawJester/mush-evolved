@@ -1,7 +1,7 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionCost, type ActionTag, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM } from "../itemIds.ts";
-import { hasSkill, type SkillId } from "../skills.ts";
+import { hasSkill, withoutSkill, type SkillId } from "../skills.ts";
 import type { StatId } from "../statIds.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
@@ -14,7 +14,7 @@ import { ITEM_TYPES } from "../itemTypes.ts";
 import { itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, weaponOutcomeWeight } from "../modifiers.ts";
-import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "../rng.ts";
+import { pickWeighted, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "../rng.ts";
 import type { DeepReadonly, WeaponOutcomeEffects, WeaponStats } from "../types/config.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
@@ -100,8 +100,20 @@ export class AttackAction extends Action<AttackActionData> {
     const weights = stats.hitOutcomes.map((o) =>
       weaponOutcomeWeight(o.weight, { state, player, weapon: stats, kind: "hit", critical: !!o.critical, fumble: false }),
     );
-    const outcome = stats.hitOutcomes[rollWeighted(state, weights)]!;
-    if (outcome.critical) recordStat(state, player, "critical_successes");
+    const hitRoll = rollFloat(state);
+    const outcome = stats.hitOutcomes[pickWeighted(hitRoll, weights)]!;
+    if (outcome.critical) {
+      recordStat(state, player, "critical_successes");
+      if (hasSkill(player, "gunman")) {
+        const without = withoutSkill(player, "gunman");
+        const withoutWeights = stats.hitOutcomes.map((o) =>
+          weaponOutcomeWeight(o.weight, { state, player: without, weapon: stats, kind: "hit", critical: !!o.critical, fumble: false }),
+        );
+        if (!stats.hitOutcomes[pickWeighted(hitRoll, withoutWeights)]?.critical) {
+          recordStat(state, player, "skill_gunman_critical_hits_gained");
+        }
+      }
+    }
     const effects = outcome.effects;
     const armored = armoredHit(!!outcome.critical);
 

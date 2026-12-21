@@ -9254,3 +9254,8 @@ Owner asked how many AP a bare-handed kill takes (14 HP, punch 1 AP at 60%, 1-2 
 ### 2026-12-20 — Remote dev proxy (`dev:staging`, `dev:test`, `dev:production`)
 - Added `MUSH2_API_TARGET` support to `web/vite.config.ts` (enabling `changeOrigin: true` only for remote targets so local `npm run dev` keeps preserving `Host` for worktree-port cookie names) and `--env <staging|test|production>` in `tools/src/dev/dev.ts` reusing `adminBase` from `tools/src/ops/adminClient.ts`.
 - Exposed `npm run dev:staging`, `npm run dev:test`, and `npm run dev:production` in root `package.json` to run Vite alone against a deployed Worker for UI iteration on public replays and game lists without local wrangler.
+
+### 2026-12-20 — Skill stats for better odds (#763)
+
+- **Decision:** Implemented the 11 counterfactual odds skill stats in #763 (Determined, Expert successes/dirt/injuries, Independent, Gunner and Infantryman turret hits, IT Expert hacks, Medic surgeries, Technician repairs/renovations, and Shooter firearm critical hits), with en/fr/es labels.
+- **How it worked:** Adding `oddsSuccess`/`oddsDirty`/`oddsInjury` to `Modifier.skillStats` and computing per-skill counterfactual chances with `skillOdds` in `performAction` before `getUp`, streak resets, or Independent stack clearing meant all 8 action-success skills and both Expert downside stats handled stacking (e.g. Gunner + Infantryman, Independent + Expert) with one generic helper and zero extra RNG draws. Splitting `pickWeighted` out of `rollWeighted` let `AttackAction.apply` re-evaluate Shooter's firearm outcome weights on the same `rollFloat`.

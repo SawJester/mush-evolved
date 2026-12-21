@@ -1065,7 +1065,18 @@
       "skill_metaliciste_plastic_scraps_gained": "Débris plastiques trouvés",
       "skill_metaliciste_rations_gained": "Rations trouvées",
       "skill_metaliciste_fuel_capsules_gained": "Capsules de fuel trouvées",
-      "skill_metaliciste_oxygen_capsules_gained": "Capsules d'oxygène trouvées"
+      "skill_metaliciste_oxygen_capsules_gained": "Capsules d'oxygène trouvées",
+      "skill_persistent_successes_gained": "Actions réussies grâce aux meilleures chances",
+      "skill_expert_successes_gained": "Actions réussies grâce aux meilleures chances",
+      "skill_expert_times_soiled": "Fois sali à cause des risques accrus",
+      "skill_expert_injuries_caused": "Blessures dues aux risques accrus",
+      "skill_unconcerned_successes_gained": "Actions réussies grâce aux meilleures chances",
+      "skill_gunner_turret_hits_gained": "Tirs de tourelle réussis grâce aux meilleures chances",
+      "skill_infantryman_turret_hits_gained": "Tirs de tourelle réussis grâce aux meilleures chances",
+      "skill_computer_hacks_gained": "Terminaux forcés grâce aux meilleures chances",
+      "skill_medic_surgeries_gained": "Chirurgies réussies grâce aux meilleures chances",
+      "skill_engineer_repairs_gained": "Réparations et rénovations réussies grâce aux meilleures chances",
+      "skill_gunman_critical_hits_gained": "Coups critiques grâce à Tireur"
     },
     "group": {
       "movement": "Déplacements et temps",

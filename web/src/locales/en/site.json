@@ -1056,7 +1056,18 @@
       "skill_metaliciste_plastic_scraps_gained": "Plastic scraps found",
       "skill_metaliciste_rations_gained": "Rations found",
       "skill_metaliciste_fuel_capsules_gained": "Fuel capsules found",
-      "skill_metaliciste_oxygen_capsules_gained": "Oxygen capsules found"
+      "skill_metaliciste_oxygen_capsules_gained": "Oxygen capsules found",
+      "skill_persistent_successes_gained": "Actions succeeded from better odds",
+      "skill_expert_successes_gained": "Actions succeeded from better odds",
+      "skill_expert_times_soiled": "Times dirtied from higher odds",
+      "skill_expert_injuries_caused": "Injuries from higher odds",
+      "skill_unconcerned_successes_gained": "Actions succeeded from better odds",
+      "skill_gunner_turret_hits_gained": "Turret hits from better odds",
+      "skill_infantryman_turret_hits_gained": "Turret hits from better odds",
+      "skill_computer_hacks_gained": "Hacks succeeded from better odds",
+      "skill_medic_surgeries_gained": "Surgeries succeeded from better odds",
+      "skill_engineer_repairs_gained": "Repairs and renovations succeeded from better odds",
+      "skill_gunman_critical_hits_gained": "Critical hits from Shooter"
     },
     "group": {
       "movement": "Movement and time",
