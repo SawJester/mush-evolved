@@ -510,6 +510,12 @@ describe("lineSeq", () => {
     expect(lineSeq(index, loaded(0, 1), "log", 10)).toEqual({ seq: 10 });
   });
 
+  it("goes straight to the chunk a line's time falls in when a later chunk's first frame holds it", () => {
+    expect(lineSeq(index, loaded(2), "log", 5, 50)).toEqual({ load: 0 });
+    // A time past the chunk before still loads only that one.
+    expect(lineSeq(index, loaded(2), "log", 5, 9999)).toEqual({ load: 1 });
+  });
+
   it("loads an earlier chunk for a line no loaded chunk reaches, by its time when it has one", () => {
     expect(lineSeq(index, loaded(2), "log", 999)).toEqual({ load: 1 });
     expect(lineSeq(index, loaded(2), "log", 999, 50)).toEqual({ load: 0 });

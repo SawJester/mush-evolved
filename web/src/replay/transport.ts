@@ -544,7 +544,7 @@ export function ownsKey(target: Pick<Element, "closest"> | null, key: string): b
  * Where a log line or message (`kind`, `id`) was written (#371), for click-to-jump: `{ seq }`, the step whose frame
  * first holds it (shared `lineStep`); or `{ load }`, a chunk to load first, when the loaded chunks can't tell. Lines
  * on screen are older than the step, so an unknown one is in an earlier chunk: the one its server time `at` falls in,
- * else the one before the first loaded. A chunk whose very first frame holds it only settles it once the chunk before
+ * else the one before the first loaded (or before the chunk whose first frame already holds it). A chunk whose very first frame holds it only settles it once the chunk before
  * is loaded (or it is chunk 0): the line may be older. Null when there is nowhere earlier to look.
  */
 export function lineSeq(
@@ -563,7 +563,8 @@ export function lineSeq(
     const seq = lineStep(chunks[n]!.frames, kind, id, info.firstInput);
     if (seq === null) continue;
     if (seq > info.firstInput || n === 0 || chunks[n - 1]) return { seq };
-    return { load: n - 1 };
+    // Every older line is in this first frame too: go straight to the chunk its time falls in, not back one by one.
+    return { load: at === undefined ? n - 1 : Math.min(chunkAtTime(index, at), n - 1) };
   }
   const first = loaded[0] ?? index.chunks.length;
   const guess = at === undefined ? first - 1 : Math.min(chunkAtTime(index, at), first - 1);

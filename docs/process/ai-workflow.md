@@ -9360,3 +9360,7 @@ Owner asked to drop the performance-based step-down. Auto is now fixed per devic
 ## 2026-12-21: Fixed-scale art review finished, ratchet removed
 
 Went through all 44 remaining unmarked `--art-N` uses at once instead of lowering `UNREVIEWED` file by file, which kept failing when other commits moved a use. 30 now follow the UI scale (icons beside text, busts in rows, the inspect item face, the death notice sprite, the Xyloph grid); this needed new `--ui-art-3` and `--ui-art-4`. The owner chose to keep the button sprite's 5px edges fixed, so those 14 (plus the badge offsets that line up with them) got a `fixed scale:` mark, as did the dev-only Superkube crew busts. `UNREVIEWED` is gone and the test is now strict. A correction along the way: a mark written after a declaration's `;` belongs to the next declaration, so marks go before.
+
+### 2026-12-21: Replay "Go to the moment" walked back cycle by cycle
+
+- The owner noticed the replay's jump to a message loaded many chunks while closing in on the target. Cause: `lineSeq` used the line's `at` time only when no loaded chunk held the line, but every older line is already in a loaded chunk's first frame, so it always asked for just the chunk before, one fetch (plus the 200ms settle) per cycle. Fix: in that case it now goes straight to `min(chunkAtTime(at), n - 1)`, so a jump takes one or two fetches. Lines without `at` (older games) still step back one at a time.
