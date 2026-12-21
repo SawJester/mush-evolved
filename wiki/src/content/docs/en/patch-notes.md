@@ -3,6 +3,11 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.21.2
+
+- Walking around the ship is smoother: the rooms around you under fog are no longer redrawn on every step.
+- Each finished game on Voyages now has its own page showing its end screen, crew, stats and trackers. This is the same view as the post-game view.
+
 ## 2026.12.21
 
 - The Voyages page shows each game over its ending art, with humans and Mush listed apart and each player's glory.
