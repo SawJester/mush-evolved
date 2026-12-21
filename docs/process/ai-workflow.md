@@ -9305,3 +9305,7 @@ Owner asked for the hacker kit to get its own item attribute: same star icon, bu
 - Correction during testing: importing `shared/src/viewHistory.ts` from plain node failed (it pulls in JSON that only Vite resolves), so the script uses `viewDiff.ts` (no imports) and repeats `rebuildHistory`'s loop. It reads the raw recorded view rather than `readFrame`, so normalizing an older shape can't invent a glory of 0.
 - Local dev result: 36 of 61 games and 289 seats filled, retired ships got cycles per day only, and 25 games without a replay index were skipped. Staging and production runs wait on the 0018 work being deployed.
 - Staging (same day): 6 games got cycles per day and 4 of them glory for 31 seats; 2 predated glory and keep NULL. Applied after noting a Time Travel bookmark. Production waits for the release.
+
+## 2026-12-21: Voyages list chip and divider tweaks
+
+Owner asked for the finished-games list to drop bold from player names and score counts, put each count before its icon (icons in a fixed 16px box at the row's right end so counts and icons line up), and add dividers between the facts, humans and Mush sections. Done in `GamesPage.tsx`/`games.css`: dividers are `::before` lines centred in the column gap (horizontal in the row gap on phones); the body's column gap went from 0.5rem to 1rem to make room, and the humans' inner column gap follows it so the three columns stay equal. Worked first time; `verify:web` passed.

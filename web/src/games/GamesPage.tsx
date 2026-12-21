@@ -154,22 +154,22 @@ function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.Num
         {/* A number check, not just null: older servers leave the field out entirely. */}
         {typeof member.glory === "number" ? (
           <span className="games-score">
-            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
             <span aria-hidden="true">{fmt.format(member.glory)}</span>
             <span className="sr-only">{t(($) => $.games.glory, { score: fmt.format(member.glory) })}</span>
+            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
           </span>
         ) : (
-          <span className="games-score games-no-glory">
-            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
+          <span className="games-score">
             <span className="sub" aria-hidden="true">{t(($) => $.games.gloryNotRecorded)}</span>
             <span className="sr-only">{t(($) => $.games.gloryNotRecordedLabel)}</span>
+            <img src={TRIUMPH_ICONS[member.endRole === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
           </span>
         )}
         {member.upvotes > 0 && (
           <span className="games-score">
-            <img src={STAR_ICON} alt="" />
             <span aria-hidden="true">{fmt.format(member.upvotes)}</span>
             <span className="sr-only">{t(($) => $.postGame.upvotesReceived, { count: member.upvotes })}</span>
+            <img src={STAR_ICON} alt="" />
           </span>
         )}
       </span>
