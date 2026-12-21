@@ -56,7 +56,10 @@ if (tag !== undefined) {
   }
 }
 
-const guard = spawnSync("node", ["tools/src/ops/deployGuard.ts", "--env", env], { cwd: ROOT, stdio: "inherit" });
+const guard = spawnSync("node", ["tools/src/ops/deployGuard.ts", "--env", env, ...(tag ? ["--tag", tag] : [])], {
+  cwd: ROOT,
+  stdio: "inherit",
+});
 if (guard.status !== 0) {
   if (process.env.GITHUB_ACTIONS) {
     console.error(

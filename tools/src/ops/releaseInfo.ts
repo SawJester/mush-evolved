@@ -48,6 +48,58 @@ export function releaseDay(date: Date): string {
   return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
 }
 
+/** STATE_VERSION and MIN_STATE_VERSION (shared/src/normalizeState.ts), which the deploy guard watches. */
+export type StateVersions = { state: number; min: number };
+
+/** The two versions read from normalizeState.ts's source, or undefined if either is missing. */
+export function stateVersionsIn(source: string): StateVersions | undefined {
+  const state = source.match(/export const STATE_VERSION = (\d+);/)?.[1];
+  const min = source.match(/export const MIN_STATE_VERSION = (\d+);/)?.[1];
+  return state && min ? { state: Number(state), min: Number(min) } : undefined;
+}
+
+/** What going from `was` to `now` does to `env`'s games, two lines per change; empty if nothing the guard watches moved. */
+export function stateVersionChanges(was: StateVersions, now: StateVersions, env: DeployEnv): string[] {
+  const lines: string[] = [];
+  if (now.min > was.min) {
+    lines.push(
+      `MIN_STATE_VERSION goes ${was.min} -> ${now.min}.`,
+      `EVERY GAME RUNNING ON ${env.toUpperCase()} ENDS. Players go back to the lobby; only the replays are kept.`,
+    );
+  }
+  if (now.state > was.state) {
+    lines.push(
+      `STATE_VERSION goes ${was.state} -> ${now.state}.`,
+      "Running games are upgraded, but once they save you can't roll back past this deploy (docs/ops/rollback.md).",
+    );
+  }
+  if (now.state < was.state) {
+    lines.push(
+      `STATE_VERSION goes DOWN ${was.state} -> ${now.state}: this build is older than the live one.`,
+      "Every ship saved by the live build becomes UNAVAILABLE until a newer build goes out again.",
+    );
+  }
+  return lines;
+}
+
+/**
+ * The line `npm run release` puts in a release tag's message when you approve its game-version change there:
+ * `Allow-Version-Change: staging from 125/114` (STATE_VERSION/MIN_STATE_VERSION before the change). The deploy guard
+ * lets that tag through on `env` only while `env` still runs a build with exactly those versions.
+ */
+export function versionApprovalLine(env: DeployEnv, from: StateVersions): string {
+  return `Allow-Version-Change: ${env} from ${from.state}/${from.min}`;
+}
+
+/** The versions a release tag's message approves changing away from on `env`, if it has the line for `env`. */
+export function approvedVersionChange(tagMessage: string, env: DeployEnv): StateVersions | undefined {
+  for (const line of tagMessage.split("\n")) {
+    const m = /^Allow-Version-Change: (\S+) from (\d+)\/(\d+)\s*$/.exec(line.trim());
+    if (m && m[1] === env) return { state: Number(m[2]), min: Number(m[3]) };
+  }
+  return undefined;
+}
+
 export const NO_CHANGES = "No gameplay changes in this release.";
 
 /** Separates commits in the `git log` output that `changelogEntries` reads. */

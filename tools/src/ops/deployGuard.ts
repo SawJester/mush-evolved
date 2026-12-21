@@ -2,31 +2,33 @@
 // STATE_VERSION and MIN_STATE_VERSION (shared/src/normalizeState.ts) in the build going out against the build live on
 // that Worker (its RULES_VERSION commit, read with `wrangler versions view`). When either moves, it prints a large
 // warning and stops unless you type the environment's name. Without a terminal (CI) it stops unless
-// ALLOW_VERSION_CHANGE is set to the environment's name. See docs/ops/deploy.md, "Live games across deploys".
+// ALLOW_VERSION_CHANGE is set to the environment's name, or `--tag` names a release whose message approves this exact
+// change for this environment (the Allow-Version-Change line `npm run release` adds). See docs/ops/deploy.md, "Live
+// games across deploys".
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { DEPLOY_ENVS, type DeployEnv, readLive } from "./releaseInfo.ts";
+import {
+  approvedVersionChange,
+  DEPLOY_ENVS,
+  type DeployEnv,
+  readLive,
+  type StateVersions,
+  stateVersionChanges,
+  stateVersionsIn,
+} from "./releaseInfo.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const NORMALIZE = "shared/src/normalizeState.ts";
 
-const { values } = parseArgs({ options: { env: { type: "string" } } });
+const { values } = parseArgs({ options: { env: { type: "string" }, tag: { type: "string" } } });
 const env = values.env as DeployEnv | undefined;
 if (!env || !DEPLOY_ENVS.includes(env)) {
-  console.error(`Usage: node tools/src/ops/deployGuard.ts --env <${DEPLOY_ENVS.join("|")}>`);
+  console.error(`Usage: node tools/src/ops/deployGuard.ts --env <${DEPLOY_ENVS.join("|")}> [--tag <release tag>]`);
   process.exit(1);
-}
-
-type Versions = { state: number; min: number };
-
-function versionsIn(source: string): Versions | undefined {
-  const state = source.match(/export const STATE_VERSION = (\d+);/)?.[1];
-  const min = source.match(/export const MIN_STATE_VERSION = (\d+);/)?.[1];
-  return state && min ? { state: Number(state), min: Number(min) } : undefined;
 }
 
 function run(cmd: string, args: string[], cwd = ROOT): { ok: boolean; out: string } {
@@ -52,41 +54,25 @@ function sourceAt(commit: string): string | undefined {
   return r.ok ? r.out : undefined;
 }
 
-const outgoing = versionsIn(readFileSync(resolve(ROOT, NORMALIZE), "utf8"));
+const outgoing = stateVersionsIn(readFileSync(resolve(ROOT, NORMALIZE), "utf8"));
 if (!outgoing) {
   console.error(`deploy guard: can't find STATE_VERSION and MIN_STATE_VERSION in ${NORMALIZE}; update deployGuard.ts.`);
   process.exit(1);
 }
 
 const warnings: string[] = [];
+let was: StateVersions | undefined;
 const live = liveRulesVersion();
 if ("problem" in live) {
   warnings.push(`Can't tell what is live on ${env}: ${live.problem}.`, "This deploy may change the game version unchecked.");
 } else {
   const commit = live.version.replace(/-dirty$/, "");
   const before = /^[0-9a-f]{7,40}$/.test(commit) ? sourceAt(commit) : undefined;
-  const was = before ? versionsIn(before) : undefined;
+  was = before ? stateVersionsIn(before) : undefined;
   if (!was) {
     warnings.push(`Can't read ${NORMALIZE} at the live commit ${live.version}.`, "This deploy may change the game version unchecked.");
   } else {
-    if (outgoing.min > was.min) {
-      warnings.push(
-        `MIN_STATE_VERSION goes ${was.min} -> ${outgoing.min}.`,
-        `EVERY GAME RUNNING ON ${env.toUpperCase()} ENDS. Players go back to the lobby; only the replays are kept.`,
-      );
-    }
-    if (outgoing.state > was.state) {
-      warnings.push(
-        `STATE_VERSION goes ${was.state} -> ${outgoing.state}.`,
-        "Running games are upgraded, but once they save you can't roll back past this deploy (docs/ops/rollback.md).",
-      );
-    }
-    if (outgoing.state < was.state) {
-      warnings.push(
-        `STATE_VERSION goes DOWN ${was.state} -> ${outgoing.state}: this build is older than the live one.`,
-        "Every ship saved by the live build becomes UNAVAILABLE until a newer build goes out again.",
-      );
-    }
+    warnings.push(...stateVersionChanges(was, outgoing, env));
     if (warnings.length > 0 && live.version.endsWith("-dirty")) {
       warnings.push(`(The live build ${live.version} was deployed from uncommitted changes, so it may differ from that commit.)`);
     }
@@ -118,6 +104,21 @@ console.error(banner);
 if (process.env.ALLOW_VERSION_CHANGE === env) {
   console.error(`ALLOW_VERSION_CHANGE=${env} is set: deploying.`);
   process.exit(0);
+}
+// Approved at `npm run release`, for exactly this starting point: if env runs something else, the approval doesn't fit.
+const tagMessage = values.tag
+  ? spawnSync("git", ["tag", "--list", "--format=%(contents)", values.tag], { cwd: ROOT, encoding: "utf8" }).stdout
+  : "";
+const approved = tagMessage ? approvedVersionChange(tagMessage, env) : undefined;
+if (approved && was && approved.state === was.state && approved.min === was.min) {
+  console.error(`${values.tag} was approved for this change on ${env} at \`npm run release\`: deploying.`);
+  process.exit(0);
+}
+if (approved) {
+  console.error(
+    `${values.tag} approves a change from ${approved.state}/${approved.min} on ${env}, but ${env} runs ` +
+      `${was ? `${was.state}/${was.min}` : "a build the guard can't read"}; that approval doesn't cover this deploy.`,
+  );
 }
 if (!process.stdin.isTTY) {
   console.error(`Deploy stopped. No terminal to confirm in: set ALLOW_VERSION_CHANGE=${env} to deploy anyway.`);
