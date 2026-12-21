@@ -102,6 +102,16 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+/* The verdict with the replay link at its right, as a Voyages card's header (games.css's .games-replay). */
+.end-outcome-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.end-outcome-replay {
+  flex: none;
+  margin-left: auto;
+}
 .end-tabs .settings-tab[data-active]::before {
   border: 0;
   border-image: none;
@@ -457,10 +467,12 @@
 /* ---- Stats tab (EndStats.tsx) ---- */
 /* The Stats tab scrolls both axes in .end-scroll (no inner overflow-x box), so sticky column headers (character busts
    and names) stay pinned to the top edge while scrolling down, and stat names stay pinned to the left while scrolling
-   sideways. Top padding moves onto .end-stats so top: 0 sits flush with the scrollport with no gap above thead. */
+   sideways. The top and side padding move onto .end-stats so top: 0 and left: 0 sit flush with the scrollport: in the
+   scroller's padding, cells scrolling past a sticky header or stat name would show beside it. */
 .end-scroll:has(> .end-stats) {
   overflow: auto;
   padding-top: 0;
+  padding-inline: 0;
   scrollbar-width: thin;
   overscroll-behavior-x: none;
 }
@@ -470,7 +482,9 @@
   gap: var(--space-4);
   min-width: 100%;
   width: max-content;
+  box-sizing: border-box;
   padding-top: calc(var(--space-3) + 3px);
+  padding-inline: calc(var(--space-3) + 3px);
 }
 .end-stats-section {
   display: flex;

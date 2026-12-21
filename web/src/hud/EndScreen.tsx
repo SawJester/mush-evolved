@@ -313,11 +313,18 @@ export function EndScreen({
 /** The page's tabs: the outcome and crew, the stats (once ended), and one per tracker (where global chat is readable). */
 type EndTab = "overview" | "stats" | TrackedFeature;
 
-/** The verdict over the ending art, opening the Overview tab once ended. */
-function EndOutcome({ heading, ending }: { heading: ReactNode; ending: Exclude<Ending, "retired"> }) {
+/** The verdict over the ending art, opening the Overview tab once ended; `aside` sits at the verdict's right (the replay link). */
+function EndOutcome({ heading, ending, aside }: { heading: ReactNode; ending: Exclude<Ending, "retired">; aside?: ReactNode }) {
   return (
     <div className="end-outcome">
-      {heading}
+      {aside ? (
+        <div className="end-outcome-head">
+          {heading}
+          {aside}
+        </div>
+      ) : (
+        heading
+      )}
       <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
     </div>
   );
@@ -361,9 +368,10 @@ const FINISHED_TABS: readonly EndTab[] = ["overview", "stats", ...TRACKED_FEATUR
 /**
  * A finished game's end screen for anyone (#792, the finished game page): what the ended page shows, from
  * `FinishedGameEnd` with no viewer seat. No "you", no commentary form, no upvoting, no report button, no ×; Stats
- * starts from the first seat. `links` closes the Overview tab (the replay and Voyages links).
+ * starts from the first seat. The replay link (`replayId`) sits at the verdict's right, as on a Voyages card; `links`
+ * closes the Overview tab (back to Voyages).
  */
-export function FinishedEndScreen({ end, links }: { end: FinishedGameEnd; links?: ReactNode }) {
+export function FinishedEndScreen({ end, replayId, links }: { end: FinishedGameEnd; replayId?: string | undefined; links?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<EndTab>("overview");
   const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
@@ -374,7 +382,17 @@ export function FinishedEndScreen({ end, links }: { end: FinishedGameEnd; links?
       <EndTabs tabs={FINISHED_TABS} tab={tab} onTab={setTab}>
         {tab === "overview" ? (
           <>
-            <EndOutcome heading={<h2 className={`end-title ${end.winner}`}>{heading}</h2>} ending={end.ending} />
+            <EndOutcome
+              heading={<h2 className={`end-title ${end.winner}`}>{heading}</h2>}
+              ending={end.ending}
+              aside={
+                replayId && (
+                  <Link className="end-outcome-replay" to={`/replay/${encodeURIComponent(replayId)}`}>
+                    {t(($) => $.games.replay)}
+                  </Link>
+                )
+              }
+            />
             <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
               {end.crew.map((member) => {
                 const entry = end.postGame?.[member.id];

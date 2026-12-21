@@ -18,6 +18,12 @@ main.game.finished-game-page {
 .finished-game-page .end-scroll {
   overflow-y: visible;
 }
+/* The Stats tab scrolls in its own box (both axes, so its sticky headers have a scrollport to stick to), at most a
+   screen tall so the header row stays in view while reading down. */
+.finished-game-page .end-scroll:has(> .end-stats) {
+  overflow: auto;
+  max-height: calc(100dvh - 2rem);
+}
 .finished-game-links {
   display: flex;
   flex-wrap: wrap;

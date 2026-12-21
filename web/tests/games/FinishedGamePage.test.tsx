@@ -107,7 +107,9 @@ describe("FinishedGamePage (#792)", () => {
     expect(screen.queryByRole("button", { name: /upvote/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /report/i })).toBeNull();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Watch the replay" }).getAttribute("href")).toBe("/replay/room-792");
+    expect(screen.getByRole("link", { name: "Replay" }).getAttribute("href")).toBe("/replay/room-792");
+    // The page heading is plain Voyages, not the game's date.
+    expect(screen.getByRole("heading", { level: 1, name: "Voyages" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to finished games" }).getAttribute("href")).toBe("/games");
   });
 

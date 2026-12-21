@@ -9332,3 +9332,9 @@ Picked up from a handoff note after the server route landed. Each tracker screen
 ## 2026-12-21: Star field Auto no longer lowers itself (#791 follow-up)
 
 Owner asked to drop the performance-based step-down. Auto is now fixed per device: Smooth on desktop, Balanced on the phone layout or a coarse pointer. Removed `FrameDropMonitor` (`web/src/iso/frameMonitor.ts` and its test) and the renderer's tick-source tracking, plus `stepDownAutoStarfield`, `nextAutoStepDown` and the remembered `autoLevel` in `graphics.ts`. A stored `autoLevel` from the old version is dropped when settings load, so devices that were lowered go back to their default. Worked first time apart from a missed test file under `web/tests/iso/`, which `verify:web` caught.
+
+## 2026-12-21: Finished game page fixes (sticky stats header, replay link, heading)
+
+- The Stats tab's header row didn't stick on /games/<id>: the stats box scrolled sideways, so it was the sticky cells' scrollport, but it had no height, so nothing scrolled vertically inside it. Capped its height at a screen on that page.
+- Cells showed to the left of the sticky stat names and header cell (both pages): sticky `left: 0` sticks at the scroller's content edge, so the scroller's side padding was a strip where scrolled cells stayed visible. Moved the side padding onto `.end-stats`, as the top padding already was for the same reason.
+- Replay link moved to the verdict's right as on a Voyages card; the "Game that ended {date}" heading replaced by plain Voyages.

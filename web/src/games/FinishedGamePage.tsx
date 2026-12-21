@@ -1,8 +1,10 @@
 // A finished game's page (#792), at /games/<id>: what the ended post-game page shows, read-only, for anyone
 // (`hud/EndScreen.tsx`'s FinishedEndScreen): the verdict, the ending art, the crew rows, Stats and the tracker tabs, with
-// no viewer seat. Links to the replay and back to Voyages. The data is `GET /api/games/<id>/end`; the heading's date is
-// the summary's (`GET /api/games/<id>`). Both answer 404 for a single-player game to anyone but its own player. When the
-// end can't be read (409), the page shows the game's Voyages card (`GameCard`) with a notice.
+// no viewer seat, under the plain Voyages heading. The replay link sits at the verdict's right (as on a Voyages card),
+// and a link back to Voyages closes the Overview tab. The data is `GET /api/games/<id>/end`, plus the summary
+// (`GET /api/games/<id>`) for the card shown when the end can't be read. Both answer 404 for a single-player game to
+// anyone but its own player. When the end can't be read (409), the page shows the game's Voyages card (`GameCard`) with
+// a notice.
 
 import type { FinishedGame, FinishedGameEnd } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
@@ -27,7 +29,7 @@ async function fetchPage(id: string, signal: AbortSignal): Promise<Page> {
   throwIfRateLimited(end);
   throwIfRateLimited(summary);
   if (end.status === 404) return { kind: "notFound" };
-  // Without the summary the page still shows the end, under the plain Voyages heading.
+  // Without the summary the page still shows the end; the summary is only needed for the unreadable card.
   const game = summary.ok ? ((await summary.json()) as FinishedGame) : null;
   if (end.status === 409) {
     const body = (await end.json()) as { error: "not_ready" | "end_unreadable" };
@@ -39,14 +41,15 @@ async function fetchPage(id: string, signal: AbortSignal): Promise<Page> {
 }
 
 export default function FinishedGamePage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { id = "" } = useParams();
   const load = useLoad((signal) => fetchPage(id, signal), [id]);
-  const game = load.status === "ok" && load.value.kind !== "notFound" ? load.value.game : null;
-  const heading = game
-    ? t(($) => $.games.game, { date: new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(game.endedAt) })
-    : t(($) => $.games.title);
   const links = (
+    <nav className="finished-game-links">
+      <Link to="/games">{t(($) => $.replay.back)}</Link>
+    </nav>
+  );
+  const replayLink = (
     <nav className="finished-game-links">
       <Link to={`/replay/${encodeURIComponent(id)}`}>{t(($) => $.gameOver.watchReplay)}</Link>
       <Link to="/games">{t(($) => $.replay.back)}</Link>
@@ -54,7 +57,7 @@ export default function FinishedGamePage() {
   );
   return (
     <main className="game finished-game-page">
-      <SitePageHeader heading={heading} />
+      <SitePageHeader heading={t(($) => $.games.title)} />
       <LoadedView state={load} loading={t(($) => $.games.loadingGame)} error={t(($) => $.games.errorGame)} className="games-status">
         {(page, reload) =>
           page.kind === "notFound" ? (
@@ -81,10 +84,10 @@ export default function FinishedGamePage() {
                   <GameCard game={page.game} />
                 </ol>
               )}
-              {links}
+              {replayLink}
             </>
           ) : (
-            <FinishedEndScreen end={page.end} links={links} />
+            <FinishedEndScreen end={page.end} replayId={id} links={links} />
           )
         }
       </LoadedView>
