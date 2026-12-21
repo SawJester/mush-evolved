@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.21
+
+- The Voyages page shows each game over its ending art, with humans and Mush listed apart and each player's glory.
+
 ## 2026.12.20.3
 
 ### Stat Tracking
