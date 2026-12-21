@@ -38,7 +38,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   and the back strip up-left, mirrored for the other two. Where someone stops, their facing is kept in their spot (`Spot.facing`, a grid axis: `gridFacing`/`facingOf`), sent with the walk as its last step's way (`endFacing`), so a reload or someone coming into the room draws them turned as they were (`Goal.facing`); in front of a door they came in by, the way they stepped out of it. Entering a room you step out of the
   doorway you came through and stand in front of it (`doorSpot`) until you walk off (the server records the same: `{ door }`). Nothing waits for a walk: actions and moves go to the
   server at once, mid-walk or not; you sit on a chair only once you reach it. The tiles are sorted
-  once per room and fog depth (`prepareScene`, about 13 ms); each cell change re-places only the
+  and linked once per room in ship coordinates and kept across room changes (`createSceneCache`, #783:
+  each room's sorted tiles, the overlaps between each pair of rooms, and the last two whole sets, so with
+  whole-ship fog a room change only shifts the set; under 1 ms, against about 20 ms for a fresh `prepareScene`,
+  which stays as the reference a test compares it with); each cell change re-places only the
   people (`placeActors`, about 2 ms, 5 ms with whole-ship fog), with the same result `placeScene`
   gives. The DOM overlay (`useDomFrame.ts`) shifts the `data-walker` elements found at their last
   commit, not a fresh query. With the instant actions cheat on,

@@ -20,6 +20,9 @@ export function isLockerSlice(layout: ShipLayout, slice: string): boolean {
 /** The built-only tiles (a sofa, the lab's MycoScan) each room of the stripped layout had in the map, by equipment type, where `roomAsBuilt` draws them. */
 const builtTiles = new WeakMap<RoomLayout, ReadonlyMap<string, TilePlacement>>();
 
+/** Memoized `roomAsBuilt` results by base room and sorted built-type key, so unchanged rooms keep identity for scene caching. */
+const builtRooms = new WeakMap<RoomLayout, Map<string, RoomLayout>>();
+
 /**
  * The layout without the map's built-only equipment (each room's sofa, placed in the ship map editor; the lab's
  * MycoScan, where the original's upgrades.xml spawned it): it isn't there until someone builds it, and then
@@ -47,8 +50,15 @@ export function roomAsBuilt(room: RoomLayout, equipment: readonly EquipmentView[
   const tiles = builtTiles.get(room);
   const built = tiles && [...tiles].filter(([type]) => equipment.some((e) => e.type === type));
   if (!built?.length) return room;
-  const drawn = { ...room, tiles: [...room.tiles, ...built.map(([, tile]) => tile)] };
-  builtTiles.set(drawn, new Map(built));
+  const key = built.map(([type]) => type).join(",");
+  let byKey = builtRooms.get(room);
+  if (!byKey) builtRooms.set(room, (byKey = new Map()));
+  let drawn = byKey.get(key);
+  if (!drawn) {
+    drawn = { ...room, tiles: [...room.tiles, ...built.map(([, tile]) => tile)] };
+    builtTiles.set(drawn, new Map(built));
+    byKey.set(key, drawn);
+  }
   return drawn;
 }
 

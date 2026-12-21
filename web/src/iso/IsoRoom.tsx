@@ -59,20 +59,19 @@ import type { DoorMove } from "./doorMoves.ts";
 import {
   bounds,
   cellAtPoint,
+  createSceneCache,
   doorPassage,
   floorCenter,
   doorSpot,
   hitTest,
   neighborRooms,
   placeWithSlots,
-  prepareScene,
   spreadActors,
   lyingPose,
   offFloorStep,
   standSpot,
   stepsOnto,
   terminalSpot,
-  walkableCells,
   walkPath,
   type DoorStep,
   type PlacedSprite,
@@ -374,7 +373,8 @@ export function IsoRoom({
   // to one visit; the view's spot says where you came in). Sitting on a chair is the walk's end point plus the seat taken there.
   // Pushing a wheelchair, `steer` is where you clicked, where the wheelchair goes, and `cell` the one you end up in behind it.
   const [walk, setWalk] = useState<{ visit: number; cell: { x: number; y: number }; seat?: Seat; steer?: { x: number; y: number } } | null>(null);
-  const cells = useMemo(() => (roomLayout ? walkableCells(layout, roomLayout) : []), [layout, roomLayout]);
+  const sceneCache = useMemo(() => createSceneCache(layout), [layout]);
+  const cells = useMemo(() => (roomLayout ? sceneCache.walkableCells(roomLayout) : []), [sceneCache, roomLayout]);
   const mySpot = occupants.find((o) => o.you)?.spot;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only sending an action gets you up; at a terminal, its own actions keep you there.
   useEffect(() => {
@@ -400,10 +400,10 @@ export function IsoRoom({
     if (!roomLayout) return undefined;
     const rooms = neighborRooms(layout, roomLayout, fogDepth).map((n) => {
       const drawn = roomAsBuilt(n.room, presumed);
-      return { ...n, room: drawn, cells: walkableCells(layout, drawn) };
+      return { ...n, room: drawn, cells: sceneCache.walkableCells(drawn) };
     });
-    return { rooms, scene: prepareScene(layout, [{ room: roomLayout, dx: 0, dy: 0 }, ...rooms]) };
-  }), [layout, roomLayout, fogDepth, presumed]);
+    return { rooms, scene: sceneCache.prepare([{ room: roomLayout, dx: 0, dy: 0 }, ...rooms]) };
+  }), [layout, roomLayout, fogDepth, presumed, sceneCache]);
 
   // Neighbours' equipment reported broken smokes as it would in its own room (sprite keys as `tileSortables` names them).
   const smokingNeighbors = useMemo(() => {

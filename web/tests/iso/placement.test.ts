@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { placedEquipment, type RoomLayout, type ShipLayout, type SliceInfo } from "@mush2/shared";
 import { shipArt } from "./shipArt.ts";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
-import { withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
+import { roomAsBuilt, withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
 import {
   cellAtPoint,
+  createSceneCache,
   doorPassage,
   doorSpot,
   lyingPose,
@@ -25,6 +26,7 @@ import {
   terminalSpot,
   walkableCells,
   walkPath,
+  wallRuns,
 } from "../../src/iso/placement.ts";
 import { endFacing, facingFor, facingOf, gridFacing } from "../../src/iso/useWalkers.ts";
 
@@ -757,5 +759,113 @@ describe("toilets as seats", () => {
       const actorSprite = sprites.find((s) => s.key === "a:p0")!;
       expect(actorSprite.order).toBeGreaterThan(wcSprite.order);
     }
+  });
+});
+
+describe("createSceneCache (#783)", () => {
+  const ship = withoutBuiltOnly({ ...shipArt(), ...JSON.parse(shipMapJson) } as ShipLayout);
+  const roomsFor = (room: RoomLayout, depth: 1 | 2 | "all") => [{ room, dx: 0, dy: 0 }, ...neighborRooms(ship, room, depth)];
+
+  it("matches a fresh prepareScene for every room and all three fog settings", () => {
+    const cache = createSceneCache(ship);
+    for (const depth of [1, 2, "all"] as const) {
+      for (const room of ship.rooms) {
+        const rooms = roomsFor(room, depth);
+        const cells = cache.walkableCells(room);
+        const actors = [
+          cells[0] ? [{ id: "you", cell: cells[0], width: 32, height: 48 }] : [],
+          ...rooms.slice(1).map((r) => {
+            const c = cache.walkableCells(r.room)[0];
+            return c ? [{ id: `n:${r.room.id}`, cell: c, width: 32, height: 48 }] : [];
+          }),
+        ];
+        const fresh = placeActors(prepareScene(ship, rooms), actors);
+        const cached = placeActors(cache.prepare(rooms), actors);
+        expect(cached, `${room.id} depth=${depth}`).toEqual(fresh);
+      }
+    }
+  });
+
+  it("reuses the whole-ship prepared set across room changes without re-sorting or re-linking", () => {
+    const cache = createSceneCache(ship);
+    const command = ship.rooms.find((r) => r.id === "COMMAND_CENTER")!;
+    const corridor = ship.rooms.find((r) => r.id === "CORRIDOR_A")!;
+    const bridge = ship.rooms.find((r) => r.id === "HYDROPONIC_CENTER")!;
+    const initialRooms = roomsFor(command, "all");
+    cache.prepare(initialRooms);
+    const afterFirst = { ...cache.stats };
+    expect(afterFirst.roomsBuilt).toBe(initialRooms.length);
+    expect(afterFirst.setReused).toBe(0);
+
+    cache.prepare(roomsFor(corridor, "all"));
+    cache.prepare(roomsFor(bridge, "all"));
+    expect(cache.stats.roomsBuilt).toBe(afterFirst.roomsBuilt);
+    expect(cache.stats.pairsLinked).toBe(afterFirst.pairsLinked);
+    expect(cache.stats.setReused).toBe(2);
+  });
+
+  it("only prepares newly visible rooms and pairs when moving with fogDepth 1 or 2", () => {
+    for (const depth of [1, 2] as const) {
+      const cache = createSceneCache(ship);
+      const a = ship.rooms.find((r) => r.id === "COMMAND_CENTER")!;
+      const b = ship.rooms.find((r) => r.id === "CORRIDOR_A")!;
+      const roomsA = roomsFor(a, depth);
+      const roomsB = roomsFor(b, depth);
+      cache.prepare(roomsA);
+      const afterA = { ...cache.stats };
+      cache.prepare(roomsB);
+      const addedRooms = cache.stats.roomsBuilt - afterA.roomsBuilt;
+      // Only rooms that were not already prepared (or whose omitted front doors changed) are built.
+      expect(addedRooms, `depth=${depth}`).toBeLessThan(roomsB.length);
+      // Moving back to A reuses all rooms and pairs (0 built, 0 linked).
+      const afterB = { ...cache.stats };
+      cache.prepare(roomsA);
+      expect(cache.stats.roomsBuilt, `back depth=${depth}`).toBe(afterB.roomsBuilt);
+      expect(cache.stats.pairsLinked, `back depth=${depth}`).toBe(afterB.pairsLinked);
+    }
+  });
+
+  it("updates at once when built equipment changes in a room, rebuilding only that room", () => {
+    const cache = createSceneCache(ship);
+    const command = ship.rooms.find((r) => r.id === "COMMAND_CENTER")!;
+    const withSofa = roomAsBuilt(command, [{ id: "COMMAND_CENTER:SOFA:1", type: "SOFA" }]);
+    cache.prepare(roomsFor(command, "all"));
+    const before = { ...cache.stats };
+
+    const roomsWithSofa = [{ room: withSofa, dx: 0, dy: 0 }, ...neighborRooms(ship, withSofa, "all")];
+    const cached = placeActors(cache.prepare(roomsWithSofa), roomsWithSofa.map(() => []));
+    const fresh = placeActors(prepareScene(ship, roomsWithSofa), roomsWithSofa.map(() => []));
+    expect(cached).toEqual(fresh);
+    expect(cached.some((s) => s.room === "COMMAND_CENTER" && (s.slice === "sofa" || s.slice === "sofaReverse"))).toBe(true);
+    // Only the room whose built equipment changed was rebuilt.
+    expect(cache.stats.roomsBuilt).toBe(before.roomsBuilt + 1);
+  });
+
+  it("updates at once when changing fog depth", () => {
+    const cache = createSceneCache(ship);
+    const corridor = ship.rooms.find((r) => r.id === "CORRIDOR_A")!;
+    for (const depth of [1, "all", 2, 1] as const) {
+      const rooms = roomsFor(corridor, depth);
+      expect(placeActors(cache.prepare(rooms), rooms.map(() => []))).toEqual(
+        placeActors(prepareScene(ship, rooms), rooms.map(() => [])),
+      );
+    }
+  });
+
+  // The cache settles which room a T junction runs into by the order rooms are listed, and reuses a whole-ship set
+  // whichever room is first; `markTees` settles it by paint order. The two agree only while no wall edge has walls
+  // or doors from two rooms on it.
+  it("finds no wall edge with walls or doors from two rooms on it", () => {
+    const owners = new Map<string, Set<string>>();
+    for (const room of ship.rooms) {
+      for (const t of room.tiles) {
+        if (t.kind !== "wall" && t.kind !== "door") continue;
+        for (const r of wallRuns(ship, { kind: t.kind, slice: t.slice, x: t.x + room.at!.x, y: t.y + room.at!.y })) {
+          const key = `${r.axis}${r.x},${r.y}`;
+          owners.set(key, (owners.get(key) ?? new Set()).add(room.id));
+        }
+      }
+    }
+    expect([...owners].filter(([, rooms]) => rooms.size > 1).map(([key, rooms]) => `${key}: ${[...rooms].join(", ")}`)).toEqual([]);
   });
 });
