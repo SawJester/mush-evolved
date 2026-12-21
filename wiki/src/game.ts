@@ -12,9 +12,25 @@ import {
   projectCountFor,
   skillTextValues,
   wikiLanguage,
+  WIKI_ITEM_GROUPS,
+  examineFlavourKey,
+  hybridParents,
+  itemDescriptionKey,
+  wikiEquipmentFacts,
+  wikiEquipmentSlug,
+  wikiEquipmentTypes,
+  wikiItemFacts,
+  wikiItemTypes,
+  type ActionType,
   type CharacterId,
+  type ItemTypeId,
   type SkillId,
+  type WikiEquipmentFacts,
+  type WikiItemFacts,
+  type WikiItemGroup,
 } from "@mush2/shared";
+import { itemIcon, itemViewIcon } from "../../web/src/art/assets.ts";
+import { ACTION_NAME_KEYS } from "../../web/src/i18n/actionNames.ts";
 import namesEn from "@mush2/shared/src/locales/names.en.json";
 import namesEs from "@mush2/shared/src/locales/names.es.json";
 import namesFr from "@mush2/shared/src/locales/names.fr.json";
@@ -76,7 +92,7 @@ export function skillDescription(lang: string, id: string): string | undefined {
 }
 
 /** Fills a game string's `{{name}}` placeholders, as i18next does. */
-function fill(text: string, values: Readonly<Record<string, number | string>>): string {
+export function fill(text: string, values: Readonly<Record<string, number | string>>): string {
   return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
 }
 
@@ -127,4 +143,130 @@ export function traitName(lang: string, id: string): string {
 /** The trait as another player reads it (`status.descOther`, third person), since the wiki reader isn't the character. */
 export function traitDescription(lang: string, id: string): string | undefined {
   return gameText(lang, `status.descOther.${id}`) ?? gameText(lang, `status.desc.${id}`);
+}
+
+// ---- Items (#680) ----------------------------------------------------------------------------------------------
+
+/** An item type's name as the game gives it; a graft hybrid is named for its two parents (`items.hybridOf`). */
+export function itemName(lang: string, type: string): string {
+  const parents = hybridParents(type);
+  if (parents) {
+    const pattern = gameText(lang, "items.hybridOf") ?? "{{a}}–{{b}}";
+    return fill(pattern, { a: itemName(lang, parents[0]), b: itemName(lang, parents[1]) });
+  }
+  return gameText(lang, `items.${type}`) ?? type;
+}
+
+/** The inspect panel's description: shared by every drug, every alien fruit and every hybrid (`itemDescriptionKey`). */
+export function itemDescription(lang: string, type: string): string | undefined {
+  return gameText(lang, `itemDescriptions.${itemDescriptionKey(type)}`);
+}
+
+/** Examine's flavour line (from the original or eMush), or undefined: an item without one gets none. */
+export function itemFlavour(lang: string, type: string): string | undefined {
+  return gameText(lang, `examineFlavour.${examineFlavourKey("item", type)}`);
+}
+
+/** The game's name for an action type (the action queue's). */
+export function actionName(lang: string, action: ActionType): string {
+  const key = (ACTION_NAME_KEYS as Partial<Record<string, string>>)[action];
+  return (key && gameText(lang, key)) ?? action;
+}
+
+/** A chance as a percentage in the page's language. */
+export function percent(lang: string, chance: number): string {
+  return new Intl.NumberFormat(wikiLanguage(lang), { style: "percent", maximumFractionDigits: 1 }).format(chance);
+}
+
+/** A price as the game writes it, with its icons: `2 :ap:`, `1 :ap: 1 :mp:`, or `0 :ap:` for a free action. */
+export function priceText(cost: { ap: number; mp: number }): string {
+  const parts = [...(cost.ap > 0 || cost.mp === 0 ? [`${cost.ap} :ap:`] : []), ...(cost.mp > 0 ? [`${cost.mp} :mp:`] : [])];
+  return parts.join(" ");
+}
+
+/** Eating it, as icons: `+1 :ap: +4 :satiety:`. Losses keep their sign. */
+export function consumeText(consume: NonNullable<WikiItemFacts["consume"]>): string {
+  const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+  return (["ap", "mp", "satiety", "morale", "hp"] as const)
+    .filter((stat) => consume[stat] !== 0)
+    .map((stat) => `${signed(consume[stat])} :${stat}:`)
+    .join(" ");
+}
+
+/** Item pages: one per type with a page of its own, plus one per grouped family. */
+export const itemPages: readonly string[] = [...wikiItemTypes(), ...(Object.keys(WIKI_ITEM_GROUPS) as WikiItemGroup[])];
+
+export const isItemGroup = (id: string): id is WikiItemGroup => id in WIKI_ITEM_GROUPS;
+
+/** A group page's title (wiki string) or an item's name. */
+export function itemPageTitle(lang: string, id: string, t: (key: string) => string): string {
+  return isItemGroup(id) ? t(`wiki.group.${id}`) : itemName(lang, id);
+}
+
+/** A page's facts, computed once per type for every language. A group's are its first member's, minus what differs. */
+const factsCache = new Map<string, WikiItemFacts>();
+export function itemFacts(id: string): WikiItemFacts {
+  const type = (isItemGroup(id) ? WIKI_ITEM_GROUPS[id][0]! : id) as ItemTypeId;
+  let facts = factsCache.get(type);
+  if (!facts) {
+    facts = wikiItemFacts(DEFAULT_CONFIG, type);
+    factsCache.set(type, facts);
+  }
+  return facts;
+}
+
+/** The icon an item page shows: the type's own, or for a group its first member's. */
+export function itemPageIcon(id: string): string | undefined {
+  return itemIcon((isItemGroup(id) ? WIKI_ITEM_GROUPS[id][0]! : id) as ItemTypeId);
+}
+
+export { itemIcon };
+
+export { fill as fillText };
+
+// ---- Plants (#680) ---------------------------------------------------------------------------------------------
+
+/** A species' plant as the game names it (`itemAttr.plantOf`: "Banana plant"). */
+export function plantName(lang: string, species: string): string {
+  return fill(gameText(lang, "itemAttr.plantOf") ?? "{{item}}", { item: itemName(lang, species) });
+}
+
+/** A species' plant icon: the hydropot as the game draws it with that plant in it (a hybrid shows a parent's tree). */
+export function plantIcon(species: ItemTypeId): string | undefined {
+  return itemViewIcon({ type: "tree_pot", plant: { species, age: null, thirst: 0 } });
+}
+
+/** A game string with a `count`, in the language's plural form (`_one`, `_many`, `_other`). */
+export function gameCount(lang: string, key: string, count: number): string | undefined {
+  const form = new Intl.PluralRules(wikiLanguage(lang)).select(count);
+  const text = gameText(lang, `${key}_${form}`) ?? gameText(lang, `${key}_other`);
+  return text === undefined ? undefined : fill(text, { count });
+}
+
+// ---- Equipment (#680) ------------------------------------------------------------------------------------------
+
+/** Equipment pages, by slug (the lower-cased type). */
+export const equipmentPages: readonly { slug: string; type: string }[] = wikiEquipmentTypes().map((type) => ({ slug: wikiEquipmentSlug(type), type }));
+
+export function equipmentName(lang: string, type: string): string {
+  return gameText(lang, `equipment.${type}`) ?? type;
+}
+
+export function equipmentDescription(lang: string, type: string): string | undefined {
+  return gameText(lang, `equipmentDescriptions.${type}`);
+}
+
+/** Examine's flavour line for equipment, or undefined when the original and eMush have none. */
+export function equipmentFlavour(lang: string, type: string): string | undefined {
+  return gameText(lang, `examineFlavour.${examineFlavourKey("equipment", type)}`);
+}
+
+const equipmentFactsCache = new Map<string, WikiEquipmentFacts>();
+export function equipmentFacts(type: string): WikiEquipmentFacts {
+  let facts = equipmentFactsCache.get(type);
+  if (!facts) {
+    facts = wikiEquipmentFacts(DEFAULT_CONFIG, type);
+    equipmentFactsCache.set(type, facts);
+  }
+  return facts;
 }

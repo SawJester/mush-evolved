@@ -1,0 +1,97 @@
+---
+// An equipment page (#680), generated at build time from `shared` for every language, at the lower-cased type
+// (`/equipment/astro_module/`): the sprite the room draws for it (cut from the ship's sheets by a class in `equipment-sprites.css`, `equipmentArt.ts`), the
+// game's description and Examine's flavour line, the actions particular to it with price and odds (terminal actions
+// included), its fixed facts (a terminal, the title with full access, built only, what it dispenses, dismantling,
+// sabotage), then any hand-written prose (src/content/prose/<lang>/equipment/<slug>.md). Every number comes from the rules.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_BASE, WIKI_LANGUAGES, wikiItemUrl } from "@mush2/shared";
+import "../../../styles/generated.css";
+import ActionsTable from "../../../components/ActionsTable.astro";
+import CommonFacts from "../../../components/CommonFacts.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { hasSprite, spriteClass } from "../../../equipmentArt.ts";
+import { equipmentDescription, equipmentFacts, equipmentFlavour, equipmentName, equipmentPages, gameText, itemIcon, itemName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => equipmentPages.map(({ slug, type }) => ({ params: { lang, id: slug }, props: { type } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const { type } = Astro.props as { type: string };
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const facts = equipmentFacts(type);
+const description = equipmentDescription(lang, type);
+const flavour = equipmentFlavour(lang, type);
+const sprite = hasSprite(type);
+const hasFacts = facts.terminal || facts.title || facts.builtOnly || facts.dispenses || facts.dismantle || facts.sabotage;
+const headings = [
+  ...(facts.actions.length > 0 ? [{ depth: 2, slug: "actions", text: t("wiki.actions") }] : []),
+  ...(hasFacts ? [{ depth: 2, slug: "facts", text: t("wiki.facts") }] : []),
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: equipmentName(lang, type),
+    tableOfContents: false,
+    head: [{ tag: "link", attrs: { rel: "stylesheet", href: `${WIKI_BASE}/equipment-sprites.css` } }],
+  }}
+  headings={headings}
+>
+  <div class="wiki-card">
+    {sprite && <div class={`wiki-equipment-sprite ${spriteClass(id)}`} role="img" aria-label={equipmentName(lang, type)} />}
+    {description && <p><RichText text={description} lang={lang} /></p>}
+  </div>
+  {flavour && <p class="wiki-flavour">{flavour}</p>}
+
+  {
+    facts.actions.length > 0 && (
+      <section>
+        <h2 id="actions">{t("wiki.actions")}</h2>
+        <ActionsTable actions={facts.actions} lang={lang} />
+      </section>
+    )
+  }
+
+  {
+    hasFacts && (
+      <section>
+        <h2 id="facts">{t("wiki.facts")}</h2>
+        <dl class="wiki-facts">
+          {facts.terminal && (
+            <>
+              <dt>{t("wiki.terminal")}</dt>
+              <dd>{t("wiki.terminalDesc")}</dd>
+            </>
+          )}
+          {facts.title && (
+            <>
+              <dt>{t("wiki.fullAccess")}</dt>
+              <dd>{gameText(lang, `titles.names.${facts.title}`) ?? facts.title}</dd>
+            </>
+          )}
+          {facts.builtOnly && (
+            <>
+              <dt>{t("wiki.builtOnly")}</dt>
+              <dd>{t("wiki.builtOnlyDesc")}</dd>
+            </>
+          )}
+          {facts.dispenses && (
+            <>
+              <dt>{t("wiki.dispenses")}</dt>
+              <dd class="wiki-inline-icon">
+                {itemIcon(facts.dispenses) && <img src={itemIcon(facts.dispenses)} alt="" />}
+                <a href={wikiItemUrl(lang, facts.dispenses)}>{itemName(lang, facts.dispenses)}</a>
+              </dd>
+            </>
+          )}
+          <CommonFacts facts={facts} lang={lang} />
+        </dl>
+      </section>
+    )
+  }
+
+  <Prose lang={lang} section="equipment" id={id} />
+</StarlightPage>

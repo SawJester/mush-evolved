@@ -2728,7 +2728,7 @@
     "projectBonus_one": "You get a bonus for developing {{count}} NERON Project.",
     "projectBonus_other": "You get a bonus for developing {{count}} NERON Projects.",
     "effects": {
-      "engineer": "You get +{{points}} :eng_ap: per day.\nYou have double the odds of success for Repairs.\nYou have double the odds of success for Renovations.\nAction: Dismantle - For {{dismantleAp}} :ap:, turn some items into scrap.\nAction: Reinforce (Private) - For {{reinforceAp}} :ap:, use scraps to add shielding to items and equipment, protecting them from breaking.\nItems with {{fortifiedAt}} shielding cannot be sabotaged or dismantled.",
+      "engineer": "You get +{{points}} :eng_ap: per day.\nYou have double the odds of success for Repairs.\nYou have double the odds of success for Renovations.\nAction: Dismantle - For {{dismantleAp}} :ap:, turn some items into scrap.\nAction: Reinforce (Private) - For {{reinforceAp}} :ap:, use scraps to add shielding to items and equipment, protecting them from breaking.\nItems with {{fortifiedAt}} shielding cannot be sabotaged or dismantled.\nYou get a bonus for PILGRED repairs.",
       "astrophysician": "The Scan a Planet action costs you {{scanDiscount}} :ap: less.\nYou discover {{extraSectors}} additional sector per planet analysis.",
       "pilot": "Allows you to pilot patrol ships and the Pasiphae.\nYou will never fail landings and takeoffs.",
       "gunman": "You get +{{points}} :shoot_ap: per day.\nYou have half the odds of critical failure when using a firearm.\nYou have double the odds of critical hits when shooting.\nExpedition: If you are holding a firearm, your team gets +{{combatBonus}} combat power.",
@@ -2754,7 +2754,7 @@
       "robotics": "You start with a drone blueprint.\nYou can upgrade drones using metal scraps.",
       "paranoid": "You start with a Camera.\nYou can install and uninstall cameras for free.",
       "caffeinomaniac": "You gain {{ap}} extra :ap: when you drink a Coffee.",
-      "physicist": "You get +{{points}} :pilgred_ap: per day.",
+      "physicist": "You get +{{points}} :pilgred_ap: per day.\nYou get a bonus for PILGRED repairs.",
       "apprentice": "Action: Apprenticeship (Private) - Once per game, for {{ap}} :ap:, copy a skill from a crewmate in the room.",
       "premonition": "Action: Premonition (Private) - For {{morale}} :morale:, you can see another crewmate's last action.",
       "wrestler": "Your punches deal {{damage}} extra damage (does not stack with Solid).\nAction: Throw Out - For {{throwAp}} :ap:, move crewmate to an adjacent room (Costs {{inactiveDiscount}} :ap: less on inactive crewmates).",
