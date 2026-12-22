@@ -7,8 +7,8 @@
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
 // their given name underneath (for a human, the living section lists all living crewmates and the Mush section shows one
 // unknown crew member per living alpha Mush, without names).
-// Phones get `compact` in the top strip: an icon button with one living figure and how many are alive (human or Mush,
-// not the cryo sleepers) on a corner badge like the ship button's, opening the same popover.
+// Phones get `compact` in the top strip: one living figure and how many are alive (human or Mush, not the cryo sleepers),
+// styled as a ship resource (icon and value), opening the same popover.
 
 import { Popover } from "@base-ui/react/popover";
 import type { CharacterId, PlayerView, Role } from "@mush2/shared";
@@ -86,18 +86,15 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
       <Popover.Trigger
         openOnHover
         delay={200}
-        {...(compact
-          ? { className: "crew-button icon-regular" }
-          : { nativeButton: false, render: <span role="button" tabIndex={0} />, className: "crew-bar" })}
+        nativeButton={false}
+        render={<span role="button" tabIndex={0} />}
+        className={compact ? "ship-resource crew-button" : "crew-bar"}
         aria-label={t(($) => $.crew.label, { summary })}
       >
         {compact ? (
           <>
             <img src={CREW_ICONS.alive} alt="" width={7} height={15} />
-            {/* The living count as a badge on the corner, like the ship button's alerts (ShipOverlay). */}
-            <span className="tab-badge" aria-hidden="true">
-              {living}
-            </span>
+            <span className="ship-resource-value">{living}</span>
           </>
         ) : (
           barShown.map((g) => Array.from({ length: barCount(g) }, (_, i) => <img key={`${g}${i}`} src={CREW_ICONS[g]} alt="" width={7} height={15} />))

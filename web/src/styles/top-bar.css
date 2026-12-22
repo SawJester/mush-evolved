@@ -751,27 +751,9 @@
   zoom: var(--ui-art-1); /* 1x at 100% UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
-/* Phones' crew button (CrewBar `compact`, in the summary strip): a regular icon button with one living figure, the living
-   count on an info badge on its top edge like the ship button's alerts (inventory.css). The figure is 7x15,
-   not .icon-regular's 16px square. */
+/* Phones' crew button (CrewBar `compact`, in the summary strip): looks like a ship resource (.ship-resource), padded for touch. */
 .crew-button {
-  position: relative;
-}
-.crew-button.icon-regular img {
-  width: auto;
-  height: auto;
-  zoom: var(--ui-art-1);
-}
-/* Its middle on the button's top edge, clear of the figure below it (and of the strip's top: the strip's padding and the
-   button's centring leave room for the badge's upper half). `top` is from the padding box, inside the button art's 5px
-   edge, so it moves up by that edge to reach the art's outer edge. */
-.crew-button > .tab-badge {
-  /* fixed scale: matches the button art's 5px edge (buttons.css), which keeps its size */
-  top: calc(-5px * var(--art-1));
-  left: 50%;
-  right: auto;
-  translate: -50% -50%;
-  font-variant-numeric: tabular-nums;
+  padding: var(--space-1);
 }
 .crew-card .crew-group {
   margin-top: var(--space-1);

@@ -9385,3 +9385,7 @@ Went through all 44 remaining unmarked `--art-N` uses at once instead of lowerin
 ### 2026-12-21: Tooltip frame in CSS instead of the tip PNGs
 
 Asked to "css-ify the tooltips". Replaced `.tooltip`'s three-slice `border-image` art (design/tiptop, tipbg, tipbottom) and its `::before`/`::after` caps with plain CSS whose colours were sampled from those PNGs with PIL: a 2px `--chrome-line` border, an inset 1px darker line and 10px blue glow, a 90% navy body, and four 6px radial gradients for the rounded inner corners. `.panel` in layout.css still uses the PNGs (left alone; not a tooltip). Not screenshot-checked yet.
+
+### 2026-12-21: Phone crew count styled as a ship resource
+
+The owner didn't like the crew button as an icon button with a count badge (same day, eff84562). Reverted only that part of the commit; the Main menu move and the icon More button stay. `CrewBar compact` now uses the ship resources' own classes (`.ship-resource`, `.ship-resource-value`) instead of styles of its own, plus a little padding for touch. Checked in a 360px screenshot.
