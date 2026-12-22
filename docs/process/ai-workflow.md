@@ -9412,3 +9412,11 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 ### 2026-12-22: Remove local `deploy:staging` and `deploy:production` scripts (#702)
 
 - **What:** Removed `npm run deploy:staging` and `npm run deploy:production` from `package.json`, updated `npm run deploy` to point only to `npm run deploy:test`, and updated `docs/ops/deploy.md`, `docs/ops/sign-in.md`, `docs/process/commands.md` and `README.md` to match.
+
+### 2026-12-22: Each person in a room has their own cell (#799)
+
+- **Decision (owner, 2026-12-22):** the issue's criteria, except that clicking an occupied chair walks you to the nearest free cell beside it (the draft said it does nothing). Bodies, drones and hostile NPCs, and keeping people from standing on chair cells, are left to #800.
+- **Assistant's choices:** the server refuses a taken cell in `GameRoom`, not in the rules, because older records hold walks the rules would then refuse and must still replay. The refusal (`walkRefused`) shows nothing; the client picks another cell. Only the client knows the floor, so it may say a room is full (`crowded`) and the server believes it.
+- **What worked:** a pure `ownCells.ts` that settles who stands where from the view alone, so every case (doors, terminals, people who never moved) goes through one function. The refusal ignores people standing at a door, which only a Tracker may see.
+- **Checked:** `verify` and `build` passed; the owner checked it in the browser. The leak review was a read-through by the assistant, without a second reviewer.
+- **Left as is:** getting out of bed, or opening a terminal whose chair someone stands on, can still give two people one cell in the state; the client draws them apart.

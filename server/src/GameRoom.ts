@@ -52,6 +52,7 @@ import {
   SINGLE_PLAYER_HUMAN,
   viewFor,
   canWatch,
+  cellTaken,
   spectatorReader,
   spectatorSearchResults,
   spectatorViewFor,
@@ -1331,8 +1332,16 @@ export class GameRoom extends Server<Env> {
       return null;
     },
     action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
-    // Never acked, so no hooks.
-    walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
+    // Never acked, so no hooks. A cell a roommate holds is refused here, not in the rules, so older records still replay
+    // (#799); no await before `act` reads the game, so of two people picking one cell the first keeps it. `crowded` is
+    // only for this check: it is never recorded.
+    walk: async ({ crowded, ...msg }, { connection, playerId, by }) => {
+      if (!crowded && this.game && cellTaken(this.game, by, msg)) {
+        this.send(connection, { type: "walkRefused", x: msg.x, y: msg.y });
+        return null;
+      }
+      return this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room);
+    },
     clearQueue: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     acknowledgeTransfer: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     acknowledgeConversion: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),

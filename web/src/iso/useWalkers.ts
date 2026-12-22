@@ -33,6 +33,8 @@ export interface Goal {
   then?: readonly DoorStep[];
   /** Follow this walker (pushing their wheelchair): walk their trail and stop a cell short of them. `cell` is only where a newcomer starts. */
   behind?: string;
+  /** With `behind`: cells others hold (`x,y`). If the trail ends on one, they go to `cell` instead (#799). */
+  taken?: ReadonlySet<string>;
   /** How a newcomer is turned while standing (the view's spot remembers it), until they first step. */
   facing?: Facing;
 }
@@ -194,14 +196,24 @@ export function stepWalkers(
 
 /**
  * Sends `m` along `leader`'s trail, from where the leader is now to where they stop, ending a cell short of them (or
- * jumps there, with `jump`). Someone who already stands there, or can't get to the leader on foot, stays put.
+ * jumps there, with `jump`). Someone who already stands there, or can't get to the leader on foot, stays put. If that
+ * would leave them on a cell in `goal.taken`, they go to `goal.cell` instead.
  */
-export function followTrail(cells: readonly Cell[], m: Motion, leader: Motion, jump = false): void {
+export function followTrail(cells: readonly Cell[], m: Motion, leader: Motion, jump = false, goal?: Pick<Goal, "cell" | "taken">): void {
+  /** Off to `goal.cell` on their own, if they'd stop at `stop` and someone holds it. */
+  const stepAside = (stop: Cell) => {
+    const way = goal?.taken?.has(key(stop)) ? walkPath(cells, cellOf(m.pos), goal.cell) : undefined;
+    if (!way) return false;
+    if (jump) m.pos = { x: goal!.cell.x, y: goal!.cell.y };
+    m.route = jump ? [] : way.slice(1);
+    return true;
+  };
   const at = cellOf(leader.pos);
   const path = walkPath(cells, cellOf(m.pos), at);
   if (!path) return;
   const full = [...path.slice(1), ...leader.route.filter((p) => !p.door)];
   const end = full.at(-2);
+  if (stepAside(end ?? m.route.at(-1) ?? m.pos)) return;
   if (!end || same(end, m.route.at(-1) ?? m.pos)) return;
   if (jump) {
     m.pos = { x: end.x, y: end.y };
@@ -308,7 +320,7 @@ export function useWalkers(
       const m = motions.current.get(id);
       const leader = m && goal.behind !== undefined ? motions.current.get(goal.behind) : undefined;
       if (m && leader) {
-        followTrail(cells, m, leader, jumps(id));
+        followTrail(cells, m, leader, jumps(id), goal);
         continue;
       }
       const dest = destination(goal);

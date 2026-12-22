@@ -41,6 +41,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const [botsPaused, setBotsPaused] = useState<BotPause | null>(null);
   /** Post-game standing (#630): multiplayer only, sent once dead or ended; null otherwise. */
   const [postGame, setPostGame] = useState<PostGameView | null>(null);
+  /** The last walk the server refused because someone holds the cell (#799), `n` new each time. */
+  const [refusedWalk, setRefusedWalk] = useState<{ x: number; y: number; n: number } | null>(null);
   const draftKey = useMemo(() => postGameDraftKey(ticket.roomId, ticket.token), [ticket]);
   const transportRef = useRef<OwnedGameTransport | null>(null);
   /** Who watches the connection (`useConnected`): kept here, since the socket under them changes with the seat. */
@@ -173,6 +175,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         // A search's answer (chatSearchClient.tsx); a refusal falls through to the toast.
       } else if (handleChatExport(msg)) {
         // An export's transcript or refusal (chatExportClient.tsx), shown in the export view.
+      } else if (msg.type === "walkRefused") {
+        setRefusedWalk((r) => ({ x: msg.x, y: msg.y, n: (r?.n ?? 0) + 1 }));
       } else if (msg.type === "error") showError(refusalText(msg.message));
     });
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
@@ -245,6 +249,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <GameView
       view={view}
       send={sendFromView}
+      refusedWalk={refusedWalk}
       onLeave={onLeave}
       waking={waking}
       cheatsAllowed={cheatsAllowed}

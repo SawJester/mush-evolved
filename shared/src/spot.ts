@@ -8,6 +8,8 @@
 // Opening a terminal's window (`access`) sits you on a free chair at it, or stands you there (#192, owner 2026-11-08):
 // an `occupancy` spot, set here so "free" is the server's to say. Closing the window gets you up: the client sends a
 // walk, as it does for any walk, and moving rooms does too. Roommates see it as the Focused status.
+// Each person has their own cell (#799, owner 2026-12-22): the server refuses a walk to a cell a roommate holds
+// (`cellTaken`), and the client then picks another. `walk` itself never refuses one, so older records still replay.
 
 import { leaveAccommodation } from "./accommodation.ts";
 import type { ActionDef } from "./actions.ts";
@@ -29,6 +31,31 @@ export const SPOT_FACINGS: readonly SpotFacing[] = ["+x", "-x", "+y", "-y"];
 /** One of `SPOT_FACINGS`. */
 export const isSpotFacing = (f: unknown): f is SpotFacing => SPOT_FACINGS.includes(f as SpotFacing);
 
+/** Whether `p` can walk around their room at all: not dead, comatose, in bed or pushed in a wheelchair. */
+const canWalk = (state: GameState, p: PlayerState): boolean =>
+  // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
+  state.config.sharedSpots && p.alive && !isComatose(p) && state.phase === "playing" && p.lyingIn === undefined && p.pushedBy === undefined;
+
+/**
+ * Whether a roommate holds the cell `playerId` asks to walk to (#799), or, pushing a wheelchair, the one they'd stand
+ * in behind it. The server asks this before applying a `walk`, so the first to pick a cell keeps it; it is not part of
+ * `walk`, since games recorded before it hold walks it would refuse.
+ *
+ * Only cells the walker can see held count: a cell walked to, or a chair at a terminal. Never someone standing at the
+ * door they came in by, which only a Tracker may know (`Sight.doorSpots`), and always false for someone who can't walk,
+ * so the dead can't probe for people.
+ */
+export function cellTaken(state: GameState, playerId: PlayerId, to: { x: number; y: number; behind?: { x: number; y: number } }): boolean {
+  const p = findPlayer(state, playerId);
+  if (!p || !canWalk(state, p)) return false;
+  const wanted = to.behind ? [to, to.behind] : [to];
+  return state.players.some((o) => {
+    if (o.id === p.id || o.pushedBy === p.id || !o.alive || o.room !== p.room || o.lyingIn !== undefined) return false;
+    const held = o.spot?.kind === "cell" ? o.spot : o.spot?.kind === "occupancy" && o.spot.chair !== undefined ? terminalChairs(o.room, o.spot.equipment)[o.spot.chair] : undefined;
+    return !!held && wanted.some((c) => c.x === held.x && c.y === held.y);
+  });
+}
+
 /**
  * Walk to a cell of your room, sitting down there if `sitting` (a chair), ending turned `facing` (the client's last step
  * of the walk; cosmetic, kept so a reload draws you turned the same way). Free, and not an action: nothing queues or
@@ -38,9 +65,7 @@ export const isSpotFacing = (f: unknown): f is SpotFacing => SPOT_FACINGS.includ
 export function walk(state: GameState, playerId: PlayerId, x: number, y: number, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing): ActionResult {
   const p = findPlayer(state, playerId);
   if (!p) return fail("unknown_player");
-  if (!state.config.sharedSpots || !p.alive || isComatose(p) || state.phase !== "playing") return fail("cant_walk");
-  // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
-  if (p.lyingIn !== undefined || p.pushedBy !== undefined) return fail("cant_walk");
+  if (!canWalk(state, p)) return fail("cant_walk");
   if (!isSpotCell(x, y) || (behind && !isSpotCell(behind.x, behind.y)) || (facing !== undefined && !isSpotFacing(facing))) return fail("cant_walk");
   const next = cloneState(state);
   const me = findPlayer(next, playerId)!;

@@ -76,6 +76,8 @@ export interface GameViewProps {
   view: PlayerView;
   /** Sends one message to the server. Absent in a read-only view (a replay): every intent is hidden or inert. */
   send?: ((msg: GameClientMessage) => void) | undefined;
+  /** The last walk the server refused because someone holds the cell (#799), `n` new each time. */
+  refusedWalk?: { x: number; y: number; n: number } | null | undefined;
   /** Back to the main menu. Navigation, not a game intent, so a replay has it too. */
   onLeave: () => void;
   /** Plays the screen-reader wake-up line (a fresh join from the lobby). */
@@ -135,7 +137,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false, onWatchRoom }: GameViewProps) {
+export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false, onWatchRoom }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -686,7 +688,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 doorMoves={doorMoves}
                 // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
                 onMove={onWatchRoom ? ignoreMove : move}
-                onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
+                onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) })}
+                refusedWalk={refusedWalk}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}

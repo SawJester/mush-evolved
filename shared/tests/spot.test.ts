@@ -7,7 +7,7 @@ import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { STANDARD_KNOBS, setupOverrides } from "../src/setups.ts";
 import { normalizeSpot } from "../src/normalizeState.ts";
 import { publicStatusesOf } from "../src/statuses.ts";
-import { MAX_SPOT_CELL, terminalChairs, walk } from "../src/spot.ts";
+import { MAX_SPOT_CELL, arrive, cellTaken, terminalChairs, walk } from "../src/spot.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, must, offered, player, testConfig } from "./support.ts";
 
@@ -290,5 +290,85 @@ describe("sitting at a terminal (#192)", () => {
     expect(normalizeSpot({ kind: "occupancy", equipment: LAB, stand: 2 })).toEqual({ kind: "occupancy", equipment: LAB, stand: 2 });
     const r = applyInput(ship(), { type: "action", by: "p1", at: 1000, action: { type: "access", equipment: LAB } } as never);
     expect(r.ok && player(r.state, "p1").spot).toEqual(spot);
+  });
+});
+
+describe("a cell of your own (#799)", () => {
+  const at = { x: 3, y: 4 };
+  /** p1 walked to `at`. */
+  const held = () => must(walk(ship(), "p1", at.x, at.y, false));
+
+  it("a roommate's cell is taken, your own and a free one aren't, nor one held in another room", () => {
+    const s = held();
+    expect(cellTaken(s, "p0", at)).toBe(true);
+    expect(cellTaken(s, "p1", at)).toBe(false);
+    expect(cellTaken(s, "p0", { x: 3, y: 5 })).toBe(false);
+    expect(cellTaken(s, "p3", at)).toBe(false);
+    expect(cellTaken(s, "nobody", at)).toBe(false);
+  });
+
+  it("the chair a roommate has at a terminal is taken; standing at one holds no cell the rules know", () => {
+    const s = ship();
+    const room = "LABORATORY", equipment = "LABORATORY:RESEARCH_LAB";
+    const chair = terminalChairs(room, equipment)[0]!;
+    player(s, "p1").spot = { kind: "occupancy", equipment, chair: 0 };
+    expect(cellTaken(s, "p0", chair)).toBe(true);
+    player(s, "p1").spot = { kind: "occupancy", equipment };
+    expect(cellTaken(s, "p0", chair)).toBe(false);
+  });
+
+  it("someone at the door they came in by never makes a cell taken, so a refusal can't give the door away", () => {
+    const s = ship();
+    arrive(s, player(s, "p1"), "LABORATORY", "FRONT_CORRIDOR");
+    // Not even one of a whole room's worth of cells is refused.
+    for (let x = -60; x <= 60; x++) for (let y = -60; y <= 60; y++) if (cellTaken(s, "p0", { x, y })) throw new Error(`refused ${x},${y}`);
+    expect(viewFor(s, "p0").players.find((o) => o.id === "p1")?.spot).toBeUndefined();
+  });
+
+  it("every cell it refuses is one the walker's view shows", () => {
+    const s = held();
+    expect(viewFor(s, "p0").players.find((o) => o.id === "p1")?.spot).toMatchObject(at);
+  });
+
+  it("the dead, and anyone else who can't walk, learn nothing from it", () => {
+    const probe = (setup: (s: GameState) => void) => {
+      const s = held();
+      setup(s);
+      return cellTaken(s, "p0", at);
+    };
+    expect(probe((s) => (player(s, "p0").alive = false))).toBe(false);
+    expect(probe((s) => (player(s, "p0").lyingIn = "bed"))).toBe(false);
+    expect(probe((s) => (player(s, "p0").pushedBy = "p2"))).toBe(false);
+    expect(probe((s) => (s.config = { ...s.config, sharedSpots: false }))).toBe(false);
+  });
+
+  it("the dead and people in bed hold no cell", () => {
+    const s = held();
+    player(s, "p1").lyingIn = "bed";
+    expect(cellTaken(s, "p0", at)).toBe(false);
+    delete player(s, "p1").lyingIn;
+    player(s, "p1").alive = false;
+    expect(cellTaken(s, "p0", at)).toBe(false);
+  });
+
+  it("steering a wheelchair, both cells must be free, and the person pushed is in nobody's way", () => {
+    const s = held();
+    player(s, "p2").pushedBy = "p0";
+    player(s, "p2").spot = { kind: "cell", x: 8, y: 8 };
+    expect(cellTaken(s, "p0", { ...at, behind: { x: 2, y: 4 } })).toBe(true);
+    expect(cellTaken(s, "p0", { x: 4, y: 4, behind: at })).toBe(true);
+    expect(cellTaken(s, "p0", { x: 4, y: 4, behind: { x: 8, y: 8 } })).toBe(false);
+  });
+
+  it("the rules still apply a walk to a held cell, so games recorded before this replay", () => {
+    const s = must(applyInput(held(), { type: "walk", ...at, sitting: false, by: "p0" }));
+    expect(player(s, "p0").spot).toEqual({ kind: "cell", ...at });
+  });
+
+  it("parses `crowded` only as true", () => {
+    const parse = (over: object) => parseGameMessage(JSON.stringify({ type: "walk", ...at, sitting: false, ...over }));
+    expect(parse({ crowded: true })).toEqual({ type: "walk", ...at, sitting: false, crowded: true });
+    expect(parse({ crowded: true, behind: { x: 2, y: 4 } })).toEqual({ type: "walk", ...at, sitting: false, behind: { x: 2, y: 4 }, crowded: true });
+    for (const crowded of [false, 1, "true", null]) expect(parse({ crowded })).toBeNull();
   });
 });

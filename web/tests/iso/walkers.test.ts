@@ -108,4 +108,19 @@ describe("followTrail (pushing a wheelchair)", () => {
     expect(pusher.pos).toEqual({ x: 1, y: 0 });
     expect(pusher.route).toEqual([]);
   });
+
+  it("goes to a cell of their own when the trail ends on one someone holds (#799)", () => {
+    const leader = () => motion({ pos: { x: 1, y: 0 }, route: walkPath(floor, { x: 1, y: 0 }, { x: 4, y: 0 })!.slice(1) });
+    const goal = { cell: { x: 4, y: 1 }, taken: new Set(["3,0"]) };
+    const walks = motion({ pos: { x: 0, y: 0 } });
+    followTrail(floor, walks, leader(), false, goal);
+    expect(walks.route.at(-1)).toEqual({ x: 4, y: 1 });
+    const jumps = motion({ pos: { x: 0, y: 0 } });
+    followTrail(floor, jumps, leader(), true, goal);
+    expect(jumps).toMatchObject({ pos: { x: 4, y: 1 }, route: [] });
+    // Someone only on the way counts for nothing: people walk through each other.
+    const past = motion({ pos: { x: 0, y: 0 } });
+    followTrail(floor, past, leader(), false, { ...goal, taken: new Set(["2,0"]) });
+    expect(past.route.at(-1)).toEqual({ x: 3, y: 0 });
+  });
 });

@@ -9,7 +9,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   walkable cells), `paintOrder.ts` (the sort: `prepareScene`, `placeScene`, `placeActors`,
   `placeWithSlots`, `compare`, `markTees`), `sceneCache.ts` (`createSceneCache`, built on the
   exports `paintOrder.ts` marks as its interface) and `placement.ts` (standing spots, `cellAtPoint`
-  (click to floor cell), `standSpot` (where to stand to use equipment), `walkPath`, doors,
+  (click to floor cell), `standSpots` (where to stand to use equipment, best first), `walkPath`, doors,
   `neighborRooms` and `hitTest`). `placement.ts` re-exports the public names of the other three,
   so callers import everything from it; the three never import `placement.ts`, so there's no cycle.
   `shipLayout.ts` fetches the layout JSON and maps atlas sheets to image URLs.
@@ -35,6 +35,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   equipment is selected, without walking to it (only acting on it does, below); bare floor clears the selection (on
   desktop, so does any press outside the Inspect panel). A single tap on a reachable door opens it
   in the peek bar; a double-click sends a move. Clicking a faded room acts like its door.
+- One person to a cell (`ownCells.ts`, pure, #799): every walk of yours goes through `goTo`, which picks the asked-for cell if it's
+  free or else the nearest free one (`nearestFree`), and tries another if the server answers `walkRefused` (`refusedWalk`).
+  Where everyone is drawn comes from `ownCells`: ranked claims (`CLAIM`), so two people never share a cell while one is
+  free. Bodies, drones and hostile NPCs don't take part yet (#800).
 - Walking (`useWalkers.ts`): nobody jumps. Everyone in your room walks to their spot (you to where
   you clicked) at `CELLS_PER_SECOND`, along `walkPath`, stepping along the grid axes (a deliberate staircase, not straightened). React re-renders
   only when someone enters another cell or turns (paint order, strip); between those, a
