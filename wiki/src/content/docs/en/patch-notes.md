@@ -96,6 +96,7 @@ description: "Player-facing changes in each release of Mush: Evolved."
 - In French and Spanish, causes of death now match the character's gender, with gender-free wording for Andie.
 - A Mush carrying a working spacesuit can auto-eject into space from a patrol ship or the Pasiphae in flight.
 - Fairy Rings cost no AP to grow, raise the Mush's daily spore limit by 1 each, and never disappear; drawing a spore from one counts toward the daily limit and no longer sets off Myco-alarms.
+- Added Expedition Plan, a free, private action for players with U-turn, Traitor or Rebel. Pick sectors for each skill, and its expedition action is used for you automatically when one of them is the next sector, if you have the AP. A plan stays until you change it.
 
 ## 2026.12.18
 
@@ -131,6 +132,8 @@ description: "Player-facing changes in each release of Mush: Evolved."
 ## 2026.12.15.2
 
 - Added a Patch notes page on the wiki and a What's new link in the update notice when a release has player-facing changes.
+- Green Thumb no longer gives hydropots. Instead, plants in the same room as a Green Thumb produce oxygen outside the Hydroponic Garden, and sick plants there have a 10% chance per Green Thumb to recover at each cycle change. Grafts by a Green Thumb still start at 25% of their growth time.
+- The ship starts with 4 empty hydropots in the storages instead of 2.
 
 ## 2026.12.13
 
