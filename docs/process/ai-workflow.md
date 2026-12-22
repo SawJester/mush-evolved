@@ -9454,3 +9454,9 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What:** when the hunter you aim at is gone, it turns red, shakes and fades out in the reticle before the next target shows (`lostTarget` in `hunterSlots.ts`, `.space-dying` in `space.css`), in the patrol cockpit and at a turret.
 - **From the original:** `SpaceBattle.hx` has no explosion art or particles, and `onExplode` in `SpaceRunners.hx` just removes the sprite. The timings come from Motion Twin's `mt.fx.Shake` and `mt.fx.Vanish` (`libs-haxe3` in their WebGamesArchives repo) at 30 fps.
 - **Chosen by the assistant:** the original tints the hunter's tile, which our scene doesn't have, so the sprite is tinted instead. Merchants are left out, since one usually leaves by fleeing. As in the original, a hunter that leaves for another reason also plays it.
+
+## 2026-12-22: The end screen shows every planet
+
+- **What:** once a game has ended, `finalTrackersView` (`shared/src/finalTrackers.ts`) marks no planet as no longer applicable, so the end screen's Astrophysics tab lists them all, with no checkbox or label. The finished game page uses the same data, so it changes too.
+- **Decided by the owner:** planets always show as applicable at the end of the game.
+- **Left as is:** the iTrackie's Threads list still leaves out lost planets' threads after the end.

@@ -787,7 +787,7 @@ export interface FinalTrackers {
   plants: FinalPlantRow[];
   /** Real PILGRED repair percentage. */
   pilgred: number;
-  /** Same shared planet cards, with each card's sectors replaced by the planet's real tags (when the planet still exists). */
+  /** Same shared planet cards, none marked `stale`, with each card's sectors replaced by the planet's real tags (when the planet still exists). */
   planets: SharedPlanetView[];
 }
 
