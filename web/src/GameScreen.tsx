@@ -141,7 +141,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       if (!nextView.spectating) logRead.onView(nextView);
       setCheatsAllowed(meta.cheatsAllowed);
       setBotSpawning(meta.botSpawning);
-      setClock({ offset: meta.now - Date.now() });
+      setClock((prev) => {
+        const offset = meta.now - Date.now();
+        return "offset" in prev && Math.abs(prev.offset - offset) < 50 ? prev : { offset };
+      });
       setNextCycleAt(meta.nextCycleAt);
       setBotsPaused(meta.botsPaused);
     });

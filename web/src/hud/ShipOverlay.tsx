@@ -4,6 +4,7 @@
 // closes the others. The button glows red while the desktop alert bar would flash, and its badge counts the alerts (red
 // then, blue otherwise).
 
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlayerView } from "@mush2/shared";
 import { SHIP_RESOURCE_ICONS } from "../art/assets.ts";
@@ -11,8 +12,9 @@ import { Hint } from "./IconButton.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
 import { AlertRow, alarmOn, alertTotal, ShipResources } from "./ShipResources.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
+import { sameCrewState } from "./viewCompare.ts";
 
-export function ShipOverlay({
+export const ShipOverlay = memo(function ShipOverlay({
   view,
   open,
   onOpenChange,
@@ -69,4 +71,22 @@ export function ShipOverlay({
       )}
     />
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.open === b.open &&
+    a.onOpenChange === b.onOpenChange &&
+    a.observer === b.observer &&
+    v.ship === w.ship &&
+    v.hunters === w.hunters &&
+    v.alerts === w.alerts &&
+    v.comms.linked === w.comms.linked &&
+    v.lost === w.lost &&
+    v.titles === w.titles &&
+    v.preselection === w.preselection &&
+    v.you.alive === w.you.alive &&
+    v.statuses === w.statuses &&
+    v.phase === w.phase &&
+    sameCrewState(v.players, w.players)
+  );
+});

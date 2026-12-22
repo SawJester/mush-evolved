@@ -2,15 +2,16 @@
 // buttons that make the same selections and moves as clicking the drawn room. Visually hidden, built
 // from the player's own view (nothing the canvas wouldn't show), and legality comes from `reachable`.
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { stackItemViews, type PlayerView, type RoomId, type ShipLayout, type Target } from "@mush2/shared";
 import { announce } from "../announce.ts";
 import { useNames } from "../i18n/names.ts";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { roleKey, useReplayHud } from "./replayHud.tsx";
+import { sameRoomListPeople, sameSet } from "./viewCompare.ts";
 
-export function RoomList({
+export const RoomList = memo(function RoomList({
   view,
   layout,
   reachable,
@@ -158,4 +159,23 @@ export function RoomList({
       )}
     </section>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.quiet === b.quiet &&
+    a.observer === b.observer &&
+    a.layout === b.layout &&
+    a.onSelect === b.onSelect &&
+    a.onMove === b.onMove &&
+    sameSet(a.reachable, b.reachable) &&
+    v.you.room === w.you.room &&
+    v.you.id === w.you.id &&
+    v.you.mp === w.you.mp &&
+    v.you.ap === w.you.ap &&
+    v.movement === w.movement &&
+    v.roomEquipment === w.roomEquipment &&
+    v.roomItems === w.roomItems &&
+    v.doors === w.doors &&
+    sameRoomListPeople(v.players, w.players, v.you.room, a.observer ? null : v.you.id)
+  );
+});

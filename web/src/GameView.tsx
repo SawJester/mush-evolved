@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type PrivateChannelId, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { DOUBLE_PRESS_MS } from "./hud/DoublePress.tsx";
@@ -67,6 +67,7 @@ import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
 import { allPeople } from "./viewPeople.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
+import { useStable } from "./useStable.ts";
 
 /** Where the game keeps the desktop's Inspect and iTrackie widths (#710). The design kit never reads it. */
 const PANEL_WIDTHS_KEY = "mush2.panelWidths";
@@ -445,9 +446,92 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const burningRooms = useMemo(() => new Set(burningKey ? (burningKey.split(",") as RoomId[]) : []), [burningKey]);
 
   // The Superkube's options (#170): a cheat input, so only while cheats are allowed, and never in a replay.
-  const kube = cheatsAllowed && !readOnly && !watching ? (op: KubeOpId, arg?: string | number) => tactical(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
+  const canKube = cheatsAllowed && !readOnly && !watching;
+  const kubeFn = (op: KubeOpId, arg?: string | number) => tactical(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg });
+  const kubeStable = useStable(kubeFn);
+  const kube = canKube ? kubeStable : undefined;
   // Its Crew tab: seats a bot as one character, or without one, in every free seat (dev servers, pre-selection only).
-  const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => tactical(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
+  const canSpawnBot = canKube && botSpawning && view.preselection;
+  const spawnBotStable = useStable((character?: CharacterId) => tactical(character ? { type: "spawnBot", character } : { type: "spawnBot" }));
+  const spawnBot = canSpawnBot ? spawnBotStable : undefined;
+
+  // Stable callbacks for memoized HUD children (#785): each keeps its identity while always running the latest closure.
+  const actStable = useStable(act);
+  const selectStable = useStable(select);
+  const deselectStable = useCallback(() => selectStable(null), [selectStable]);
+  const moveStable = useStable(move);
+  const chatStable = useStable(chat);
+  const showPanelStable = useStable(showPanel);
+  const openPostGameStable = useStable(openPostGame);
+  const closeTerminal = useCallback(() => setTerminalId(null), []);
+  const cancelLaunch = useCallback(() => setPendingLaunch(null), []);
+  const openResults = useCallback(() => setEndClosed(false), []);
+  const recenterStable = useCallback(() => setPan(null), []);
+  const readyStable = useCallback(() => {
+    void actStable({ type: "ready" });
+  }, [actStable]);
+  const cheatStable = useStable((cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on }));
+  const roleCheatStable = useStable((role: RoleCheat) => tactical({ type: "roleCheat", role }));
+  const cheatRoomStable = useStable(() => tactical({ type: "cheatRoom" }));
+  const leaveShipStable = useStable(() => tactical({ type: "leaveShip" }));
+  const clearQueueStable = useStable(() => tactical({ type: "clearQueue" }));
+  const watchStable = useStable((target: PlayerId | null) => watch?.(target));
+  const renameItemStable = useStable((item: string, name: string) => request({ type: "renameItem", item, name }));
+  const announceStable = useStable((text: string, source: "itrackie" | "megaphone") => request({ type: "announce", text, source }));
+  const createThreadStable = useStable((name: string, from: number | undefined, text: string) =>
+    request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) }),
+  );
+  const toggleStable = useStable((channel: ChannelId, seq: number, line: number) => {
+    // While watching (#514) only your own graveyard's checkboxes are yours to tick.
+    if (watching && channel === GRAVEYARD_CHANNEL && !readOnly) noticeFailure(requestReliably(gameTransport, { type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
+    else noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
+  });
+  const channelCreateStable = useStable((name: string, members: PlayerId[]) => request({ type: "createChannel", name, members }));
+  const channelInviteStable = useStable((channel: PrivateChannelId, player: string) => noticeFailure(request({ type: "invite", channel, player })));
+  const channelRenameStable = useStable((channel: PrivateChannelId, name: string) => request({ type: "renameChannel", channel, name }));
+  const channelLeaveStable = useStable((channel: PrivateChannelId) => noticeFailure(request({ type: "leaveChannel", channel })));
+  const channelPostPlanStable = useStable((plan: Parameters<NonNullable<Parameters<typeof ITrackie>[0]["channels"]>["onPostPlan"] & {}>[0]) => request({ type: "postPlan", plan }));
+  const channelPlanActionStable = useStable((action: Action) => tactical({ type: "action", action }));
+  const channelHandlers = useMemo(
+    () => ({
+      onCreate: channelCreateStable,
+      onInvite: channelInviteStable,
+      onRename: channelRenameStable,
+      onLeave: channelLeaveStable,
+      onPostPlan: channelPostPlanStable,
+      // Plan actions stay on the Private tab (no room-log switch or character walk-up).
+      onPlanAction: channelPlanActionStable,
+    }),
+    [channelCreateStable, channelInviteStable, channelRenameStable, channelLeaveStable, channelPostPlanStable, channelPlanActionStable],
+  );
+  const sharePlanetStable = useStable((planet: string, sectors: Parameters<NonNullable<Parameters<typeof TerminalDialog>[0]["onSharePlanet"]>>[1], text: string) =>
+    noticeSuccess(request({ type: "sharePlanet", planet, sectors, text }), t(($) => $.astro.sharedToast)),
+  );
+  const sharePlantsStable = useStable((plants: Parameters<NonNullable<Parameters<typeof TerminalDialog>[0]["onSharePlants"]>>[0], text: string) =>
+    noticeSuccess(request({ type: "sharePlants", plants, text }), t(($) => $.botanyTerminal.sharedToast)),
+  );
+  const sharePilgredStable = useStable((percent: number, text: string) =>
+    noticeSuccess(request({ type: "sharePilgred", percent, text }), t(($) => $.pilgred.sharedToast)),
+  );
+  const shareProjectsStable = useStable(() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t(($) => $.projects.sharedToast))));
+  const shareTradeStable = useStable((signal: string) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t(($) => $.comms.merchants.sharedToast))));
+  const roomListSelectStable = useStable((t: Target) => {
+    select(t);
+    if (observer && mobile) showPanel("inspect");
+    setFocusActions((n) => n + 1);
+  });
+  const inspectSelfStable = useStable(() => select({ kind: "player", id: you.id }));
+  const inspectSelfMobileStable = useStable(() => {
+    select({ kind: "player", id: you.id });
+    showPanel("inspect");
+  });
+  const inventorySelectStable = useStable((t: Target | null) => {
+    select(t);
+    if (observer && mobile && t) showPanel("inspect");
+  });
+  const teleportStable = useStable((room: RoomId) => kubeStable("teleport", room));
+  const openInspectPanel = useCallback(() => showPanelStable("inspect"), [showPanelStable]);
+  const pausedTag = useMemo(() => (botsPaused ? <BotsPausedTag pause={botsPaused} /> : null), [botsPaused]);
 
   // Lying in bed closes it: no terminal can be used from a bed (owner, 2026-12-02).
   const terminal =
@@ -471,18 +555,18 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         <TerminalDialog
           terminal={turret ? null : terminal}
           view={view}
-          onAction={act}
-          onClose={() => setTerminalId(null)}
+          onAction={actStable}
+          onClose={closeTerminal}
           selected={target}
-          onSelect={select}
-          onSharePlanet={(planet, sectors, text) => noticeSuccess(request({ type: "sharePlanet", planet, sectors, text }), t(($) => $.astro.sharedToast))}
-          onSharePlants={(plants, text) => noticeSuccess(request({ type: "sharePlants", plants, text }), t(($) => $.botanyTerminal.sharedToast))}
-          onSharePilgred={(percent, text) => noticeSuccess(request({ type: "sharePilgred", percent, text }), t(($) => $.pilgred.sharedToast))}
-          onShareProjects={() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t(($) => $.projects.sharedToast)))}
-          onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t(($) => $.comms.merchants.sharedToast)))}
+          onSelect={selectStable}
+          onSharePlanet={sharePlanetStable}
+          onSharePlants={sharePlantsStable}
+          onSharePilgred={sharePilgredStable}
+          onShareProjects={shareProjectsStable}
+          onShareTrade={shareTradeStable}
         />
       )}
-      {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />}
+      {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={actStable} onCancel={cancelLaunch} />}
       {!observer && !readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar
         view={view}
@@ -491,17 +575,17 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         canReady={legalIn(view).some((a) => a.type === "ready")}
         nextCycleAt={nextCycleAt}
         botsPaused={botsPaused}
-        onReady={() => act({ type: "ready" })}
+        onReady={readyStable}
         onLeave={onLeave}
-        onResults={endClosable ? () => setEndClosed(false) : undefined}
-        cheatsAllowed={cheatsAllowed && !readOnly && !watching}
-        onCheat={(cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on })}
-        onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
-        onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
-        onLeaveShip={readOnly ? undefined : () => tactical({ type: "leaveShip" })}
-        onOpenPostGame={canOpenPostGame ? openPostGame : undefined}
-        onClearQueue={readOnly || watching ? undefined : () => tactical({ type: "clearQueue" })}
-        onWatch={watch}
+        onResults={endClosable ? openResults : undefined}
+        cheatsAllowed={canKube}
+        onCheat={cheatStable}
+        onRoleCheat={roleCheatStable}
+        onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? cheatRoomStable : undefined}
+        onLeaveShip={readOnly ? undefined : leaveShipStable}
+        onOpenPostGame={canOpenPostGame ? openPostGameStable : undefined}
+        onClearQueue={readOnly || watching ? undefined : clearQueueStable}
+        onWatch={readOnly ? undefined : watchStable}
       />
 
       {comatose ? (
@@ -521,13 +605,13 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               observer={observer}
               layout={layout}
               target={target}
-              onAction={act}
-              onDeselect={hasSelection ? () => select(null) : undefined}
+              onAction={actStable}
+              onDeselect={hasSelection ? deselectStable : undefined}
               onKube={kube}
               onSpawnBot={spawnBot}
-              onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
-              onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
-              onSelect={select}
+              onRenameItem={watching ? undefined : renameItemStable}
+              onAnnounce={readOnly || watching ? undefined : announceStable}
+              onSelect={selectStable}
             />
           )
           }
@@ -539,26 +623,10 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           roomLogRequest={roomLogRequest}
           planetRequest={planetRequest}
           quiet={readOnly}
-          onChat={chat}
-          onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
-          onToggle={(channel, seq, line) => {
-            // While watching (#514) only your own graveyard's checkboxes are yours to tick.
-            if (watching && channel === GRAVEYARD_CHANNEL && !readOnly) noticeFailure(requestReliably(gameTransport, { type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
-            else noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
-          }}
-          channels={
-            readOnly || watching
-              ? undefined
-              : {
-                  onCreate: (name, members) => request({ type: "createChannel", name, members }),
-                  onInvite: (channel, player) => noticeFailure(request({ type: "invite", channel, player })),
-                  onRename: (channel, name) => request({ type: "renameChannel", channel, name }),
-                  onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
-                  onPostPlan: (plan) => request({ type: "postPlan", plan }),
-                  // Plan actions stay on the Private tab (no room-log switch or character walk-up).
-                  onPlanAction: (action) => tactical({ type: "action", action }),
-                }
-          }
+          onChat={chatStable}
+          onCreateThread={createThreadStable}
+          onToggle={toggleStable}
+          channels={readOnly || watching ? undefined : channelHandlers}
         />
         </OpenTrackerContext.Provider>
           }
@@ -643,44 +711,34 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 observer={observer}
                 layout={layout}
                 reachable={reachable}
-                onSelect={(target) => {
-                  select(target);
-                  if (observer && mobile) showPanel("inspect");
-                  setFocusActions((n) => n + 1);
-                }}
-                onMove={move}
+                onSelect={roomListSelectStable}
+                onMove={moveStable}
                 quiet={readOnly}
               />
             )}
             {mobile && <ShipOverlay view={view} observer={observer} open={focus === "ship"} onOpenChange={openChange.ship} />}
             {/* Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
-            {!observer && !mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={() => select({ kind: "player", id: you.id })} />}
+            {!observer && !mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={inspectSelfStable} />}
             {/* Phones: your ID card over the room view's top-left corner (not in the Icarus or while lost, whose panel takes the whole room view). */}
             {!observer && mobile && you.alive && !inExpeditionScreen && (
               <div className="room-top-left">
                 <PlayerSummary
                   view={view}
-                  tags={botsPaused && <BotsPausedTag pause={botsPaused} />}
-                  onInspect={() => {
-                    select({ kind: "player", id: you.id });
-                    showPanel("inspect");
-                  }}
+                  tags={pausedTag}
+                  onInspect={inspectSelfMobileStable}
                 />
               </div>
             )}
             {!observer && you.alive && !readOnly && !watching && <TipCard view={view} />}
             {/* Before the overlays, so an open one's panel draws over it (#727). */}
-            {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? () => setPan(null) : undefined} />}
+            {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? recenterStable : undefined} />}
             {(observer || you.alive) && (
               <InventoryOverlay
                 view={view}
                 observer={observer}
                 selected={selectedOrNull}
-                onAction={act}
-                onSelect={(t) => {
-                  select(t);
-                  if (observer && mobile && t) showPanel("inspect");
-                }}
+                onAction={actStable}
+                onSelect={inventorySelectStable}
                 open={focus === "inventory"}
                 onOpenChange={openChange.inventory}
               />
@@ -738,7 +796,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   open={focus === "map"}
                   onOpenChange={openChange.map}
                   hoverable={focus === "none" || focus === "map"}
-                  onTeleport={!observer && kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
+                  onTeleport={!observer && kube && you.cheats.includes("infiniteMp") ? teleportStable : undefined}
                   onWatchRoom={onWatchRoom}
                 />
               </div>
@@ -767,20 +825,20 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 view={view}
                 target={target}
                 reachable={reachable}
-                onAction={act}
-                onMove={move}
-                onMore={() => showPanel("inspect")}
+                onAction={actStable}
+                onMove={moveStable}
+                onMore={openInspectPanel}
                 onKube={kube}
                 onSpawnBot={spawnBot}
-                onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
-                onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
+                onRenameItem={watching ? undefined : renameItemStable}
+                onAnnounce={readOnly || watching ? undefined : announceStable}
               />
             )}
           </div>
         </ThreePanel>
       )}
 
-      {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
+      {mobile && !comatose && <BottomNav panel={panel} onChange={showPanelStable} view={view} />}
       {transport && <div className="game-transport">{transport}</div>}
     </main>
     </MentionsProvider>

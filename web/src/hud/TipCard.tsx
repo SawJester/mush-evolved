@@ -3,15 +3,16 @@
 // applies. Advice only: it reads the view and sends nothing to the server.
 
 import { ONCE_TIPS, tipsFor, type PlayerView, type Tip } from "@mush2/shared";
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { announce, useVerbosity } from "../announce.ts";
 import { useNames } from "../i18n/names.ts";
 import { useDoublePressTip } from "../pressMode.ts";
 import { dismissTip, muteTip, shownTip, syncTips, useTipPrefs } from "../tips.ts";
+import { sameViewExceptSpots } from "./viewCompare.ts";
 import "./tips.css";
 
-export function TipCard({ view }: { view: PlayerView }) {
+export const TipCard = memo(function TipCard({ view }: { view: PlayerView }) {
   const { t } = useTranslation();
   const names = useNames();
   const prefs = useTipPrefs();
@@ -76,4 +77,4 @@ export function TipCard({ view }: { view: PlayerView }) {
       )}
     </aside>
   );
-}
+}, (a, b) => sameViewExceptSpots(a.view, b.view));

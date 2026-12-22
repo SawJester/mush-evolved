@@ -28,6 +28,7 @@ import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
 import { HeadTools } from "./itrackieHead.tsx";
 import { entryId, logRowPos, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
+import { sameRoster } from "./viewCompare.ts";
 
 const CHAT_POS_PREFIX = "chat:";
 const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
@@ -247,7 +248,7 @@ function ModeChips({
   );
 }
 
-export function RoomLog({
+export const RoomLog = memo(function RoomLog({
   view,
   onRead,
   onSend,
@@ -452,7 +453,29 @@ export function RoomLog({
       {onSend && <ChatInput draftKey={channel} enabled={canPost} placeholder={t(($) => $.itrackie.roomPlaceholder)} disabledPlaceholder={t(($) => $.itrackie.roomReadOnly)} onSend={onSend} />}
     </div>
   );
-}
+}, (a, b) =>
+  a.active === b.active &&
+  a.observer === b.observer &&
+  a.roomChatUnread === b.roomChatUnread &&
+  a.roomChatMention === b.roomChatMention &&
+  a.onRead === b.onRead &&
+  !a.onSend === !b.onSend &&
+  a.onToggle === b.onToggle &&
+  a.view.log === b.view.log &&
+  a.view.logWindows === b.view.logWindows &&
+  a.view.cycle === b.view.cycle &&
+  a.view.chat === b.view.chat &&
+  a.view.chatCounts === b.view.chatCounts &&
+  a.view.chatUnheard === b.view.chatUnheard &&
+  a.view.chatChannels === b.view.chatChannels &&
+  a.view.readChannels === b.view.readChannels &&
+  a.view.expeditions === b.view.expeditions &&
+  a.view.config.cyclesPerDay === b.view.config.cyclesPerDay &&
+  a.view.you.id === b.view.you.id &&
+  a.view.you.character === b.view.you.character &&
+  a.view.you.room === b.view.you.room &&
+  a.view.you.alive === b.view.you.alive &&
+  sameRoster(a.view.players, b.view.players));
 
 /** Marks arriving room chat messages read while the Room feed is visible on screen and focused, matching `Thread.tsx`. */
 function useLiveChatRead(

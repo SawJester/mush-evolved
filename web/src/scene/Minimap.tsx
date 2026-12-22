@@ -12,14 +12,15 @@
 // focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open. In a replay,
 // a double press on a room (two clicks or taps) switches the room camera to it.
 
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { memo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DoorId, RoomId } from "@mush2/shared";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
 import type { MinimapBrokenEquipment } from "./plan.ts";
 import { DOUBLE_PRESS_MS } from "../hud/DoublePress.tsx";
+import { sameArrayShallow, sameMinimapPeople, sameSet } from "../hud/viewCompare.ts";
 
-export function Minimap({
+export const Minimap = memo(function Minimap({
   here,
   youId,
   people,
@@ -139,4 +140,17 @@ export function Minimap({
       )}
     </section>
   );
-}
+}, (a, b) =>
+  a.here === b.here &&
+  a.youId === b.youId &&
+  a.open === b.open &&
+  a.onOpenChange === b.onOpenChange &&
+  a.hoverable === b.hoverable &&
+  a.onTeleport === b.onTeleport &&
+  a.onWatchRoom === b.onWatchRoom &&
+  a.brokenEquipment === b.brokenEquipment &&
+  sameMinimapPeople(a.people, b.people) &&
+  sameArrayShallow(a.unidentified, b.unidentified) &&
+  sameSet(a.reachable, b.reachable) &&
+  sameArrayShallow(a.burningRooms, b.burningRooms) &&
+  sameArrayShallow(a.brokenDoors, b.brokenDoors));

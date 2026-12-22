@@ -8,7 +8,7 @@
 // - a view where it is no longer pending (acknowledged, or a different one) drops the local dismissal, so a second
 //   Transfer or a new announcement still shows.
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { AckedClientMessage, PlayerView } from "@mush2/shared";
 import { useGameTransport } from "../gameTransportContext.tsx";
 import { newReqId } from "../reqId.ts";
@@ -51,8 +51,13 @@ export function useDismissal(view: PlayerView, pending: string | null): { shown:
   };
 }
 
+const hasPendingAck = (view: PlayerView): boolean =>
+  view.you.bodyTakenBy !== undefined ||
+  Boolean(view.you.convertedNotice) ||
+  (view.announcement !== null && view.you.announcementSeen !== view.announcement.id);
+
 /** The body-taken pop-up, then the conversion one, then the announcement once those are out of the way. */
-export function Acknowledgements({ view }: { view: PlayerView }) {
+export const Acknowledgements = memo(function Acknowledgements({ view }: { view: PlayerView }) {
   // A second Transfer leaves you in another body, so the body names which pop-up was dismissed.
   const bodyTaken = useDismissal(view, view.you.bodyTakenBy === undefined ? null : view.you.id);
   // Keyed by the body too: a Transfer moves the notice with the mind, and the new body names it again.
@@ -67,4 +72,4 @@ export function Acknowledgements({ view }: { view: PlayerView }) {
       {!bodyTaken.shown && !converted.shown && <AnnouncementPopup view={view} dismissed={!announcement.shown} onSeen={(id) => announcement.dismiss({ type: "seeAnnouncement", id })} />}
     </>
   );
-}
+}, (a, b) => !hasPendingAck(a.view) && !hasPendingAck(b.view));

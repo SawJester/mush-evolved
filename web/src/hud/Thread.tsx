@@ -23,6 +23,7 @@ import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import { HeadTools } from "./itrackieHead.tsx";
 import type { ReactNode } from "react";
 import { entryId, MessageReplayBadge, useReplayHud } from "./replayHud.tsx";
+import { sameRoster } from "./viewCompare.ts";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
 export interface ThreadLinks {
@@ -73,7 +74,7 @@ function sameThread(a: ThreadProps, b: ThreadProps): boolean {
     v.chatChannels === w.chatChannels &&
     jsonEqual(v.radioHack, w.radioHack) &&
     v.threads === w.threads &&
-    v.players === w.players &&
+    sameRoster(v.players, w.players) &&
     v.you.id === w.you.id &&
     v.you.character === w.you.character
   );

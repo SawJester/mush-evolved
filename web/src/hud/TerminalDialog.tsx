@@ -10,7 +10,7 @@ import { SubmitError } from "./SubmitError.tsx";
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
-import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import React, { memo, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { RichText } from "../emotes/Emote.tsx";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import {
@@ -68,6 +68,8 @@ import { CommandTerminal } from "./CommandTerminal.tsx";
 import "./settings.css";
 import "./terminal.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
+import { sameTarget } from "./targets.ts";
+import { sameViewExceptSpots } from "./viewCompare.ts";
 
 interface Props {
   terminal: EquipmentView | null;
@@ -89,7 +91,7 @@ interface Props {
   onShareTrade?: (signal: string) => void;
 }
 
-export function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: Props) {
+export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const mobile = useMobile();
@@ -187,7 +189,22 @@ export function TerminalDialog({ terminal, view, onAction, onClose, selected, on
       </Dialog.Portal>
     </Dialog.Root>
   );
-}
+}, (a, b) => {
+  if (a.terminal === null && b.terminal === null) return true;
+  return (
+    a.terminal === b.terminal &&
+    a.onAction === b.onAction &&
+    a.onClose === b.onClose &&
+    a.onSelect === b.onSelect &&
+    a.onSharePlanet === b.onSharePlanet &&
+    a.onSharePlants === b.onSharePlants &&
+    a.onSharePilgred === b.onSharePilgred &&
+    a.onShareProjects === b.onShareProjects &&
+    a.onShareTrade === b.onShareTrade &&
+    (a.selected === b.selected || (a.selected !== undefined && b.selected !== undefined && sameTarget(a.selected, b.selected))) &&
+    sameViewExceptSpots(a.view, b.view)
+  );
+});
 
 /**
  * Desktop: where the room view's sack is on screen, so the terminal can draw its own over the backdrop at the same spot.

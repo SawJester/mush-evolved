@@ -4,6 +4,7 @@
 // with your other resources (satiety first, as on phones) in a row under MP, and HP and morale in one row across the foot. On phones the
 // summary lives in the top bar instead (PlayerSummary). Items are in the room view's InventoryOverlay.
 
+import { memo } from "react";
 import { characterGivenName, characterName, type PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, bustIcon } from "../art/assets.ts";
@@ -12,8 +13,9 @@ import { PipBar } from "./PipBar.tsx";
 import { FactionInfo, IdBadges, factionOf } from "./PlayerSummary.tsx";
 import { CompactResourceChips } from "./ResourceChips.tsx";
 import { StatInfo } from "./StatInfo.tsx";
+import { sameYouExceptSpot } from "./viewCompare.ts";
 
-export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () => void }) {
+export const SelfHud = memo(function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () => void }) {
   const { t } = useTranslation();
   const { you } = view;
   const name = characterName(you.character);
@@ -62,4 +64,20 @@ export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () =
       </div>
     </div>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.onInspect === b.onInspect &&
+    sameYouExceptSpot(v.you, w.you) &&
+    v.maxHp === w.maxHp &&
+    v.maxMorale === w.maxMorale &&
+    v.maxAp === w.maxAp &&
+    v.maxMp === w.maxMp &&
+    v.titles === w.titles &&
+    v.movement === w.movement &&
+    v.caps === w.caps &&
+    v.statuses === w.statuses &&
+    v.cycle === w.cycle &&
+    v.config.gardenRoom === w.config.gardenRoom
+  );
+});

@@ -14,6 +14,7 @@ import { featureOf } from "./chatTabs.ts";
 import { channelLabel } from "./channelLabel.ts";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry } from "./Thread.tsx";
+import { sameRoster } from "./viewCompare.ts";
 
 type SearchViewProps = Pick<PlayerView, "threads" | "privateChannels" | "players" | "readChannels"> & {
   /** Nothing when the view has no self (an observer): no placeholder author, and no hit is yours. */
@@ -143,7 +144,16 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
       </Scroller>
     </div>
   );
-});
+}, (a, b) =>
+  a.threads === b.threads &&
+  a.privateChannels === b.privateChannels &&
+  sameRoster(a.players, b.players) &&
+  a.readChannels === b.readChannels &&
+  a.youId === b.youId &&
+  a.youCharacter === b.youCharacter &&
+  a.cyclesPerDay === b.cyclesPerDay &&
+  a.quiet === b.quiet &&
+  a.onOpen === b.onOpen);
 
 function dayOfCycle(cycle: number, cyclesPerDay: number): { day: number; cycle: number } {
   const { day, cycleOfDay } = dayOf({ cycle, config: { cyclesPerDay } });

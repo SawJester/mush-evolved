@@ -2,6 +2,7 @@
 // Plain buttons rather than Base UI Tabs, because on desktop all three panels
 // are visible at once and Tabs.Panel would hide them.
 
+import { memo } from "react";
 import type { PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { TAB_ICONS } from "../art/assets.ts";
@@ -17,7 +18,7 @@ const BUTTONS = [
   { panel: "itrackie", icon: TAB_ICONS.itrackie },
 ] as const satisfies readonly { panel: MobilePanel; icon?: string }[];
 
-export function BottomNav({
+export const BottomNav = memo(function BottomNav({
   panel,
   onChange,
   view,
@@ -61,4 +62,18 @@ export function BottomNav({
       })}
     </nav>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.panel === b.panel &&
+    a.onChange === b.onChange &&
+    v.readChannels === w.readChannels &&
+    v.chatCounts === w.chatCounts &&
+    v.chatUnheard === w.chatUnheard &&
+    v.you?.mentions === w.you?.mentions &&
+    v.log === w.log &&
+    v.you?.room === w.you?.room &&
+    v.you?.id === w.you?.id &&
+    v.you?.alive === w.you?.alive
+  );
+});

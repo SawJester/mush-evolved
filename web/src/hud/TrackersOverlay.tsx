@@ -8,7 +8,7 @@
 // PILGRED's screens filled from their latest shared status, and Astrophysics' planet cards (#675), whose arrows open each
 // planet's thread in the iTrackie. On a phone a sideways swipe on the card moves between tabs, as in the iTrackie.
 
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs } from "@base-ui/react/tabs";
 import type { CharacterId, FinalTrackers, PlayerView, RebelStatuses, SharedPlanetId } from "@mush2/shared";
@@ -24,11 +24,12 @@ import { FinalPilgredScreen, FinalProjectScreen, FinalResearchScreen, ProjectScr
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
 import { useSwipeTabs } from "./useSwipeTabs.ts";
 import { useMobile } from "../useMobile.ts";
+import { sameViewExceptSpots } from "./viewCompare.ts";
 
 /** Whether this view has the tracker panel: exactly while global chat is readable. */
 export const hasTrackers = (view: Pick<PlayerView, "readChannels">) => view.readChannels.includes("global");
 
-export function TrackersOverlay({
+export const TrackersOverlay = memo(function TrackersOverlay({
   view,
   open,
   onOpenChange,
@@ -67,7 +68,19 @@ export function TrackersOverlay({
       )}
     />
   );
-}
+}, (a, b) => {
+  if (a.open !== b.open || a.onOpenChange !== b.onOpenChange) return false;
+  const aHas = hasTrackers(a.view);
+  if (aHas !== hasTrackers(b.view)) return false;
+  if (!a.open || !aHas) return true;
+  return (
+    a.tab === b.tab &&
+    a.onTab === b.onTab &&
+    a.planet === b.planet &&
+    a.onOpenPlanet === b.onOpenPlanet &&
+    sameViewExceptSpots(a.view, b.view)
+  );
+});
 
 /** The panel's tabs and card. Its own component so the phone's swipe (useSwipeTabs, #715) attaches when the card mounts. */
 function TrackersPanel({

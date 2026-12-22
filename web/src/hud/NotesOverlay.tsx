@@ -12,7 +12,7 @@
 // keeps its position's name ("Note 3"), so it is renamed by where it lands. Closes on the button, Escape, or a press elsewhere in the room
 // view; GameView owns whether it is open (useRoomFocus).
 
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu } from "@base-ui/react/menu";
 import { Tabs } from "@base-ui/react/tabs";
@@ -32,7 +32,7 @@ import { movedIndex, useTabReorder } from "./useTabReorder.ts";
 /** A press on the open tab this soon after its icon picker closed is the press that closed it, not one to reopen it. */
 const REOPEN_AFTER_MS = 300;
 
-export function NotesOverlay({
+export const NotesOverlay = memo(function NotesOverlay({
   open,
   onOpenChange,
   holdEscape,
@@ -302,7 +302,7 @@ export function NotesOverlay({
       )}
     />
   );
-}
+});
 
 /** A label that keeps its bold width when not bold, so the Raw / Preview switch doesn't shift as the bold moves. */
 function BoldSized({ text }: { text: string }) {

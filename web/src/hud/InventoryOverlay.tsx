@@ -6,19 +6,21 @@
 // minimap's card and the zoom buttons (owner, 2026-11-27), on both layouts; RoomOverlay (useBand) measures that band.
 // The zoom buttons above the sack are their own component (ZoomControls, #727).
 
-import type { Ref } from "react";
+import { memo, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, PlayerView, Target } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
 import { Hint } from "./IconButton.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
+import { sameTarget } from "./targets.ts";
+import { sameViewExceptSpots } from "./viewCompare.ts";
 
 /** The peek bar's Take and Drop (ActionButton tags each button with its action): the panel stays open for them, so you can
  * keep moving items. */
 const KEEP_OPEN = '.peek-bar [data-action="take"], .peek-bar [data-action="drop"]';
 
-export function InventoryOverlay({
+export const InventoryOverlay = memo(function InventoryOverlay({
   view,
   selected,
   onAction,
@@ -49,7 +51,19 @@ export function InventoryOverlay({
       controls={(panelId) => <InventoryToggle view={view} open={open} glow={!open && selected?.kind === "item"} controls={panelId} onClick={() => onOpenChange(!open)} />}
     />
   );
-}
+}, (a, b) => {
+  if (a.open !== b.open || a.onOpenChange !== b.onOpenChange) return false;
+  if (!a.open) {
+    return a.view.roomItems.length === b.view.roomItems.length && (a.selected?.kind === "item") === (b.selected?.kind === "item");
+  }
+  return (
+    a.observer === b.observer &&
+    a.onAction === b.onAction &&
+    a.onSelect === b.onSelect &&
+    (a.selected === b.selected || (a.selected !== null && b.selected !== null && sameTarget(a.selected, b.selected))) &&
+    sameViewExceptSpots(a.view, b.view)
+  );
+});
 
 /**
  * The sack: opens your inventory and the room's items, with a badge counting the room's items. Shared by the room view's

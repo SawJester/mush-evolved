@@ -2,7 +2,7 @@
 // was tapped in the room (a person, equipment, or a door), or yourself by default, so you can act without
 // leaving the room view. Examine is never shown here (it lives in the Inspect panel behind More). Legality comes from the view, like the Inspect panel.
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { BROKEN_ICON, TAB_ICONS } from "../art/assets.ts";
@@ -21,9 +21,10 @@ import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
-import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke } from "./targets.ts";
+import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, sameTarget } from "./targets.ts";
+import { sameSet, sameViewExceptSpots } from "./viewCompare.ts";
 
-export function PeekBar({
+export const PeekBar = memo(function PeekBar({
   view,
   target,
   reachable,
@@ -213,7 +214,17 @@ export function PeekBar({
       <ExpoPlanDialog offer={planning} onClose={() => setPlanning(null)} onAction={onAction} />
     </>
   );
-}
+}, (a, b) =>
+  sameTarget(a.target, b.target) &&
+  sameSet(a.reachable, b.reachable) &&
+  a.onAction === b.onAction &&
+  a.onMove === b.onMove &&
+  a.onMore === b.onMore &&
+  a.onKube === b.onKube &&
+  a.onSpawnBot === b.onSpawnBot &&
+  a.onRenameItem === b.onRenameItem &&
+  a.onAnnounce === b.onAnnounce &&
+  sameViewExceptSpots(a.view, b.view));
 
 function Bar({
   heading,

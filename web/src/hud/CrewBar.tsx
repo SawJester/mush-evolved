@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { CREW_ICONS, standingSprite } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { UnknownFigure } from "./UnknownFigure.tsx";
+import { sameCrewState } from "./viewCompare.ts";
 
 export type CrewGroup = keyof typeof CREW_ICONS;
 const GROUPS: readonly CrewGroup[] = ["alive", "mush", "cryo", "dead", "deadMush"];
@@ -136,7 +137,17 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
       </Popover.Portal>
     </Popover.Root>
   );
-});
+}, (a, b) =>
+  a.compact === b.compact &&
+  a.livingAlphaMush === b.livingAlphaMush &&
+  a.seats === b.seats &&
+  a.preselection === b.preselection &&
+  a.sleepers === b.sleepers &&
+  a.anonymousMush === b.anonymousMush &&
+  a.you?.character === b.you?.character &&
+  a.you?.role === b.you?.role &&
+  a.you?.alive === b.you?.alive &&
+  sameCrewState(a.players, b.players));
 
 /** The crew bar's props from a view; with `observer`, without `view.you` (a placeholder, not a crewmate). */
 export const crewProps = (view: PlayerView, observer = false, anonymousMush?: boolean): CrewProps => ({

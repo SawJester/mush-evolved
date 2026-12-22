@@ -1,5 +1,5 @@
 import type { BotPause, Cheat, PlayerId, PlayerView, RoleCheat } from "@mush2/shared";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_ICON } from "../art/assets.ts";
@@ -17,8 +17,9 @@ import { ShipStatus } from "./ShipStatus.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 import { WatchSelect } from "./WatchSelect.tsx";
+import { sameCrewState, sameViewExceptSpots } from "./viewCompare.ts";
 
-export function TopBar({
+export const TopBar = memo(function TopBar({
   view,
   strip,
   canReady,
@@ -212,5 +213,60 @@ export function TopBar({
       </div>
     </header>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  const aQueue = v.you.current !== null || v.you.queue.length > 0;
+  const bQueue = w.you.current !== null || w.you.queue.length > 0;
+  if (
+    a.observer !== b.observer ||
+    a.strip !== b.strip ||
+    a.canReady !== b.canReady ||
+    a.nextCycleAt !== b.nextCycleAt ||
+    a.botsPaused !== b.botsPaused ||
+    a.cheatsAllowed !== b.cheatsAllowed ||
+    a.onReady !== b.onReady ||
+    a.onLeave !== b.onLeave ||
+    a.onResults !== b.onResults ||
+    a.onCheat !== b.onCheat ||
+    a.onRoleCheat !== b.onRoleCheat ||
+    a.onCheatRoom !== b.onCheatRoom ||
+    a.onLeaveShip !== b.onLeaveShip ||
+    a.onOpenPostGame !== b.onOpenPostGame ||
+    a.onClearQueue !== b.onClearQueue ||
+    a.onWatch !== b.onWatch ||
+    aQueue !== bQueue
+  ) {
+    return false;
+  }
+  if (aQueue) return sameViewExceptSpots(v, w);
+  return (
+    v.you.id === w.you.id &&
+    v.you.character === w.you.character &&
+    v.you.role === w.you.role &&
+    v.you.alive === w.you.alive &&
+    v.you.ready === w.you.ready &&
+    v.you.cheats === w.you.cheats &&
+    v.statuses === w.statuses &&
+    v.phase === w.phase &&
+    v.day === w.day &&
+    v.cycleOfDay === w.cycleOfDay &&
+    v.preselection === w.preselection &&
+    v.livingAlphaMush === w.livingAlphaMush &&
+    v.sleepers === w.sleepers &&
+    v.navigation === w.navigation &&
+    v.launched === w.launched &&
+    v.expedition === w.expedition &&
+    v.sharedPlanets === w.sharedPlanets &&
+    v.ship === w.ship &&
+    v.hunters === w.hunters &&
+    v.titles === w.titles &&
+    v.alerts === w.alerts &&
+    v.comms.linked === w.comms.linked &&
+    v.lost === w.lost &&
+    v.spectating === w.spectating &&
+    v.watchable === w.watchable &&
+    v.config.seats === w.config.seats &&
+    sameCrewState(v.players, w.players)
+  );
+});
 

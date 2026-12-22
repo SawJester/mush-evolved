@@ -1,7 +1,7 @@
 // Left panel: whatever is selected (a person, room equipment, or an item),
 // with the actions the server allows on it. Falls back to your own character. The asset credits close the panel.
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
@@ -41,9 +41,10 @@ import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleIcon, useReplayHud } from "./replayHud.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
-import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
+import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, sameTarget, type Resolved } from "./targets.ts";
+import { sameViewExceptSpots } from "./viewCompare.ts";
 
-export function InspectPanel({
+export const InspectPanel = memo(function InspectPanel({
   view,
   layout,
   target,
@@ -290,7 +291,18 @@ export function InspectPanel({
       ) : null}
     </aside>
   );
-}
+}, (a, b) =>
+  a.observer === b.observer &&
+  a.layout === b.layout &&
+  sameTarget(a.target, b.target) &&
+  a.onAction === b.onAction &&
+  a.onDeselect === b.onDeselect &&
+  a.onKube === b.onKube &&
+  a.onSpawnBot === b.onSpawnBot &&
+  a.onRenameItem === b.onRenameItem &&
+  a.onAnnounce === b.onAnnounce &&
+  a.onSelect === b.onSelect &&
+  sameViewExceptSpots(a.view, b.view));
 
 /** One half of the target: its art (portrait, sprite, item face), pinned at the top, or the text and stats that go in the scroll port. */
 function Details({ part, view, layout, resolved, onAction, observer = false }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void; observer?: boolean | undefined }) {

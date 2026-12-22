@@ -3,6 +3,7 @@
 // there (#727). Its own component, so a view without an inventory (a replay's room camera, #652) keeps it. An open room
 // overlay's panel draws over it (inventory.css).
 
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Hint, StrokeIcon } from "./IconButton.tsx";
 
@@ -23,7 +24,7 @@ export const defaultRoomZoom = (): number =>
 const ZOOM_IN_PATH = "M2 8h12M8 2v12";
 const ZOOM_OUT_PATH = "M2 8h12";
 
-export function ZoomControls({
+export const ZoomControls = memo(function ZoomControls({
   zoom,
   onZoom,
   onRecenter,
@@ -57,4 +58,4 @@ export function ZoomControls({
       )}
     </div>
   );
-}
+});

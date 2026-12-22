@@ -4,11 +4,11 @@
 // in the DOM regardless of renderer (CLAUDE.md).
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, jsonEqual, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -42,6 +42,7 @@ import { isTracked, useOpenTracker } from "./trackers.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 import type { Submitted } from "../reliableSubmit.ts";
+import { sameTrackiePlayers } from "./viewCompare.ts";
 
 export type { ChannelHandlers };
 
@@ -89,7 +90,7 @@ function useOwnMessagesRead(view: Pick<PlayerView, "chat" | "chatCounts" | "chat
   }, [store, view.chat, view.chatCounts, view.chatUnheard, me]);
 }
 
-export function ITrackie({
+export const ITrackie = memo(function ITrackie({
   view,
   onChat,
   onCreateThread,
@@ -535,7 +536,48 @@ export function ITrackie({
     </ChatDraftsContext.Provider>
     </MentionsProvider>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.observer === b.observer &&
+    a.quiet === b.quiet &&
+    a.roomLogRequest === b.roomLogRequest &&
+    a.planetRequest === b.planetRequest &&
+    a.onChat === b.onChat &&
+    a.onCreateThread === b.onCreateThread &&
+    a.onToggle === b.onToggle &&
+    a.channels === b.channels &&
+    v.you.id === w.you.id &&
+    v.you.character === w.you.character &&
+    v.you.room === w.you.room &&
+    v.you.alive === w.you.alive &&
+    v.you.mentions === w.you.mentions &&
+    v.statuses === w.statuses &&
+    v.cycle === w.cycle &&
+    v.day === w.day &&
+    v.phase === w.phase &&
+    v.preselection === w.preselection &&
+    v.log === w.log &&
+    v.logSeen === w.logSeen &&
+    v.logWindows === w.logWindows &&
+    v.chat === w.chat &&
+    v.chatCounts === w.chatCounts &&
+    v.chatUnheard === w.chatUnheard &&
+    v.chatChannels === w.chatChannels &&
+    v.readChannels === w.readChannels &&
+    v.threads === w.threads &&
+    v.privateChannels === w.privateChannels &&
+    v.channelLimit === w.channelLimit &&
+    v.plans === w.plans &&
+    v.sharedPlanets === w.sharedPlanets &&
+    v.finalTrackers === w.finalTrackers &&
+    v.expeditions === w.expeditions &&
+    v.config === w.config &&
+    jsonEqual(v.radioHack, w.radioHack) &&
+    ((v.plans.length === 0 && w.plans.length === 0) || v.actions === w.actions) &&
+    sameTrackiePlayers(v.players, w.players)
+  );
+});
 
 /** The open feature inside the Threads tab. Mounted with `key={feature}` so switching is a clean remount (#535). */
 function FeatureView({

@@ -3,6 +3,7 @@
 // hacker kit stays behind either way). Showing the Mush the extra button leaks nothing: it is their own role, and the
 // server rejects "keep" from a human. Cancel sends nothing.
 
+import { memo } from "react";
 import { isCriticalItem, isSupercriticalItem, type Action, type ItemView, type PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
@@ -16,9 +17,10 @@ interface Props {
   onCancel: () => void;
 }
 
-export function LaunchDialog({ action, view, onSend, onCancel }: Props) {
+export const LaunchDialog = memo(function LaunchDialog({ action, view, onSend, onCancel }: Props) {
   const { t, i18n } = useTranslation();
   const names = useNames();
+  if (action === null) return null;
   const carried = view.inventory.filter(isCriticalItem);
   const list = (items: readonly ItemView[]) => new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items.map((i) => names.itemOf(i)));
   const supercritical = carried.filter(isSupercriticalItem);
@@ -45,4 +47,7 @@ export function LaunchDialog({ action, view, onSend, onCancel }: Props) {
       {canKeep && supercritical.length > 0 && <p className="sub">{t(($) => $.criticalItems.superNote, { items: list(supercritical) })}</p>}
     </ConfirmPanel>
   );
-}
+}, (a, b) => {
+  if (a.action === null && b.action === null) return true;
+  return a.action === b.action && a.onSend === b.onSend && a.onCancel === b.onCancel && a.view.inventory === b.view.inventory && a.view.you.role === b.view.you.role;
+});

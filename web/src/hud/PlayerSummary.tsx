@@ -8,13 +8,14 @@ import { DEFAULT_CONFIG, characterGivenName, type CharacterId, type GloryCause, 
 import { RichText } from "../emotes/Emote.tsx";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
-import { useRef, type ReactNode } from "react";
+import { memo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, TITLE_ICONS, TRIUMPH_ICONS, bustIcon } from "../art/assets.ts";
 import { apColumnHeight } from "./apGauge.ts";
 import { PipBar } from "./PipBar.tsx";
 import { ResourceGrid } from "./ResourceChips.tsx";
 import { StatInfo, type Stat } from "./StatInfo.tsx";
+import { sameYouExceptSpot } from "./viewCompare.ts";
 
 /** Your faction, as the key under `faction.*` in the locales. */
 export function factionOf(view: PlayerView) {
@@ -184,7 +185,7 @@ export function IdBadges({ view }: { view: PlayerView }) {
 }
 
 /** `tags` (AI paused) go under your name, faction, glory and titles. `onInspect` opens the Inspect panel on you. */
-export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tags: ReactNode; onInspect: () => void }) {
+export const PlayerSummary = memo(function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tags: ReactNode; onInspect: () => void }) {
   const { t } = useTranslation();
   const { you } = view;
   const statsRef = useRef<HTMLDivElement>(null);
@@ -209,4 +210,21 @@ export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tag
       </div>
     </div>
   );
-}
+}, (a, b) => {
+  const [v, w] = [a.view, b.view];
+  return (
+    a.tags === b.tags &&
+    a.onInspect === b.onInspect &&
+    sameYouExceptSpot(v.you, w.you) &&
+    v.maxHp === w.maxHp &&
+    v.maxMorale === w.maxMorale &&
+    v.maxAp === w.maxAp &&
+    v.maxMp === w.maxMp &&
+    v.titles === w.titles &&
+    v.movement === w.movement &&
+    v.caps === w.caps &&
+    v.statuses === w.statuses &&
+    v.cycle === w.cycle &&
+    v.config.gardenRoom === w.config.gardenRoom
+  );
+});
