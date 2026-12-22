@@ -23,7 +23,7 @@ git push origin 2026.12.12
 
 The workflow refuses a tag in the wrong format, a lightweight tag, or one whose commit is not on `origin/main`. It then runs CI (`ci.yml`) on the tagged commit and deploys it to staging. Once that deploy succeeds it creates the tag's GitHub Release, so a refused or failed tag has no Release. Two tag pushes queue: a running deploy is never cancelled, but a newer tag replaces one that is still waiting, and the replaced tag gets no deploy or Release (push it again to retry).
 
-**Promote to production:** Actions tab > Release > Run workflow on `main`, or `gh workflow run Release`. It takes no input. The `resolve` job reads which release staging runs (`release.ts live --env staging`: the live Worker version's tag, which must be a release tag whose commit matches its `RULES_VERSION`) and names it in the run summary. The `promote-production` job then waits for the owner's approval of the `production` environment, checks out that tag and deploys it. If staging runs an untagged version, as after `npm run deploy:staging`, promotion refuses and says to deploy a release to staging first.
+**Promote to production:** Actions tab > Release > Run workflow on `main`, or `gh workflow run Release`. It takes no input. The `resolve` job reads which release staging runs (`release.ts live --env staging`: the live Worker version's tag, which must be a release tag whose commit matches its `RULES_VERSION`) and names it in the run summary. The `promote-production` job then waits for the owner's approval of the `production` environment, checks out that tag and deploys it. If staging's live version has no release tag, promotion refuses and says to deploy a release to staging first.
 
 **Which release is live:** `npx wrangler deployments list --env <staging|production>` (in `server/`) shows each version's tag, and `wrangler versions view <id>` shows its `RULES_VERSION`.
 
@@ -38,8 +38,6 @@ gh variable delete ALLOW_VERSION_CHANGE
 ```
 
 **The first production deploy** goes through this flow too, so production never runs an untagged version. The `mush2-server` Worker doesn't exist yet, so the guard can't read what is live and stops: set `ALLOW_VERSION_CHANGE=production` for that run. Set its Worker secrets after it exists (`sign-in.md`, `config.md`).
-
-**`npm run deploy:staging` and `deploy:production`** still exist, to be removed under #702 once this flow has been proven. They deploy untagged versions from the working tree, so promotion refuses until a release is deployed to staging again. The emergency path is `rollback.md`.
 
 ### Setup (once)
 
