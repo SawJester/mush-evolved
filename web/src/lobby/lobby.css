@@ -118,7 +118,7 @@ body:has(.pod) {
   /* Centred while it fits; `safe` starts it at the top once it scrolls, so nothing is cut off above. */
   justify-content: safe center;
 }
-/* The picker scrolls only its crew list, so the prompt and the selected character's pane stay put. */
+/* The picker scrolls only its crew list, so the selected character's pane stays put. */
 .pod-state:has(> .pod-picker) {
   overflow: hidden;
   position: relative;
@@ -203,7 +203,7 @@ body:has(.pod) {
 }
 /*
  * Character picker (CharacterPicker.tsx). Desktop: three tiers by difficulty, each a row of standing sprites
- * on podiums (design/figure.png) and labelled sideways on its left, with the prompt and a pane on the right for
+ * on podiums (design/figure.png) and labelled sideways on its left, with a pane on the right for
  * the selected one and the Board button; six columns in every tier so the tiers line up. Phone: tabs and a modal
  * (below). Sprites at 2x (whole pixels only).
  */
@@ -335,17 +335,15 @@ body:has(.pod) {
   color: #fff;
   white-space: nowrap;
 }
-/* Desktop's right column: the prompt over the pane. */
+/* Desktop's right column: the selected crew member's pane. */
 .pod-side {
   flex: none;
-  /* Room for the skills beside the portrait; the tiers keep enough for six 78px figures and a scrollbar. */
-  width: 15rem;
+  /* Room for two columns of skills: wider where the picker has room (a quarter of it, up to 18rem, so "Astrophysicist"
+     fits its column), never under 15rem, which leaves the tiers six 78px figures and a scrollbar at 1024px. */
+  width: clamp(15rem, 25%, 18rem);
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-.pod-picker .pod-prompt {
-  margin: 0 0 0.5rem;
 }
 /* The selected crew member: portrait and skills, who they are, difficulty, and the button that boards. */
 .pod-detail {
@@ -357,23 +355,36 @@ body:has(.pod) {
   padding: 0.5rem;
   border-radius: 0.25rem;
   background: rgb(255 255 255 / 0.05);
+  /* The portrait's crop is worked out from this width (100cqw, .pod-portrait). */
+  container-type: inline-size;
+  /* Last resort, on a screen too short even for the smallest portrait: the whole pane scrolls. */
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.pod-detail-top {
-  flex: none;
+/* The portrait: the inspect panel's art (210x300) and gold outline (inspect.css), spanning the pane's width (100cqw)
+   at its own aspect ratio, at most the inspect panel's proportions (the top 10.6rem at 13.5rem wide). On a short
+   screen it gives up height before the text does, down to 6rem, cropped around the same point on the art: the full
+   crop's centre, 5.3/13.5 = 0.3926 of the width down, stays in the box's middle (as responsive.css does for phones'
+   inspect panel). At full height that is exactly the top crop. Random's unknown figure fills a box of the same size. */
+.pod-portrait {
+  flex: 0 1 auto;
+  min-height: 6rem;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 13.5 / 10.6;
+  object-fit: cover;
+  object-position: 50% calc(50% + (0.5 * 300 / 210 - 0.3926) * 100cqw);
+  border: 1px solid var(--gold-edge);
+  outline: 1px solid var(--gold-mid);
+  box-shadow: 0 0 0 2px var(--gold-edge);
+}
+.pod-portrait-unknown {
   display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-/* The portraits are 210x300, at half their size. */
-.pod-detail-portrait {
-  flex: none;
-  width: 105px;
-  height: 150px;
-  border-radius: 0.15rem;
-}
-.pod-detail-skills-column {
-  flex: 1;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.35);
 }
 .pod-detail-stack {
   flex: 1;
@@ -388,11 +399,10 @@ body:has(.pod) {
 .pod-detail-stacked[inert] {
   visibility: hidden;
 }
-/* On a short screen the texts scroll between the portrait and the Board button, which stay put. */
+/* They always keep their full height; the portrait gives up height instead (a shrinking, scrolling text box came out
+   a pixel short in Firefox, showing a scrollbar for nothing). */
 .pod-detail-texts {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  flex: 1 0 auto;
 }
 .pod-detail-text {
   min-width: 0;
@@ -417,27 +427,28 @@ body:has(.pod) {
   gap: 0.35rem;
   font-size: 0.75rem;
 }
-/* Picking a body whose player left (#529): you continue it. */
-.pod-continue {
-  margin: 0;
-  font-size: 0.75rem;
-  font-style: italic;
-}
 .pod-detail-skills {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+  /* Two columns, so six skills take three rows. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.1rem 0.25rem;
+  margin: 0.15rem 0;
   font-size: 0.75rem;
-  /* Tight enough that six skills, two of them wrapping, still fit beside the 150px portrait. */
   line-height: 1.15;
 }
 /* A skill: icon and name. On desktop it is a popover trigger (SkillSlots' SkillPopover), so it strips the Mush button look. */
 .pod-skill {
   box-sizing: border-box;
   width: auto;
+  /* A long name wraps inside its column instead of spilling out, breaking a word too long for it (hyphenated where
+     the browser knows how). */
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   height: auto;
   min-height: 0;
   margin: 0;
@@ -474,11 +485,12 @@ button.pod-skill:focus-visible {
   image-rendering: pixelated;
 }
 .pod-board {
+  flex: none;
   margin: 0;
   width: 100%;
 }
 /*
- * Phone (PhonePicker): the prompt, then a tab per difficulty, three sprites a row at 2x; tapping one opens the modal (portrait, who they are, the Board button).
+ * Phone (PhonePicker): a tab per difficulty, three sprites a row at 2x; tapping one opens the modal (portrait, who they are, the Board button).
  */
 @media (max-width: 1023px) {
   .pod-picker {
@@ -493,7 +505,7 @@ button.pod-skill:focus-visible {
   flex-direction: column;
   gap: 0.5rem;
 }
-/* The prompt and the tabs stay put; only the open tab's crew scrolls. */
+/* The tabs stay put; only the open tab's crew scrolls. */
 .pod-tab-panel {
   flex: 1;
   min-height: 0;
@@ -538,21 +550,12 @@ button.pod-skill:focus-visible {
   border: 1px solid rgb(255 255 255 / 0.3);
   border-radius: 6px;
 }
-.pod-dialog .pod-detail-skills {
-  margin-top: 0.3rem;
-}
+/* The portrait over the skills, then profession and difficulty. */
 .pod-dialog-body {
+  container-type: inline-size;
   display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-.pod-dialog .pod-detail-portrait {
-  flex: none;
-  width: 70px;
-  height: 100px;
-}
-.pod-dialog .pod-detail-text {
-  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 .pod-ship-crew {
   /* Stay in the last column even when the note is hidden, flush right. */
