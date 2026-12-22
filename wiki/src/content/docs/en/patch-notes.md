@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.21.5
+
+- Miscellaneous UI and performance fixes
+
 ## 2026.12.21.4
 
 - UI updates for the replay and endgame pages
