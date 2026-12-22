@@ -9435,3 +9435,10 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - What worked: a throwaway script paired each typed number with a named value only when they were equal, then filled the new catalogs and compared them with the old ones, so the only differences left were deliberate. It found no typed number that disagreed with the default rules.
 - Numbers written as words ("twice", "half", "tripled") had to be reworded to hold a number, in all three languages. The fr/es wording is a draft; `agy` was not available to review it.
 - `web/src/i18n/effectText.test.ts` fails on a new typed number, with a short list of literals (zero, "both", place names) and the two researches that have no effect yet.
+
+## 2026-12-22: Clicking a turret's chair accesses the turret
+
+- **What:** the chair in each of the six turret rooms now does what the turret's Access button does (`turretOfChair` in `placement.ts`, `onSitAtTurret` in `IsoRoom.tsx`). If the turret can't be accessed, you just sit, as before.
+- **Decided by the owner:** the idea, turrets only (not every terminal with a chair), and that sitting down now writes the public access line in the room log.
+- **Chosen by the assistant:** a player pushing a wheelchair still steers it to the chair, since accessing would end the push.
+- **What worked:** the ship map already linked every turret to its chair, so no server or rules change was needed.

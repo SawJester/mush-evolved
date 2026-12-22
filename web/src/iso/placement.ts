@@ -185,6 +185,10 @@ export const TURRET_RIMS: Readonly<Record<string, readonly (readonly [x0: number
   turret_alcove_a_2: [[24, 25, 24], [26, 28, 25], [29, 32, 26], [33, 38, 27], [39, 55, 28], [56, 61, 27], [62, 65, 26], [66, 68, 25], [69, 70, 24]],
 };
 
+/** The equipment id of the turret whose chair is on `cell`, if any. */
+export const turretOfChair = (room: RoomLayout, cell: { x: number; y: number }): string | undefined =>
+  placedEquipment(room).find((e) => e.type === "TURRET_COMMAND" && e.chairs?.some((c) => c.x === cell.x && c.y === cell.y))?.id;
+
 /** The chair cells ("x,y") of a room's sunken turrets (`TURRET_RIMS`), each with the index of its turret's tile. */
 export function sunkenSeats(room: RoomLayout): Map<string, number> {
   const seats = new Map<string, number>();

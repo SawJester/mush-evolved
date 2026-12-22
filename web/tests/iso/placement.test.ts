@@ -24,6 +24,7 @@ import {
   offFloorStep,
   stepsOnto,
   terminalSpot,
+  turretOfChair,
   walkableCells,
   walkPath,
   wallRuns,
@@ -867,5 +868,24 @@ describe("createSceneCache (#783)", () => {
       }
     }
     expect([...owners].filter(([, rooms]) => rooms.size > 1).map(([key, rooms]) => `${key}: ${[...rooms].join(", ")}`)).toEqual([]);
+  });
+});
+
+describe("turretOfChair", () => {
+  const { rooms } = JSON.parse(shipMapJson) as { rooms: RoomLayout[] };
+  it("finds the turret from its chair in all six turret rooms, and nothing beside it", () => {
+    const turretRooms = rooms.filter((r) => r.id.startsWith("LASER_TURRET_"));
+    expect(turretRooms).toHaveLength(6);
+    for (const r of turretRooms) {
+      const { id, chairs } = placedEquipment(r).find((e) => e.type === "TURRET_COMMAND")!;
+      expect(turretOfChair(r, chairs![0]!)).toBe(id);
+      expect(turretOfChair(r, { x: chairs![0]!.x + 1, y: chairs![0]!.y })).toBeUndefined();
+    }
+  });
+
+  it("ignores other terminals' chairs", () => {
+    const lab = rooms.find((r) => r.id === "LABORATORY")!;
+    const chair = placedEquipment(lab).find((e) => e.type === "RESEARCH_LAB")!.chairs![0]!;
+    expect(turretOfChair(lab, chair)).toBeUndefined();
   });
 });

@@ -75,6 +75,7 @@ import {
   standSpots,
   stepsOnto,
   terminalSpot,
+  turretOfChair,
   walkPath,
   type DoorStep,
   type PlacedSprite,
@@ -249,6 +250,7 @@ export function IsoRoom({
   doorMoves,
   onMove,
   onWalk,
+  onSitAtTurret,
   refusedWalk = null,
   onSelect,
   onClear,
@@ -330,6 +332,8 @@ export function IsoRoom({
    * goes and `behind` where you end up. `crowded`: no cell was free, so you share this one (#799). Absent in a read-only view (a replay): clicking the floor then walks nowhere.
    */
   onWalk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing, crowded?: boolean) => void) | undefined;
+  /** A turret's chair was clicked: accesses that turret, as its Access button does. False if you can't: you then just sit. */
+  onSitAtTurret?: (equipment: string) => boolean;
   /** The last walk the server refused because a roommate holds the cell (#799), `n` new each time: you walk to another. */
   refusedWalk?: { x: number; y: number; n: number } | null;
   onSelect: (target: Target) => void;
@@ -1110,9 +1114,12 @@ export function IsoRoom({
     // Selecting equipment doesn't walk you up to it: you step up once an action on it begins (useActingOn).
     else if (hit?.kind === "equipment") onSelect({ kind: "equipment", id: hit.equipment.id });
     else if (hit?.kind === "chair") {
-      // Sit down (cosmetic, like walking): you stand on the chair's cell in the sitting pose.
+      // Sit down (cosmetic, like walking): you stand on the chair's cell in the sitting pose. A turret's chair accesses
+      // the turret (owner, 2026-12-22), unless you're pushing a wheelchair, which you steer there as to any other cell.
       onClear();
-      if (!rooted) walkTo(hit.cell, seatFor(hit.dir));
+      if (rooted) return;
+      const turret = myPushee ? undefined : turretOfChair(roomLayout, hit.cell);
+      if (!turret || !onSitAtTurret?.(turret)) walkTo(hit.cell, seatFor(hit.dir));
     } else if (hit?.kind === "locker") onOpenInventory?.();
     else if (hit?.kind === "door") onDoorTap(hit.to);
     else {
