@@ -129,7 +129,8 @@ export const CREATURES_CONFIG = {
     room: "LABORATORY",
     favoredChance: 0.7,
     caress: { cost: { ap: 1 }, morale: 3, injuryChance: 0.1 },
-    mushCaress: { cost: { ap: 1 } },
+    mushCaress: { cost: { ap: 1, spores: 1 } },
+    scratchSpores: 1,
     take: { injuryChance: 0.2 },
   },
 } satisfies Partial<GameConfig>;

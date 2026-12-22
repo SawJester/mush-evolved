@@ -9426,3 +9426,12 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What:** the assistant drafted an epic and eight stories for public player profiles (#813, #805 to #812, with #332 added), and the owner decided the open points before anything was created. No code.
 - **Needed correction:** the assistant suggested keeping the name at the time on past games; the owner chose current names. Otherwise a cleared past name could still be found there.
 - **Left open:** the public replay files hold the names at the time. Whether to replace them when served is to be decided with account deletion (#310).
+
+## 2026-12-22: Descriptions take their numbers from the rules (#801)
+
+- Every typed rule number in the status, project, research, item, equipment, action, fruit, stat card, title and rebel-base texts, and the log lines that state one, is now a `{{placeholder}}` in en/fr/es, filled from config and the rules' constants by `shared/src/effectText.ts`.
+- Decision: fill once when the catalog is loaded (game and wiki), not at each `t()` call. Dozens of call sites stay as they were, and none can forget its values and show a raw placeholder. The skill effects keep their own table (`skillText.ts`).
+- The disease and injury modifiers had their numbers inline. They moved to one table (`modifiers/status/numbers.ts`) that both the modifiers and the text read. No value changed.
+- What worked: a throwaway script paired each typed number with a named value only when they were equal, then filled the new catalogs and compared them with the old ones, so the only differences left were deliberate. It found no typed number that disagreed with the default rules.
+- Numbers written as words ("twice", "half", "tripled") had to be reworded to hold a number, in all three languages. The fr/es wording is a draft; `agy` was not available to review it.
+- `web/src/i18n/effectText.test.ts` fails on a new typed number, with a short list of literals (zero, "both", place names) and the two researches that have no effect yet.

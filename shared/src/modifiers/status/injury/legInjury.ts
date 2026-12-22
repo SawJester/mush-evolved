@@ -6,14 +6,14 @@ import type { PlayerState } from "../../../types.ts";
 const inWheelchair = (player: Readonly<PlayerState>): boolean => player.modifiers.includes("wheelchair");
 
 /**
- * A leg or foot injury: each room-to-room move costs `mpPerMove` more MP, max health drops (never below 1) and max MP drops (down to 0, which leaves no MP to move with).
+ * A leg or foot injury: each room-to-room move costs `moveMp` more MP, max health drops (never below 1) and max MP drops (down to 0, which leaves no MP to move with).
  * The MP parts skip a wheelchair user; the max health loss doesn't. Mutates nothing itself.
  */
-export function legInjury({ mpPerMove = 0, maxHpLoss = 0, maxMpLoss = 0 }: { mpPerMove?: number; maxHpLoss?: number; maxMpLoss?: number }): Modifier {
+export function legInjury({ moveMp = 0, maxHp = 0, maxMp = 0 }: { moveMp?: number; maxHp?: number; maxMp?: number }): Modifier {
   return {
-    movement: (rules, player) => (inWheelchair(player) ? rules : { ...rules, mpPerMove: rules.mpPerMove + mpPerMove }),
-    maxHp: (value) => Math.max(1, value - maxHpLoss),
-    maxMp: (value, player) => (inWheelchair(player) ? value : Math.max(0, value - maxMpLoss)),
+    movement: (rules, player) => (inWheelchair(player) ? rules : { ...rules, mpPerMove: rules.mpPerMove + moveMp }),
+    maxHp: (value) => Math.max(1, value - maxHp),
+    maxMp: (value, player) => (inWheelchair(player) ? value : Math.max(0, value - maxMp)),
     onPick: (next, player) => {
       updateMaxValues(next, player);
     },

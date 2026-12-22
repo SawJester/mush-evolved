@@ -6,13 +6,10 @@
 import { MAX_ROLLED_CHANCE } from "./modifiers.ts";
 import { PROJECTS } from "./projects.ts";
 import { SKILFUL_ROLES } from "./skills.ts";
+import { factorPct, pct } from "./textNumbers.ts";
 import type { GameConfig } from "./types.ts";
 
 export type SkillTextValues = Readonly<Record<string, number>>;
-
-const pct = (fraction: number) => Math.round(fraction * 100);
-/** A multiplier as the percentage it adds (x1.25 is 25) or, below 1, takes away (x0.75 is 25). */
-const factorPct = (factor: number) => Math.round(Math.abs(factor - 1) * 100);
 
 /**
  * NERON projects a skill speeds up, for the `skills.projectBonus` line under its effects: those tagged with it (`PROJECTS`). Skilful counts as each of `SKILFUL_ROLES`, so

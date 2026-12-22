@@ -5,6 +5,7 @@ import { hasSpace, produceItem } from "../items.ts";
 import { logSecret } from "../log.ts";
 import { recordShipMin, recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { OXYGEN_PER_CAPSULE } from "../itemTypes.ts";
 
 export type TakeOxygenActionData = { type: "take_oxygen"; equipment: string };
 
@@ -27,7 +28,7 @@ export class TakeOxygenAction extends Action<TakeOxygenActionData> {
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: TakeOxygenActionData): string | null {
     if (!equipmentHere(state, player, "OXYGEN_TANK").some((tank) => tank.id === target.equipment)) return "cant_take_oxygen";
     if (state.preselection) return IN_PRESELECTION;
-    if (state.ship.oxygen < 1) return "empty";
+    if (state.ship.oxygen < OXYGEN_PER_CAPSULE) return "empty";
     return hasSpace(state, { kind: "player", id: player.id }) ? null : NO_SPACE;
   }
 
@@ -36,7 +37,7 @@ export class TakeOxygenAction extends Action<TakeOxygenActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, _target: TakeOxygenActionData): void {
-    state.ship.oxygen -= 1;
+    state.ship.oxygen -= OXYGEN_PER_CAPSULE;
     recordShipMin(state, "lowest_oxygen_reached", state.ship.oxygen);
     produceItem(state, player, OXYGEN_CAPSULE_ITEM);
     recordStat(state, player, "oxygen_capsules_moved");

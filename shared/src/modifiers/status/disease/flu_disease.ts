@@ -5,15 +5,10 @@ import { canHaveSpecialLogs, diseaseAffects, vomit } from "../../../diseases.ts"
 import { ITEM_TYPES } from "../../../itemTypes.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { rollFloat } from "../../../rng.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
 
-/** Chance to lose 1 MP at each cycle change. */
-const CYCLE_MP_CHANCE = 0.33;
-/** Chance to lose 1 health at each cycle change. */
-const CYCLE_DAMAGE_CHANCE = 0.33;
-/** Chance to get dirty at each cycle change. */
-const CYCLE_DIRTY_CHANCE = 0.4;
-/** Chance to vomit on entering a room. */
-const ENTER_VOMIT_CHANCE = 0.08;
+const N = STATUS_NUMBERS.flu_disease;
+
 
 // Flu (owner, 2026-11-17): lasts 8-12 cycles and spreads by STT/DTT, and with a 2% chance to each other player in the
 // room at a cycle change and on an encounter (config.ts, through `spreadAtCycle` and `spreadOnEncounter`). At each cycle change a 33% chance to lose 1 MP,
@@ -24,15 +19,15 @@ export const flu_disease: Modifier = {
   onCycle(next, player) {
     if (!diseaseAffects(player)) {
       // Dirt is a symptom: a Bacteriophilia Mush gets it too (diseases.ts, canHaveSpecialLogs).
-      if (canHaveSpecialLogs(player) && rollFloat(next) < CYCLE_DIRTY_CHANCE) soil(next, player, { superDirty: true });
+      if (canHaveSpecialLogs(player) && rollFloat(next) < N.dirtChance) soil(next, player, { superDirty: true });
       return;
     }
-    if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury", undefined, { disease: true });
-    if (rollFloat(next) < CYCLE_DIRTY_CHANCE) soil(next, player, { superDirty: true });
+    if (rollFloat(next) < N.mpLossChance && player.mp > 0) changeMP(next, player, -N.mpLoss);
+    if (rollFloat(next) < N.hpLossChance) damage(next, player, N.hpLoss, "injury", undefined, { disease: true });
+    if (rollFloat(next) < N.dirtChance) soil(next, player, { superDirty: true });
   },
-  maxMorale: (value) => (value - 3 < 0 ? 1 : value - 3),
-  maxHp: (value) => (value - 3 < 0 ? 1 : value - 3),
+  maxMorale: (value) => (value - N.maxMorale < 0 ? 1 : value - N.maxMorale),
+  maxHp: (value) => (value - N.maxHp < 0 ? 1 : value - N.maxHp),
   onPick: (next, player) => {
     updateMaxValues(next, player);
   },
@@ -42,6 +37,6 @@ export const flu_disease: Modifier = {
     if (consume && consume.satiety > 0) vomit(next, player);
   },
   onEnterRoom(next, player) {
-    if (rollFloat(next) < ENTER_VOMIT_CHANCE) vomit(next, player);
+    if (rollFloat(next) < N.vomitChance) vomit(next, player);
   },
 };

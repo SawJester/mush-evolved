@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { addDisease, diseaseStats } from "../src/diseases.ts";
 import { analysisSectors, neronProgress, rebelGain } from "../src/modifiers.ts";
-import { MIGRAINE_RELAY_MALUS, relayGainRange, tokenBase } from "../src/relay.ts";
+import { STATUS_NUMBERS } from "../src/modifiers/status/numbers.ts";
+import { relayGainRange, tokenBase } from "../src/relay.ts";
 import { createGame } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
@@ -51,9 +52,9 @@ describe("Migraine", () => {
     const before = tokenBase(cfg, p, []);
     const range = relayGainRange(cfg, p, [], null);
     addDisease(s, p, "migraine_disease");
-    expect(MIGRAINE_RELAY_MALUS).toBe(2);
-    expect(tokenBase(cfg, p, [])).toBe(before - MIGRAINE_RELAY_MALUS);
-    expect(relayGainRange(cfg, p, [], null).min).toBe(range.min - MIGRAINE_RELAY_MALUS);
+    expect(STATUS_NUMBERS.migraine_disease.relayMalus).toBe(2);
+    expect(tokenBase(cfg, p, [])).toBe(before - STATUS_NUMBERS.migraine_disease.relayMalus);
+    expect(relayGainRange(cfg, p, [], null).min).toBe(range.min - STATUS_NUMBERS.migraine_disease.relayMalus);
     expect(tokenBase({ rate: 1, mod: 10, skillBoost: 0, relayPenalty: 0 }, p, [])).toBe(0);
   });
 

@@ -48,6 +48,12 @@ const GAME_LOADERS: Record<Locale, () => Promise<PartModule>> = {
   es: () => import("../locales/es/game.json"),
 };
 
+/** A language's `game.json` with the rules' numbers filled into its descriptions (shared's effectText.ts). */
+async function loadGamePart(locale: Locale): Promise<Record<string, unknown>> {
+  const [game, { fillGameText }] = await Promise.all([GAME_LOADERS[locale](), import("./fillGameText.ts")]);
+  return fillGameText(game.default, locale);
+}
+
 const NAME_LOADERS: Record<Locale, () => Promise<NamesModule>> = {
   en: () => import("@mush2/shared/src/locales/names.en.json"),
   fr: () => import("@mush2/shared/src/locales/names.fr.json"),
@@ -65,13 +71,13 @@ async function loadCatalog(locale: Locale, includeGame: boolean): Promise<Record
   const [site, names, game] = await Promise.all([
     SITE_LOADERS[locale](),
     NAME_LOADERS[locale](),
-    includeGame ? GAME_LOADERS[locale]() : Promise.resolve(null),
+    includeGame ? loadGamePart(locale) : Promise.resolve(null),
   ]);
   const merged: Record<string, unknown> = { ...site.default, ...names.default };
   if (game) {
     // Shared's `names` takes precedence over `game.json` for `skills.names`, matching `addResourceBundle(..., true, false)`.
-    const gameSkills = (game.default["skills"] ?? {}) as Record<string, unknown>;
-    Object.assign(merged, game.default, names.default, { skills: { ...gameSkills, ...names.default.skills } });
+    const gameSkills = (game["skills"] ?? {}) as Record<string, unknown>;
+    Object.assign(merged, game, names.default, { skills: { ...gameSkills, ...names.default.skills } });
     gameLoaded.add(locale);
   }
   return merged;
@@ -93,10 +99,10 @@ export function loadGameLocale(): Promise<void> {
   if (gameLoaded.has(locale)) return Promise.resolve();
   let pending = gameLoading.get(locale);
   if (!pending) {
-    pending = GAME_LOADERS[locale]()
-      .then((mod) => {
+    pending = loadGamePart(locale)
+      .then((game) => {
         // Deep-merge without overwriting so shared's `skills.names` keeps precedence.
-        i18n.addResourceBundle(locale, "translation", mod.default, true, false);
+        i18n.addResourceBundle(locale, "translation", game, true, false);
         gameLoaded.add(locale);
       })
       .finally(() => {

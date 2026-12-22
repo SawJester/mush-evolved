@@ -66,6 +66,8 @@ export interface ItemType {
 export const STEROIDS_YIELD = 4;
 export const STEROIDS_MP = 8;
 export const NCC_LENS_YIELD = 2;
+/** Ship oxygen one capsule holds: what taking one costs the tank and returning it gives back. */
+export const OXYGEN_PER_CAPSULE = 1;
 
 /** One entry per id of a generated family (drugs, alien fruits, hybrids), each a fresh `make()`. */
 function familyEntries<K extends string>(ids: readonly K[], make: () => ItemType): Record<K, ItemType> {

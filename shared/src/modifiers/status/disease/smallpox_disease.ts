@@ -3,24 +3,21 @@ import { damage } from "../../../death.ts";
 import { diseaseAffects } from "../../../diseases.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { rollFloat } from "../../../rng.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
 
-/** Chance to lose 1 MP at each cycle change. */
-const CYCLE_MP_CHANCE = 0.4;
-/** Chance to lose health at each cycle change. */
-const CYCLE_DAMAGE_CHANCE = 0.5;
-/** Health lost when the damage roll hits. */
-const CYCLE_DAMAGE = 2;
+const N = STATUS_NUMBERS.smallpox_disease;
+
 
 // Smallpox: at each cycle change a 40% chance to lose 1 MP and a 50% chance to lose 2 health; -2 max morale and
 // -2 max health. The numbers and its 12-20 cycle duration (config.ts) are the owner's (2026-11-14).
 export const smallpox_disease: Modifier = {
   onCycle(next, player) {
     if (!diseaseAffects(player)) return; // a Mush carries it but loses nothing
-    if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
-    if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, CYCLE_DAMAGE, "injury", undefined, { disease: true });
+    if (rollFloat(next) < N.mpLossChance && player.mp > 0) changeMP(next, player, -N.mpLoss);
+    if (rollFloat(next) < N.hpLossChance) damage(next, player, N.hpLoss, "injury", undefined, { disease: true });
   },
-  maxMorale: (value) => (value - 2 < 0 ? 1 : value - 2),
-  maxHp: (value) => (value - 2 < 0 ? 1 : value - 2),
+  maxMorale: (value) => (value - N.maxMorale < 0 ? 1 : value - N.maxMorale),
+  maxHp: (value) => (value - N.maxHp < 0 ? 1 : value - N.maxHp),
   onPick: (next, player) => {
     updateMaxValues(next, player);
   },

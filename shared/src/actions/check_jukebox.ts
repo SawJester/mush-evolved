@@ -1,7 +1,7 @@
 import { Action, isString, type ActionVisibility } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { equipmentHere, JUKEBOX_EQUIPMENT } from "../equipment.ts";
-import { songAt } from "../jukebox.ts";
+import { PLAYLIST_OFFSETS, songAt } from "../jukebox.ts";
 import { logPrivate } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -32,7 +32,7 @@ export class CheckJukeboxAction extends Action<CheckJukeboxActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     // The actor is alive, so each of the next cycles has a song.
-    const [song1, song2, song3] = [1, 2, 3].map((offset) => songAt(state, offset)!.character);
+    const [song1, song2, song3] = PLAYLIST_OFFSETS.map((offset) => songAt(state, offset)!.character);
     recordStat(state, player, "jukebox_checks");
     logPrivate(state, player.id, "jukeboxPlaylist", { song1: song1!, song2: song2!, song3: song3! });
   }

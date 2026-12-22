@@ -445,7 +445,7 @@ export interface GameConfig {
     startingLevel: number;
   };
   spike: {
-    cost: { ap: number }; // Confirmed 2026-10-15.
+    cost: { ap: number; spores: number }; // Confirmed 2026-10-15.
     cooldownCycles: number; // Cycles a Mush waits between their own spikes, on the global cycle counter (owner, 2026-11-03).
     infectorCharges: number; // Spikes an Infector can make per cooldown (owner, 2026-11-25).
   };
@@ -718,7 +718,8 @@ export interface GameConfig {
     room: RoomId;
     favoredChance: number;
     caress: { cost: { ap: number }; morale: number; injuryChance: number };
-    mushCaress: { cost: { ap: number } };
+    mushCaress: { cost: { ap: number; spores: number } };
+    scratchSpores: number; // Contamination a Mush Schrödinger's scratch gives (Caress and Take).
     take: { injuryChance: number };
   };
   greenThumb: {

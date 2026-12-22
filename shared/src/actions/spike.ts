@@ -48,7 +48,7 @@ export class SpikeAction extends Action<SpikeActionData> {
       if (!victim) return "cant_see";
       if (victim.role !== "human") return "not_human";
     }
-    if (player.spores < 1) return "no_spores";
+    if (player.spores < state.config.spike.cost.spores) return "no_spores";
     if (this.cooldownLeft(state, player, target) > 0) return COOLDOWN;
     return null;
   }
@@ -60,7 +60,7 @@ export class SpikeAction extends Action<SpikeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SpikeActionData): void {
-    player.spores -= 1;
+    player.spores -= state.config.spike.cost.spores;
     recordStat(state, player, "spores_placed");
     recordStat(state, player, "direct_contaminations");
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;

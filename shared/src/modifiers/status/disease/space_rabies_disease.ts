@@ -2,11 +2,10 @@ import { damage } from "../../../death.ts";
 import { canHaveSpecialLogs, diseaseAffects, foaming } from "../../../diseases.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { rollFloat } from "../../../rng.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
 
-/** Chance to foam from the mouth on entering a room. */
-const ENTER_FOAM_CHANCE = 0.16;
-/** Chance to attack someone with a carried weapon on entering a room. */
-const ENTER_ATTACK_CHANCE = 0.16;
+const N = STATUS_NUMBERS.space_rabies_disease;
+
 
 // Space rabies: `spaceRabies.cycleDamage` (1) health lost at each cycle change, not raised by the disease's own +1
 // (owner, 2026-12-07), and a `biteChance` (50%) bite, a melee attack (rabiesBite.ts, passed in as `tools`); on entering a room a 16% chance to
@@ -19,9 +18,9 @@ export const space_rabies_disease: Modifier = {
     tools.rabiesBite(next, player);
   },
   onEnterRoom(next, player, tools) {
-    if (rollFloat(next) < ENTER_FOAM_CHANCE) foaming(next, player);
+    if (rollFloat(next) < N.foamChance) foaming(next, player);
     // A symptom: a Bacteriophilia Mush showing symptoms attacks too (owner, 2026-12-03).
-    if (canHaveSpecialLogs(player) && rollFloat(next) < ENTER_ATTACK_CHANCE) tools.attackWithHeldWeapon(next, player);
+    if (canHaveSpecialLogs(player) && rollFloat(next) < N.attackChance) tools.attackWithHeldWeapon(next, player);
   },
-  damageTaken: (amount) => amount + 1,
+  damageTaken: (amount) => amount + N.extraDamage,
 };

@@ -37,13 +37,13 @@ export class MushCaressAction extends Action<MushCaressActionData> {
     const item = state.items.find((i) => i.id === target.item);
     if (!item || item.type !== CAT_ITEM || item.at.kind !== "player" || item.at.id !== player.id) return "no_such_item";
     if (item.mush) return "already_infected";
-    if (player.spores < 1) return "no_spores";
+    if (player.spores < state.config.schrodinger.mushCaress.cost.spores) return "no_spores";
     return null;
   }
 
   override apply(state: GameState, player: PlayerState, target: MushCaressActionData): void {
     const item = state.items.find((i) => i.id === target.item)!;
-    player.spores -= 1;
+    player.spores -= state.config.schrodinger.mushCaress.cost.spores;
     item.mush = true;
     item.mushBy = player.mind;
     recordStat(state, player, "schrodinger_mush_caresses");
