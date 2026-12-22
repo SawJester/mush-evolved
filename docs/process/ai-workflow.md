@@ -9375,3 +9375,9 @@ Went through all 44 remaining unmarked `--art-N` uses at once instead of lowerin
 - Kept `sight.ts`, `ALL_ITEM_SIGHT`, `ALL_EQUIPMENT_SIGHT`, and `projectItem` / `projectEquipment` out of `shared/src/index.ts` so `server/src` cannot import all-seeing projection primitives.
 - Replaced the duplicated ~175 lines across `buildSeatView` (`shared/src/rules.ts`) and `roomViewFor` (`shared/src/replayView.ts`), allowed `moveLineFor` to take `null` for a public observer (removing the `as unknown as PlayerState` cast), and closed a minor `privateTo` gap in room-public item filtering.
 - Ran typecheck, Biome lint, full test suite across all workspaces, and a `leak-check` review (all clean).
+
+### 2026-12-21: `npm run perf`, a render budget on a full game (#380)
+
+- A headless check that fills the Spanish dev ship through ordinary player sockets plus the developer cheats (no new server route), then times floor walks and door moves on desktop and at 360px. The seeding method, the budgets and running it by hand rather than in `verify` were AI choices.
+- What needed correction: the first budget was one loose number for every move. Putting the original bug back on purpose (chat rows un-memoized) showed it would have passed: door times overlap with and without the bug, and only floor walks separate (69-114ms against 189-202ms). Budgets are now per kind of move, and the same bug fails the check.
+- Also found by running it: five random doors start broken on every ship, so the script repairs the lab's; the lab's door isn't drawn from the corridor, so door moves use the screen reader's exit list; still stars make software WebGL much faster.

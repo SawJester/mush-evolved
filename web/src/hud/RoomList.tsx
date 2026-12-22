@@ -139,7 +139,7 @@ export function RoomList({
       {groups.map(
         (g) =>
           g.entries.length > 0 && (
-            <div key={g.key} role="group" aria-label={t(($) => $.roomList[g.key])}>
+            <div key={g.key} role="group" data-group={g.key} aria-label={t(($) => $.roomList[g.key])}>
               <ul>
                 {g.entries.map((e) => (
                   <li key={e.key}>

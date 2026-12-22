@@ -48,6 +48,7 @@
     "ods-data": "npm run ods-data -w tools",
     "screenshot": "npm run screenshot -w tools --",
     "a11y": "npm run a11y -w tools --",
+    "perf": "npm run perf -w tools --",
     "ship-view": "npm run ship-view -w tools --",
     "perf-walk": "npm run perf-walk -w tools --",
     "ship-render": "npm run ship-render -w tools --",

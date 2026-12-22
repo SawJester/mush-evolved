@@ -3,14 +3,12 @@
 // unbearable. It names no component; the React DevTools profiler does that. Production builds render the children
 // alone (no Profiler, no cost).
 //
-// Update times also go to `window.__mush2Renders` (the last RENDER_HISTORY), for a script driving the page to read.
+// Update times also go to `window.__mush2Renders` (the last RENDER_HISTORY), for a script driving the page to read (`npm run perf`).
 
 import { Profiler, type ProfilerOnRenderCallback, type ReactNode } from "react";
 import { measureSince } from "./perfMarks.ts";
+import { SLOW_RENDER_MS } from "./renderBudget.ts";
 
-/** An update slower than this warns. A dev budget (dev builds run several times slower than production), set above
- * the 56-97ms a move cost in a full game on 2026-11-06 so it only fires on a real regression; lower it as that improves. */
-export const SLOW_RENDER_MS = 100;
 const RENDER_HISTORY = 200;
 
 declare global {
