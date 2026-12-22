@@ -9389,3 +9389,9 @@ Asked to "css-ify the tooltips". Replaced `.tooltip`'s three-slice `border-image
 ### 2026-12-21: Phone crew count styled as a ship resource
 
 The owner didn't like the crew button as an icon button with a count badge (same day, eff84562). Reverted only that part of the commit; the Main menu move and the icon More button stay. `CrewBar compact` now uses the ship resources' own classes (`.ship-resource`, `.ship-resource-value`) instead of styles of its own, plus a little padding for touch. Checked in a 360px screenshot.
+
+### 2026-12-21: Terrence stands on his back strip's second frame
+
+The owner asked for Terrence's idle pose facing away to use the second frame of his sprites, since the first looks odd. A magnified crop showed `terrence_back.png`'s frame 0 has a smeared head. `walkSprite` now returns a `rest` frame per strip (`REST_FRAME`, only `terrence_back: 1`) and puts its standing `frame` there; `personPicture` counts the walk cycle from that frame, wrapping round the strip (relative frames `[0..4, -1]`), so the walk still covers all six frames and ends on the standing pose. The owner's bounding box (30,722) pointed into the cast sheet, whose standing-back cell is different art; the walk strip's frame 1 was the one meant.
+
+Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell itself. Terrence now stands still in `char.png` row 15's standing poses, (32,720) facing away and (0,720) facing the camera (`standingFrame`, `STANDS_FROM_CAST` in `art/assets.ts`, which the original's Data.hx also uses for standing). He still walks on his strips. The `REST_FRAME` change was reverted. Lesson: when the owner gives coordinates on a specific sheet, take them literally instead of reading them as a hint toward another file.

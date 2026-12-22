@@ -9,7 +9,7 @@
 import type { Ref } from "react";
 import type { CharacterId, EquipmentView, ItemId, RoomId, ShipLayout, SliceInfo, Spot, Target, TileKind } from "@mush2/shared";
 import { sameTarget } from "../hud/targets.ts";
-import { hostileFrame, lyingFrame, sittingFrame, walkSprite } from "../art/assets.ts";
+import { hostileFrame, lyingFrame, sittingFrame, standingFrame, walkSprite } from "../art/assets.ts";
 import type { Bar } from "../scene/ActionBar.tsx";
 import { atlasUrl } from "./shipLayout.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, isLockerSlice } from "./equipmentTiles.ts";
@@ -553,7 +553,11 @@ export function imageOf(s: PlacedSprite, input: Pick<SceneInput, "layout" | "roo
   const seat = o && input.seats.get(o.id);
   const sitting = seat ? sittingFrame(o.character, seat.facing) : undefined;
   if (sitting) return { url: sitting.url, frame: sitting, keyed: false };
-  const strip = (o && s.room === input.room && input.walkers.get(o.id)?.facing.strip) || "face";
+  const w = o && s.room === input.room ? input.walkers.get(o.id) : undefined;
+  const strip = w?.facing.strip || "face";
+  // Standing still (not walking, nor finishing the steps of an arrival), some characters have their own pose.
+  const standing = !w?.moving && !w?.arriving ? standingFrame(o?.character, strip) : undefined;
+  if (standing) return { url: standing.url, frame: standing, keyed: false };
   const { url, frame, keyed } = walkSprite(o?.character, strip);
   return { url, frame, keyed };
 }

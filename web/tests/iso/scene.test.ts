@@ -214,6 +214,18 @@ describe("describeScene", () => {
     expect(only(scene([actor("p1")], { people, walkers: new Map([["p1", walker()]]) })).anim).toBeUndefined();
   });
 
+  it("stands Terrence still in his cast-sheet standing poses, and walks him on his strips", () => {
+    const people = new Map([["p1", person("p1", { character: "terrence" })]]);
+    const back = { strip: "back" as const, flip: false };
+    const still = (over: Partial<Walker>) => only(scene([actor("p1")], { people, walkers: new Map([["p1", walker(over)]]) })).image;
+    expect(still({ facing: back })).toMatchObject({ keyed: false, frame: { sx: 32, sy: 15 * 48 } });
+    expect(still({})).toMatchObject({ keyed: false, frame: { sx: 0, sy: 15 * 48 } });
+    expect(still({ moving: true, facing: back })).toMatchObject({ keyed: true, frame: { sx: 0, sy: 0 } });
+    expect(still({ arriving: true })).toMatchObject({ keyed: true, frame: { sx: 0, sy: 0 } });
+    // Everyone else stands on their walk strip's first frame.
+    expect(only(scene([actor("p2")], { people: new Map([["p2", person("p2")]]), walkers: new Map([["p2", walker({ facing: back })]]) })).image.keyed).toBe(true);
+  });
+
   it("marks you and the person selected", () => {
     const people = new Map([["me", person("me", { you: true })]]);
     expect(only(scene([actor("me")], { people, selected: { kind: "player", id: "me" } }))).toMatchObject({ you: true, effect: "selected" });

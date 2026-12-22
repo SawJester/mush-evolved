@@ -185,6 +185,19 @@ export function sittingFrame(character: CharacterId | undefined, facing: "face" 
   return { url: castSheet, sx: facing === "face" ? 64 : 96, sy: CAST_ROW[character] * LYING.h, width: 32, height: 48 };
 }
 
+/** Characters who stand still in the iso view in their cast-sheet standing pose instead of their walk strip's first frame. */
+const STANDS_FROM_CAST: ReadonlySet<CharacterId> = new Set(["terrence"]);
+
+/**
+ * The character standing still, facing the camera or away, as the first or second 32x48 frame of its cast-sheet row
+ * (the original client's standing frames, Data.hx), for characters in `STANDS_FROM_CAST`; undefined for the rest,
+ * who stand on their walk strip's first frame. Terrence's back strip's first frame has a smeared head (owner, 2026-12-21).
+ */
+export function standingFrame(character: CharacterId | undefined, facing: "face" | "back") {
+  if (!character || !STANDS_FROM_CAST.has(character)) return undefined;
+  return { url: castSheet, sx: facing === "face" ? 0 : 32, sy: CAST_ROW[character] * LYING.h, width: 32, height: 48 };
+}
+
 /** The character standing, facing the camera (first 32x48 frame of its cast-sheet row), as CSS for a `scale`x pixel-exact crop. */
 export function standingSprite(character: CharacterId | undefined, scale = 1) {
   if (!character) return undefined;
