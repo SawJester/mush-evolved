@@ -3,6 +3,14 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.22
+
+- Scrolling up in a chat channel now loads older messages by itself, and a "Back to latest" button returns to the newest message and shows how many are new.
+- Each person in a room now stands or sits on their own cell; walking to an occupied one takes you to the nearest free cell.
+- Clicking a turret's chair now accesses the turret.
+- The "You need to eat" tip now points only to the Refectory, not the Hydroponic Garden.
+- A hunter you're aiming at now turns red, shakes and fades out when it's destroyed.
+
 ## 2026.12.21.5
 
 - Miscellaneous UI and performance fixes
