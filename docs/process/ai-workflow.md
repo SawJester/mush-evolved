@@ -9448,3 +9448,9 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What:** the "You need to eat" tip (`eat` in `shared/src/tips.ts`) names the nearest room with a kitchen or coffee machine (the Refectory), no longer the Hydroponic Garden. The owner preferred keeping the equipment lookup over a hardcoded room.
 - **Decided by the owner:** drop the garden from the tip.
 - **Left as is:** the hunger countdown's card still says fruit grows in the garden, and bots still go there for food.
+
+## 2026-12-22: A destroyed hunter plays the original's death effect
+
+- **What:** when the hunter you aim at is gone, it turns red, shakes and fades out in the reticle before the next target shows (`lostTarget` in `hunterSlots.ts`, `.space-dying` in `space.css`), in the patrol cockpit and at a turret.
+- **From the original:** `SpaceBattle.hx` has no explosion art or particles, and `onExplode` in `SpaceRunners.hx` just removes the sprite. The timings come from Motion Twin's `mt.fx.Shake` and `mt.fx.Vanish` (`libs-haxe3` in their WebGamesArchives repo) at 30 fps.
+- **Chosen by the assistant:** the original tints the hunter's tile, which our scene doesn't have, so the sprite is tinted instead. Merchants are left out, since one usually leaves by fleeing. As in the original, a hunter that leaves for another reason also plays it.

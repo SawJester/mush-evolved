@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_FORMATION, aimedSlot, hunterIn, nextOfKind, stepAim, track } from "../../src/hud/hunterSlots.ts";
+import { NO_FORMATION, aimedSlot, hunterIn, lostTarget, nextOfKind, stepAim, track } from "../../src/hud/hunterSlots.ts";
 
 const h = (id: string, hp = 6, type = "hunter") => ({ id, hp, type });
 
@@ -57,5 +57,14 @@ describe("hunter slots", () => {
     expect(nextOfKind(f, 1, "spider")).toBe(3);
     expect(nextOfKind(f, 3, "spider")).toBe(1);
     expect(nextOfKind(f, 1, "dice")).toBe(1);
+  });
+
+  it("finds the aimed hunter when it is gone, and only the aimed one", () => {
+    const f = track(NO_FORMATION, [h("a"), h("s", 6, "spider"), h("b")]);
+    const after = track(f, [h("a"), h("b")]);
+    expect(lostTarget(f, after, 1)).toEqual({ id: "s", kind: "spider", number: 1 });
+    expect(lostTarget(f, after, 0)).toBeUndefined();
+    expect(lostTarget(f, track(f, []), 2)).toEqual({ id: "b", kind: "hunter", number: 2 });
+    expect(lostTarget(NO_FORMATION, f, 0)).toBeUndefined();
   });
 });
