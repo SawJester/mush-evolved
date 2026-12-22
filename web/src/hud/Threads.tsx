@@ -99,7 +99,7 @@ export function Threads({
   const missingPages = [...new Set(missing.map(chatPageOf))].join(",");
   useEffect(() => {
     if (!readable || !missingPages) return;
-    for (const page of missingPages.split(",")) pages?.request("global", Number(page));
+    for (const page of missingPages.split(",").map(Number)) if (!pages?.failed?.("global", page)) pages?.request("global", page);
   }, [missingPages, readable, pages]);
   // When each thread and feature was last posted in: its newest message in the view (the view holds each channel's latest page).
   const last = lastActivity(view.chat);

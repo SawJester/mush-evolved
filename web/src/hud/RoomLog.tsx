@@ -324,7 +324,7 @@ export const RoomLog = memo(function RoomLog({
   const missingLiveKey = missingLivePages.join(",");
   useEffect(() => {
     if (!pages || !missingLiveKey) return;
-    for (const p of missingLiveKey.split(",")) pages.request(channel, Number(p));
+    for (const p of missingLiveKey.split(",").map(Number)) if (!pages.failed?.(channel, p)) pages.request(channel, p);
   }, [pages, channel, missingLiveKey]);
   const liveChat: ChatLine[] = [];
   if (readable && mode !== "mine") {

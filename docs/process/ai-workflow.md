@@ -9460,3 +9460,10 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What:** once a game has ended, `finalTrackersView` (`shared/src/finalTrackers.ts`) marks no planet as no longer applicable, so the end screen's Astrophysics tab lists them all, with no checkbox or label. The finished game page uses the same data, so it changes too.
 - **Decided by the owner:** planets always show as applicable at the end of the game.
 - **Left as is:** the iTrackie's Threads list still leaves out lost planets' threads after the end.
+
+## 2026-12-22: Chat loads older messages as you scroll up (#814)
+
+- **What:** a chat feed is a run of loaded pages that grows as you scroll, instead of one page at a time (`chatRange.ts`, `FeedScroller.tsx`), with Load more and Back to latest buttons. Requests past the server's limit wait, and a refused page can be tried again.
+- **Decided by the owner:** the page bar stays until the jump dialog (#815) is in. The assistant's own choices are listed in `docs/plans/archive/chat-pages.md`.
+- **What needed correction:** 103 jsdom tests passed while two scrolling bugs were in, since jsdom has no layout. A throwaway page with the real `Thread` and 3000 messages, measured in Chromium and Firefox at 420px and 360px, found both: ‹ in the page bar got stuck, because the next page's first row touching the bottom edge counted as on screen; and a window resize that shortened the rows was taken for the reader scrolling.
+- **What worked:** measuring where a message sits on screen before and after each change, rather than looking at screenshots. Gemini's check of the French and Spanish strings led to "derniers messages" and "últimos mensajes". A native reader hasn't checked them.

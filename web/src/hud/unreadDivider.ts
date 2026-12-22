@@ -5,9 +5,9 @@
 import { chatPageOf, countInRanges, inRanges, type ChatLine, type SeqRange } from "@mush2/shared";
 
 export interface DividerPlacement {
-  /** The `seq` of the oldest unread row on the page shown, so the bar can observe and scroll to it. */
+  /** The `seq` of the oldest unread row when its page is loaded, so the bar can observe and scroll to it. */
   targetSeq: number | null;
-  /** The page holding the oldest unread message, when it is before the page shown (the bar's jump). */
+  /** The page holding the oldest unread message, when it is before the loaded pages (the bar's jump). */
   jumpPage: number | null;
   /** Messages from the oldest unread on. */
   count: number;
@@ -16,13 +16,13 @@ export interface DividerPlacement {
 const NONE: DividerPlacement = { targetSeq: null, jumpPage: null, count: 0 };
 
 /**
- * Where the oldest unread message at `at` is when page `shownPage` of a channel with `total` messages is shown. One on
- * a later page (the reader went back past it) has no jump: » shows the count there.
+ * Where the oldest unread message at `at` is when pages `shown.from` to `shown.to` of a channel with `total` messages
+ * are loaded. One on a later page (the reader went back past it) has no jump: the Back to latest button is there.
  */
-export function dividerPlacement(at: number | null, total: number, shownPage: number, unheard?: readonly SeqRange[]): DividerPlacement {
+export function dividerPlacement(at: number | null, total: number, shown: { from: number; to: number }, unheard?: readonly SeqRange[]): DividerPlacement {
   if (at === null || at < 0 || at >= total) return NONE;
   const page = chatPageOf(at);
-  return { targetSeq: page === shownPage ? at : null, jumpPage: page < shownPage ? page : null, count: total - at - countInRanges(unheard, at, total) };
+  return { targetSeq: page >= shown.from && page <= shown.to ? at : null, jumpPage: page < shown.from ? page : null, count: total - at - countInRanges(unheard, at, total) };
 }
 
 /**

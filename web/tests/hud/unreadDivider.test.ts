@@ -5,17 +5,17 @@ import { featureOf, unreadByFeature } from "../../src/hud/chatTabs.ts";
 
 describe("dividerPlacement", () => {
   it("targets the oldest unread row when its page is shown", () => {
-    expect(dividerPlacement(57, 60, 1)).toEqual({ targetSeq: 57, jumpPage: null, count: 3 });
+    expect(dividerPlacement(57, 60, { from: 1, to: 1 })).toEqual({ targetSeq: 57, jumpPage: null, count: 3 });
   });
   it("offers a jump when the oldest unread is on an earlier page", () => {
-    expect(dividerPlacement(12, 120, 2)).toEqual({ targetSeq: null, jumpPage: 0, count: 108 });
+    expect(dividerPlacement(12, 120, { from: 2, to: 2 })).toEqual({ targetSeq: null, jumpPage: 0, count: 108 });
   });
   it("has no jump when the reader went back past the oldest unread (» shows the count)", () => {
-    expect(dividerPlacement(110, 120, 0)).toEqual({ targetSeq: null, jumpPage: null, count: 10 });
+    expect(dividerPlacement(110, 120, { from: 0, to: 0 })).toEqual({ targetSeq: null, jumpPage: null, count: 10 });
   });
   it("is absent with nothing unread", () => {
-    expect(dividerPlacement(null, 10, 0).count).toBe(0);
-    expect(dividerPlacement(10, 10, 0)).toEqual({ targetSeq: null, jumpPage: null, count: 0 });
+    expect(dividerPlacement(null, 10, { from: 0, to: 0 }).count).toBe(0);
+    expect(dividerPlacement(10, 10, { from: 0, to: 0 })).toEqual({ targetSeq: null, jumpPage: null, count: 0 });
   });
 });
 
@@ -69,6 +69,6 @@ describe("unheard messages (Damaged or Destroyed Ears)", () => {
   });
 
   it("leave them out of the count", () => {
-    expect(dividerPlacement(2, 10, 0, [[4, 7]]).count).toBe(5);
+    expect(dividerPlacement(2, 10, { from: 0, to: 0 }, [[4, 7]]).count).toBe(5);
   });
 });
