@@ -9442,3 +9442,9 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **Decided by the owner:** the idea, turrets only (not every terminal with a chair), and that sitting down now writes the public access line in the room log.
 - **Chosen by the assistant:** a player pushing a wheelchair still steers it to the chair, since accessing would end the push.
 - **What worked:** the ship map already linked every turret to its chair, so no server or rules change was needed.
+
+## 2026-12-22: The hungry tip points only at the Refectory
+
+- **What:** the "You need to eat" tip (`eat` in `shared/src/tips.ts`) names the nearest room with a kitchen or coffee machine (the Refectory), no longer the Hydroponic Garden. The owner preferred keeping the equipment lookup over a hardcoded room.
+- **Decided by the owner:** drop the garden from the tip.
+- **Left as is:** the hunger countdown's card still says fruit grows in the garden, and bots still go there for food.

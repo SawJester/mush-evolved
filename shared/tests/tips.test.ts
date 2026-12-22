@@ -52,9 +52,13 @@ describe("tips", () => {
     expect(tip(ship(), "noMp")).toBeUndefined();
   });
 
-  it("sends the hungry, or long unfed, to the nearest food, but not the full nor a Mush", () => {
+  it("sends the hungry, or long unfed, to the Refectory, but not the full nor a Mush", () => {
     const unfed = (cycles: number, role: "human" | "mush" = "human") => ship((s) => Object.assign(player(s, "p0"), { role, satiety: 0, satietyZeroSince: s.cycle - cycles }));
-    expect(tip(unfed(TIP_EAT_AFTER_CYCLES), "eat")!.room).toBeDefined();
+    expect(tip(unfed(TIP_EAT_AFTER_CYCLES), "eat")!.room).toBe("REFECTORY");
+    // Even from the garden, where fruit grows: the tip only ever names the Refectory.
+    const inGarden = unfed(TIP_EAT_AFTER_CYCLES);
+    player(inGarden, "p0").room = inGarden.config.botany.gardenRoom;
+    expect(tip(inGarden, "eat")!.room).toBe("REFECTORY");
     expect(tip(unfed(TIP_EAT_AFTER_CYCLES - 1), "eat")).toBeUndefined();
     expect(tip(ship((s) => (player(s, "p0").satiety = 10)), "eat")).toBeUndefined();
     // Mush count empty cycles too (for their satiety card) but never get hungry.
