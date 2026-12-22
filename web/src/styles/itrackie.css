@@ -418,42 +418,31 @@
 [data-side]:has(> .tooltip) {
   pointer-events: none;
 }
-/* Hover tooltips wear the original tooltip art (design/tiptop, tipbg, tipbottom, 247px wide), as .panel does off the
-   game screen (layout.css): tipbg is the body, three-sliced sideways with border-image; the two 16px glowing caps are
-   ::before and ::after behind the content. The vertical padding keeps a one-line tooltip at least as tall as both caps. */
+/* Hover tooltips: the original tooltip frame (design/tiptop, tipbg, tipbottom) drawn in CSS, with colours sampled from
+   that art: a square 2px edge in its line blue, a 1px darker line inside it, a translucent navy body with a blue glow
+   along every side, and the edge blue filling the inner corners round a 5px radius (one radial gradient per corner,
+   centred on that corner's inside so the clear disc faces the body). */
 .tooltip {
   position: relative;
-  isolation: isolate;
   z-index: 50;
   max-width: 16rem;
   padding: var(--space-2) var(--space-3);
-  border: 0 solid;
-  border-image: url("../../../Mush/www/img/design/tipbg.png") 0 10 fill / 0 10px stretch;
+  border: 2px solid var(--chrome-line);
+  background:
+    radial-gradient(circle at 100% 100%, transparent 4.5px, var(--chrome-line) 5px) top left / 6px 6px no-repeat,
+    radial-gradient(circle at 0 100%, transparent 4.5px, var(--chrome-line) 5px) top right / 6px 6px no-repeat,
+    radial-gradient(circle at 100% 0, transparent 4.5px, var(--chrome-line) 5px) bottom left / 6px 6px no-repeat,
+    radial-gradient(circle at 0 0, transparent 4.5px, var(--chrome-line) 5px) bottom right / 6px 6px no-repeat,
+    rgb(35 37 100 / 0.9);
+  box-shadow:
+    inset 0 0 0 1px #2d62e5,
+    inset 0 0 10px 1px rgb(34 85 190 / 0.9);
   color: #fff;
   font-size: 0.8rem;
   pointer-events: none;
 }
 .tooltip p {
   margin: var(--space-1) 0 0;
-}
-.tooltip::before,
-.tooltip::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  right: 0;
-  height: 16px;
-  border: 0 solid;
-  pointer-events: none;
-}
-.tooltip::before {
-  top: 0;
-  border-image: url("../../../Mush/www/img/design/tiptop.png") 0 10 fill / 0 10px stretch;
-}
-.tooltip::after {
-  bottom: 0;
-  border-image: url("../../../Mush/www/img/design/tipbottom.png") 0 10 fill / 0 10px stretch;
 }
 /* An open channel's members: character busts (16px art at 2x, kept crisp), named in a tooltip. */
 .channel-members {

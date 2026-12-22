@@ -9381,3 +9381,7 @@ Went through all 44 remaining unmarked `--art-N` uses at once instead of lowerin
 - A headless check that fills the Spanish dev ship through ordinary player sockets plus the developer cheats (no new server route), then times floor walks and door moves on desktop and at 360px. The seeding method, the budgets and running it by hand rather than in `verify` were AI choices.
 - What needed correction: the first budget was one loose number for every move. Putting the original bug back on purpose (chat rows un-memoized) showed it would have passed: door times overlap with and without the bug, and only floor walks separate (69-114ms against 189-202ms). Budgets are now per kind of move, and the same bug fails the check.
 - Also found by running it: five random doors start broken on every ship, so the script repairs the lab's; the lab's door isn't drawn from the corridor, so door moves use the screen reader's exit list; still stars make software WebGL much faster.
+
+### 2026-12-21: Tooltip frame in CSS instead of the tip PNGs
+
+Asked to "css-ify the tooltips". Replaced `.tooltip`'s three-slice `border-image` art (design/tiptop, tipbg, tipbottom) and its `::before`/`::after` caps with plain CSS whose colours were sampled from those PNGs with PIL: a 2px `--chrome-line` border, an inset 1px darker line and 10px blue glow, a 90% navy body, and four 6px radial gradients for the rounded inner corners. `.panel` in layout.css still uses the PNGs (left alone; not a tooltip). Not screenshot-checked yet.
