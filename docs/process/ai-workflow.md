@@ -9420,3 +9420,9 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What worked:** a pure `ownCells.ts` that settles who stands where from the view alone, so every case (doors, terminals, people who never moved) goes through one function. The refusal ignores people standing at a door, which only a Tracker may see.
 - **Checked:** `verify` and `build` passed; the owner checked it in the browser. The leak review was a read-through by the assistant, without a second reviewer.
 - **Left as is:** getting out of bed, or opening a terminal whose chair someone stands on, can still give two people one cell in the state; the client draws them apart.
+
+## 2026-12-22: Planning player profiles
+
+- **What:** the assistant drafted an epic and eight stories for public player profiles (#813, #805 to #812, with #332 added), and the owner decided the open points before anything was created. No code.
+- **Needed correction:** the assistant suggested keeping the name at the time on past games; the owner chose current names. Otherwise a cleared past name could still be found there.
+- **Left open:** the public replay files hold the names at the time. Whether to replace them when served is to be decided with account deletion (#310).
