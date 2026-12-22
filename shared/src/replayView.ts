@@ -12,25 +12,20 @@
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
 import { actionItemType, actionVisibility } from "./actions.ts";
-import { hostileStatuses } from "./actions/guard.ts";
 import { isNinja } from "./actions/ninja.ts";
-import { channelsFull, chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
+import { chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
 import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
 import type { CharacterId } from "./characters.ts";
 import { rebelStatuses } from "./comms.ts";
 import { publicConfigView } from "./config.ts";
 import { isCurseId } from "./curses.ts";
 import { hasMushDied } from "./death.ts";
-import { doorsOf } from "./doors.ts";
-import { allSeeingEquipmentView, publicEquipmentView } from "./equipmentView.ts";
+import { ALL_EQUIPMENT_SIGHT, PUBLIC_EQUIPMENT_SIGHT } from "./equipmentView.ts";
 import { expeditionReturnAt, lostPlayers, maxCrew } from "./expeditions.ts";
-import { fairyRingIn } from "./fairyRings.ts";
-import { isOnFire } from "./fire.ts";
 import { clone, dayOf } from "./helpers.ts";
 import { huntersView } from "./hunters.ts";
-import { itemsIn } from "./items.ts";
-import { allSeeingItemView, publicItemView } from "./itemView.ts";
-import { activitySeen, inLogWindow, moveLineFor, privateLogWindow } from "./log.ts";
+import { ALL_ITEM_SIGHT, PUBLIC_ITEM_SIGHT } from "./itemView.ts";
+import { activitySeen, inLogWindow, privateLogWindow } from "./log.ts";
 import { moderateName } from "./moderation.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { navigationView, orbitName } from "./navigation.ts";
@@ -51,9 +46,8 @@ import { sharedPilgredView } from "./sharedPilgred.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
 import { shipView } from "./ship.ts";
-import { publicStatusesOf } from "./statuses.ts";
+import { otherPlayerView, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
-import { isRoomTrapped } from "./traps.ts";
 import { crewRevealView } from "./victory.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
 import {
@@ -360,49 +354,26 @@ export function roomViewFor(
   const resolvedStreams = allSeeing ? (streams ?? streamsOf(full)) : undefined;
   return withItemsFrozen(() => {
     const you = observerYou(full, room);
-    // `moveLineFor` only reads `skills` and `bookSkill` (none on the observer).
-    const noTracker = you as unknown as PlayerState;
     const actopi = state.bios.actopi;
     const located = (r: RoomId) => allSeeing || actopi || r === room;
-    const protectingOf = (id: PlayerId) => state.players.find((p) => p.alive && p.protectedBy === id)?.id;
+    const sight: Sight = {
+      here: (r) => r === room,
+      located,
+      doorSpots: allSeeing,
+      curses: allSeeing ? (o) => o.statuses.filter(isCurseId) : () => [],
+      seesLivingMush: allSeeing,
+      mushSkills: allSeeing,
+      contamination: allSeeing
+        ? (o) => (o.role === "human" && (state.contamination[o.id] ?? 0) > 0 ? state.contamination[o.id]! : undefined)
+        : () => undefined,
+      allBusy: allSeeing,
+      seesItem: allSeeing ? () => true : (item) => item.hiddenBy === undefined && item.privateTo === undefined,
+      items: allSeeing ? ALL_ITEM_SIGHT : PUBLIC_ITEM_SIGHT,
+      equipment: allSeeing ? ALL_EQUIPMENT_SIGHT : PUBLIC_EQUIPMENT_SIGHT,
+      roomSecrets: allSeeing,
+    };
 
-    const players: SeatView["players"] = state.players.map((o) => {
-      const { id, isBot, botKind, character, room: pRoom, alive, ready } = o;
-      const here = alive && pRoom === room;
-      const contamination = here && allSeeing && o.role === "human" && (state.contamination[o.id] ?? 0) > 0 ? state.contamination[o.id]! : undefined;
-      const busy =
-        here && o.current
-          ? allSeeing
-            ? { since: o.current.since, until: o.current.until }
-            : !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
-              ? { since: o.current.since, until: o.current.until }
-              : undefined
-          : undefined;
-      return {
-        id,
-        isBot,
-        ...(botKind && { botKind }),
-        character,
-        ...(alive && located(pRoom) && !isSpacePlace(pRoom) ? { room: pRoom } : {}),
-        alive,
-        ...(o.unclaimed ? { unclaimed: true as const } : {}),
-        ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
-        ready,
-        statuses: here ? (allSeeing ? [...publicStatusesOf(state, o), ...o.statuses.filter(isCurseId)] : publicStatusesOf(state, o)) : [],
-        skills: here ? [...o.skills] : [],
-        ...(here && o.bookSkill !== undefined ? { bookSkill: o.bookSkill } : {}),
-        ...(here && allSeeing && o.role === "mush" ? { mushSkills: [...o.mushSkills] } : {}),
-        ...(here && o.lyingIn ? { lying: o.lyingIn } : {}),
-        ...(here && o.boardedIcarus ? { boarded: true as const } : {}),
-        ...(here && o.spot && state.config.sharedSpots && (allSeeing || o.spot.kind !== "door") ? { spot: { ...o.spot } } : {}),
-        ...(here && o.pushedBy !== undefined ? { pushedBy: o.pushedBy } : {}),
-        ...(here && o.protectedBy !== undefined ? { protectedBy: o.protectedBy } : {}),
-        ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
-        ...(contamination !== undefined ? { contamination } : {}),
-        ...(o.role === "mush" && (allSeeing || !alive) ? { mush: true as const } : {}),
-        ...(busy && { busy }),
-      };
-    });
+    const players: SeatView["players"] = state.players.map((o) => otherPlayerView(state, o, sight));
 
     const unidentified: RoomId[] = allSeeing
       ? []
@@ -416,29 +387,9 @@ export function roomViewFor(
       ? resolvedStreams!.log.filter((e) => e.room === room || (e.room === undefined && e.visibleTo === "all"))
       : state.log
           .filter((e) => e.visibleTo === "all" && (e.room === room || e.room === undefined) && inLogWindow(state, e, roomWindow))
-          .map((e) => {
-            const { maskedActor: _maskedActor, defaced: _defaced, actor: _actor, privateSeq: _privateSeq, ...visible } = e;
-            return moveLineFor(visible, noTracker);
-          });
+          .map((e) => publicLogLine(e, null));
 
     const chatPart = allSeeing ? allSeeingChat(full, room, resolvedStreams!) : publicRoomChat(full, room);
-    const roomItems = allSeeing
-      ? itemsIn(state, { kind: "room", id: room }).map((item) => allSeeingItemView(state, item))
-      : itemsIn(state, { kind: "room", id: room })
-          .filter((item) => item.hiddenBy === undefined)
-          .map((item) => publicItemView(state, item));
-    const roomEquipment = (state.equipment[room] ?? []).map((e) => (allSeeing ? allSeeingEquipmentView(state, e) : publicEquipmentView(state, e)));
-    const hostiles = state.hostiles
-      .filter((h) => h.room === room)
-      .map(({ id, kind, name, hp, maxHp, mush }) => ({
-        id,
-        kind,
-        ...(name !== undefined && { name }),
-        hp,
-        maxHp,
-        ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
-        ...(mush && allSeeing && { mush: true as const }),
-      }));
 
     const view: SeatView = {
       you,
@@ -464,14 +415,7 @@ export function roomViewFor(
       rooms: state.config.rooms,
       inventory: [],
       inventorySlots: 0,
-      hostiles,
-      roomItems,
-      roomEquipment,
-      doors: doorsOf(state, room),
-      roomOnFire: isOnFire(state, room),
-      roomCeasefire: state.ceasefires[room] ?? null,
-      roomTrapped: allSeeing && isRoomTrapped(state, room),
-      roomFairyRing: allSeeing && fairyRingIn(state, room) !== undefined,
+      ...roomContentsView(state, room, sight),
       burningRooms: allSeeing ? [...state.fires] : state.fires.filter((r) => fireReported(state, r)),
       brokenDoors: allSeeing ? brokenDoors(state) : doorsDetected(state) ? brokenDoors(state) : [],
       alerts: alertsFor(state),

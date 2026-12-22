@@ -154,9 +154,9 @@ const UNDIRECTED_MOVE_KEYS: Readonly<Record<string, string>> = {
  * shows it on the older lines still in the window. No exception for your own moves, and a camera shows no direction
  * or ship (owner, 2026-11-21, 2026-11-22). The state keeps the room.
  */
-export function moveLineFor(e: LogEntry, you: Readonly<PlayerState>): LogEntry {
+export function moveLineFor(e: LogEntry, you: Readonly<PlayerState> | null): LogEntry {
   const key = UNDIRECTED_MOVE_KEYS[e.key];
-  if (key === undefined || hasSkill(you, "hunt")) return e;
+  if (key === undefined || (you !== null && hasSkill(you, "hunt"))) return e;
   const { room: _room, ...params } = e.params ?? {};
   return { ...e, key, params };
 }

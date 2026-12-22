@@ -9368,3 +9368,10 @@ Went through all 44 remaining unmarked `--art-N` uses at once instead of lowerin
 ### 2026-12-21: Finished game page tweaks
 
 - Owner asked for six tweaks to the finished game page and the post-game end screen: the Voyages card's facts over the ending art, tabs that stay in view, no phone seat picker on Stats (every seat shows, as on desktop), zebra stripes on Stats, lighter player cards and white commentary bubbles, and the inspect panel's portrait (shared as `CharacterFigure`) so book skills fit on phones. Corrections: the desktop portrait has to stay full length and never past 210px; "zebra stripes" meant every other seat column, not every other row. Sticky tabs were built (a phone band behind the menu button, a scroll listener to tell when the row was stuck, and covering the gold outline left behind), but the owner dropped them: the page now fills the screen and the card scrolls inside the terminal, as every other terminal does. That made the stuck-state code unnecessary. The Voyages heading is now screen-reader only on this page (`SitePageHeader`'s `hideHeading`).
+
+### 2026-12-21 — Share visibility rules between `viewFor` and `roomViewFor` (#752)
+
+- Extracted `Sight`, `otherPlayerView`, `roomContentsView`, `publicLogLine`, and `protectingOf` into internal `shared/src/sight.ts`, extending the `ItemSight` / `EquipmentSight` pattern from `itemView.ts` and `equipmentView.ts`.
+- Kept `sight.ts`, `ALL_ITEM_SIGHT`, `ALL_EQUIPMENT_SIGHT`, and `projectItem` / `projectEquipment` out of `shared/src/index.ts` so `server/src` cannot import all-seeing projection primitives.
+- Replaced the duplicated ~175 lines across `buildSeatView` (`shared/src/rules.ts`) and `roomViewFor` (`shared/src/replayView.ts`), allowed `moveLineFor` to take `null` for a public observer (removing the `as unknown as PlayerState` cast), and closed a minor `privateTo` gap in room-public item filtering.
+- Ran typecheck, Biome lint, full test suite across all workspaces, and a `leak-check` review (all clean).

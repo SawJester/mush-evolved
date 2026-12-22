@@ -1,0 +1,167 @@
+// Shared visibility projection for `buildSeatView` (`rules.ts`) and `roomViewFor` (`replayView.ts`) (#752).
+// Internal to `shared/src` (not re-exported from `index.ts`): `viewFor` stays the only place hidden information is
+// stripped for live players, and callers build a `Sight` describing what their viewer may see.
+
+import { actionItemType, actionVisibility } from "./actions.ts";
+import { hostileStatuses } from "./actions/guard.ts";
+import { isNinja } from "./actions/ninja.ts";
+import { channelsFull } from "./chat.ts";
+import { doorsOf } from "./doors.ts";
+import { projectEquipment, type EquipmentSight } from "./equipmentView.ts";
+import { fairyRingIn } from "./fairyRings.ts";
+import { isOnFire } from "./fire.ts";
+import { itemsIn } from "./items.ts";
+import { projectItem, type ItemSight } from "./itemView.ts";
+import { activitySeen, moveLineFor } from "./log.ts";
+import { isSpacePlace } from "./patrol.ts";
+import { publicStatusesOf } from "./statuses.ts";
+import { isRoomTrapped } from "./traps.ts";
+import type { GameState, ItemState, LogEntry, OtherPlayerView, PlayerId, PlayerState, RoomId, SeatView } from "./types.ts";
+
+/** What a viewer (a live seat or a replay room camera) can see about other people and a room's contents. */
+export interface Sight {
+  /** Sees room-only details (statuses, skills, spot, busy, room contents) of `room`. */
+  here(room: RoomId): boolean;
+  /** Knows who is in `room` (sets `room` on living non-space players). */
+  located(room: RoomId): boolean;
+  /** Sees `door` spots (Tracker, or all-seeing). */
+  doorSpots: boolean;
+  /** Curse statuses on `o` visible to this viewer (called only when `o.alive && here(o.room)`). */
+  curses(o: Readonly<PlayerState>): string[];
+  /** Sees the `mush` flag on a living Mush (dead Mush are always public). */
+  seesLivingMush: boolean;
+  /** Sees `mushSkills` on a living Mush in a room where `here` is true. */
+  mushSkills: boolean;
+  /** Contamination level seen on `o` (called only when `o.alive && here(o.room)`). */
+  contamination(o: Readonly<PlayerState>): number | undefined;
+  /** Sees every busy bar (even ninja/covert), not just what `activitySeen` allows. */
+  allBusy: boolean;
+  /** Whether a room item is visible to this viewer (`hiddenBy` / `privateTo`). */
+  seesItem(item: Readonly<ItemState>): boolean;
+  /** How visible items are projected. */
+  items: ItemSight;
+  /** How room equipment is projected. */
+  equipment: EquipmentSight;
+  /** Sees room secrets: booby-traps, Fairy Rings, Mush vermin. */
+  roomSecrets: boolean;
+}
+
+export type RoomContentsView = Pick<
+  SeatView,
+  "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"
+>;
+
+/** Who `id` is currently protecting (Bodyguard), if anyone living. */
+export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId | undefined {
+  return state.players.find((p) => p.alive && p.protectedBy === id)?.id;
+}
+
+/** One crewmate as seen through `sight`. Lists fields explicitly; never spreads `PlayerState`. */
+export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerState>, sight: Sight): OtherPlayerView {
+  const { id, isBot, botKind, character, room, alive, ready } = o;
+  const here = alive && sight.here(room);
+  const contamination = here ? sight.contamination(o) : undefined;
+  // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
+  // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
+  const busy =
+    here &&
+    o.current &&
+    (sight.allBusy || (!isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)))
+      ? { since: o.current.since, until: o.current.until }
+      : undefined;
+  const protecting = here ? protectingOf(state, id) : undefined;
+  return {
+    id,
+    isBot,
+    ...(botKind && { botKind }),
+    character,
+    // Nobody learns where an ejected Mush is (owner, 2026-12-18, #390): ACTOPI included, a player in space has no room.
+    ...(alive && sight.located(room) && !isSpacePlace(room) ? { room } : {}),
+    alive,
+    // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
+    ...(o.unclaimed ? { unclaimed: true as const } : {}),
+    // Who has no free channel slot is public to everyone, never how many channels (#515, owner 2026-11-27).
+    ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
+    ready,
+    // Public statuses are what you can see on someone standing in your room; nobody else's.
+    // A Mush also sees their curses there (owner, 2026-11-22).
+    statuses: here ? [...publicStatusesOf(state, o), ...sight.curses(o)] : [],
+    // Skills are public, but like statuses only to people who can see the player.
+    skills: here ? [...o.skills] : [],
+    ...(here && o.bookSkill !== undefined ? { bookSkill: o.bookSkill } : {}),
+    // Mush see other living Mush's Mush skills in the same room (owner, 2026-11-23).
+    ...(here && o.role === "mush" && sight.mushSkills ? { mushSkills: [...o.mushSkills] } : {}),
+    // Who is in bed, and which bed, is visible to the room (owner, 2026-10-18).
+    ...(here && o.lyingIn ? { lying: o.lyingIn } : {}),
+    // Who is aboard the docked Icarus is visible to the bay (#469).
+    ...(here && o.boardedIcarus ? { boarded: true as const } : {}),
+    // Where they stand, and whether they sit, is visible to the room (owner, 2026-10-20). Standing at the door they
+    // came in by would say where they came from: only a Tracker sees that spot (owner, 2026-11-21, `moveLineFor`).
+    ...(here && o.spot && state.config.sharedSpots && (o.spot.kind !== "door" || sight.doorSpots) ? { spot: { ...o.spot } } : {}),
+    // Who pushes whose wheelchair is public to the room (owner, 2026-10-19).
+    ...(here && o.pushedBy !== undefined ? { pushedBy: o.pushedBy } : {}),
+    // Who protects whom (Bodyguard) is public to the room (owner, 2026-11-14).
+    ...(here && o.protectedBy !== undefined ? { protectedBy: o.protectedBy } : {}),
+    ...(protecting !== undefined ? { protecting } : {}),
+    // Mush see a contaminated human's level, like a status, on people in their room.
+    ...(contamination !== undefined ? { contamination } : {}),
+    // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees all dead Mush (alpha and beta; owner, 2026-12-03).
+    ...(o.role === "mush" && (!alive || sight.seesLivingMush) ? { mush: true as const } : {}),
+    ...(busy && { busy }),
+  };
+}
+
+/** A room's contents (items, equipment, hostiles, doors, fire, ceasefire, trap, Fairy Ring) as seen through `sight`. */
+export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight: Sight): RoomContentsView {
+  if (!sight.here(room)) {
+    return {
+      roomItems: [],
+      roomEquipment: [],
+      hostiles: [],
+      doors: [],
+      roomOnFire: false,
+      roomCeasefire: null,
+      roomTrapped: false,
+      roomFairyRing: false,
+    };
+  }
+  return {
+    roomItems: itemsIn(state, { kind: "room", id: room })
+      .filter((item) => sight.seesItem(item))
+      .map((item) => projectItem(state, item, sight.items)),
+    roomEquipment: (state.equipment[room] ?? []).map((e) => projectEquipment(state, e, sight.equipment)),
+    hostiles: state.hostiles
+      .filter((h) => h.room === room)
+      .map(({ id, kind, name, hp, maxHp, mush }) => ({
+        id,
+        kind,
+        ...(name !== undefined && { name }),
+        hp,
+        maxHp,
+        ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
+        // A Mush vermin (owner, 2026-12-08): only a Mush sees it.
+        ...(mush && sight.roomSecrets && { mush: true as const }),
+      })),
+    // Your room's doors (#330): a door's state reaches only the living on either side of it.
+    doors: doorsOf(state, room),
+    roomOnFire: isOnFire(state, room),
+    roomCeasefire: state.ceasefires[room] ?? null,
+    // Whether the room is booby-trapped (#473): living Mush in that room only; other rooms, humans, and the dead never see it.
+    roomTrapped: sight.roomSecrets && isRoomTrapped(state, room),
+    // Whether the room has a Fairy Ring (Mycelium Spirit): living Mush in that room only, like a trap.
+    roomFairyRing: sight.roomSecrets && fairyRingIn(state, room) !== undefined,
+  };
+}
+
+/**
+ * Strips server-only log fields (`maskedActor`, `defaced`, `actor`, `privateSeq`), hides co-recipients of private
+ * lines, marks `own` for the actor, and drops move directions unless `reader` is a Tracker (`moveLineFor`).
+ * Pass `null` for a plain public observer (no Tracker skill, no private lines, never `own`).
+ */
+export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null): LogEntry {
+  const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
+  if (!reader) return moveLineFor(visible, null);
+  const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[reader.id] ?? 0);
+  const own = actor === reader.id ? { own: true as const } : {};
+  return moveLineFor(visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [reader.id], ...own }, reader);
+}

@@ -98,6 +98,12 @@ function richFull(): FullView {
     spoil: "unstable",
     mush: true,
   };
+  const privateItem: ItemState = {
+    id: "i-private",
+    type: "cooked_ration",
+    at: { kind: "room", id: targetRoom },
+    privateTo: mush.id,
+  };
   const equip: Equipment = { id: "e-garden", type: "COMMAND_TERMINAL", broken: false, jelly: 2, shield: 20 };
 
   const log: LogEntry[] = [
@@ -116,7 +122,7 @@ function richFull(): FullView {
     bios: { ...base.bios, actopi: false },
     players,
     contamination: { ...base.contamination, [human.id]: 1 },
-    items: [hiddenItem, visibleItem],
+    items: [hiddenItem, visibleItem, privateItem],
     equipment: { ...base.equipment, [targetRoom]: [equip] },
     hostiles: [{ id: "h-mush", kind: "vermin", room: targetRoom, hp: 2, maxHp: 2, mush: true }],
     trappedRooms: [targetRoom],
@@ -163,8 +169,8 @@ describe("roomViewFor (#652)", () => {
     expect(view.actions).toEqual([]);
     expect(view.chatChannels).toEqual([]);
 
-    // Hidden item + secret attributes on items/equipment/hostiles/room.
-    expect(view.roomItems.map((i) => i.id)).toEqual(["i-hidden", "i-visible"]);
+    // Hidden + private items + secret attributes on items/equipment/hostiles/room.
+    expect(view.roomItems.map((i) => i.id)).toEqual(["i-hidden", "i-visible", "i-private"]);
     expect(view.roomItems.find((i) => i.id === "i-hidden")?.hidden).toBe(true);
     expect(view.roomItems.find((i) => i.id === "i-visible")?.spores).toBe(1);
     expect(view.roomEquipment[0]?.jelly).toBe(2);
@@ -203,7 +209,7 @@ describe("roomViewFor (#652)", () => {
     expect(reveal).toBeNull();
     expect(view.you.id).toBe(OBSERVER_ID);
 
-    // Hidden items excluded; secret attributes stripped from visible item, equipment, hostile, room.
+    // Hidden and private items excluded; secret attributes stripped from visible item, equipment, hostile, room.
     expect(view.roomItems.map((i) => i.id)).toEqual(["i-visible"]);
     expect(view.roomItems[0]).toEqual(publicItemView(full as unknown as GameState, full.items[1]!));
     expect(view.roomItems[0]?.spores).toBeUndefined();

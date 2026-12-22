@@ -30,7 +30,7 @@ export * from "./statIds.ts";
 export * from "./itemTypes.ts";
 export * from "./critical.ts";
 export * from "./charges.ts";
-export * from "./itemView.ts";
+export { allSeeingItemView, itemView, itemViewKey, preferSpikedInRoom, publicItemView, seesShield, stackItemViews, type ItemStack } from "./itemView.ts";
 export * from "./rename.ts";
 export * from "./fruits.ts";
 export * from "./protocol.ts";

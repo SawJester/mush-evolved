@@ -5,10 +5,25 @@ import { songAt } from "./jukebox.ts";
 import { interfaceId, PATROL_INTERFACE, PATROL_SHIPS } from "./patrol.ts";
 import type { Equipment, EquipmentView, GameState, PlayerState } from "./types.ts";
 
-function projectEquipment(
+export interface EquipmentSight {
+  jelly: boolean;
+  shield: boolean;
+}
+
+export const ALL_EQUIPMENT_SIGHT: EquipmentSight = { jelly: true, shield: true };
+export const PUBLIC_EQUIPMENT_SIGHT: EquipmentSight = { jelly: false, shield: false };
+
+export function equipmentSightFor(viewer: Readonly<PlayerState>): EquipmentSight {
+  return {
+    jelly: viewer.role === "mush" && viewer.alive,
+    shield: seesShield(viewer),
+  };
+}
+
+export function projectEquipment(
   state: Readonly<GameState>,
   { id, type, broken, jelly, shield }: Readonly<Equipment>,
-  sight: { jelly: boolean; shield: boolean },
+  sight: EquipmentSight,
 ): EquipmentView {
   // Out and destroyed are known in the bay, where the ship is missing (owner, 2026-10-24); a docked ship's armor too,
   // so Renovate being offered tells nothing new (owner, 2026-10-28).
@@ -40,20 +55,12 @@ function projectEquipment(
   };
 }
 
-/** One piece of room equipment as `viewer` sees it. */
-export function equipmentView(state: Readonly<GameState>, equipment: Readonly<Equipment>, viewer: Readonly<PlayerState>): EquipmentView {
-  return projectEquipment(state, equipment, {
-    jelly: viewer.role === "mush" && viewer.alive,
-    shield: seesShield(viewer),
-  });
-}
-
 /** One piece of room equipment as an all-seeing replay view sees it (exposes jelly and shield). Replay only. */
 export function allSeeingEquipmentView(state: Readonly<GameState>, equipment: Readonly<Equipment>): EquipmentView {
-  return projectEquipment(state, equipment, { jelly: true, shield: true });
+  return projectEquipment(state, equipment, ALL_EQUIPMENT_SIGHT);
 }
 
 /** One piece of room equipment's public view (no jelly or shield), for room-public replay views (#652). */
 export function publicEquipmentView(state: Readonly<GameState>, equipment: Readonly<Equipment>): EquipmentView {
-  return projectEquipment(state, equipment, { jelly: false, shield: false });
+  return projectEquipment(state, equipment, PUBLIC_EQUIPMENT_SIGHT);
 }

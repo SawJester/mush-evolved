@@ -203,6 +203,13 @@
 											"**/replayView*"
 										],
 										"message": "All-seeing shows every hidden thing; only the replay page may build it (shared/src/replayView.ts, #367)."
+									},
+									{
+										"group": [
+											"@mush2/shared/src/*",
+											"**/shared/src/*"
+										],
+										"message": "Import from @mush2/shared (the barrel), never internal shared/src modules like sight.ts or ALL_*_SIGHT (#752)."
 									}
 								]
 							}

@@ -18,7 +18,7 @@ const droneView = ({ name, serial, upgrades }: Readonly<DroneState>): NonNullabl
   upgrades: [...upgrades],
 });
 
-interface ItemSight {
+export interface ItemSight {
   spoil: boolean;
   mush: boolean;
   shield: boolean;
@@ -27,7 +27,7 @@ interface ItemSight {
   seen: (watchedBy: readonly PlayerId[] | undefined) => boolean;
 }
 
-const ALL_ITEM_SIGHT: ItemSight = {
+export const ALL_ITEM_SIGHT: ItemSight = {
   spoil: true,
   mush: true,
   shield: true,
@@ -36,7 +36,7 @@ const ALL_ITEM_SIGHT: ItemSight = {
   seen: () => false,
 };
 
-const PUBLIC_ITEM_SIGHT: ItemSight = {
+export const PUBLIC_ITEM_SIGHT: ItemSight = {
   spoil: false,
   mush: false,
   shield: false,
@@ -45,13 +45,25 @@ const PUBLIC_ITEM_SIGHT: ItemSight = {
   seen: () => false,
 };
 
+export function itemSightFor(viewer: Readonly<PlayerState>): ItemSight {
+  const livingMush = viewer.role === "mush" && viewer.alive;
+  return {
+    spoil: seesSpoil(viewer),
+    mush: livingMush,
+    shield: seesShield(viewer),
+    plantSick: isBotanistRole(viewer),
+    hidden: (hiddenBy) => hiddenBy === viewer.id,
+    seen: (watchedBy) => Boolean(watchedBy?.includes(viewer.id)),
+  };
+}
+
 /** The tabulator's public THE List size (`shownListSize`), when a print is possible. */
 function listSizeField(state: Readonly<GameState>): { listSize?: number } {
   const listSize = shownListSize(state);
   return listSize === null ? {} : { listSize };
 }
 
-function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
+export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
   const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
   return {
     id,
@@ -80,15 +92,7 @@ function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sigh
 
 /** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
 export function itemView(state: Readonly<GameState>, item: Readonly<ItemState>, viewer: Readonly<PlayerState>): ItemView {
-  const livingMush = viewer.role === "mush" && viewer.alive;
-  return projectItem(state, item, {
-    spoil: seesSpoil(viewer),
-    mush: livingMush,
-    shield: seesShield(viewer),
-    plantSick: isBotanistRole(viewer),
-    hidden: (hiddenBy) => hiddenBy === viewer.id,
-    seen: (watchedBy) => Boolean(watchedBy?.includes(viewer.id)),
-  });
+  return projectItem(state, item, itemSightFor(viewer));
 }
 
 /** An item as an all-seeing replay view sees it: exposes hidden items and all role-gated marks. Replay only. */

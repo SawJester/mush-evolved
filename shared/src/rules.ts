@@ -13,7 +13,7 @@ import type { CharacterId } from "./characters.ts";
 import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
-import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef, doorTo } from "./actions.ts";
+import { ACTIONS, type ActionCost, type ActionDef, doorTo } from "./actions.ts";
 import { ARACK_AROUND, AT_CAPACITY, BROKEN, CEASEFIRE, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
 import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
@@ -29,18 +29,17 @@ import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { researchNeedsView } from "./actions/research.ts";
 import { equipmentHere } from "./equipment.ts";
-import { equipmentView } from "./equipmentView.ts";
+import { equipmentSightFor } from "./equipmentView.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
 import { neronDestroyFood, spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
-import { breakStartDoors, doorsOf } from "./doors.ts";
-import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
+import { breakStartDoors } from "./doors.ts";
+import { fireCycle, ignitePending, isGardenProtected } from "./fire.ts";
 import { rabiesBite } from "./rabiesBite.ts";
 import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
 import { incidentsCycle } from "./incidents.ts";
 import { initNpc, newNpcState, npcCycle } from "./npcs.ts";
-import { boardingCycle, hostileCycle, hostilesHere } from "./hostiles.ts";
-import { hostileStatuses } from "./actions/guard.ts";
+import { boardingCycle, hostileCycle } from "./hostiles.ts";
 import { catArrival } from "./schrodinger.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { teleport, teleportBlocked } from "./kube.ts";
@@ -50,11 +49,11 @@ import { hopelessAtCycleEnd, hopelessCycle } from "./morale.ts";
 import { relayView } from "./relayView.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
-import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
+import { carriesITrackie, itemsIn, newItemId, seesItem } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
 import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, recordSkillOdds, rollRefill, restApBonus, capBreakdown, mpGain, channelLimit, cycleChanged, dailyMoraleLoss, grantDailyPoints, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
-import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, removeStatus, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
+import { curseStatusesSeenBy, isComatose, isHungry, removeStatus, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
@@ -67,7 +66,7 @@ import { TERRIBLE_VISIONS } from "./actions/premonition.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { publicConfigView, SHIP_ROOMS } from "./config.ts";
-import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
+import { chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
 import { mentionsView } from "./mentions.ts";
 import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
@@ -75,11 +74,11 @@ import { watchTargets } from "./spectator.ts";
 
 export { dayOf };
 import { damage, healDaily, hasMushDied } from "./death.ts";
-import { activitySeen, endDefacing, inReaderWindow, logPrivate, logWindowOf, privateLogWindow, moveLineFor, pruneLog, seesLine, startLogSeen, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
+import { endDefacing, inReaderWindow, logPrivate, logWindowOf, privateLogWindow, pruneLog, seesLine, startLogSeen, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
 import { recordAction } from "./history.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
-import { isRoomTrapped, triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
-import { fairyRingIn } from "./fairyRings.ts";
+import { triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
+import { otherPlayerView, protectingOf, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { planetsOf } from "./planets.ts";
 import { canSharePlanets, reportView, sharedPlanetsView } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
@@ -93,7 +92,7 @@ import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosTerminalsHere, canWorkResearch, newBios } from "./bios.ts";
 import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms, rebelStatuses } from "./comms.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
-import { itemView } from "./itemView.ts";
+import { itemSightFor, itemView } from "./itemView.ts";
 import { burnOxygen, rollOxygenSaved, shipView, startShip } from "./ship.ts";
 import { merchantsCycle } from "./merchants.ts";
 import { newSignals } from "./signals.ts";
@@ -1048,8 +1047,21 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   // At a turret or flying a ship: sees what is in space to shoot at.
   const gunner = !blind && you.alive && (turretsHere(state, you).length > 0 || shipAboard(you) !== undefined);
   const tracker = hasSkill(you, "hunt");
-  const protectingOf = (id: PlayerId) => state.players.find((p) => p.alive && p.protectedBy === id)?.id;
-  const yourProtecting = protectingOf(you.id);
+  const yourProtecting = protectingOf(state, you.id);
+  const sight: Sight = {
+    here: present,
+    located,
+    doorSpots: tracker,
+    curses: (o) => curseStatusesSeenBy(you, o),
+    seesLivingMush: you.role === "mush",
+    mushSkills: you.role === "mush",
+    contamination: (o) => contaminationSeenBy(state, you, o),
+    allBusy: false,
+    seesItem: (item) => seesItem(item, you),
+    items: itemSightFor(you),
+    equipment: equipmentSightFor(you),
+    roomSecrets: you.alive && you.role === "mush",
+  };
   // A living Tracker's private `the_list` status and its count, while a print is possible (theList.ts).
   const yourListSize = trackerListSize(state, you);
   // A dead Mush may watch a living Mush teammate (#514); they already know who the Mush are and who is alive.
@@ -1124,56 +1136,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     fruitEffects: yourFruitEffects,
     consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
     jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
-    players: blind
-      ? []
-      : others.map((o) => {
-          const { id, isBot, botKind, character, room, alive, ready } = o;
-          const here = o.alive && present(room);
-          const contamination = here ? contaminationSeenBy(state, you, o) : undefined;
-          return {
-            id,
-            isBot,
-            ...(botKind && { botKind }),
-            character,
-            // Nobody learns where an ejected Mush is (owner, 2026-12-18, #390): ACTOPI included, a player in space has no room.
-            ...(o.alive && located(room) && !isSpacePlace(room) ? { room } : {}),
-            alive,
-            // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
-            ...(o.unclaimed ? { unclaimed: true as const } : {}),
-            // Who has no free channel slot is public to everyone, never how many channels (#515, owner 2026-11-27).
-            ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
-            ready,
-            // Public statuses are what you can see on someone standing in your room; nobody else's.
-            // A Mush also sees their curses there (owner, 2026-11-22).
-            statuses: here ? [...publicStatusesOf(state, o), ...curseStatusesSeenBy(you, o)] : [],
-            // Skills are public, but like statuses only to people who can see the player.
-            skills: here ? [...o.skills] : [],
-            ...(here && o.bookSkill !== undefined ? { bookSkill: o.bookSkill } : {}),
-            // Mush see other living Mush's Mush skills in the same room (owner, 2026-11-23).
-            ...(here && you.role === "mush" && o.role === "mush" ? { mushSkills: [...o.mushSkills] } : {}),
-            // Who is in bed, and which bed, is visible to the room (owner, 2026-10-18).
-            ...(here && o.lyingIn ? { lying: o.lyingIn } : {}),
-            // Who is aboard the docked Icarus is visible to the bay (#469).
-            ...(here && o.boardedIcarus ? { boarded: true as const } : {}),
-            // Where they stand, and whether they sit, is visible to the room (owner, 2026-10-20). Standing at the door they
-            // came in by would say where they came from: only a Tracker sees that spot (owner, 2026-11-21, `moveLineFor`).
-            ...(here && o.spot && state.config.sharedSpots && (o.spot.kind !== "door" || tracker) ? { spot: { ...o.spot } } : {}),
-            // Who pushes whose wheelchair is public to the room (owner, 2026-10-19).
-            ...(here && o.pushedBy !== undefined ? { pushedBy: o.pushedBy } : {}),
-            // Who protects whom (Bodyguard) is public to the room (owner, 2026-11-14).
-            ...(here && o.protectedBy !== undefined ? { protectedBy: o.protectedBy } : {}),
-            ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
-            // Mush see a contaminated human's level, like a status, on people in their room.
-            ...(contamination !== undefined ? { contamination } : {}),
-            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees all dead Mush (alpha and beta; owner, 2026-12-03).
-            ...(o.role === "mush" && (you.role === "mush" || !o.alive) ? { mush: true as const } : {}),
-            // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
-            // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
-            ...(here && o.current && !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
-              ? { busy: { since: o.current.since, until: o.current.until } }
-              : {}),
-          };
-        }),
+    players: blind ? [] : others.map((o) => otherPlayerView(state, o, sight)),
     unidentified: blind
       ? []
       : living
@@ -1196,28 +1159,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     rooms: state.config.rooms,
     inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     inventorySlots: inventorySlots(state, you),
-    hostiles: blind
-      ? []
-      : hostilesHere(state, you).map(({ id, kind, name, hp, maxHp, mush }) => ({
-          id,
-          kind,
-          ...(name !== undefined && { name }),
-          hp,
-          maxHp,
-          ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
-          // A Mush vermin (owner, 2026-12-08): only a Mush sees it.
-          ...(mush && you.role === "mush" && { mush: true as const }),
-        })),
-    roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(state, item, you)) : [],
-    roomEquipment: !blind && you.alive ? (state.equipment[you.room] ?? []).map((e) => equipmentView(state, e, you)) : [],
-    // Your room's doors (#330): a door's state reaches only the living on either side of it.
-    doors: !blind && you.alive ? doorsOf(state, you.room) : [],
-    roomOnFire: !blind && you.alive && isOnFire(state, you.room),
-    roomCeasefire: !blind && you.alive ? (state.ceasefires[you.room] ?? null) : null,
-    // Whether your current room is booby-trapped (#473): living Mush in that room only; other rooms, humans, and the dead never see it.
-    roomTrapped: !blind && you.alive && you.role === "mush" && isRoomTrapped(state, you.room),
-    // Whether your current room has a Fairy Ring (Mycelium Spirit): living Mush in that room only, like a trap.
-    roomFairyRing: !blind && you.alive && you.role === "mush" && fairyRingIn(state, you.room) !== undefined,
+    ...roomContentsView(state, you.room, sight),
     // Reported fires, by players or Fire detectors (#444); an unreported fire's room reaches nobody.
     // Without an iTrackie, only your own room's (`tracking`).
     burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room) && (tracking || room === you.room)) : [],
@@ -1231,14 +1173,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
     log: blind
       ? []
-      : state.log
-          .filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow))
-          .map((e) => {
-            const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
-            const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[you.id] ?? 0);
-            const own = actor === you.id ? ({ own: true as const }) : {};
-            return moveLineFor(visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [you.id], ...own }, you);
-          }),
+      : state.log.filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow)).map((e) => publicLogLine(e, you)),
     logSeen: you.logSeen,
     logWindows: { room: logWindow, private: privateLogWindow(state) },
     chat: state.chat.filter((m) => inReadableBounds(readable.get(m.channel), m.seq) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
