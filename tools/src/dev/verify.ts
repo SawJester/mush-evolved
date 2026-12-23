@@ -13,7 +13,11 @@
 //
 // Results are cached per worktree (`verifyCache.ts`): when non-test inputs are
 // unchanged since the last run, only previously failed, modified, or new test
-// files run. Pass `--full` to bypass the cache.
+// files run. Pass `--full` to bypass the cache. The cache is saved after each
+// workspace, so a run that dies partway keeps the workspaces it finished.
+//
+// The number of test workers is limited by free memory (`testWorkers.ts`); set
+// VITEST_MAX_WORKERS to choose it yourself.
 //
 // Only one verify runs at a time on this machine (`verifyLock.ts`): a second
 // one prints who holds the lock and waits.
@@ -23,10 +27,11 @@
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, freemem, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
+import { testWorkers } from "./testWorkers.ts";
 import { acquireVerifyLock } from "./verifyLock.ts";
 import {
   cachePathForRoot,
@@ -86,10 +91,17 @@ for (const [name, run] of steps) {
 }
 process.exit(failed ? 1 : 0);
 
-function npm(args: string[]): { ok: boolean; output: string } {
-  const run = spawnSync("npm", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", npm_config_loglevel: "notice" } });
+function npm(args: string[], env: NodeJS.ProcessEnv = {}): { ok: boolean; output: string } {
+  const run = spawnSync("npm", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", npm_config_loglevel: "notice", ...env } });
   // Vitest colours its output even with NO_COLOR, so strip the ANSI codes.
   return { ok: run.status === 0, output: stripAnsi(`${run.stdout ?? ""}${run.stderr ?? ""}`) };
+}
+
+/** `npm run test`, with as many workers as memory has room for right now (Vitest reads VITEST_MAX_WORKERS). */
+function npmTest(args: string[]): { ok: boolean; output: string } {
+  // On Linux `freemem` is the kernel's "available" memory, so reclaimable file cache counts as free.
+  const workers = process.env.VITEST_MAX_WORKERS || String(testWorkers(availableParallelism(), freemem()));
+  return npm(["run", "test", ...args], { VITEST_MAX_WORKERS: workers });
 }
 
 /** Every workspace's tests, skipping unchanged passing files when source inputs match the last run. */
@@ -106,9 +118,11 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
     const failures: string[] = [];
 
     for (const ws of TEST_WORKSPACES) {
+      // What the workspaces before this one passed, in case this one takes the machine down.
+      saveVerifyCache(cachePath, cache);
       if (webOnly && ws === "tools") {
         const reportPath = join(dir, `${ws}.json`);
-        const run = npm(["run", "test", "-w", ws, "--", ...WEB_TOOLS_TESTS.map((f) => f.slice(ws.length + 1)), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
+        const run = npmTest(["-w", ws, "--", ...WEB_TOOLS_TESTS.map((f) => f.slice(ws.length + 1)), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
         const report = readReport(reportPath);
         if (run.ok) {
           passedOutput += run.output;
@@ -135,7 +149,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
 
       const reportPath = join(dir, `${ws}.json`);
       const wsFiles = plan.mode === "incremental" ? plan.files.map((f) => f.slice(ws.length + 1)) : [];
-      const run = npm(["run", "test", "-w", ws, "--", ...wsFiles, "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
+      const run = npmTest(["-w", ws, "--", ...wsFiles, "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
       const report = readReport(reportPath);
       if (run.ok) {
         const merged = mergeWorkspaceResult(ws, snapshot, cache.workspaces[ws], plan, report, ROOT);

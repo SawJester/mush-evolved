@@ -12,9 +12,8 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { VitestReport } from "./slowTests.ts";
 
 export const CACHE_VERSION = 2;
@@ -263,10 +262,12 @@ export function snapshotRepo(root: string): RepoSnapshot {
   };
 }
 
-/** Per-worktree cache file path in the OS temp directory (isolated per checkout, never tracked). */
+/**
+ * The checkout's cache file, in its own ignored `node_modules/.cache`. Not the OS temp folder: WSL keeps that in memory,
+ * so a restart after a crashed run would lose the results already saved.
+ */
 export function cachePathForRoot(root: string): string {
-  const key = createHash("sha256").update(root).digest("hex").slice(0, 12);
-  return join(tmpdir(), `mush2-verify-cache-${key}.json`);
+  return join(root, "node_modules/.cache/mush2-verify.json");
 }
 
 export function loadVerifyCache(cachePath: string): VerifyCache {
@@ -283,6 +284,7 @@ export function loadVerifyCache(cachePath: string): VerifyCache {
 
 export function saveVerifyCache(cachePath: string, cache: VerifyCache): void {
   try {
+    mkdirSync(dirname(cachePath), { recursive: true });
     writeFileSync(cachePath, JSON.stringify(cache), "utf8");
   } catch {
     // Non-fatal: failing to persist cache only means the next run is full.

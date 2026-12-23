@@ -9544,3 +9544,9 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 
 - **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
 - **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.
+
+## 2026-12-23: `verify` ran a laptop out of memory
+
+- **Problem:** the owner's laptop couldn't finish a `verify`. Vitest starts one worker per CPU thread minus one and never looks at memory: 31 workers in a WSL VM with 7.3 GB. The journal showed 77 memory-pressure messages in the 15 minutes before a shutdown.
+- **Built:** `verify` sets `VITEST_MAX_WORKERS` from the memory available before each workspace (`tools/src/dev/testWorkers.ts`), saves its cache after each workspace, and keeps it in `node_modules/.cache`, as WSL's `/tmp` is in memory and lost on a restart.
+- **Not checked at the time:** no test was run, at the owner's request (the machine would have died), so 0.5 GB per worker is an estimate and the new unit test hasn't run under Vitest.
