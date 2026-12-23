@@ -130,39 +130,31 @@
   stroke: #fff;
   stroke-width: 0.11;
 }
-.minimap-caption {
+/* Under the map: what to do with it, and on touch the close button. */
+.minimap-footer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
   min-height: 1.9rem;
   margin-top: 4px;
   font-size: 0.85rem;
 }
-.minimap-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.room-corner .minimap-name {
-  text-align: left;
-}
-.minimap-name .sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.minimap-fire {
-  display: inline-flex;
-  align-items: center;
-  margin-right: var(--space-2);
-  vertical-align: middle;
-}
-.minimap-fire img {
-  width: calc(16px * var(--ui-art-1));
-  height: calc(16px * var(--ui-art-1));
-  image-rendering: pixelated;
-}
-.minimap-caption button {
+.minimap-footer button {
   margin: 0;
+}
+/* The pointed room's tooltip: one line per fire, broken equipment and person. */
+.minimap-tip-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.minimap-tip-lines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.minimap-tip-lines img {
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
 }

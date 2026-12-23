@@ -5,9 +5,9 @@
 // only know who is in your own room; everyone else is a mush.png icon. A marker you can see is wrong has an X badge.
 //
 // Collapsed by default. A mouse expands it on hover, and hovering a room
-// names it and the people in it; leaving the map collapses it. Touch has no
-// hover, so a tap expands it (with a close button) and tapping a room names it
-// the same way. Keyboard focus on a room names it too. In development, with the infiniteMp cheat on, a double click
+// shows a tooltip on it (its name, fire, broken equipment, the people in it);
+// leaving the map collapses it. Touch has no hover, so a tap expands it (with a
+// close button) and tapping a room shows the same tooltip. So does keyboard focus. In development, with the infiniteMp cheat on, a double click
 // on a room teleports you there through the Superkube's teleport option. Presentational only: whether it is open is the room view's
 // focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open. In a replay,
 // a double press on a room (two clicks or taps) switches the room camera to it.
@@ -15,7 +15,7 @@
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DoorId, InvalidMarker, RoomId } from "@mush2/shared";
-import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
+import { SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
 import type { MinimapBrokenEquipment } from "./plan.ts";
 import { DOUBLE_PRESS_MS } from "../hud/DoublePress.tsx";
 import { sameArrayShallow, sameInvalidMarkers, sameMinimapPeople, sameSet } from "../hud/viewCompare.ts";
@@ -128,20 +128,11 @@ export const Minimap = memo(function Minimap({
         onPointerUpSvg={(e) => touch(e) && !expanded && onOpenChange(true)}
         onPointerUpRoom={(room, e) => touch(e) && expanded && setPointed(room)}
       />
-      {expanded && (
-        <RoomCaption
-          pointed={pointed}
-          here={here}
-          youId={youId}
-          people={people}
-          unidentified={unidentified}
-          invalidMarkers={invalidMarkers}
-          burningRooms={burningRooms}
-          brokenEquipment={brokenEquipment}
-          emptyText={t(($) => $.minimap.selectRoom)}
-          onClose={open ? close : undefined}
-          closeLabel={t(($) => $.minimap.close)}
-        />
+      {open && (
+        <div className="minimap-footer">
+          <span className="sub">{t(($) => $.minimap.selectRoom)}</span>
+          <button type="button" className="dialog-header-close" onClick={close} aria-label={t(($) => $.minimap.close)} />
+        </div>
       )}
     </section>
   );

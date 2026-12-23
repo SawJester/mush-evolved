@@ -262,7 +262,7 @@ async function desktopSteps(page: Page, step: Step): Promise<void> {
     await page.locator(".minimap.expanded").waitFor();
     const at = await pointOnShape(page, map.locator(".minimap-room.reachable").first());
     await page.mouse.move(at.x, at.y);
-    await map.locator(".minimap-caption", { hasText: at.title }).waitFor(); // hover names the room
+    await page.locator(".tooltip", { hasText: at.title.replace(/ \(.*\)$/, "") }).waitFor(); // hover names the room
     console.log(`      minimap names ${at.title} on hover`);
   });
 }
@@ -410,7 +410,7 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     const at = await pointOnShape(page, map.locator(".minimap-room.reachable").first());
     // Tap through Playwright's hit test (it retries while the map settles) rather than at fixed coordinates.
     await map.getByRole("button", { name: at.title, exact: true }).tap();
-    await map.locator(".minimap-caption", { hasText: at.title }).waitFor(); // a tap names the room, like hover
+    await page.locator(".tooltip", { hasText: at.title.replace(/ \(.*\)$/, "") }).waitFor(); // a tap names the room, like hover
   });
 
   await step("m09-landscape", async () => {

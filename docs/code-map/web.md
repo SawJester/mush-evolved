@@ -175,7 +175,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 
 ## scene/
 
-- `Minimap.tsx` (not rendered now) and `plan.ts` (its pure helpers).
+- `Minimap.tsx`: the ship map in the room view's lower-left corner. `ShipPlanMap.tsx`: the map's SVG and the pointed room's tooltip (one line each for fire, broken equipment and each person), shared with the Superkube's Travel tab. `plan.ts`: their pure helpers.
 - `StatusBadges.tsx`: status icons over a character's head.
 - `ActionBar.tsx`: the draining bar over a busy character's head (CSS animation in server time from `serverClock.ts`; paused at the step when the clock is frozen).
 - `useSpeechBubbles.ts`: chat messages as speech bubbles.

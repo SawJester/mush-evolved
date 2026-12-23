@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { EMPTY_SLOT_ICON, bustIcon, itemIcon } from "../art/assets.ts";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
-import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
+import { SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
 import { reportedBrokenEquipment } from "../scene/plan.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { TerminalTabList } from "./TerminalTabList.tsx";
@@ -239,17 +239,9 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         onPoint={setPointed}
         onSelectRoom={(room) => onKube(op, room)}
       />
-      <RoomCaption
-        pointed={pointed}
-        here={view.you.room}
-        youId={view.you.id}
-        people={people}
-        unidentified={view.unidentified}
-        invalidMarkers={view.invalidMarkers}
-        burningRooms={view.burningRooms}
-        brokenEquipment={brokenEquipment}
-        emptyText={t(($) => $.kube.clickToTeleport)}
-      />
+      <div className="minimap-footer">
+        <span className="sub">{t(($) => $.kube.clickToTeleport)}</span>
+      </div>
     </section>
   );
 }

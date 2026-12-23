@@ -24,7 +24,7 @@ vi.mock("../src/chatSearchClient.tsx", () => ({
 import { loadGameLocale } from "../src/i18n/index.ts";
 await loadGameLocale();
 import { allPeople } from "../src/viewPeople.ts";
-import { RoomCaption, ShipPlanSvg, SHIP_PLAN } from "../src/scene/ShipPlanMap.tsx";
+import { ShipPlanSvg, SHIP_PLAN } from "../src/scene/ShipPlanMap.tsx";
 import { ChatSearchPanel } from "../src/hud/ChatSearch.tsx";
 import { MentionsProvider, useMentions, type MentionsInfo } from "../src/hud/mentionsContext.tsx";
 import { deadCharacters } from "../src/hud/TitleChip.tsx";
@@ -34,6 +34,8 @@ afterEach(cleanup);
 const room = SHIP_PLAN.rooms[0]!.id as RoomId;
 const person = (id: string, character: CharacterId, alive = true) =>
   ({ id, isBot: false, character, room, alive, ready: false, statuses: [], skills: [] }) as unknown as OtherPlayerView;
+/** The pointed room's tooltip, one entry per line. */
+const tipLines = () => [...document.querySelectorAll(".tooltip li")].map((li) => li.textContent);
 const players = [person("p2", "chun"), person("p3", "hua", false)];
 const you = { ...person("p1", "kuan_ti", false) } as unknown as PlayerView["you"];
 
@@ -59,20 +61,19 @@ describe("ship plan without a you", () => {
   });
 
   it("lists the highlighted room's occupants instead of You are here", () => {
-    render(<RoomCaption pointed={room} here={room} people={players} unidentified={[]} invalidMarkers={[]} emptyText="" />);
-    const sub = document.querySelector(".minimap-caption .sub")!.textContent;
-    expect(sub).not.toContain("You are here");
-    expect(sub).toContain("Chun");
+    render(<ShipPlanSvg pointed={room} interactive onPoint={() => {}} here={room} people={players} unidentified={[]} invalidMarkers={[]} />);
+    expect(tipLines()).not.toContain("You are here");
+    expect(tipLines()).toContain("Chun");
   });
 
   it("says Nobody here for an empty highlighted room", () => {
-    render(<RoomCaption pointed={room} here={room} people={[]} unidentified={[]} invalidMarkers={[]} emptyText="" />);
-    expect(document.querySelector(".minimap-caption .sub")!.textContent).toBe("Nobody here");
+    render(<ShipPlanSvg pointed={room} interactive onPoint={() => {}} here={room} people={[]} unidentified={[]} invalidMarkers={[]} />);
+    expect(tipLines()).toEqual(["Nobody here"]);
   });
 
   it("still says You are here with a you", () => {
-    render(<RoomCaption pointed={room} here={room} youId="p1" people={[person("p1", "kuan_ti"), ...players]} unidentified={[]} invalidMarkers={[]} emptyText="" />);
-    expect(document.querySelector(".minimap-caption .sub")!.textContent).toContain("You are here");
+    render(<ShipPlanSvg pointed={room} interactive onPoint={() => {}} here={room} youId="p1" people={[person("p1", "kuan_ti"), ...players]} unidentified={[]} invalidMarkers={[]} />);
+    expect(tipLines()).toContain("You are here");
   });
 });
 
@@ -89,9 +90,9 @@ describe("invalid markers (#802)", () => {
     expect(container.querySelectorAll(".minimap-invalid-badge")).toHaveLength(2);
   });
 
-  it("says so in the room caption", () => {
-    render(<RoomCaption pointed={room} here={room} people={[]} unidentified={[]} invalidMarkers={invalidMarkers} emptyText="" />);
-    expect(document.querySelector(".minimap-caption .sub")!.textContent).toBe("Chun (dropped iTrackie), 1 unidentified (dropped iTrackie)");
+  it("says so in the room tooltip", () => {
+    render(<ShipPlanSvg pointed={room} interactive onPoint={() => {}} here={room} people={[]} unidentified={[]} invalidMarkers={invalidMarkers} />);
+    expect(tipLines()).toEqual(["Chun (dropped iTrackie)", "1 unidentified (dropped iTrackie)"]);
   });
 });
 

@@ -9524,3 +9524,9 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Request (owner):** a minimum corridor width and height the size of a person's icon, because icons shrank to fit the original's 2-cell corridors.
 - **Built (Claude Code):** `shipPlan.ts` repeats one plan column per corridor, and one row for corridor A's arm, so corridors are 4 cells wide and every room, wall and door still lines up. The plan is 98x46 instead of 92x44. No change to the renderer: `iconSpots` already uses the full size where it fits.
 - **Tradeoff:** rooms crossed by a repeated line get slightly bigger, and where the map is capped by the screen's width (phones), each cell is about 6% smaller.
+
+## 2026-12-22: the minimap's room details in a tooltip
+
+- **Request (owner):** move the text about the pointed room out of the line under the map into a tooltip, with fire, broken equipment and who is there stacked.
+- **Built (Claude Code):** a Base UI tooltip anchored to the room's shape, inside `ShipPlanSvg`, so the Superkube's Travel map has it too. The rooms' native SVG `<title>`s are gone (they would show a second tooltip). The row under the map is left only where a tap opened it, for the close button.
+- **Corrected:** a test caught Base UI's tooltip consuming Escape, which would have stopped it closing the map; the tooltip now cancels its own dismissal and lets the key through.
