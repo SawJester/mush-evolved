@@ -11,6 +11,7 @@ import { type Account, AccountDetails } from "../../src/account/AccountDetails.t
 
 const ACCOUNT: Account = {
   id: "a1",
+  publicId: "0123456789abcdef01234567",
   displayName: "Alice",
   providers: ["google"],
   renameAllowedAt: null,

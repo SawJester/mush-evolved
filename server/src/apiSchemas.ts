@@ -143,6 +143,7 @@ export const MeResponseSchema = named(
       status: z.literal("signed_in"),
       account: z.object({
         id: z.string(),
+        publicId: z.string().meta({ description: "The permanent ID for the account's public profile link (#805)." }),
         displayName: z.string(),
         providers: z.array(AuthProviderSchema).meta({ description: "Sign-in methods linked to the account, at most one per provider." }),
         renameAllowedAt: z.int().nullable().meta({ description: "When the next rename is allowed (Unix ms); null if allowed now." }),

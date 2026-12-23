@@ -62,7 +62,7 @@ it("runs every store statement on D1", async () => {
   expect(await store.addIdentity(account.id, "discord", "d-1", 2000)).toBe("ok");
   expect(await store.addIdentity(account.id, "discord", "d-1", 3000)).toBe("identity_taken");
   expect(await store.addIdentity(account.id, "discord", "d-9", 3000)).toBe("provider_linked");
-  expect(await store.getAccount(account.id)).toEqual({ ...account, doubleMushOdds: false });
+  expect(await store.getAccount(account.id)).toEqual({ ...account, publicId: expect.stringMatching(/^[0-9a-f]{24}$/), doubleMushOdds: false });
   expect(await store.findAccountByIdentity("discord", "d-1")).toEqual(account);
   expect(await store.identities(account.id)).toHaveLength(2);
 

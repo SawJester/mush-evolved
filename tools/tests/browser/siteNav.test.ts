@@ -59,6 +59,7 @@ async function openNav(engine: string, options: BrowserContextOptions, displayNa
         status: "signed_in",
         account: {
           id: "acc_1",
+          publicId: "0123456789abcdef01234567",
           displayName,
           providers: ["google"],
           renameAllowedAt: null,

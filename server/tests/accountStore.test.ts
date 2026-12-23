@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore, nameKey, RENAME_INTERVAL_MS, type SqlDatabase } from "../src/accountStore.ts";
-import { migratedDatabase, migrationFiles } from "./sqliteD1.ts";
+import { migratedDatabase, MIGRATIONS_DIR, migrationFiles } from "./sqliteD1.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
+const PUBLIC_ID = /^[0-9a-f]{24}$/;
 
 let db: SqlDatabase;
 let store: AccountStore;
@@ -30,11 +34,44 @@ describe("migrations", () => {
   });
 });
 
+describe("public IDs (#805)", () => {
+  it("gives each account that existed before the migration its own", () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const apply = (files: string[]) => files.forEach((f) => sqlite.exec(readFileSync(resolve(MIGRATIONS_DIR, f), "utf8")));
+    const files = migrationFiles();
+    const at = files.indexOf("0019_public_id.sql");
+    apply(files.slice(0, at));
+    const insert = sqlite.prepare("INSERT INTO accounts (id, display_name, name_key, created_at) VALUES (?, ?, ?, 1)");
+    for (const name of ["a", "b", "c"]) insert.run(name, name, name);
+    apply(files.slice(at));
+    const ids = sqlite.prepare("SELECT public_id FROM accounts").all().map((r) => r.public_id);
+    expect(new Set(ids).size).toBe(3);
+    for (const id of ids) expect(id).toMatch(PUBLIC_ID);
+  });
+
+  it("gives each new account its own, which a rename doesn't change", async () => {
+    const chun = await newAccount("Chun");
+    const roland = await newAccount("Roland");
+    const before = (await store.getAccount(chun.id))!.publicId;
+    expect(before).toMatch(PUBLIC_ID);
+    expect((await store.getAccount(roland.id))!.publicId).not.toBe(before);
+    expect(await store.rename(chun.id, "Paola", 5000)).toBe("ok");
+    expect((await store.getAccount(chun.id))!.publicId).toBe(before);
+  });
+
+  it("can't be shared by two accounts", async () => {
+    const chun = await newAccount("Chun");
+    const roland = await newAccount("Roland");
+    const { publicId } = (await store.getAccount(chun.id))!;
+    await expect(db.prepare("UPDATE accounts SET public_id = ? WHERE id = ?").bind(publicId, roland.id).run()).rejects.toThrow(/UNIQUE/);
+  });
+});
+
 describe("accounts", () => {
   it("creates an account and finds it by its identity", async () => {
     const account = await newAccount("Chun", "g-1", 5);
     expect(account).toEqual({ id: expect.any(String), displayName: "Chun", createdAt: 5, renamedAt: null });
-    expect(await store.getAccount(account.id)).toEqual({ ...account, doubleMushOdds: false });
+    expect(await store.getAccount(account.id)).toEqual({ ...account, publicId: expect.stringMatching(PUBLIC_ID), doubleMushOdds: false });
     expect(await store.findAccountByIdentity("google", "g-1")).toEqual(account);
     expect(await store.findAccountByIdentity("discord", "g-1")).toBeNull();
   });

@@ -9467,3 +9467,9 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **Decided by the owner:** the page bar stays until the jump dialog (#815) is in. The assistant's own choices are listed in `docs/plans/archive/chat-pages.md`.
 - **What needed correction:** 103 jsdom tests passed while two scrolling bugs were in, since jsdom has no layout. A throwaway page with the real `Thread` and 3000 messages, measured in Chromium and Firefox at 420px and 360px, found both: ‹ in the page bar got stuck, because the next page's first row touching the bottom edge counted as on screen; and a window resize that shortened the rows was taken for the reader scrolling.
 - **What worked:** measuring where a message sits on screen before and after each change, rather than looking at screenshots. Gemini's check of the French and Spanish strings led to "derniers messages" and "últimos mensajes". A native reader hasn't checked them.
+
+## 2026-12-22: A permanent public ID for every account (#805)
+
+- **What:** `accounts.public_id` (migration 0019), 24 random hex characters, for profile links. `/api/me` returns it to the account itself; nothing shows it yet.
+- **Decided by the owner:** random rather than an autoincrementing counter, which would show sign-up order and account totals and let anyone list every profile. 24 characters rather than the proposed 16: IDs are permanent, so they can't be lengthened later. A clash isn't retried, and there is no table of used IDs: the unique index covers live accounts, and the odds cover deleted ones.
+- **Changed from the issue's sketch:** a database trigger sets the ID, not `AccountStore`. Migrations run before the new Worker is live, so the old one could otherwise create accounts without an ID.

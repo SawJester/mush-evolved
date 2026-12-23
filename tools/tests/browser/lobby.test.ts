@@ -66,6 +66,7 @@ async function openAboardLobby(options: object, locale: string): Promise<Page> {
         status: "signed_in",
         account: {
           id: "acc_1",
+          publicId: "0123456789abcdef01234567",
           displayName: "Alice",
           providers: ["google"],
           renameAllowedAt: null,

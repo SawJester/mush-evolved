@@ -40,7 +40,10 @@ export type MeResponse = (
   | {
       status: "signed_in";
       account: {
+        /** The internal ID. Only ever sent to the account itself, never on a public route. */
         id: string;
+        /** The permanent, random ID in the public profile link (#805). It never changes, whatever the player renames to. */
+        publicId: string;
         displayName: string;
         /** Sign-in methods linked to the account, at most one per provider. */
         providers: AuthProvider[];

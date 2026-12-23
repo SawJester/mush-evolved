@@ -708,6 +708,7 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
       status: "signed_in",
       account: {
         id: account.id,
+        publicId: account.publicId,
         displayName: account.displayName,
         providers,
         renameAllowedAt: allowedAt !== null && allowedAt > deps.now ? allowedAt : null,

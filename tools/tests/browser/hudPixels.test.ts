@@ -48,7 +48,7 @@ async function enterGame(options: BrowserContextOptions): Promise<Page> {
       contentType: "application/json",
       body: JSON.stringify({
         status: "signed_in",
-        account: { id: "acc_1", displayName: "Alice", providers: ["google"], renameAllowedAt: null, aboard: true, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
+        account: { id: "acc_1", publicId: "0123456789abcdef01234567", displayName: "Alice", providers: ["google"], renameAllowedAt: null, aboard: true, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
         singlePlayer: true,
       }),
     }),

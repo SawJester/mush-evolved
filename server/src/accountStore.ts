@@ -49,6 +49,8 @@ export interface Account {
 
 /** An account as `getAccount` reads it. */
 export interface AccountWithSettings extends Account {
+  /** The permanent ID in the public profile link (#805), set by a database trigger when the account is created. */
+  publicId: string;
   doubleMushOdds: boolean;
 }
 
@@ -152,12 +154,12 @@ export class AccountStore {
     return "ok";
   }
 
-  /** The account, with its private double Mush odds setting (#688) for `/api/me`. */
+  /** The account, with its public ID (#805) and its private double Mush odds setting (#688) for `/api/me`. */
   async getAccount(id: string): Promise<AccountWithSettings | null> {
     const row = await this.db
-      .prepare(`SELECT ${ACCOUNT_COLUMNS}, double_mush_odds AS doubleMushOdds FROM accounts WHERE id = ?`)
+      .prepare(`SELECT ${ACCOUNT_COLUMNS}, public_id AS publicId, double_mush_odds AS doubleMushOdds FROM accounts WHERE id = ?`)
       .bind(id)
-      .first<Account & { doubleMushOdds: number }>();
+      .first<Account & { publicId: string; doubleMushOdds: number }>();
     return row && { ...row, doubleMushOdds: row.doubleMushOdds === 1 };
   }
 
