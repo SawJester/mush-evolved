@@ -233,6 +233,54 @@
   }
 }
 
+/* The aimed hunter's death, from the original (SpaceBattle.hx, 30 fps): tinted red, it shakes on the diagonal (6px,
+   turning back at 3/4 the distance every 2 frames) while it fades out over 25 frames. PatrolCockpit removes it when
+   space-vanish ends, so that one always plays. */
+.space-dying {
+  animation:
+    space-shake 0.533s step-end,
+    space-vanish 0.833s linear forwards;
+}
+.space-dying .fx-sprite {
+  filter: url(#space-red);
+}
+.space-tint {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+@keyframes space-shake {
+  0% {
+    translate: -4.5px -4.5px;
+  }
+  12.5% {
+    translate: 3.4px 3.4px;
+  }
+  25% {
+    translate: -2.5px -2.5px;
+  }
+  37.5% {
+    translate: 1.9px 1.9px;
+  }
+  50% {
+    translate: -1.4px -1.4px;
+  }
+  62.5% {
+    translate: 1.1px 1.1px;
+  }
+  75% {
+    translate: -0.8px -0.8px;
+  }
+  87.5% {
+    translate: 0.6px 0.6px;
+  }
+}
+@keyframes space-vanish {
+  to {
+    opacity: 0;
+  }
+}
+
 /* The hunters you are not aiming at, in the bottom-left corner: one sprite a kind with how many, however big the wave,
    the kinds stacked one over another (a second column if they run out of height). */
 .space-pack {
@@ -346,6 +394,9 @@ button.space-hunter:focus-visible {
   .space-sway,
   .space-reticle .hit {
     animation: none;
+  }
+  .space-dying {
+    animation: space-vanish 0.833s linear forwards;
   }
 }
 /* A turret, its chair and whoever sits on it (TurretSeat.tsx), laid out as in its turret room, at half size. */

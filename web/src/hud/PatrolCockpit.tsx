@@ -25,7 +25,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { FxSprite } from "./FxSprite.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
-import { NO_FORMATION, aimedSlot, hunterIn, nextOfKind, stepAim, track } from "./hunterSlots.ts";
+import { NO_FORMATION, aimedSlot, hunterIn, lostTarget, nextOfKind, stepAim, track } from "./hunterSlots.ts";
 import { spaceSky } from "./spaceSky.ts";
 import { useSignalName } from "./Signals.tsx";
 import { useBand } from "./RoomOverlay.tsx";
@@ -128,10 +128,22 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
 
   // Derived state, adjusted while rendering: `track` hands back the same object unless the hunters changed.
   const [kept, setKept] = useState(NO_FORMATION);
+  const [aim, setAimSlot] = useState(0);
+  // The hunter you were aiming at that has just gone: its death plays in the reticle before the next target shows. As in
+  // the original, any hunter that leaves plays it. A merchant doesn't: it usually leaves because it fled.
+  const [dying, setDying] = useState<{ id: string; type: HunterView["type"]; number: number }>();
   const formation = track(kept, list);
-  if (formation !== kept) setKept(formation);
-
-  const [aim, setAim] = useState(0);
+  if (formation !== kept) {
+    setKept(formation);
+    const lost = lostTarget(kept, formation, aim);
+    const type = HUNTER_TYPES.find((k) => k === lost?.kind);
+    if (lost && type) setDying({ id: lost.id, type, number: lost.number });
+  }
+  /** Aiming elsewhere cuts the death short. */
+  const setAim = (next: number) => {
+    setDying(undefined);
+    setAimSlot(next);
+  };
   const slot = aimedSlot(formation, aim);
   const targetId = hunterIn(formation, slot);
   const target = list.find((h) => h.id === targetId);
@@ -172,7 +184,27 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
       <div className="space-scene">
         {craft && <div className="space-ship">{craft}</div>}
         <ShipTurrets view={view} layout={layout} />
-        {target && slot !== undefined && (
+        {dying && (
+          <div className="space-aim" aria-live="polite">
+            <RedTint />
+            <div className="space-sway" aria-hidden="true">
+              <div className="space-reticle">
+                <div
+                  key={dying.id}
+                  className="space-dying"
+                  style={aimSize(dying.type)}
+                  onAnimationEnd={(e) => {
+                    if (e.animationName === "space-vanish") setDying(undefined);
+                  }}
+                >
+                  <FxSprite slice={SPRITES[dying.type]} className={aimScale(dying.type) === 2 ? "x2" : undefined} />
+                </div>
+              </div>
+            </div>
+            <CraftReadout name={t(($) => $.turret.hunter, { kind: t(($) => $.turret.kinds[dying.type]), index: dying.number })} hp={0} />
+          </div>
+        )}
+        {!dying && target && slot !== undefined && (
           <div className="space-aim" aria-live="polite">
             <div className="space-sway" aria-hidden="true">
               <div className="space-reticle">
@@ -243,6 +275,18 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
         {Children.count(children) > 0 && <div className="space-actions">{children}</div>}
       </TechnoBox>
     </section>
+  );
+}
+
+/** The original's colour transform on a dying hunter (SpaceBattle.hx: red +255, blue x-1), which CSS filters can't
+ *  express: every pixel becomes (255, its green, 0). Used by `.space-dying` in space.css. */
+function RedTint() {
+  return (
+    <svg className="space-tint" aria-hidden="true">
+      <filter id="space-red" colorInterpolationFilters="sRGB">
+        <feColorMatrix values="1 0 0 0 1  0 1 0 0 0  0 0 -1 0 0  0 0 0 1 0" />
+      </filter>
+    </svg>
   );
 }
 

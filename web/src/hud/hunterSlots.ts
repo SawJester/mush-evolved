@@ -83,5 +83,12 @@ export function nextOfKind(f: Formation, aim: number, kind: string): number {
   return own.find((s) => s > at) ?? own[0] ?? aim;
 }
 
+/** The target you were aiming at in `prev`, if it is gone from `next`: its death plays in the cockpit. */
+export function lostTarget(prev: Formation, next: Formation, aim: number): { id: string; kind: string; number: number } | undefined {
+  const id = hunterIn(prev, aimedSlot(prev, aim));
+  if (id === undefined || next.slots[id] !== undefined) return undefined;
+  return { id, kind: prev.kinds[id]!, number: prev.numbers[id]! };
+}
+
 /** The hunter in a slot. */
 export const hunterIn = (f: Formation, slot: number | undefined): string | undefined => Object.keys(f.slots).find((id) => f.slots[id] === slot);

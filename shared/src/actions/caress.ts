@@ -58,7 +58,7 @@ export class CaressAction extends Action<CaressActionData> {
     const item = state.items.find((i) => i.id === target.item);
     if (item?.type === CAT_ITEM) {
       recordShipStat(state, "schrodinger_scratches");
-      if (item.mush) contaminate(state, player, 1, [item.mushBy]);
+      if (item.mush) contaminate(state, player, state.config.schrodinger.scratchSpores, [item.mushBy]);
     }
   }
 }

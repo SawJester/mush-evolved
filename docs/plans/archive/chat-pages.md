@@ -167,3 +167,21 @@ Choices made by the AI and not asked (2026-11-27; open to change):
 
 **Known limitation** (from the issue): single-line reads stay on the device until the point catches up, so another
 device can show a line as unread, and badge counts can differ between devices until then.
+
+## Scrolling instead of pages ([#814](https://github.com/nearbear/mush-evolved/issues/814))
+
+Built 2026-12-22. The stored pages of 50 and the `chatPage` message are unchanged; this is a client change. A feed is now
+a run of loaded pages that grows as you scroll towards either end (`web/src/hud/chatRange.ts`, `FeedScroller.tsx`), so an
+older page is no longer fixed on its own.
+
+Decided by the owner on 2026-12-22: the page bar stays until the jump dialog
+([#815](https://github.com/nearbear/mush-evolved/issues/815)) is in. It follows the scroll and is for long jumps.
+
+Choices made by the AI and not asked (open to change):
+
+- **A page bar click** loads that page alone, then reading goes on both ways. Back lands at the page's end, forward at
+  its start, as before.
+- **A thread's opening message** shows only at the very start of the feed, not above every page.
+- **Arriving messages are read** only when the feed is at the bottom, since someone reading back doesn't see them.
+- **The Back to latest count** is messages by others since the reader left the bottom, not the channel's unread count.
+- **The Room tab** keeps its own Load older button.

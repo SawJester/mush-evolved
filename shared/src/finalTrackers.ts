@@ -50,6 +50,8 @@ export function finalTrackersView(state: Readonly<GameState>): FinalTrackers | n
     return {
       ...basePlanets[i]!,
       sectors: real ? real.sectors.map((s) => s.tag) : basePlanets[i]!.sectors,
+      // Nothing is left to travel to, so the final report lists every planet alike, lost ones included (owner, 2026-12-22).
+      stale: false,
     };
   });
 

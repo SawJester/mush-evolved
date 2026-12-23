@@ -6,7 +6,7 @@ export const MUSH_CONFIG = {
   infection: { capacity: 3, mushophageBonus: 1, startingContaminated: 2, startingLevel: 1 },
   // Confirmed 2026-10-15: spiking costs 1 AP and 1 spore, and raises a human's contamination by 1.
   // Owner, 2026-11-25: the Infector Mush skill holds 2 spike charges; the first spike starts the cooldown and both come back when it ends.
-  spike: { cost: { ap: 1 }, cooldownCycles: 4, infectorCharges: 2 },
+  spike: { cost: { ap: 1, spores: 1 }, cooldownCycles: 4, infectorCharges: 2 },
   bodyTransfer: { cost: { ap: 0 } },
   resetSkills: { cost: { ap: 2 } },
   // Owner, 2026-11-23 (matching eMush): Mass Mushification costs 2 AP and 2 spores, once per game, drains 2 AP from living humans and soils every living player.

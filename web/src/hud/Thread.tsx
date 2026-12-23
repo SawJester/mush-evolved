@@ -1,7 +1,7 @@
 import { Fragment, memo, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
-import { chatPageOf, everyoneChannel, jsonEqual, mentionsEveryone, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
+import { chatPageOf, countInRanges, everyoneChannel, jsonEqual, mentionsEveryone, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages, type ChatPagesError } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
@@ -14,7 +14,8 @@ import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
-import { Scroller } from "./Scroller.tsx";
+import { FeedScroller } from "./FeedScroller.tsx";
+import { useChatRange, type ChatRange } from "./chatRange.ts";
 import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
@@ -106,33 +107,51 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const enabled = own || hackTarget !== undefined;
   const live = view.chat.filter((m) => m.channel === channel);
   const counts = threadLinks && messageCounts(view);
-  const paging = usePaging(view, channel);
-  const messages = paging.messages ?? live;
+  // A replay's viewer only watches, so "the dead can read, but not post" doesn't apply to them.
+  const replay = useReplayHud() !== null;
+  const range = useChatRange(view, channel, replay);
+  const { messages } = range;
   const actions = useHandlers(onSend, onToggle, threadLinks);
   const total = view.chatCounts[channel] ?? 0;
   const unheard = view.chatUnheard?.[channel];
   const unread = useUnreadSeqs(channel, total, view.you.id);
-  const marking = useReadMarking(channel, total, paging.latest, readable, live, unheard, unread);
+  const marking = useReadMarking(channel, total, !range.away, readable, live, unheard, unread);
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
-  const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
-  useJump(channel, readable, paging, marking.feed);
-  // Unsent messages sit at the tail of the latest page, where they'll land (#588).
-  const unsent = readable && paging.latest && outboxCount > 0;
+  const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, range, unheard, marking.feed);
+  useJump(channel, readable, range, marking.feed);
+  // Unsent messages sit after the newest message, where they'll land (#588).
+  const unsent = readable && range.following && outboxCount > 0;
   const rows = readable && (messages.length > 0 || unsent);
-  // A replay's viewer only watches, so "the dead can read, but not post" doesn't apply to them.
-  const replay = useReplayHud() !== null;
+  // What came since the reader left the bottom, by others and heard.
+  const { awaySince } = range;
+  const arrived =
+    awaySince === null
+      ? 0
+      : Math.max(0, total - awaySince - countInRanges(unheard, awaySince, total) - live.filter((m) => m.seq >= awaySince && m.from === view.you.id && !m.system).length);
+  const toLatest = useToLatest(range, marking.feed);
+  const atStart = range.from <= range.first;
   return (
     <div className="thread">
       {/* The page bar goes in the iTrackie's header while this channel is on screen (itrackieHead.tsx). */}
-      {readable && paging.last > paging.first && (
+      {readable && range.last > range.first && (
         <HeadTools active={active}>
-          <PageBar paging={paging} />
+          <PageBar range={range} />
         </HeadTools>
       )}
       {/* The unread bar floats over the top of the feed, so the messages scroll on under it (owner, 2026-12-13). */}
       <div className="thread-body">
       {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
-      <Scroller items={messages.length + (unsent ? outboxCount : 0)} scrollKey={paging.page} top={paging.fromTop}>
+      <FeedScroller
+        place={range.place}
+        ready={range.older !== "loading"}
+        following={range.following}
+        onNearTop={range.loadOlder}
+        onNearBottom={range.loadNewer}
+        onBottom={range.onBottom}
+        onHidden={range.onHidden}
+        onScrolledTo={range.onScrolledTo}
+      >
+        {readable && <LoadMore state={range.older} atStart={atStart} onLoad={range.loadOlder} />}
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
@@ -143,11 +162,9 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           onClick={marking.onClick}
           onKeyDown={rows ? marking.onKeyDown : undefined}
         >
-          {readable && head}
+          {readable && atStart && range.older !== "loading" && head}
           {!readable && <li className="sub">{t(($) => $.itrackie.needITrackieRead)}</li>}
-          {readable && paging.loading && <li className="sub">{t(($) => $.itrackie.pages.loading)}</li>}
-          {readable && paging.error && <li className="sub chat-pages-error"><PagesError error={paging.error} /></li>}
-          {readable && !paging.loading && !paging.error && messages.length === 0 && !unsent && <li className="sub">{t(($) => $.itrackie.noMessages)}</li>}
+          {readable && atStart && range.following && range.older === "ready" && messages.length === 0 && !unsent && <li className="sub">{t(($) => $.itrackie.noMessages)}</li>}
           {messages.map((m, i) => {
             const thread = threadLinks && !m.system ? view.threads.find((th) => th.from === m.seq) : undefined;
             const mine = m.from === view.you.id;
@@ -171,7 +188,13 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           })}
           {unsent && <OutboxRows channel={channel} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
         </ol>
-      </Scroller>
+        {readable && range.newer !== "ready" && <LoadStatus state={range.newer} />}
+      </FeedScroller>
+      {readable && range.away && (
+        <button type="button" className="chat-to-latest" onClick={(e) => toLatest(e.currentTarget.matches(":focus-visible"))}>
+          {arrived > 0 ? t(($) => $.itrackie.pages.toLatestNew, { count: arrived }) : t(($) => $.itrackie.pages.toLatest)}
+        </button>
+      )}
       </div>
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
       {onSend && (
@@ -184,8 +207,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
             enabled={enabled}
             placeholder={placeholder ?? ""}
             onSend={(text) => {
-              // Sending always takes you to the latest page, where your message lands.
-              paging.go(null);
+              // Sending always takes you to the newest messages, where yours lands.
+              range.latest();
               actions.send(text, postAs);
             }}
           />
@@ -196,38 +219,47 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
 }, sameThread);
 
 /**
- * Which page of a channel the reader is on (#355). Page n holds `seq` n·50 to n·50+49. Null, the default, is the
- * latest: the newest page alone (nearly empty right after a seal, owner 2026-11-06), and it follows new messages. Any
- * other page is fixed: sealed pages never change, so new messages never move the reader. A page reached by going back
- * (a lower page) opens at its bottom, so you read on from where you were; one reached by going forward opens at its top.
+ * The top of a feed (#814): a "Load more messages" button until the channel's first readable message is loaded.
+ * Scrolling near it loads too, so the button is for the keyboard, screen readers and after a failure. It stays the same
+ * element while loading, so it keeps focus.
  */
-function usePaging(view: PlayerView, channel: ChannelId) {
-  const pages = useChatPages();
-  const total = view.chatCounts[channel] ?? 0;
-  const last = total > 0 ? chatPageOf(total - 1) : 0;
-  // The view carries the open page and the tail; without a page cache (no socket) nothing older can be shown.
-  const first = pages ? 0 : Math.max(0, last - 1);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [back, setBack] = useState(false);
-  const page = picked !== null && picked < last ? picked : null;
-  // The view carries the open page and the tail; anything older comes from the cache.
-  const older = page !== null && page < last - 1;
-  const fetched = older ? pages?.get(channel, page) : undefined;
-  useEffect(() => {
-    if (older && page !== null) pages?.request(channel, page);
-  }, [older, page, channel, pages]);
-  const shown = page ?? last;
-  const messages = older ? (fetched ?? []) : view.chat.filter((m) => m.channel === channel && chatPageOf(m.seq) === shown);
-  const go = (to: number | null) => {
-    const next = to === null || to >= last ? null : Math.max(first, to);
-    setBack((next ?? last) < shown);
-    setPicked(next);
-  };
-  const latest = page === null;
-  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, error: older ? pages?.error : undefined, go };
+function LoadMore({ state, atStart, onLoad }: { state: ChatRange["older"]; atStart: boolean; onLoad: () => void }) {
+  const { t } = useTranslation();
+  if (state === "failed" || state === "unavailable") return <LoadStatus state={state} />;
+  const loading = state === "loading";
+  if (atStart && !loading) return null;
+  return (
+    <button type="button" className="chat-load-more" aria-disabled={loading} onClick={() => !loading && onLoad()}>
+      {loading ? t(($) => $.itrackie.pages.loading) : t(($) => $.itrackie.pages.loadMore)}
+    </button>
+  );
 }
 
-type Paging = ReturnType<typeof usePaging>;
+/** An end of the feed whose page is on its way, or didn't come. */
+function LoadStatus({ state }: { state: Exclude<ChatRange["older"], "ready"> }) {
+  const { t } = useTranslation();
+  if (state === "loading") return <p className="sub chat-load-status">{t(($) => $.itrackie.pages.loading)}</p>;
+  return (
+    <p className="sub chat-load-status chat-pages-error">
+      <PagesError error={state} />
+    </p>
+  );
+}
+
+/** Back to the newest message. From the keyboard, focus follows to it: the button is about to go. */
+function useToLatest(range: ChatRange, feed: React.RefObject<HTMLOListElement | null>): (focus: boolean) => void {
+  const focusLast = useRef(false);
+  useEffect(() => {
+    if (!focusLast.current || range.away) return;
+    focusLast.current = false;
+    const rows = feed.current?.querySelectorAll<HTMLElement>(":scope > li[data-seq]");
+    rows?.[rows.length - 1]?.focus({ preventScroll: true });
+  });
+  return (focus) => {
+    focusLast.current = focus;
+    range.latest();
+  };
+}
 
 /**
  * What a feed says when an older chat page can't come (a replay's chat file missing or not loaded, #606), with a
@@ -262,8 +294,8 @@ function useUnreadSeqs(channel: ChannelId, total: number, me: string): (m: Pick<
 
 /**
  * Marking a channel's messages read (#513, replacing #400's "read everything up to it"). A message is read on its own by
- * a mouse rest, a tap or keyboard focus (`useFeedReading`). A message that arrives while the feed is on screen, on the
- * latest page, in a visible and focused window, is read (Discord's behaviour), so the open channel's badge doesn't grow
+ * a mouse rest, a tap or keyboard focus (`useFeedReading`). A message that arrives while the feed is on screen, at the
+ * bottom of the latest page, in a visible and focused window, is read (Discord's behaviour), so the open channel's badge doesn't grow
  * as people talk; only the arriving messages are, never older unread ones (owner, 2026-11-27). Your own messages are
  * read wherever you are (`useOwnMessagesRead` in ITrackie.tsx). "On screen" is read from the DOM: hidden tabs, threads, private channels
  * and phone panels are hidden with CSS (closed features unmount), so a feed with no layout boxes isn't being watched.
@@ -315,7 +347,7 @@ function useReadMarking(
  * The unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning true) finds the oldest unread
  * message; once it is read, tracking moves to the next oldest unread, or clears when none is left. With none tracked,
  * unread that arrives unmarked (the window wasn't focused) starts tracking it. The bar shows while that message is out
- * of sight: on an earlier page, or scrolled above the feed. With no read store nothing is tracked.
+ * of sight: on a page not loaded, or scrolled out of the feed. With no read store nothing is tracked.
  */
 function useUnreadBar(
   channel: ChannelId,
@@ -323,7 +355,7 @@ function useUnreadBar(
   active: boolean,
   live: readonly ChatLine[],
   me: string,
-  paging: Paging,
+  range: ChatRange,
   unheard: readonly SeqRange[] | undefined,
   feed: React.RefObject<HTMLOListElement | null>,
 ) {
@@ -347,11 +379,11 @@ function useUnreadBar(
     if (on) setAt((prev) => (prev === null ? null : place()));
   }, [read, local]);
 
-  const placement = dividerPlacement(at, total, paging.page, unheard);
+  const placement = dividerPlacement(at, total, range, unheard);
   // Whether the oldest unread row is on screen. True until an observer says otherwise (jsdom has none).
   const [inView, setInView] = useState(true);
   const el = useRef<HTMLLIElement | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-query when the page or its loaded rows change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-query when the loaded rows change.
   useEffect(() => {
     if (placement.targetSeq === null) {
       el.current = null;
@@ -375,13 +407,13 @@ function useUnreadBar(
       el.current = null;
       setInView(true);
     };
-  }, [feed, placement.targetSeq, paging.page, paging.loading, paging.messages.length]);
+  }, [feed, placement.targetSeq, range.from, range.to, range.messages.length]);
 
-  // A jump to an earlier page scrolls once the page is shown (and fetched). This runs after `Scroller`'s own scroll to
-  // the page's top: a child's effects run first.
-  const pending = useRef<{ focus: boolean } | null>(null);
+  // A jump to a page not loaded scrolls once it is there. This runs after `FeedScroller`'s own scroll, made as the rows
+  // were committed.
+  const pending = useRef<{ focus: boolean; page: number } | null>(null);
   useEffect(() => {
-    if (!pending.current || paging.loading) return;
+    if (!pending.current || !range.holds(pending.current.page)) return;
     const { focus } = pending.current;
     pending.current = null;
     if (el.current) reveal(el.current, focus);
@@ -393,19 +425,19 @@ function useUnreadBar(
     /** `focus`: from the keyboard, so focus follows to the oldest unread message (the bar is about to go). */
     jump: (focus: boolean) => {
       if (placement.jumpPage !== null) {
-        pending.current = { focus };
-        paging.go(placement.jumpPage);
+        pending.current = { focus, page: placement.jumpPage };
+        range.show(placement.jumpPage);
       } else if (el.current) reveal(el.current, focus);
     },
   };
 }
 
 /**
- * Going to a message from outside (#618, chatJump.ts): turns to its page (the cache fetches a stored one), then, once
- * that page is shown, scrolls to the message and highlights it. Like the unread bar's jump, the scroll runs after
- * `Scroller`'s own (a child's effects run first). A message not found on its page (no longer readable) is given up on.
+ * Going to a message from outside (#618, chatJump.ts): loads its page (with the pages between left out when it is
+ * far; reading goes on from there both ways, #814), then, once it is there, scrolls to the message and highlights it. Like the unread bar's jump, the scroll runs after
+ * `FeedScroller`'s own. A message not found on its page (no longer readable) is given up on.
  */
-function useJump(channel: ChannelId, readable: boolean, paging: Paging, feed: React.RefObject<HTMLOListElement | null>) {
+function useJump(channel: ChannelId, readable: boolean, range: ChatRange, feed: React.RefObject<HTMLOListElement | null>) {
   const { target, done } = useJumpTarget(channel);
   const started = useRef<number | null>(null);
   const waiting = useRef<{ id: number; seq: number; focus: boolean } | null>(null);
@@ -417,11 +449,11 @@ function useJump(channel: ChannelId, readable: boolean, paging: Paging, feed: Re
       return;
     }
     waiting.current = target;
-    paging.go(chatPageOf(target.seq));
+    range.show(chatPageOf(target.seq));
   });
   useEffect(() => {
     const w = waiting.current;
-    if (!w || paging.loading || paging.page !== chatPageOf(w.seq)) return;
+    if (!w || !range.holds(chatPageOf(w.seq))) return;
     waiting.current = null;
     done(w.id);
     const row = feed.current?.querySelector<HTMLElement>(`li[data-seq="${w.seq}"]`);
@@ -463,10 +495,12 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
  * gets the short form as a phone does. The arrows, pinned to the ends, and the numbers between them are text links,
  * the current page plain bold text (owner, 2026-11-29); the arrows are bold and larger, with a tap target wider than
  * the text (owner, 2026-12-03). Shown once a channel has more than one page. Page numbers start at 1 on screen.
+ * Since #814 the feed scrolls through pages by itself: the bar follows it and is for long jumps, until the jump dialog
+ * (#815) replaces it (owner, 2026-12-22).
  */
-function PageBar({ paging }: { paging: Paging }) {
+function PageBar({ range }: { range: ChatRange }) {
   const { t } = useTranslation();
-  const { page, latest, first, last, go } = paging;
+  const { page, away, first, last, go, latest } = range;
   if (last <= first) return null;
   return (
     <nav className="chat-pages" aria-label={t(($) => $.itrackie.pages.label)}>
@@ -492,7 +526,7 @@ function PageBar({ paging }: { paging: Paging }) {
               key={p}
               className="chat-page"
               aria-label={t(($) => $.itrackie.pages.page, { page: p + 1 })}
-              onClick={() => go(p === last ? null : p)}
+              onClick={() => go(p)}
             >
               {p + 1}
             </button>
@@ -500,10 +534,10 @@ function PageBar({ paging }: { paging: Paging }) {
         )}
       </span>
       <span className="chat-page-of">{t(($) => $.itrackie.pages.of, { page: page + 1, pages: last + 1 })}</span>
-      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(page + 1)} aria-label={t(($) => $.itrackie.pages.next)}>
+      <button type="button" className="chat-page-step" disabled={page >= last} onClick={() => go(page + 1)} aria-label={t(($) => $.itrackie.pages.next)}>
         ›
       </button>
-      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(null)} aria-label={t(($) => $.itrackie.pages.latest)}>
+      <button type="button" className="chat-page-step" disabled={!away} onClick={latest} aria-label={t(($) => $.itrackie.pages.latest)}>
         »
       </button>
     </nav>

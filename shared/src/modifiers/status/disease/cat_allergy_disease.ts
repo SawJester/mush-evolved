@@ -4,12 +4,11 @@ import { CAT_ITEM } from "../../../itemIds.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { containerRoom } from "../../../containerRoom.ts";
 import type { GameState, PlayerState, RoomId } from "../../../types.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
+
+const N = STATUS_NUMBERS.cat_allergy_disease;
 
 export const CAT_ALLERGY = "cat_allergy_disease";
-/** Morale lost each time the carrier and Schrödinger meet. */
-const MORALE_LOSS = 1;
-/** How much likelier an injury is with Schrödinger in the room. */
-const INJURY_FACTOR = 3;
 /** What holding him gives a carrier. */
 const ON_HOLD = "quincks_oedema_disease";
 
@@ -30,7 +29,7 @@ function catIn(state: Readonly<GameState>, room: RoomId): boolean {
 /** A carrier meets the cat: a sneeze (special logs) and, for a human, 1 morale. */
 function react(state: GameState, player: PlayerState): void {
   sneeze(state, player);
-  if (diseaseAffects(player)) gainMorale(state, player, -MORALE_LOSS);
+  if (diseaseAffects(player)) gainMorale(state, player, -N.moraleLoss);
 }
 
 /** Schrödinger just came into `room` (his own move, or carried by `except`): every living carrier there but `except` reacts. */
@@ -55,5 +54,5 @@ export const cat_allergy_disease: Modifier = {
   onEnterRoom(next, player) {
     if (catIn(next, player.room)) react(next, player);
   },
-  actionInjuryRate: (chance, { state, actor }) => (catIn(state, actor.room) ? Math.min(1, chance * INJURY_FACTOR) : chance),
+  actionInjuryRate: (chance, { state, actor }) => (catIn(state, actor.room) ? Math.min(1, chance * N.injuryFactor) : chance),
 };

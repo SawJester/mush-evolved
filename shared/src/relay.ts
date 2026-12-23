@@ -7,6 +7,7 @@
 import { roll, rollFloat, type HasRng } from "./rng.ts";
 import { hasSkill, type SkillId } from "./skills.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
+import { STATUS_NUMBERS } from "./modifiers/status/numbers.ts";
 
 /** The knobs of one thing's formula (`config.pilgred.progress`, `config.research.progress`, `config.project.progress`). */
 export type RelayProgressConfig = { rate: number; mod: number; skillBoost: number; relayPenalty: number };
@@ -41,17 +42,14 @@ export type AssayBatch = { cycle: number; spoiled: { by: PlayerId }[] };
  */
 export type ResearchPool = { tokens: Sample[]; pending: Sample[]; batches: AssayBatch[] };
 
-/** What Migraine takes off each relay contribution (owner, 2026-11-15). */
-export const MIGRAINE_RELAY_MALUS = 2;
-
 /**
  * A contribution's worth before the penalty: `rate * mod / 10` (rounded down), plus `bonus` (e.g. BIOS CPU priority),
- * plus `skillBoost` for each matching skill, minus `MIGRAINE_RELAY_MALUS` for a human with Migraine, never below 0.
+ * plus `skillBoost` for each matching skill, minus `STATUS_NUMBERS.migraine_disease.relayMalus` for a human with Migraine, never below 0.
  */
 export function tokenBase(config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0): number {
   let base = Math.floor((config.rate * config.mod) / 10) + bonus;
   for (const skill of skills) if (hasSkill(player, skill)) base += config.skillBoost;
-  if (player.role === "human" && player.modifiers.includes("migraine_disease")) base -= MIGRAINE_RELAY_MALUS;
+  if (player.role === "human" && player.modifiers.includes("migraine_disease")) base -= STATUS_NUMBERS.migraine_disease.relayMalus;
   return Math.max(0, base);
 }
 

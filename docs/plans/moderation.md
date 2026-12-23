@@ -34,7 +34,7 @@ Every moderator action cites a rule number from the code of conduct. A written r
 
 - **Warning.**
 - **Warning:** the player must acknowledge it before playing again.
-- **Name reset:** the account's name becomes a randomly generated one, immediately, including in a running game. It is a word from a predefined list followed by a number that makes it unique. It doesn't have to look like a reset. There is no follow-up restriction on renaming. Past games' replays keep the name the player had then.
+- **Name reset:** the account's name becomes a randomly generated one, immediately, including in a running game. It is a word from a predefined list followed by a number that makes it unique. It doesn't have to look like a reset. There is no follow-up restriction on renaming. Past games show the player's current name once [#807](https://github.com/nearbear/mush-evolved/issues/807) is built (owner, 2026-12-22); until then they keep the name the player had then.
 - **Game ban** (timed or permanent): no matchmaking. Optionally it also kicks the player from their current game at once.
 - **Site ban** (timed or permanent): a site-banned player can still sign in, read their sanction notice, appeal, and see the read-only pages a signed-out visitor can see. Nothing else.
 - **Kick:** removes the player from their current game, with or without a ban.

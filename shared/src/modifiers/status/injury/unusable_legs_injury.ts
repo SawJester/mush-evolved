@@ -1,8 +1,9 @@
 import { addDisease } from "../../../diseases.ts";
 import { legInjury } from "./legInjury.ts";
 import type { Modifier } from "../../../modifiers.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
 
-const base = legInjury({ maxHpLoss: 4, maxMpLoss: 12 });
+const base = legInjury(STATUS_NUMBERS.unusable_legs_injury);
 
 // Unusable Legs (owner, 2026-11-22; eMushpedia's "Jambes inutilisables"): the upgrade of Mashed Foot and Broken Leg
 // (INJURY_UPGRADES, diseases.ts). -4 max health, -12 max MP (skipped by a wheelchair user), and a Critical Haemorrhage

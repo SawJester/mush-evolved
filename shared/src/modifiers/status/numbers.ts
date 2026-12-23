@@ -1,0 +1,67 @@
+// The numbers of the statuses whose rules aren't in `config`: diseases, injuries, Depression, the bed and Treat Disease.
+// The modifiers in this folder and the statuses' descriptions (effectText.ts) both read them here, so changing one
+// changes the rule and the text together. Losses are positive. A chance or factor is a fraction; the text shows a
+// factor as the percentage it adds or takes away.
+
+export const STATUS_NUMBERS = {
+  // ---- Diseases
+  acid_reflux_disease: { apLoss: 1, moraleLoss: 2, hpLoss: 2 },
+  cat_allergy_disease: { moraleLoss: 1, injuryFactor: 3 },
+  cold_disease: { maxMorale: 3, mpLossChance: 1 / 3, mpLoss: 1, punchDamage: 1 },
+  extreme_tinnitus_disease: { maxMorale: 3, moraleLoss: 2, hpLoss: 2 },
+  flu_disease: { maxHp: 3, maxMorale: 3, mpLossChance: 0.33, mpLoss: 1, hpLossChance: 0.33, hpLoss: 1, dirtChance: 0.4, vomitChance: 0.08 },
+  food_poisoning_disease: { maxHp: 3, maxMorale: 3, extraDamage: 1, sporesFewer: 1, vomitChance: 0.16 },
+  fungal_infection_disease: { maxHp: 2, maxMorale: 2, sporesFewer: 1 },
+  gastroenteritis_disease: { maxMorale: 2, mpLoss: 1, hpLossChance: 0.3, hpLoss: 1, consumeApLoss: 1, vomitChance: 0.16 },
+  migraine_disease: { sectorsFewer: 1, commsFactor: 0.5, relayMalus: 2, noRestChance: 0.3 },
+  pink_eye_disease: { shotFactor: 0.75 },
+  quincks_oedema_disease: { catchDamage: 6, maxHp: 4, moveMp: 1 },
+  rejuvenation_disease: { dirtChance: 0.1, mpLossChance: 0.5, mpLoss: 1, diseaseChance: 0.03, noRestChance: 0.3 },
+  rubella_disease: { maxHp: 3, maxMorale: 3, mpLossChance: 0.5, mpLoss: 1, itchChance: 0.16, noRestChance: 0.3 },
+  sepsis_disease: { catchDamage: 6, hpLoss: 4, moraleLoss: 1 },
+  sinus_storm_disease: { mpLossChance: 0.3, mpLoss: 1, hpLossChance: 0.5, hpLoss: 1, sneezeChance: 0.16, patrolShotFactor: 0.7 },
+  skin_inflammation_disease: { dirtChance: 0.1, itchChance: 0.16, showerDamage: 6 },
+  slight_nausea_disease: { satietyLoss: 1, vomitChance: 0.16 },
+  smallpox_disease: { maxHp: 2, maxMorale: 2, mpLossChance: 0.4, mpLoss: 1, hpLossChance: 0.5, hpLoss: 2 },
+  space_rabies_disease: { foamChance: 0.16, attackChance: 0.16, extraDamage: 1 },
+  syphilis_disease: { maxHp: 3, maxMorale: 3, extraDamage: 2, sneezeChance: 0.16 },
+  tapeworm_disease: { satietyLoss: 2, mealApFactor: 0.5 },
+  vitamin_deficiency_disease: { successFactor: 0.85, weaknessChance: 0.25 },
+  // ---- Disorders
+  depression_disorder: { maxMorale: 2, maxAp: 2 },
+  // ---- Injuries
+  broken_finger_injury: { apCost: 1 },
+  broken_foot_injury: { maxHp: 1, moveMp: 1 },
+  broken_leg_injury: { maxHp: 1, maxMp: 5, moveMp: 1 },
+  broken_nose_injury: { maxHp: 2, maxMorale: 2 },
+  broken_ribs_injury: { apCost: 1, moveMp: 1 },
+  broken_shoulder_injury: { maxHp: 2, shotFactor: 0.8 },
+  bruised_shoulder_injury: { maxHp: 1, shotFactor: 0.9 },
+  burned_arm_injury: { maxHp: 1, apCost: 2 },
+  burnt_hand_injury: { maxHp: 1, apCost: 1 },
+  busted_arm_joint_injury: { maxHp: 4, apCost: 2, shotFactor: 0.8 },
+  critical_haemorrhage_injury: { maxHp: 2, hpLoss: 2 },
+  damaged_ears_injury: { maxHp: 2 },
+  destroyed_ears_injury: { maxHp: 3, maxMorale: 1 },
+  haemorrhage_injury: { maxHp: 1, hpLoss: 1 },
+  head_trauma_injury: { maxHp: 3, maxMorale: 3, actionDeathChance: 0.5, cycleDeathChance: 0.25 },
+  liver_disfunction_injury: { maxHp: 2, apCost: 1, consumeApLoss: 2, vomitChance: 0.4 },
+  lodged_bullet_injury: { maxHp: 2, apCost: 1 },
+  mashed_foot_injury: { maxHp: 1, maxMp: 3, moveMp: 1 },
+  missing_finger_injury: { haemorrhageChance: 0.2, maxHp: 1, apCost: 1 },
+  missing_teeth_injury: { maxMorale: 2 },
+  open_air_brain_injury: { maxHp: 5, maxMorale: 2 },
+  punctured_lung_injury: { maxHp: 2, hpLoss: 2, apCost: 2 },
+  shattered_arm_injury: { maxHp: 3, apCost: 3, shotFactor: 0.6 },
+  shattered_shoulder_injury: { maxHp: 3, apCost: 2, shotFactor: 0.6 },
+  shredded_hand_injury: { maxHp: 2, apCost: 2, shotFactor: 0.6 },
+  stunned_injury: { moveMp: 1 },
+  // The 90% burn also has everything the 50% burn does.
+  third_degree_50_injury: { diseaseChance: 0.03, apCost: 1 },
+  third_degree_90_injury: { maxHp: 4 },
+  unusable_legs_injury: { maxHp: 4, maxMp: 12 },
+  // ---- Others
+  hyperactive: { mp: 1 },
+  lying_down: { ap: 1 },
+  treat_disease: { extraCycles: 1 },
+} as const satisfies Readonly<Record<string, Readonly<Record<string, number>>>>;

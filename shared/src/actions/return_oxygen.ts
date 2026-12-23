@@ -6,6 +6,7 @@ import { removeItem } from "../items.ts";
 import { logSecret } from "../log.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { OXYGEN_PER_CAPSULE } from "../itemTypes.ts";
 
 export type ReturnOxygenActionData = { type: "return_oxygen"; equipment: string };
 
@@ -42,7 +43,7 @@ export class ReturnOxygenAction extends Action<ReturnOxygenActionData> {
   override apply(state: GameState, player: PlayerState, _target: ReturnOxygenActionData): void {
     const capsule = carriedCapsule(state, player, OXYGEN_CAPSULE_ITEM)!;
     removeItem(state, capsule.id);
-    state.ship.oxygen += 1;
+    state.ship.oxygen += OXYGEN_PER_CAPSULE;
     recordStat(state, player, "oxygen_capsules_moved");
     logSecret(state, player.id, "returnedOxygen", { name: player.character });
   }

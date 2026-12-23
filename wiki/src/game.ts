@@ -14,6 +14,7 @@ import {
   wikiLanguage,
   WIKI_ITEM_GROUPS,
   examineFlavourKey,
+  fillEffectText,
   hybridParents,
   itemDescriptionKey,
   wikiEquipmentFacts,
@@ -43,7 +44,8 @@ import frSite from "../../web/src/locales/fr/site.json";
 
 /**
  * Each language's catalog as the game builds it (web/src/i18n/index.ts): site + game UI strings with shared's names
- * merged over (`rooms`, `equipment` and `items` whole, and `skills.names`). Skill names live only in shared.
+ * merged over (`rooms`, `equipment` and `items` whole, and `skills.names`), and the rules' numbers filled into the
+ * descriptions (shared's effectText.ts). Skill names live only in shared.
  */
 const mergeLocale = <S extends object, G extends { skills: object }, N extends { skills: object }>(site: S, game: G, names: N) => ({
   ...site,
@@ -52,9 +54,9 @@ const mergeLocale = <S extends object, G extends { skills: object }, N extends {
   skills: { ...game.skills, ...names.skills },
 });
 const LOCALES: Record<string, unknown> = {
-  en: mergeLocale(enSite, enGame, namesEn),
-  fr: mergeLocale(frSite, frGame, namesFr),
-  es: mergeLocale(esSite, esGame, namesEs),
+  en: mergeLocale(enSite, fillEffectText(enGame, "en", DEFAULT_CONFIG), namesEn),
+  fr: mergeLocale(frSite, fillEffectText(frGame, "fr", DEFAULT_CONFIG), namesFr),
+  es: mergeLocale(esSite, fillEffectText(esGame, "es", DEFAULT_CONFIG), namesEs),
 };
 
 /**

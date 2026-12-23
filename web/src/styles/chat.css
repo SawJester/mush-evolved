@@ -890,6 +890,29 @@ button.unread-bar:focus-visible .unread-bar-jump {
   pointer-events: none;
 }
 
+/* A chat feed keeps the reader's place itself (FeedScroller.tsx); the browser correcting too would move it twice. */
+.feed-viewport {
+  overflow-anchor: none;
+}
+.chat-load-status {
+  margin: var(--space-2) 0;
+  text-align: center;
+}
+/* Clear of the unread bar, which floats over the top of the feed. */
+.unread-bar ~ .scroll-root :is(.chat-load-more, .chat-load-status):first-child {
+  margin-top: 2.5rem;
+}
+/* Back to the newest message, over the bottom of the feed while scrolled away from it (#814). */
+button.chat-to-latest {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  z-index: 2;
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: 0 var(--space-3);
+  transform: translateX(-50%);
+}
+.chat-load-more,
 .room-load-older {
   display: block;
   margin: var(--space-2) auto;

@@ -2,7 +2,7 @@
 //
 // The room view asks the server for a free cell, and for another when it is refused one (#799).
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot } from "@mush2/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -98,5 +98,32 @@ describe("walking to a cell of your own", () => {
     expect(v.asked()).toHaveLength(1);
     expect(v.asked()[0]).toEqual(stands[1]);
     expect(v.asked()[0]).not.toEqual(chair);
+  });
+});
+
+describe("clicking a turret's chair", () => {
+  const turretRoom = layout.rooms.find((r) => r.id === "LASER_TURRET_A_0")!;
+  const turret = placedEquipment(turretRoom).find((e) => e.type === "TURRET_COMMAND")!;
+  const seat = turret.chairs![0]!;
+  const gun = { id: turret.id, type: "TURRET_COMMAND", actions: [] } as unknown as EquipmentView;
+  /** Clicks all over the room, and says which turrets were accessed and whether you sat on the chair. */
+  const clickAround = (can: boolean, over: Partial<Props> = {}) => {
+    const onSitAtTurret = vi.fn(() => can);
+    const v = view({ room: turretRoom.id as RoomId, equipment: [gun], onSitAtTurret, ...over });
+    const viewport = document.querySelector(".iso-viewport")!;
+    for (let clientX = -400; clientX <= 400; clientX += 8) for (let clientY = -400; clientY <= 400; clientY += 8) fireEvent.click(viewport, { clientX, clientY });
+    return { ids: new Set(onSitAtTurret.mock.calls.flat()), sat: v.onWalk.mock.calls.some(([c, sitting]) => sitting && c.x === seat.x && c.y === seat.y) };
+  };
+
+  it("accesses the turret instead of just sitting", () => {
+    expect(clickAround(true)).toEqual({ ids: new Set([turret.id]), sat: false });
+  });
+
+  it("just sits when the turret can't be accessed", () => {
+    expect(clickAround(false)).toEqual({ ids: new Set([turret.id]), sat: true });
+  });
+
+  it("does nothing while you can't walk", () => {
+    expect(clickAround(true, { occupants: [person("me", { statuses: ["accommodated"] })] })).toEqual({ ids: new Set(), sat: false });
   });
 });

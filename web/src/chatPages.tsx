@@ -3,7 +3,7 @@
 // for anything older through `request`. GameScreen owns the cache (it owns the socket); a view with no socket gets
 // none, so it can show only the pages its view carries.
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { chatPageOf, markedText, type ChannelId, type ChatLine, type GameClientMessage, type GameServerMessage } from "@mush2/shared";
 
 export interface ChatPages {
@@ -16,7 +16,12 @@ export interface ChatPages {
    * #606). `get` then answers `[]`, and a feed showing an older page says this instead. The live cache never sets it.
    */
   error?: ChatPagesError;
-  /** Load again after a `failed` error (the feeds' Try again button); absent otherwise. */
+  /**
+   * Whether the server refused this page (too many asked for, or not available). `request` asks again; an effect that
+   * requests what is missing must skip failed pages, or it would ask forever.
+   */
+  failed?: (channel: ChannelId, page: number) => boolean;
+  /** Load again after a `failed` error or page (the feeds' Try again button); absent when nothing failed. */
   retry?: () => void;
 }
 
@@ -26,6 +31,10 @@ const ChatPagesContext = createContext<ChatPages | null>(null);
 
 /** The page cache, or null in a view with no socket (only the view's own pages can be shown). */
 export const useChatPages = (): ChatPages | null => useContext(ChatPagesContext);
+
+/** The server's limit is 5 pages per 10 s per seat: requests past it wait here rather than being refused. */
+const PAGES_PER_WINDOW = 5;
+const WINDOW_MS = 10_500;
 
 const key = (channel: ChannelId, page: number) => `${channel}:${page}`;
 
@@ -45,14 +54,45 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
   const inFlight = useRef(new Set<string>());
   const held = useRef(pages);
   held.current = pages;
+  const [failures, setFailures] = useState<ReadonlyMap<string, { channel: ChannelId; page: number }>>(new Map());
+  // When the last few requests went out, and the timer that sends the ones waiting for the limit.
+  const sentAt = useRef<number[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const askWanted = useRef(() => {});
 
   const ask = useCallback(
     (channel: ChannelId, page: number) => {
       const k = key(channel, page);
       if (held.current.has(k) || inFlight.current.has(k)) return;
-      if (send({ type: "chatPage", channel, page })) inFlight.current.add(k);
+      const now = Date.now();
+      sentAt.current = sentAt.current.filter((at) => now - at < WINDOW_MS);
+      const oldest = sentAt.current[0];
+      if (oldest !== undefined && sentAt.current.length >= PAGES_PER_WINDOW) {
+        timer.current ??= setTimeout(
+          () => {
+            timer.current = null;
+            askWanted.current();
+          },
+          oldest + WINDOW_MS - now,
+        );
+        return;
+      }
+      if (!send({ type: "chatPage", channel, page })) return;
+      inFlight.current.add(k);
+      sentAt.current.push(now);
+      setFailures((old) => without(old, k));
     },
     [send],
+  );
+  askWanted.current = () => {
+    for (const { channel, page } of [...wanted.current.values()]) ask(channel, page);
+  };
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+    },
+    [],
   );
 
   const request = useCallback(
@@ -65,9 +105,7 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
     [ask],
   );
 
-  const opened = useCallback(() => {
-    for (const { channel, page } of wanted.current.values()) ask(channel, page);
-  }, [ask]);
+  const opened = useCallback(() => askWanted.current(), []);
 
   // Requests sent on a socket that closed are never answered.
   const closed = useCallback(() => inFlight.current.clear(), []);
@@ -77,6 +115,7 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
       const k = key(msg.channel, msg.page);
       inFlight.current.delete(k);
       wanted.current.delete(k);
+      setFailures((old) => without(old, k));
       setPages((old) => new Map(old).set(k, msg.messages));
       return true;
     }
@@ -90,11 +129,14 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
       });
       return true;
     }
-    // Every refusal of a page is this one error, with nothing to say which page: let any page be asked for again, and
-    // stop wanting the refused ones, so a reconnect doesn't ask for them again unprompted.
-    if (msg.type === "error" && msg.message === "chat_page_unavailable") {
+    // A refusal doesn't say which page, so every page on its way is marked failed; one that arrives after all is not.
+    // Unavailable pages stop being wanted, so a reconnect doesn't ask for them again unprompted. `too_many_messages`
+    // (other tabs of this seat share the limit) keeps them.
+    if (msg.type === "error" && (msg.message === "chat_page_unavailable" || msg.message === "too_many_messages") && inFlight.current.size > 0) {
+      const refused = [...wanted.current].filter(([k]) => inFlight.current.has(k));
       inFlight.current.clear();
-      wanted.current.clear();
+      if (msg.message === "chat_page_unavailable") for (const [k] of refused) wanted.current.delete(k);
+      setFailures((old) => new Map([...old, ...refused]));
     }
     return false;
   }, []);
@@ -103,11 +145,33 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
   // teammate, #514), the old ones may hold too much or too little, so they are fetched again as they are wanted.
   const reset = useCallback(() => {
     wanted.current.clear();
+    setFailures((old) => (old.size === 0 ? old : new Map()));
     setPages((old) => (old.size === 0 ? old : new Map()));
   }, []);
 
-  const value = useMemo<ChatPages>(() => ({ get: (channel, page) => pages.get(key(channel, page)), request }), [pages, request]);
+  // Clears the marks before asking, so the feeds say Loading while a page waits for the limit.
+  const retry = useCallback(() => {
+    setFailures(new Map());
+    for (const { channel, page } of failures.values()) request(channel, page);
+  }, [failures, request]);
+
+  const value = useMemo<ChatPages>(
+    () => ({
+      get: (channel, page) => pages.get(key(channel, page)),
+      request,
+      failed: (channel, page) => failures.has(key(channel, page)),
+      ...(failures.size > 0 && { retry }),
+    }),
+    [pages, request, failures, retry],
+  );
   return { value, handle, opened, closed, reset };
+}
+
+function without<V>(map: ReadonlyMap<string, V>, k: string): ReadonlyMap<string, V> {
+  if (!map.has(k)) return map;
+  const next = new Map(map);
+  next.delete(k);
+  return next;
 }
 
 /** The pages around `current` worth a button: the first, the last, and the current one with its neighbours. */

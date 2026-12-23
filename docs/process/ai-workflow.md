@@ -9431,3 +9431,49 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - Owner asked for a table of every possible alien fruit effect and a description of the score system. `wikiAlienFruitPool` (`shared/src/wikiCatalog.ts`) reads the pool from `config.botany.fruits` and scores each effect with the rules' own `fruitValue`, so a disease's score range (at the highest and lowest chance) is computed, not typed; the disease filter (`eligibleFruitDiseases`, never Cold) moved out of `drawFruits` so the draw and the wiki share it. The page (`components/AlienFruitPool.astro`) shows stats, buffs and diseases tables with scores, then the score rule (sum, re-drawn into 3–6, 4 grow cycles per point). Only the pool appears, never which species drew what, so the seed test still holds.
 - "Score" is the code's `value`; the wiki uses the owner's word. Buff descriptions are the game's own `inspect.fruitBuffTips`, which carry their durations as typed text.
 - Follow-up (same day): the Hybrid fruits page got the same section. Hybrids draw from the same effects, inherited from their parents, so the tables are shared and only the descriptions and score rule differ: stats each from one parent, each parent buff and disease kept at `graft.keepChance` up to the caps, score 4–9 (`graft.valueRange`), grow time capped at `graft.maxGrowCycles`. `wikiAlienFruitPool` returns the `hybrid` numbers; `AlienFruitPool.astro` takes a `kind`.
+## 2026-12-22: Planning player profiles
+
+- **What:** the assistant drafted an epic and eight stories for public player profiles (#813, #805 to #812, with #332 added), and the owner decided the open points before anything was created. No code.
+- **Needed correction:** the assistant suggested keeping the name at the time on past games; the owner chose current names. Otherwise a cleared past name could still be found there.
+- **Left open:** the public replay files hold the names at the time. Whether to replace them when served is to be decided with account deletion (#310).
+
+## 2026-12-22: Descriptions take their numbers from the rules (#801)
+
+- Every typed rule number in the status, project, research, item, equipment, action, fruit, stat card, title and rebel-base texts, and the log lines that state one, is now a `{{placeholder}}` in en/fr/es, filled from config and the rules' constants by `shared/src/effectText.ts`.
+- Decision: fill once when the catalog is loaded (game and wiki), not at each `t()` call. Dozens of call sites stay as they were, and none can forget its values and show a raw placeholder. The skill effects keep their own table (`skillText.ts`).
+- The disease and injury modifiers had their numbers inline. They moved to one table (`modifiers/status/numbers.ts`) that both the modifiers and the text read. No value changed.
+- What worked: a throwaway script paired each typed number with a named value only when they were equal, then filled the new catalogs and compared them with the old ones, so the only differences left were deliberate. It found no typed number that disagreed with the default rules.
+- Numbers written as words ("twice", "half", "tripled") had to be reworded to hold a number, in all three languages. The fr/es wording is a draft; `agy` was not available to review it.
+- `web/src/i18n/effectText.test.ts` fails on a new typed number, with a short list of literals (zero, "both", place names) and the two researches that have no effect yet.
+
+## 2026-12-22: Clicking a turret's chair accesses the turret
+
+- **What:** the chair in each of the six turret rooms now does what the turret's Access button does (`turretOfChair` in `placement.ts`, `onSitAtTurret` in `IsoRoom.tsx`). If the turret can't be accessed, you just sit, as before.
+- **Decided by the owner:** the idea, turrets only (not every terminal with a chair), and that sitting down now writes the public access line in the room log.
+- **Chosen by the assistant:** a player pushing a wheelchair still steers it to the chair, since accessing would end the push.
+- **What worked:** the ship map already linked every turret to its chair, so no server or rules change was needed.
+
+## 2026-12-22: The hungry tip points only at the Refectory
+
+- **What:** the "You need to eat" tip (`eat` in `shared/src/tips.ts`) names the nearest room with a kitchen or coffee machine (the Refectory), no longer the Hydroponic Garden. The owner preferred keeping the equipment lookup over a hardcoded room.
+- **Decided by the owner:** drop the garden from the tip.
+- **Left as is:** the hunger countdown's card still says fruit grows in the garden, and bots still go there for food.
+
+## 2026-12-22: A destroyed hunter plays the original's death effect
+
+- **What:** when the hunter you aim at is gone, it turns red, shakes and fades out in the reticle before the next target shows (`lostTarget` in `hunterSlots.ts`, `.space-dying` in `space.css`), in the patrol cockpit and at a turret.
+- **From the original:** `SpaceBattle.hx` has no explosion art or particles, and `onExplode` in `SpaceRunners.hx` just removes the sprite. The timings come from Motion Twin's `mt.fx.Shake` and `mt.fx.Vanish` (`libs-haxe3` in their WebGamesArchives repo) at 30 fps.
+- **Chosen by the assistant:** the original tints the hunter's tile, which our scene doesn't have, so the sprite is tinted instead. Merchants are left out, since one usually leaves by fleeing. As in the original, a hunter that leaves for another reason also plays it.
+
+## 2026-12-22: The end screen shows every planet
+
+- **What:** once a game has ended, `finalTrackersView` (`shared/src/finalTrackers.ts`) marks no planet as no longer applicable, so the end screen's Astrophysics tab lists them all, with no checkbox or label. The finished game page uses the same data, so it changes too.
+- **Decided by the owner:** planets always show as applicable at the end of the game.
+- **Left as is:** the iTrackie's Threads list still leaves out lost planets' threads after the end.
+
+## 2026-12-22: Chat loads older messages as you scroll up (#814)
+
+- **What:** a chat feed is a run of loaded pages that grows as you scroll, instead of one page at a time (`chatRange.ts`, `FeedScroller.tsx`), with Load more and Back to latest buttons. Requests past the server's limit wait, and a refused page can be tried again.
+- **Decided by the owner:** the page bar stays until the jump dialog (#815) is in. The assistant's own choices are listed in `docs/plans/archive/chat-pages.md`.
+- **What needed correction:** 103 jsdom tests passed while two scrolling bugs were in, since jsdom has no layout. A throwaway page with the real `Thread` and 3000 messages, measured in Chromium and Firefox at 420px and 360px, found both: ‹ in the page bar got stuck, because the next page's first row touching the bottom edge counted as on screen; and a window resize that shortened the rows was taken for the reader scrolling.
+- **What worked:** measuring where a message sits on screen before and after each change, rather than looking at screenshots. Gemini's check of the French and Spanish strings led to "derniers messages" and "últimos mensajes". A native reader hasn't checked them.

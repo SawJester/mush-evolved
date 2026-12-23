@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { ScrollArea } from "@base-ui/react/scroll-area";
 
 /**
@@ -70,8 +70,17 @@ export function Scroller({
     };
   }, [pinToAnchor]);
   return (
+    <ScrollFrame viewport={viewport} content={content}>
+      {children}
+    </ScrollFrame>
+  );
+}
+
+/** The scroll area itself: viewport, content and scroll bar, with no scrolling of its own. */
+export function ScrollFrame({ viewport, content, className, children }: { viewport: RefObject<HTMLDivElement | null>; content: RefObject<HTMLDivElement | null>; className?: string; children: ReactNode }) {
+  return (
     <ScrollArea.Root className="scroll-root">
-      <ScrollArea.Viewport ref={viewport} className="scroll-viewport">
+      <ScrollArea.Viewport ref={viewport} className={className ? `scroll-viewport ${className}` : "scroll-viewport"}>
         {/* ScrollArea.Content lets Base UI observe content height changes so the thumb resizes and stays flush at the bottom. */}
         <ScrollArea.Content ref={content} className="scroll-content" style={{ minWidth: 0 }}>
           {children}

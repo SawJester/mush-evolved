@@ -3,20 +3,19 @@ import { killPlayer } from "../../../death.ts";
 import { catchIncidentDisease } from "../../../diseases.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { rollFloat } from "../../../rng.ts";
+import { STATUS_NUMBERS } from "../numbers.ts";
 
-/** Chance to catch one of `config.diseases.incidentDiseases` at each cycle change. */
-const CYCLE_DISEASE_CHANCE = 0.03;
-/** Max health lost to the 90% burn. */
-const MAX_HP_LOSS_90 = 4;
+const N = STATUS_NUMBERS.third_degree_50_injury;
+
 
 // Third-degree burn covering 50% of the body (owner, 2026-11-21; eMushpedia's "Brûlure au 3e degré sur 50 %"):
 // an injury, so it lasts until surgery and affects a Mush too. An action that already costs AP costs 1 more, with
 // Burnt Hand's scope (free actions and moves unaffected); at each cycle change a 3% chance to catch a disease from
 // `config.diseases.incidentDiseases` the player doesn't have yet, as with Rejuvenation.
 export const third_degree_50_injury: Modifier = {
-  actionCost: (cost, { action }) => (action.type !== "move" && cost.ap >= 1 ? { ...cost, ap: cost.ap + 1 } : cost),
+  actionCost: (cost, { action }) => (action.type !== "move" && cost.ap >= 1 ? { ...cost, ap: cost.ap + N.apCost } : cost),
   onCycle(next, player) {
-    if (rollFloat(next) < CYCLE_DISEASE_CHANCE) catchIncidentDisease(next, player);
+    if (rollFloat(next) < N.diseaseChance) catchIncidentDisease(next, player);
   },
 };
 
@@ -25,7 +24,7 @@ export const third_degree_50_injury: Modifier = {
 // dirty (`onDirty`) kills by sepsis, as Open Air Brain does. Being dirty already when it is caught doesn't kill.
 export const third_degree_90_injury: Modifier = {
   ...third_degree_50_injury,
-  maxHp: (value) => Math.max(1, value - MAX_HP_LOSS_90),
+  maxHp: (value) => Math.max(1, value - STATUS_NUMBERS.third_degree_90_injury.maxHp),
   onPick: (next, player) => {
     updateMaxValues(next, player);
   },

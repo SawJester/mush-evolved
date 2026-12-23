@@ -223,7 +223,7 @@ describe("finalTrackersView (#767)", () => {
       name: "LostWorld",
       sectors: ["SWAMP", null],
       text: "We jumped away",
-      stale: true,
+      stale: false, // shown like the rest once the game is over
     });
 
     // Replay builders produce the same finalTrackers on the ended frame.

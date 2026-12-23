@@ -7,6 +7,8 @@ import { allLaunchKeysIn, hasTitleAccess } from "./titles.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
 export const PILGRED_COMPLETE = 100;
+/** Repair progress between two of Raluca's glory marks (`pilgredGlory`). */
+export const PILGRED_GLORY_STEP = 20;
 
 /** Skills that speed up a repair, each by `config.pilgred.progress.skillBoost` (the original's PILGRED_TAGS). */
 export const PILGRED_SKILLS = ["engineer", "physicist"] as const;
@@ -16,7 +18,7 @@ export const PILGRED_SKILLS = ["engineer", "physicist"] as const;
  * for each 20% mark crossed below 100, `PILGRED_MOTHER_DONE` on reaching 100, whoever or whatever raised it.
  */
 export function pilgredGlory(state: GameState, before: number): void {
-  const step = PILGRED_COMPLETE / 5;
+  const step = PILGRED_GLORY_STEP;
   const mark = (progress: number) => Math.floor(Math.min(progress, PILGRED_COMPLETE) / step);
   const from = Math.max(0, mark(before));
   const to = mark(state.pilgred.progress);
