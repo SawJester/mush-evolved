@@ -9539,3 +9539,8 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **What worked:** another session was mid-edit in the same checkout and its missing import broke every view test; a throwaway worktree with only this task's files kept testing possible without touching theirs.
 - **Corrected:** the first version had the joke and post-it dialogs import a context from the landing gate; the owner called it out. They now share `FreeTextActionDialog`, which ignores accidental dismissal while any answer is awaited. A flaky test turned out to be Base UI moving focus to the × a frame after opening; the text field is now the dialog's `initialFocus`.
 - **Not checked at the time:** the tests after that refactor (the owner asked for none in the session), the leak check (it stopped before reporting), the dialog in the running game on a phone and on desktop, and the French and Spanish by a native speaker.
+
+## 2026-12-23: Landing warning (#832), wrap-up
+
+- **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
+- **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.
