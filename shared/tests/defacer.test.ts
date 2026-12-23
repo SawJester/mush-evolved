@@ -156,6 +156,7 @@ describe("defacer", () => {
     const actor = player(s, "p0").character;
     for (const id of ["p0", "p1", "p2"]) {
       const notice = viewFor(s, id).log.find((l) => l.key === DELOGGED_KEY)!;
+      expect(notice.level).toBe("danger");
       expect(notice.params).toBeUndefined();
       expect(notice.maskedActor).toBeUndefined();
     }
