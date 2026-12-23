@@ -62,7 +62,7 @@ export const cellsPath = (cells: [number, number][]) => runsPath(cells.map(([x, 
 /**
  * Where to draw `count` square icons in a room so that none touches or crosses
  * a wall. The icons are as big as `maxSize` (in cells) unless the room is too
- * narrow, such as a two-cell corridor: then they shrink to the largest size
+ * narrow: then they shrink to the largest size
  * that fits, never below one cell (which always fits). Every icon in a room has
  * the same size. Positions are icon centres, spread evenly through the room in
  * reading order; more people than spots share spots.

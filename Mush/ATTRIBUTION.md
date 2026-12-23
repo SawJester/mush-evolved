@@ -14,7 +14,7 @@ the files themselves are unmodified.
 `clients/iso/xml/tiles.xml`; `ship-map.json`, the rooms, first converted from
 `clients/iso/gfx/ShipMap.png` and edited by hand since; `ship-rooms.json`, read
 from the map; and `ship-plan.json`, decoded from the ship plan serialized in
-`src/common/data/Map.hx` (the generated ones by `npm run ship-layout`). They are
+`src/common/data/Map.hx`, with its corridors widened (the generated ones by `npm run ship-layout`). They are
 adaptations and are also licensed CC BY-NC-SA 4.0. `derived/pages/*.png` are
 `clients/iso/gfx/BigFill.png` and `BigFill2.png` repacked by the same command
 into images of at most 4096 px a side (the sprites are copied unchanged, some

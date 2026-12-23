@@ -8,7 +8,7 @@ import { convert, formatArt, formatRooms, ROOM_IDS, roomGraph } from "../../src/
 import { unserialize } from "../../src/shipLayout/haxe.ts";
 import { decodePng, encodePng as writePng, pngSize } from "../../src/shipLayout/png.ts";
 import { buildPage, pageSheets } from "../../src/shipLayout/pages.ts";
-import { cachedPlan, convertShipPlan, formatShipPlan, runs } from "../../src/shipLayout/shipPlan.ts";
+import { CORRIDOR_WIDTH, cachedPlan, convertShipPlan, formatShipPlan, runs } from "../../src/shipLayout/shipPlan.ts";
 import { validateMap } from "../../src/shipLayout/validate.ts";
 import { parseXml } from "../../src/shipLayout/xml.ts";
 
@@ -238,6 +238,21 @@ describe("generated ship-plan.json", () => {
     const planEdges = new Set(plan.doors.flatMap(({ rooms: [a, b] }) => [`${a}>${b}`, `${b}>${a}`]));
     const ruleEdges = new Set(rules.flatMap((r) => r.doors.map((to) => `${r.id}>${to}`)));
     expect([...planEdges].sort()).toEqual([...ruleEdges].sort());
+  });
+
+  // So a person's icon is as big in a corridor as in any other room.
+  it("makes every part of every corridor at least CORRIDOR_WIDTH cells wide and tall", () => {
+    const corridors = plan.rooms.filter((r) => r.id.startsWith("CORRIDOR_"));
+    expect(corridors).toHaveLength(3);
+    const span = Array.from({ length: CORRIDOR_WIDTH }, (_, i) => i);
+    for (const { id, runs: corridor } of corridors) {
+      const cells = corridor.flatMap(([x, y, n]) => Array.from({ length: n }, (_, i) => [x + i, y] as const));
+      const has = new Set(cells.map(([x, y]) => `${x},${y}`));
+      const isBlock = (x: number, y: number) => span.every((dy) => span.every((dx) => has.has(`${x + dx},${y + dy}`)));
+      for (const [x, y] of cells) {
+        expect(span.some((dy) => span.some((dx) => isBlock(x - dx, y - dy))), `${id} is too narrow at ${x},${y}`).toBe(true);
+      }
+    }
   });
 
   it("keeps rooms, doors, and walls on separate cells inside the plan", () => {

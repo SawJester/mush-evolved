@@ -21,6 +21,26 @@ interface Cached {
   };
 }
 
+/**
+ * Corridors are 2 cells wide in the original, too narrow for a full-size person icon (3.2 cells, `ICON` in
+ * web/src/scene/ShipPlanMap.tsx), so we widen them to this many cells.
+ */
+export const CORRIDOR_WIDTH = 4;
+const ORIGINAL_CORRIDOR_WIDTH = 2;
+
+/**
+ * The plan column or row repeated to widen each corridor: corridors A, B and C, then A's crossing arm. Repeating the
+ * whole line stretches everything it passes through, so rooms, doors and walls stay aligned.
+ */
+const WIDEN = { x: [15, 40, 61], y: [21] };
+
+/** Where the cells at `at` end up on one axis once the `lines` are repeated: several places if it is on such a line. */
+function widened(at: number, lines: readonly number[]): number[] {
+  const extra = CORRIDOR_WIDTH - ORIGINAL_CORRIDOR_WIDTH;
+  const start = at + extra * lines.filter((line) => line < at).length;
+  return Array.from({ length: lines.includes(at) ? extra + 1 : 1 }, (_, i) => start + i);
+}
+
 /** The serialized plan in Map.hx: the `#if neko` branch of `s1Cache`. */
 export function cachedPlan(mapHx: string): string {
   const m = /s1Cache\s*=\s*#if neko\s*"([^"]*)"/.exec(mapHx) ?? fail("Map.hx: no s1Cache string");
@@ -43,7 +63,8 @@ export function convertShipPlan(serialized: string, roomIds: readonly string[], 
   const all = [...wallList, ...Object.values(byIndex).flatMap((r) => r.posList)];
   const minX = Math.min(...all.map((c) => c.x));
   const minY = Math.min(...all.map((c) => c.y));
-  const shift = (cells: V2I[]) => cells.map((c) => ({ x: c.x - minX, y: c.y - minY }));
+  const shift = (cells: V2I[]) =>
+    cells.flatMap((c) => widened(c.y - minY, WIDEN.y).flatMap((y) => widened(c.x - minX, WIDEN.x).map((x) => ({ x, y }))));
   const shifted = shift(all);
 
   const rooms = Object.entries(byIndex).map(([index, r]) => ({ id: roomId(Number(index)), runs: runs(shift(r.posList)) }));

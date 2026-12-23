@@ -9518,3 +9518,9 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Corrected:** the first amber was too close to the alarm orange. `produceItem` didn't mark private items `privateTo`, so an iTrackie made that way had no owner to track; it does now.
 - **Corrected (owner, same day):** the room is `#761cb2`, the amber icons are gone, and an invalid marker has a corner X badge instead of a red tint. The tint relied on color alone and looked like the normal red mushroom. Choosing from rendered options at real map sizes worked: a full X hid whose marker it was.
 - **Corrected (owner, same day):** the marker's text says "(dropped iTrackie)"; "(invalid marker)" sounded like an error in the game.
+
+## 2026-12-22: wider corridors on the minimap
+
+- **Request (owner):** a minimum corridor width and height the size of a person's icon, because icons shrank to fit the original's 2-cell corridors.
+- **Built (Claude Code):** `shipPlan.ts` repeats one plan column per corridor, and one row for corridor A's arm, so corridors are 4 cells wide and every room, wall and door still lines up. The plan is 98x46 instead of 92x44. No change to the renderer: `iconSpots` already uses the full size where it fits.
+- **Tradeoff:** rooms crossed by a repeated line get slightly bigger, and where the map is capped by the screen's width (phones), each cell is about 6% smaller.
