@@ -16,19 +16,36 @@ import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./games.css";
 
-async function fetchGames(before: string | undefined, signal: AbortSignal): Promise<FinishedGamesResponse> {
-  const response = await api.api.games.$get({ query: { limit: String(MAX_GAMES_PAGE), ...(before !== undefined && { before }) } }, { init: { signal } });
+/** Loads one page of games, for `useLoad`: `before` is the cursor, absent for the newest. */
+type FetchGames = (query: { limit: string; before?: string }, signal: AbortSignal) => Promise<FinishedGamesResponse>;
+
+const fetchGames: FetchGames = async (query, signal) => {
+  const response = await api.api.games.$get({ query }, { init: { signal } });
   throwIfRateLimited(response);
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as FinishedGamesResponse;
-}
+};
 
 export default function GamesPage() {
+  const { t } = useTranslation();
+  return (
+    <main className="games-page">
+      <SitePageHeader heading={t(($) => $.games.title)} />
+      <PagedGames fetchPage={fetchGames} empty={t(($) => $.games.empty)} />
+    </main>
+  );
+}
+
+/**
+ * A list of finished games with Newer and Older, for this page and a player's profile (#806). `empty` is said when there
+ * are none. Mount it again (a `key`) for another list: a cursor only means something in its own.
+ */
+export function PagedGames({ fetchPage, empty }: { fetchPage: FetchGames; empty: string }) {
   const { t } = useTranslation();
   // The cursor of each page shown so far: the first is the newest games (no cursor). Newer goes back one.
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors.at(-1);
-  const load = useLoad((signal) => fetchGames(cursor, signal), [cursor]);
+  const load = useLoad((signal) => fetchPage({ limit: String(MAX_GAMES_PAGE), ...(cursor !== undefined && { before: cursor }) }, signal), [cursor]);
 
   const older = useCallback((next: string) => {
     setCursors((c) => [...c, next]);
@@ -41,12 +58,11 @@ export default function GamesPage() {
 
   const next = load.status === "ok" ? load.value.next : null;
   return (
-    <main className="games-page">
-      <SitePageHeader heading={t(($) => $.games.title)} />
+    <>
       <LoadedView state={load} loading={t(($) => $.games.loading)} error={t(($) => $.games.error)} className="games-status">
         {(page) =>
           page.games.length === 0 ? (
-            <p className="games-status">{t(($) => $.games.empty)}</p>
+            <p className="games-status">{empty}</p>
           ) : (
             <ol className="games-list">
               {page.games.map((game) => (
@@ -66,7 +82,7 @@ export default function GamesPage() {
           </button>
         </nav>
       )}
-    </main>
+    </>
   );
 }
 

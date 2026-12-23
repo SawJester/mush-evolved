@@ -303,6 +303,15 @@
     "notReady": "This game's end screen isn't ready yet.",
     "unreadable": "This game's end screen can't be shown. Here is how it ended."
   },
+  "profile": {
+    "title": "Player profile",
+    "link": "View your profile",
+    "loading": "Loading profile…",
+    "error": "The profile couldn't be loaded.",
+    "notFound": "There is no player at this address.",
+    "joined": "Account created on {{date}}",
+    "noGames": "No finished games."
+  },
   "characters": {
     "profession": {
       "andie": "SDF sub-lieutenant",

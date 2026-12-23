@@ -309,6 +309,15 @@
     "notReady": "L'écran de fin de cette partie n'est pas encore prêt.",
     "unreadable": "L'écran de fin de cette partie ne peut pas être affiché. Voici comment elle s'est terminée."
   },
+  "profile": {
+    "title": "Profil du joueur",
+    "link": "Voir votre profil",
+    "loading": "Chargement du profil…",
+    "error": "Impossible de charger le profil.",
+    "notFound": "Aucun joueur à cette adresse.",
+    "joined": "Compte créé le {{date}}",
+    "noGames": "Aucune partie terminée."
+  },
   "characters": {
     "profession": {
       "andie": "Sous-lieutenant de la FDS",

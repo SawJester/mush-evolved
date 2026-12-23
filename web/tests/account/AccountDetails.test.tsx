@@ -71,3 +71,11 @@ describe("double Mush odds toggle (#688)", () => {
     expect(renderDetails({ ...ACCOUNT, standing: { ...ACCOUNT.standing, siteBan } }).box.disabled).toBe(true);
   });
 });
+
+describe("the profile link (#806)", () => {
+  it("leads to the player's own public profile", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    renderDetails(ACCOUNT);
+    expect(screen.getByRole("link", { name: "View your profile" }).getAttribute("href")).toBe(`/players/${ACCOUNT.publicId}`);
+  });
+});

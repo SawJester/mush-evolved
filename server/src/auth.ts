@@ -16,6 +16,7 @@
 //   GET  /api/games/<id>/stats             one finished game's ship and seat stats (#568), in replayRoutes.ts
 //   GET  /api/games/<id>/end               what one finished game's ended post-game page shows (#792), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
+//   GET  /api/profiles/<publicId>[/games]  a player's public profile and its finished games (#806), in profileRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
 //        /api/staff/sanctions/<id>/retry-room   staff player search, dossier and sanction commands (#660), in staffSanctionRoutes.ts
@@ -52,6 +53,7 @@ import { listGames } from "./gameRoutes.ts";
 import type { GameStore } from "./gameStore.ts";
 import { allowAuthRequest } from "./rateLimit.ts";
 import { gameEndRoute, gameStatsRoute, gameSummaryRoute, replayChatRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
+import { profileGamesRoute, profileRoute, type ProfileRouteDeps } from "./profileRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import type { RoomRetireOutcome } from "./staff.ts";
@@ -360,6 +362,9 @@ const replayDeps = (request: Request, { env, deps }: ApiBindings): ReplayRouteDe
   },
 });
 
+/** What the public profile routes read (profileRoutes.ts): never the session. */
+const profileDeps = ({ deps }: ApiBindings): ProfileRouteDeps => ({ accounts: deps.store, games: deps.games });
+
 /** The staff routes' view of a request (staffRoutes.ts). */
 const staffDeps = (request: Request, { env, deps }: ApiBindings): StaffRouteDeps => ({
   accounts: deps.store,
@@ -552,6 +557,12 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     replayChunkRoute(c.req.param("id"), c.req.param("n"), c.req.header("Accept-Encoding") ?? null, replayDeps(c.req.raw, c.env)),
   )
   .all("/api/games/:id/replay/:n", methodNotAllowed)
+  .get("/api/profiles/:publicId", (c) => profileRoute(c.req.param("publicId"), profileDeps(c.env)))
+  .all("/api/profiles/:publicId", methodNotAllowed)
+  .get("/api/profiles/:publicId/games", (c) =>
+    profileGamesRoute(c.req.param("publicId"), { before: c.req.query("before"), limit: c.req.query("limit") }, profileDeps(c.env)),
+  )
+  .all("/api/profiles/:publicId/games", methodNotAllowed)
   .post("/api/reports", jsonBody(MAX_REPORT_BODY, parseSubmitReport), (c) => submitReportRoute(c.req.valid("json").body, reportDeps(c.req.raw, c.env)))
   .all("/api/reports", methodNotAllowed)
   .get("/api/reports/seats", (c) => reportSeatsRoute(c.req.query("rooms"), reportDeps(c.req.raw, c.env)))

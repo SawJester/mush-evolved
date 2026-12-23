@@ -26,6 +26,8 @@ const GamesPage = lazy(() => import("./games/GamesPage.tsx"));
 // A finished game's replay (#370), at /replay/<id>: loaded only when first visited, alongside the game UI text.
 // A finished game's page (#792), at /games/:id: the end screen, with the game locale it needs, as the replay loads it.
 const FinishedGamePage = lazy(() => Promise.all([import("./games/FinishedGamePage.tsx"), loadGameLocale()]).then(([mod]) => mod));
+// A player's public profile (#806), at /players/:publicId: also loaded only when first visited.
+const ProfilePage = lazy(() => import("./profile/ProfilePage.tsx"));
 const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), loadGameLocale()]).then(([mod]) => mod));
 // The staff page (#352, #77), at /staff/*: also loaded only when first visited. The server checks every staff call.
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
@@ -49,6 +51,7 @@ createRoot(document.getElementById("root")!).render(
               <Routes>
                 <Route path="/games" element={<GamesPage />} />
                 <Route path="/games/:id" element={<FinishedGamePage />} />
+                <Route path="/players/:publicId" element={<ProfilePage />} />
                 <Route path="/replay/:id" element={<ReplayPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />

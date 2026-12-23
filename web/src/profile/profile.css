@@ -1,0 +1,11 @@
+/* A player's public profile (ProfilePage.tsx). The page and its games use the Voyages page's styles (games.css). */
+
+/* A name can be one long word: break it rather than widen a phone's page. */
+.games-page .site-page-header h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.profile-joined {
+  margin: 0 0 1rem;
+  text-align: center;
+}

@@ -309,6 +309,15 @@
     "notReady": "La pantalla final de esta partida aún no está lista.",
     "unreadable": "La pantalla final de esta partida no se puede mostrar. Así terminó la partida."
   },
+  "profile": {
+    "title": "Perfil del jugador",
+    "link": "Ver tu perfil",
+    "loading": "Cargando el perfil…",
+    "error": "No se ha podido cargar el perfil.",
+    "notFound": "No hay ningún jugador en esta dirección.",
+    "joined": "Cuenta creada el {{date}}",
+    "noGames": "Ninguna partida terminada."
+  },
   "characters": {
     "profession": {
       "andie": "Subteniente de la FDS",

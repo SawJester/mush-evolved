@@ -54,6 +54,9 @@ export interface AccountWithSettings extends Account {
   doubleMushOdds: boolean;
 }
 
+/** The account behind a public profile (#806). Only the route reads `id`, to list the games; it never sends it. */
+export type PublicAccount = Pick<Account, "id" | "displayName" | "createdAt">;
+
 export interface Session {
   accountId: string;
   expiresAt: number;
@@ -161,6 +164,14 @@ export class AccountStore {
       .bind(id)
       .first<Account & { publicId: string; doubleMushOdds: number }>();
     return row && { ...row, doubleMushOdds: row.doubleMushOdds === 1 };
+  }
+
+  /** The account with this public ID (#805), for its public profile. */
+  findAccountByPublicId(publicId: string): Promise<PublicAccount | null> {
+    return this.db
+      .prepare("SELECT id, display_name AS displayName, created_at AS createdAt FROM accounts WHERE public_id = ?")
+      .bind(publicId)
+      .first<PublicAccount>();
   }
 
   /** The account with this display name, ignoring case. */

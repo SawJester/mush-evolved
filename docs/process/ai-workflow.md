@@ -9473,3 +9473,11 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What:** `accounts.public_id` (migration 0019), 24 random hex characters, for profile links. `/api/me` returns it to the account itself; nothing shows it yet.
 - **Decided by the owner:** random rather than an autoincrementing counter, which would show sign-up order and account totals and let anyone list every profile. 24 characters rather than the proposed 16: IDs are permanent, so they can't be lengthened later. A clash isn't retried, and there is no table of used IDs: the unique index covers live accounts, and the odds cover deleted ones.
 - **Changed from the issue's sketch:** a database trigger sets the ID, not `AccountStore`. Migrations run before the new Worker is live, so the old one could otherwise create accounts without an ID.
+
+## 2026-12-22: The public profile page (#806)
+
+- **What:** `/players/<publicId>` shows a player's current name, the date the account was made and their finished multiplayer games, over two public routes (`server/src/profileRoutes.ts`). The account menu links to your own.
+- **Reused:** the finished games query, its paging and the Voyages cards (`PagedGames`), so a profile can't list a game the Voyages page wouldn't.
+- **Chosen by the assistant:** the routes never read the session or `account_ships`, so "nothing hints that you are on a ship, even to you" holds by construction. The account's games are found from the `game_players` index; a unary `+` in the query keeps SQLite off the public list's index, and a test reads the query plan.
+- **What needed correction:** the first test that the signed-in player gets the same answer used a wrong cookie name, so it passed while signed out. It now checks with `/api/me` that the cookie signs in.
+- **Known limit:** a game's crew still shows the names at the time until #807, so an old name can be matched to a profile through its games. The French and Spanish strings haven't been checked by a native reader.

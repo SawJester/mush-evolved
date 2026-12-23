@@ -12,14 +12,21 @@ import { decodeCursor, encodeCursor, type GameStore } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
 
 /** `before` and `limit` as sent; a missing or unreadable limit is a full page. */
+export interface GamesQuery {
+  before?: string | undefined;
+  limit?: string | undefined;
+}
+
+/** Every finished multiplayer game, or with `accountId` only those that account played in (its profile, #806). */
 export async function listGames(
-  query: { before?: string | undefined; limit?: string | undefined },
+  query: GamesQuery,
   games: GameStore,
+  accountId?: string,
 ): Promise<JsonResponse<FinishedGamesResponse> | JsonResponse<{ error: "invalid_cursor" }, 400>> {
   const before = query.before === undefined || query.before === "" ? undefined : decodeCursor(query.before);
   if (before === null) return json({ error: "invalid_cursor" as const }, 400);
   const limit = Number(query.limit);
-  const page = await games.listFinished({ ...(before && { before }), limit: Number.isInteger(limit) && limit > 0 ? limit : MAX_GAMES_PAGE });
+  const page = await games.listFinished({ ...(before && { before }), ...(accountId !== undefined && { accountId }), limit: Number.isInteger(limit) && limit > 0 ? limit : MAX_GAMES_PAGE });
   const body: FinishedGamesResponse = { games: page.games, next: page.next && encodeCursor(page.next) };
   return json(body, 200);
 }

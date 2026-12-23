@@ -20,6 +20,7 @@ import {
   FinishedGameSchema,
   FinishedGameStatsSchema,
   FinishedGamesResponseSchema,
+  PublicProfileSchema,
   InvalidCursorSchema,
   LogoutResponseSchema,
   MarkNotificationsReadRequestSchema,
@@ -536,6 +537,36 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
             "200": jsonResponse("The chunk.", ReplayChunkSchema),
             "404": jsonResponse("No such finished game or chunk, or not yours.", NotFoundSchema),
             "409": jsonResponse("Finished, but the replay isn't ready yet.", NotReadySchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/profiles/{publicId}": {
+        get: {
+          summary: "A player's public profile",
+          description: "Public (#806): the current name and when the account was made. The same for the player as for anyone else.",
+          parameters: [param("path", "publicId", { description: "The account's permanent public ID." })],
+          responses: {
+            "200": jsonResponse("The profile.", PublicProfileSchema),
+            "404": jsonResponse("No account has this ID (unknown and deleted look the same).", NotFoundSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/profiles/{publicId}/games": {
+        get: {
+          summary: "A player's finished games",
+          description:
+            "Public (#806). The finished multiplayer games the account played in, newest first, as `/api/games` lists them. Single-player games, staff-retired ships and games that haven't ended are never listed.",
+          parameters: [
+            param("path", "publicId", { description: "The account's permanent public ID." }),
+            param("query", "before", { description: "The `next` cursor of the previous page. Absent for the newest games." }),
+            param("query", "limit", { description: "Games per page, 1 to 20 (default 20)." }),
+          ],
+          responses: {
+            "200": jsonResponse("A page of games.", FinishedGamesResponseSchema),
+            "400": jsonResponse("Not a cursor.", InvalidCursorSchema),
+            "404": jsonResponse("No account has this ID (unknown and deleted look the same).", NotFoundSchema),
             ...rateLimited,
           },
         },

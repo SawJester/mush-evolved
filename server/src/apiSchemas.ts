@@ -57,6 +57,8 @@ import {
   MUSH_COUNTS,
   MUSH_SEAT_MARGIN,
   type PostSetupRequest,
+  PUBLIC_ID,
+  type PublicProfile,
   type PostSetupResponse,
   type RenameResponse,
   type DoubleMushOddsResponse,
@@ -555,6 +557,12 @@ export const GameEndConflictSchema = named(
   z.union([z.object({ error: z.literal("not_ready") }), z.object({ error: z.literal("end_unreadable") })]),
 );
 
+export const PublicProfileSchema = named(
+  "PublicProfile",
+  "A player's public profile. `name` is the current name, null if it fails name moderation; `createdAt` is Unix ms.",
+  z.object({ publicId: z.string().regex(PUBLIC_ID), name: z.string().nullable(), createdAt: z.int() }),
+);
+
 export const FinishedGamesResponseSchema = named(
   "FinishedGamesResponse",
   "Finished multiplayer games, newest first. `next` is the cursor for the page of older games (`before`), or null on the last page.",
@@ -1022,6 +1030,7 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof FinishedGameSchema>, FinishedGame>>,
   Expect<Same<z.infer<typeof FinishedGameStatsSchema>, FinishedGameStats>>,
   Expect<Same<z.infer<typeof FinishedGamesResponseSchema>, FinishedGamesResponse>>,
+  Expect<Same<z.infer<typeof PublicProfileSchema>, PublicProfile>>,
   Expect<Same<z.infer<typeof ReplayIndexSchema>, ReplayIndex>>,
   Expect<Same<z.infer<typeof StaffGrantRequestSchema>, StaffGrantRequest>>,
   Expect<Same<z.infer<typeof StaffRevokeRequestSchema>, StaffRevokeRequest>>,

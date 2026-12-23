@@ -25,7 +25,7 @@ import {
   SINGLE_PLAYER_HUMAN,
   type StoredStats,
 } from "@mush2/shared";
-import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
+import type { SqlDatabase, SqlStatement, SqlValue } from "./accountStore.ts";
 import { endShipStatement } from "./shipStore.ts";
 
 /** One post-game upvote as written (`game_upvotes`, #634). Public routes only send counts, never who upvoted whom. */
@@ -310,9 +310,10 @@ export class GameStore {
 
   /**
    * Finished multiplayer games, newest first: up to `limit` of them, after `before` if given. `next` is the cursor
-   * for the page after, or null when there are no more. Excludes staff-retired ships (#353).
+   * for the page after, or null when there are no more. Excludes staff-retired ships (#353). With `accountId`, only the
+   * games that account played in (#806).
    */
-  async listFinished(options: { before?: GamesCursor; limit?: number } = {}): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
+  async listFinished(options: { before?: GamesCursor; limit?: number; accountId?: string } = {}): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
     return this.listMultiplayerByRetired(false, options);
   }
 
@@ -325,18 +326,29 @@ export class GameStore {
 
   private async listMultiplayerByRetired(
     retired: boolean,
-    options: { before?: GamesCursor; limit?: number } = {},
+    options: { before?: GamesCursor; limit?: number; accountId?: string } = {},
   ): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
     const limit = Math.max(1, Math.min(MAX_GAMES_PAGE, Math.floor(options.limit ?? MAX_GAMES_PAGE)));
-    const { before } = options;
+    const { before, accountId } = options;
     const retiredClause = retired ? "ending = 'retired'" : "ending != 'retired'";
-    const select = `SELECT ${GAME_COLUMNS} FROM games WHERE single_player = 0 AND ${retiredClause}`;
-    const order = "ORDER BY ended_at DESC, room_id DESC LIMIT ?";
+    const where = [retiredClause];
+    const values: SqlValue[] = [];
+    if (accountId === undefined) where.push("single_player = 0");
+    else {
+      // The unary + keeps SQLite off `games_public`, which would read every newer game to find this account's few: it
+      // goes from `game_players_account` to each game by its primary key instead.
+      where.push("+single_player = 0", "room_id IN (SELECT room_id FROM game_players WHERE account_id = ?)");
+      values.push(accountId);
+    }
+    if (before) {
+      where.push("(ended_at < ? OR (ended_at = ? AND room_id < ?))");
+      values.push(before.endedAt, before.endedAt, before.roomId);
+    }
     // One more than a page, to know whether there is a next one.
-    const statement = before
-      ? this.db.prepare(`${select} AND (ended_at < ? OR (ended_at = ? AND room_id < ?)) ${order}`).bind(before.endedAt, before.endedAt, before.roomId, limit + 1)
-      : this.db.prepare(`${select} ${order}`).bind(limit + 1);
-    const { results } = await statement.all<GameRow>();
+    const { results } = await this.db
+      .prepare(`SELECT ${GAME_COLUMNS} FROM games WHERE ${where.join(" AND ")} ORDER BY ended_at DESC, room_id DESC LIMIT ?`)
+      .bind(...values, limit + 1)
+      .all<GameRow>();
     const page = results.slice(0, limit);
     const crews = await this.crews(page.map((g) => g.id));
     const last = page.at(-1);

@@ -13,7 +13,7 @@ export type Account = Extract<MeResponse, { status: "signed_in" }>["account"];
  * the display name and renaming (once a day, #284), adding the sign-in method not linked yet, the private double Mush
  * odds setting (#688), and logging out.
  * `onChange` reloads the account after a rename or a setting change; `onLoggedOut` runs after logging out. A site-banned account can't
- * rename (#661), and outside a game the details link to the player's sanctions.
+ * rename (#661), and outside a game the details link to the player's public profile (#806) and their sanctions.
  */
 export function AccountDetails({
   account,
@@ -101,6 +101,7 @@ export function AccountDetails({
       <DoubleMushOddsToggle account={account} onChange={onChange} />
       {!inGame && (
         <section className="account-section">
+          <Link to={`/players/${account.publicId}`} onClick={onNavigate}>{t(($) => $.profile.link)}</Link>
           <Link to="/sanctions" onClick={onNavigate}>{t(($) => $.sanctions.link)}</Link>
         </section>
       )}
