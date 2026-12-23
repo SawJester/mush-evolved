@@ -178,6 +178,11 @@ export function percent(lang: string, chance: number): string {
   return new Intl.NumberFormat(wikiLanguage(lang), { style: "percent", maximumFractionDigits: 1 }).format(chance);
 }
 
+/** A multiplier in the page's language: `×1.5`, `×1,5`. */
+export function factorText(lang: string, factor: number): string {
+  return `×${new Intl.NumberFormat(wikiLanguage(lang), { maximumFractionDigits: 2 }).format(factor)}`;
+}
+
 /** A price as the game writes it, with its icons: `2 :ap:`, `1 :ap: 1 :mp:`, or `0 :ap:` for a free action. */
 export function priceText(cost: { ap: number; mp: number }): string {
   const parts = [...(cost.ap > 0 || cost.mp === 0 ? [`${cost.ap} :ap:`] : []), ...(cost.mp > 0 ? [`${cost.mp} :mp:`] : [])];

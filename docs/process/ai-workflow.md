@@ -9420,3 +9420,14 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **What worked:** a pure `ownCells.ts` that settles who stands where from the view alone, so every case (doors, terminals, people who never moved) goes through one function. The refusal ignores people standing at a door, which only a Tracker may see.
 - **Checked:** `verify` and `build` passed; the owner checked it in the browser. The leak review was a read-through by the assistant, without a second reviewer.
 - **Left as is:** getting out of bed, or opening a terminal whose chair someone stands on, can still give two people one cell in the state; the client draws them apart.
+
+## 2026-12-22: Repair tool table on the wrench and alien bottle opener wiki pages (#680)
+
+- Owner asked for a table of the repair tool actions on both pages. `modifiers/items/repair_tool.ts` now exports its action list (`REPAIR_TOOL_ACTIONS`) and the shared modifier (`REPAIR_TOOL`); `wikiItemFacts` gives `repairTool` (the factor from `config.repair.wrenchFactor` and the five actions priced on the probe ship) to any item type whose registered modifier is that one, so neither the list nor a number is retyped in the wiki. The odds column shows the factor (×1.5) rather than percentages, since each action's base chance depends on its target.
+- Needed care: the dev server (already running) kept serving a 500 after the edits while `astro build` passed, so the built pages were checked instead; a stale module cache, not the code.
+
+## 2026-12-22: Possible effects and score on the Alien fruit wiki page (#680)
+
+- Owner asked for a table of every possible alien fruit effect and a description of the score system. `wikiAlienFruitPool` (`shared/src/wikiCatalog.ts`) reads the pool from `config.botany.fruits` and scores each effect with the rules' own `fruitValue`, so a disease's score range (at the highest and lowest chance) is computed, not typed; the disease filter (`eligibleFruitDiseases`, never Cold) moved out of `drawFruits` so the draw and the wiki share it. The page (`components/AlienFruitPool.astro`) shows stats, buffs and diseases tables with scores, then the score rule (sum, re-drawn into 3–6, 4 grow cycles per point). Only the pool appears, never which species drew what, so the seed test still holds.
+- "Score" is the code's `value`; the wiki uses the owner's word. Buff descriptions are the game's own `inspect.fruitBuffTips`, which carry their durations as typed text.
+- Follow-up (same day): the Hybrid fruits page got the same section. Hybrids draw from the same effects, inherited from their parents, so the tables are shared and only the descriptions and score rule differ: stats each from one parent, each parent buff and disease kept at `graft.keepChance` up to the caps, score 4–9 (`graft.valueRange`), grow time capped at `graft.maxGrowCycles`. `wikiAlienFruitPool` returns the `hybrid` numbers; `AlienFruitPool.astro` takes a `kind`.

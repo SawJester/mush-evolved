@@ -19,6 +19,7 @@ import {
   type WikiActionEntry,
   wikiEquipmentFacts,
   wikiEquipmentTypes,
+  wikiAlienFruitPool,
   wikiItemFacts,
   wikiItemTypes,
   wikiPlantFacts,
@@ -219,6 +220,33 @@ describe("wiki catalog", () => {
     expect(knife.hide?.ap).toBe(DEFAULT_CONFIG.hide.cost.ap);
     const pod = wikiEquipmentFacts(DEFAULT_CONFIG, "SURGERY_POD");
     expect(pod.actions[0]).toMatchObject({ action: "surgery", ap: DEFAULT_CONFIG.surgery.cost.apOther });
+  });
+
+  it("lists the repair tool actions, priced, only on the repair tools", () => {
+    const tools = wikiItemTypes().filter((t) => wikiItemFacts(DEFAULT_CONFIG, t).repairTool);
+    expect(tools.sort()).toEqual(["alien_can_opener", "wrench"]);
+    const wrench = wikiItemFacts(DEFAULT_CONFIG, "wrench").repairTool!;
+    expect(wrench.factor).toBe(DEFAULT_CONFIG.repair.wrenchFactor);
+    expect(wrench.actions).toEqual([
+      { action: "repair", ap: DEFAULT_CONFIG.repair.cost.ap, mp: 0 },
+      { action: "dismantle", ap: DEFAULT_CONFIG.dismantle.cost.ap, mp: 0 },
+      { action: "reinforce", ap: DEFAULT_CONFIG.reinforce.cost.ap, mp: 0 },
+      { action: "repair_hull", ap: DEFAULT_CONFIG.hullRepair.cost.ap, mp: 0 },
+      { action: "renovate", ap: DEFAULT_CONFIG.patrol.renovate.cost.ap, mp: 0 },
+    ]);
+  });
+
+  it("lists the alien fruit pool with each effect's score, and never Cold", () => {
+    const cfg = DEFAULT_CONFIG.botany.fruits;
+    const pool = wikiAlienFruitPool(DEFAULT_CONFIG);
+    expect(pool.stats).toContainEqual({ stat: "ap", amount: 2, score: cfg.ap.find((o) => o.ap === 2)!.value });
+    expect(pool.stats).toContainEqual({ stat: "morale", amount: -2, score: cfg.morale.find((o) => o.morale === -2)!.value });
+    expect(pool.buffs).toContainEqual({ id: "treat_disease", score: cfg.buffs.treat_disease.value });
+    expect(pool.diseases.map((d) => d.id)).not.toContain("cold_disease");
+    // Space rabies weighs 3: −round(3 × 0.8 / 0.55) = −4 at the highest chance, −round(3 × 0.3 / 0.55) = −2 at the lowest.
+    expect(pool.diseases.find((d) => d.id === "space_rabies_disease")?.score).toEqual([-4, -2]);
+    expect(pool.scoreRange).toEqual(cfg.valueRange);
+    expect(pool.hybrid.scoreRange).toEqual(DEFAULT_CONFIG.botany.graft.valueRange);
   });
 
   it("is the same whatever the seed, so nothing drawn per game reaches a page", () => {

@@ -90,6 +90,11 @@ function rollFruit(
   };
 }
 
+/** The diseases an alien fruit can carry, with their weights: the fruit pool, never Cold, only diseases that exist. */
+export function eligibleFruitDiseases(config: Pick<GameState["config"], "botany" | "diseases">): [string, number][] {
+  return Object.entries(config.botany.fruits.diseases).filter(([id]) => id !== "cold_disease" && config.diseases.allDiseases.includes(id));
+}
+
 /**
  * Draws every alien fruit species' effects once at launch, re-rolling the whole fruit until its total value lands in
  * `config.botany.fruits.valueRange`. `createGame` passes its own `"fruits"` stream (`streamFor`).
@@ -99,9 +104,7 @@ export function drawFruits(
 ): Record<string, FruitEffect> {
   const cfg = state.config.botany.fruits;
   const [minValue, maxValue] = cfg.valueRange;
-  const eligibleDiseases = Object.entries(cfg.diseases).filter(
-    ([id]) => id !== "cold_disease" && state.config.diseases.allDiseases.includes(id),
-  );
+  const eligibleDiseases = eligibleFruitDiseases(state.config);
   const out: Record<string, FruitEffect> = {};
   for (const id of ALIEN_FRUIT_ITEMS) {
     let chosen: FruitEffect | null = null;

@@ -2,6 +2,7 @@
 // The Actions table of a generated item, plant or equipment page (#680): each action's game name with what it requires
 // under it (Mush, or a skill linked to its page), its price with the game's AP/MP icons, and its odds. The Success
 // column is left out when no row fills it, and requirements share the action's cell, so the table fits a 360px screen.
+// `success` fills every row's Success cell instead of its odds (a repair tool's factor, say).
 import { wikiUrl, type WikiAction } from "@mush2/shared";
 import { skillIcon } from "../../../web/src/art/assets.ts";
 import { actionName, percent, priceText, skillName } from "../game.ts";
@@ -10,10 +11,11 @@ import RichText from "./RichText.astro";
 interface Props {
   actions: readonly WikiAction[];
   lang: string;
+  success?: string;
 }
-const { actions, lang } = Astro.props;
+const { actions, lang, success } = Astro.props;
 const t = (key: string) => Astro.locals.t(key as never) as string;
-const showChance = actions.some((a) => a.chance !== undefined);
+const showChance = success !== undefined || actions.some((a) => a.chance !== undefined);
 ---
 
 <table class="wiki-actions">
@@ -47,7 +49,7 @@ const showChance = actions.some((a) => a.chance !== undefined);
           <td>
             <RichText text={priceText(a)} lang={lang} />
           </td>
-          {showChance && <td>{a.chance === undefined ? "" : percent(lang, a.chance)}</td>}
+          {showChance && <td>{success ?? (a.chance === undefined ? "" : percent(lang, a.chance))}</td>}
         </tr>
       ))
     }
