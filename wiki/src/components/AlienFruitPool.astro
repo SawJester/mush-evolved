@@ -1,0 +1,108 @@
+---
+// The Alien fruit and Hybrid fruits pages' Possible effects and Score sections (#680): every effect a species can draw
+// at launch, with its score, and how the score bounds a species and sets its grow time (`wikiAlienFruitPool`). A hybrid
+// draws from the same effects, inherited from its parents, with its own score range and a grow-time cap. Only the pool
+// is shown: which species or hybrid drew what is decided per ship and never appears. Names are the game's own strings.
+import { DEFAULT_CONFIG, wikiAlienFruitPool } from "@mush2/shared";
+import { gameText, percent } from "../game.ts";
+import RichText from "./RichText.astro";
+
+interface Props {
+  lang: string;
+  kind: "alien_fruit" | "hybrid";
+}
+const { lang, kind } = Astro.props;
+const hybrid = kind === "hybrid";
+const t = (key: string, options?: Record<string, unknown>) => Astro.locals.t(key as never, options as never) as string;
+const pool = wikiAlienFruitPool(DEFAULT_CONFIG);
+const signed = (n: number) => new Intl.NumberFormat(lang, { signDisplay: "exceptZero" }).format(n);
+const [minScore, maxScore] = hybrid ? pool.hybrid.scoreRange : pool.scoreRange;
+const growCycles = (score: number) => (hybrid ? Math.min(pool.hybrid.maxGrowCycles, score * pool.growCyclesPerPoint) : score * pool.growCyclesPerPoint);
+const keep = percent(lang, pool.hybrid.keepChance);
+---
+
+<section>
+  <h2 id="possible-effects">{t("wiki.possibleEffects")}</h2>
+  <p>{t(hybrid ? "wiki.hybridPoolDesc" : "wiki.fruitPoolDesc")}</p>
+
+  <h3 id="fruit-stats">{t("wiki.fruitStats")}</h3>
+  <p>{t(hybrid ? "wiki.hybridStatsDesc" : "wiki.fruitStatsDesc")}</p>
+  <table class="wiki-actions">
+    <thead>
+      <tr><th>{t("wiki.effect")}</th><th>{t("wiki.score")}</th></tr>
+    </thead>
+    <tbody>
+      {
+        pool.stats.map((s) => (
+          <tr>
+            <td><RichText text={`${signed(s.amount)} :${s.stat}:`} lang={lang} /></td>
+            <td>{signed(s.score)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <h3 id="fruit-buffs">{t("wiki.fruitBuffs")}</h3>
+  <p>{hybrid ? t("wiki.hybridBuffsDesc", { count: pool.hybrid.maxBuffs, keep }) : t("wiki.fruitBuffsDesc", { count: pool.maxBuffs })}</p>
+  <table class="wiki-actions">
+    <thead>
+      <tr><th>{t("wiki.buff")}</th><th>{t("wiki.score")}</th></tr>
+    </thead>
+    <tbody>
+      {
+        pool.buffs.map((b) => (
+          <tr>
+            <td>
+              {gameText(lang, `inspect.fruitBuffNames.${b.id}`) ?? b.id}
+              <span class="wiki-requires"><RichText text={gameText(lang, `inspect.fruitBuffTips.${b.id}`) ?? ""} lang={lang} /></span>
+            </td>
+            <td>{signed(b.score)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <h3 id="fruit-diseases">{t("wiki.fruitDiseases")}</h3>
+  <p>
+    {
+      t(hybrid ? "wiki.hybridDiseasesDesc" : "wiki.fruitDiseasesDesc", {
+        count: hybrid ? pool.hybrid.maxDiseases : pool.maxDiseases,
+        keep,
+        min: percent(lang, pool.chance[0]),
+        max: percent(lang, pool.chance[1]),
+        from: pool.delay[0],
+        to: pool.delay[1],
+      })
+    }
+  </p>
+  <table class="wiki-actions">
+    <thead>
+      <tr><th>{t("wiki.disease")}</th><th>{t("wiki.score")}</th></tr>
+    </thead>
+    <tbody>
+      {
+        pool.diseases.map((d) => (
+          <tr>
+            <td>{gameText(lang, `status.${d.id}`) ?? d.id}</td>
+            <td>{d.score[0] === d.score[1] ? signed(d.score[0]) : t("wiki.scoreRange", { min: signed(d.score[0]), max: signed(d.score[1]) })}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2 id="score">{t("wiki.score")}</h2>
+  <p>{t(hybrid ? "wiki.hybridScoreDraw" : "wiki.scoreDraw", { min: minScore, max: maxScore })}</p>
+  <p>{t("wiki.scoreDisease")}</p>
+  <p>
+    {
+      hybrid
+        ? t("wiki.hybridScoreGrow", { count: pool.growCyclesPerPoint, cap: pool.hybrid.maxGrowCycles, min: growCycles(minScore), max: growCycles(maxScore) })
+        : t("wiki.scoreGrow", { count: pool.growCyclesPerPoint, min: growCycles(minScore), max: growCycles(maxScore) })
+    }
+  </p>
+</section>
