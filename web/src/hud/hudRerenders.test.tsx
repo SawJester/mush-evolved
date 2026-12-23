@@ -177,6 +177,7 @@ describe("HUD components skip re-renders on room-only updates (#785)", () => {
           youId={view.you.id}
           people={allPeople(view, false)}
           unidentified={view.unidentified}
+          invalidMarkers={view.invalidMarkers}
           reachable={reachable}
           burningRooms={view.burningRooms}
           brokenDoors={view.brokenDoors}

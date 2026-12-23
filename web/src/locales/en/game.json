@@ -254,6 +254,7 @@
     "selectRoom": "Point at a room",
     "unidentified": "Unidentified",
     "unidentifiedCount": "{{count}} unidentified",
+    "invalidMarker": "{{who}} (dropped iTrackie)",
     "onFire": "On fire"
   },
   "inspect": {

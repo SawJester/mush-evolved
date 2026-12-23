@@ -6,7 +6,7 @@
 // comparing `you` / `players` without `spot` — or comparing only the slice of `players` a component actually reads —
 // lets `memo` skip on every walker step and every unrelated update.
 
-import type { OtherPlayerView, PlayerView, RoomId, YouView } from "@mush2/shared";
+import type { InvalidMarker, OtherPlayerView, PlayerView, RoomId, YouView } from "@mush2/shared";
 
 /** Own-property shallow equality ignoring one key (`skip`). Relies on `shareUnchanged` preserving nested identities. */
 function sameObjectExcept(a: Record<string, unknown>, b: Record<string, unknown>, skip: string): boolean {
@@ -143,6 +143,11 @@ export function sameArrayShallow<T>(a: readonly T[] | undefined, b: readonly T[]
   if (!a || !b || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
+}
+
+/** Same invalid minimap markers (#802), in the same order. */
+export function sameInvalidMarkers(a: readonly InvalidMarker[], b: readonly InvalidMarker[]): boolean {
+  return a === b || (a.length === b.length && a.every((m, i) => m.room === b[i]!.room && m.character === b[i]!.character));
 }
 
 /** Element-by-element equality for Sets. */

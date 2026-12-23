@@ -801,6 +801,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                   youId={observer ? undefined : you.id}
                   people={allPeople(view, observer)}
                   unidentified={view.unidentified}
+                  invalidMarkers={view.invalidMarkers}
                   reachable={reachable}
                   burningRooms={view.burningRooms}
                   brokenDoors={mapBrokenDoors}

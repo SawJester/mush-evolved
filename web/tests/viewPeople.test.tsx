@@ -53,26 +53,45 @@ describe("deadCharacters", () => {
 
 describe("ship plan without a you", () => {
   it("highlights no dot as you", () => {
-    const { container } = render(<ShipPlanSvg here={room} people={players} unidentified={[]} pointed={null} interactive={false} onPoint={() => {}} />);
+    const { container } = render(<ShipPlanSvg here={room} people={players} unidentified={[]} invalidMarkers={[]} pointed={null} interactive={false} onPoint={() => {}} />);
     expect(container.querySelectorAll(".minimap-person")).toHaveLength(2);
     expect(container.querySelector(".minimap-person.you")).toBeNull();
   });
 
   it("lists the highlighted room's occupants instead of You are here", () => {
-    render(<RoomCaption pointed={room} here={room} people={players} unidentified={[]} emptyText="" />);
+    render(<RoomCaption pointed={room} here={room} people={players} unidentified={[]} invalidMarkers={[]} emptyText="" />);
     const sub = document.querySelector(".minimap-caption .sub")!.textContent;
     expect(sub).not.toContain("You are here");
     expect(sub).toContain("Chun");
   });
 
   it("says Nobody here for an empty highlighted room", () => {
-    render(<RoomCaption pointed={room} here={room} people={[]} unidentified={[]} emptyText="" />);
+    render(<RoomCaption pointed={room} here={room} people={[]} unidentified={[]} invalidMarkers={[]} emptyText="" />);
     expect(document.querySelector(".minimap-caption .sub")!.textContent).toBe("Nobody here");
   });
 
   it("still says You are here with a you", () => {
-    render(<RoomCaption pointed={room} here={room} youId="p1" people={[person("p1", "kuan_ti"), ...players]} unidentified={[]} emptyText="" />);
+    render(<RoomCaption pointed={room} here={room} youId="p1" people={[person("p1", "kuan_ti"), ...players]} unidentified={[]} invalidMarkers={[]} emptyText="" />);
     expect(document.querySelector(".minimap-caption .sub")!.textContent).toContain("You are here");
+  });
+});
+
+describe("invalid markers (#802)", () => {
+  const invalidMarkers = [{ room, character: "chun" as CharacterId }, { room }];
+
+  it("gives them an X badge and a title that says so, apart from the people there", () => {
+    const { container } = render(
+      <ShipPlanSvg here={room} people={[]} unidentified={[room]} invalidMarkers={invalidMarkers} pointed={null} interactive={false} onPoint={() => {}} />,
+    );
+    const titles = [...container.querySelectorAll(".minimap-person.invalid title")].map((x) => x.textContent);
+    expect(titles).toEqual([expect.stringMatching(/^.*Chun.* \(dropped iTrackie\)$/), "Unidentified (dropped iTrackie)"]);
+    expect(container.querySelectorAll(".minimap-person:not(.invalid)")).toHaveLength(1);
+    expect(container.querySelectorAll(".minimap-invalid-badge")).toHaveLength(2);
+  });
+
+  it("says so in the room caption", () => {
+    render(<RoomCaption pointed={room} here={room} people={[]} unidentified={[]} invalidMarkers={invalidMarkers} emptyText="" />);
+    expect(document.querySelector(".minimap-caption .sub")!.textContent).toBe("Chun (dropped iTrackie), 1 unidentified (dropped iTrackie)");
   });
 });
 

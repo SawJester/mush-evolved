@@ -263,6 +263,7 @@
     "selectRoom": "Pointez une pièce",
     "unidentified": "Non identifié",
     "unidentifiedCount": "{{count}} non identifié(s)",
+    "invalidMarker": "{{who}} (iTrackie posé)",
     "onFire": "En feu"
   },
   "inspect": {

@@ -9499,3 +9499,12 @@ The tip now uses the regular tip card, drawn in a terminal's window while one is
 
 The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, corrected by the owner).
 - **What needed correction:** it had been hard-coded in `TipCard` and `ONCE_TIPS`, because `tipsFor` couldn't know which terminal was open, and ✕ muted it for good. `tipsFor` now takes the open terminal's type, ✕ hides the tip until the window is opened again, and "Don't show this tip again" mutes it, like the other tips.
+
+## 2026-12-22: the minimap follows the iTrackie (#802, living players)
+
+- **Decision (owner):** the rules in #802. Asked whether it could go before unknown deaths (#464), Claude split it: everything about living players was built now, and the Death section (the iTrackie surviving its owner, an unknown-dead player's marker) moved to #464.
+- **Built:** `placePeople` (`shared/src/sight.ts`) is the one place that decides markers for live views and replays; `PlayerView.invalidMarkers` is separate from `players[].room`, so nothing mistakes a marker for a person.
+- **Worked:** a whole-view equality test (same view wherever the absent owner really is) as the leak test; rendering the map alone in Firefox and Chromium to tune colors.
+- **Corrected:** the first amber was too close to the alarm orange. `produceItem` didn't mark private items `privateTo`, so an iTrackie made that way had no owner to track; it does now.
+- **Corrected (owner, same day):** the room is `#761cb2`, the amber icons are gone, and an invalid marker has a corner X badge instead of a red tint. The tint relied on color alone and looked like the normal red mushroom. Choosing from rendered options at real map sizes worked: a full X hid whose marker it was.
+- **Corrected (owner, same day):** the marker's text says "(dropped iTrackie)"; "(invalid marker)" sounded like an error in the game.

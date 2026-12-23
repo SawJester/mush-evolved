@@ -78,7 +78,7 @@ import { endDefacing, inReaderWindow, logPrivate, logWindowOf, privateLogWindow,
 import { recordAction } from "./history.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
 import { triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
-import { otherPlayerView, protectingOf, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
+import { otherPlayerView, placePeople, protectingOf, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { planetsOf } from "./planets.ts";
 import { canSharePlanets, reportView, sharedPlanetsView } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
@@ -98,7 +98,7 @@ import { merchantsCycle } from "./merchants.ts";
 import { newSignals } from "./signals.ts";
 import { huntersCycle, huntersView, newHunters, startHunters, turretsHere } from "./hunters.ts";
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
-import { canScavenge, CHRONIC_VERTIGO, isLostPlace, isSpacePlace, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
+import { canScavenge, CHRONIC_VERTIGO, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
@@ -1040,9 +1040,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
   // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
   const tracking = !blind && you.alive && carriesITrackie(state, you);
-  const located = (room: RoomId) => !blind && you.alive && ((actopi && tracking) || room === you.room);
   // A dead body is a corpse item, not a person in a room: nobody gets a dead player's room.
   const living = others.filter((o) => o.alive);
+  const placement = placePeople(state, blind ? [] : living, { here: you.alive ? you.room : undefined, actopi, tracking });
   const logWindow = logWindowOf(state, you);
   // At a turret or flying a ship: sees what is in space to shoot at.
   const gunner = !blind && you.alive && (turretsHere(state, you).length > 0 || shipAboard(you) !== undefined);
@@ -1050,7 +1050,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const yourProtecting = protectingOf(state, you.id);
   const sight: Sight = {
     here: present,
-    located,
+    placed: (o) => placement.rooms.get(o.id),
     doorSpots: tracker,
     curses: (o) => curseStatusesSeenBy(you, o),
     seesLivingMush: you.role === "mush",
@@ -1137,14 +1137,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
     jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
     players: blind ? [] : others.map((o) => otherPlayerView(state, o, sight)),
-    unidentified: blind
-      ? []
-      : living
-          // The lost are left out: their place names them (`LOST:<id>`), and `lost` already says who and where. So is anyone
-          // in space (`SPACE:<id>`, #390), who is shown nowhere.
-          .filter((p) => tracking && !located(p.room) && !isLostPlace(p.room) && !isSpacePlace(p.room))
-          .map((p) => p.room)
-          .sort(),
+    // The lost and anyone in space are left out (`placePeople`).
+    unidentified: placement.unidentified,
+    invalidMarkers: placement.invalidMarkers,
     cycle: blind ? 0 : state.cycle,
     ...(blind ? { day: 0, cycleOfDay: 0 } : dayOf(state)),
     phase: state.phase,

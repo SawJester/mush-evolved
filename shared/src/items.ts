@@ -38,6 +38,17 @@ export function itemsIn(state: Readonly<GameState>, container: Container): ItemS
 export const carriesITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
   itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM);
 
+/**
+ * Where a player's iTrackie is, for the minimap (owner, 2026-12-22, #802): the room it lies in, or its carrier's.
+ * Undefined when it no longer exists. Broken ones count: they still transmit. A carried one wins over a dropped one.
+ */
+export function iTrackieRoom(state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): RoomId | undefined {
+  const own = state.items.filter((i) => i.type === ITRACKIE_ITEM && i.privateTo === player.id);
+  const at = (own.find((i) => i.at.kind === "player") ?? own[0])?.at;
+  if (!at) return undefined;
+  return at.kind === "room" ? at.id : state.players.find((p) => p.id === at.id)?.room;
+}
+
 export function hasSpace(state: Readonly<GameState>, container: Container): boolean {
   return itemsIn(state, container).length < capacity(state, container);
 }
@@ -130,7 +141,7 @@ export function produceItem(next: GameState, player: Readonly<PlayerState>, type
   const mine: Container = { kind: "player", id: player.id };
   const inInventory = hasSpace(next, mine);
   const charges = startCharges(next.config, type);
-  const item: ItemState = { id: newItemId(next), type, at: inInventory ? mine : { kind: "room", id: player.room }, ...(charges !== undefined && { charges }) };
+  const item: ItemState = { id: newItemId(next), type, at: inInventory ? mine : { kind: "room", id: player.room }, ...(ITEM_TYPES[type]?.private && { privateTo: player.id }), ...(charges !== undefined && { charges }) };
   next.items.push(item);
   return { item, inInventory };
 }

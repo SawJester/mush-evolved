@@ -138,6 +138,9 @@ export function buildPrompt(view: PlayerView, options: PromptOptions): ChatTurn[
     `Items here: ${list(view.roomItems.map((i) => itemName(language, i)))}.`,
     `People here: ${list(here.map((p) => `${characterName(p.character)}${ai(p.id)}${p.alive ? "" : " (dead)"}${p.statuses.length ? ` [${p.statuses.join(", ")}]` : ""}${p.skills.length ? ` skills: ${skills(p.skills)}` : ""}`))}.`,
     `Elsewhere: ${list(elsewhere.map((p) => `${characterName(p.character)}${ai(p.id)}${p.alive ? "" : " (dead)"}${p.room ? ` in ${named(p.room)}` : ""}`))}.`,
+    ...(view.invalidMarkers.some((m) => m.character !== undefined)
+      ? [`iTrackies left away from their owner (the owner isn't there): ${list(view.invalidMarkers.flatMap((m) => (m.character !== undefined ? [`${characterName(m.character)}'s in ${named(m.room)}`] : [])))}.`] // i18n-ignore: model prompt text, not player-visible
+      : []),
     "",
     "Recent events:",
     ...view.log.slice(-LOG_LINES).map((e) => describeLogEntry(e, named)),

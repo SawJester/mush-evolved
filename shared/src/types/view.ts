@@ -145,7 +145,10 @@ export interface OtherPlayerView {
   isBot: boolean;
   botKind?: BotKind;
   character: CharacterId;
-  /** Absent when you can't tell where this person is (ACTOPI off, and they aren't in your room). */
+  /**
+   * Your room when they are in it; elsewhere, where their iTrackie is, which may not be where they are (#802). Absent when
+   * you can't tell (ACTOPI off, no iTrackie on you, theirs gone), or you see that their marker is wrong (`invalidMarkers`).
+   */
   room?: RoomId;
   alive: boolean;
   /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
@@ -327,6 +330,12 @@ export interface StatusCount {
   count: number;
 }
 
+/** An iTrackie's minimap marker whose owner isn't there. `character` is absent with ACTOPI off: you can't tell whose it is. */
+export interface InvalidMarker {
+  room: RoomId;
+  character?: CharacterId;
+}
+
 export interface PlayerView {
   you: YouView;
   /** Every status you have, public and private, stored and derived (statuses.ts). */
@@ -337,12 +346,14 @@ export interface PlayerView {
   calmedStatuses: StatusId[];
   players: OtherPlayerView[];
   /**
-   * One entry per person outside your room whose identity you can't tell
-   * (ACTOPI off): the room they are in, sorted by room so the order says
-   * nothing about who they are. Empty while ACTOPI is on. Never the lost
+   * One entry per iTrackie outside your room whose owner you can't tell
+   * (ACTOPI off): the room it is in, sorted by room so the order says
+   * nothing about who they are. Its owner may be elsewhere, even in your room (#802). Empty while ACTOPI is on. Never the lost
    * (their place names them): `lost` lists them.
    */
   unidentified: RoomId[];
+  /** Minimap markers you can see are wrong: an iTrackie away from its owner (#802). Never people present in that room. */
+  invalidMarkers: InvalidMarker[];
   /** Global cycle counter (never resets). */
   cycle: number;
   /** 1-based day, and 1-based cycle within that day, derived from `cycle`. */

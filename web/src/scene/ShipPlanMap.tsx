@@ -4,7 +4,7 @@
 import { useMemo, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import planJson from "@mush2/assets/derived/ship-plan.json";
-import { doorId, type DoorId, type OtherPlayerView, type RoomId, type ShipPlan } from "@mush2/shared";
+import { doorId, type DoorId, type InvalidMarker, type OtherPlayerView, type RoomId, type ShipPlan } from "@mush2/shared";
 import { FIRE_ICON, MUSH_ICON, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { URGENT_EQUIPMENT } from "../hud/alarmEquipment.ts";
@@ -35,13 +35,31 @@ function spotsFor(room: (typeof shapes)[number], count: number): ReturnType<type
 
 export type MinimapPerson = Pick<OtherPlayerView, "id" | "isBot" | "character" | "room">;
 
+/** One icon on the map. No `character`: unidentified. `invalid`: an iTrackie whose owner isn't there. */
+interface Marker {
+  character?: OtherPlayerView["character"] | undefined;
+  you: boolean;
+  invalid: boolean;
+}
+
 const isTouch = (e: PointerEvent) => e.pointerType === "touch";
+
+/** The red circle with a white X centred on the bottom right corner of an invalid marker's icon (owner, 2026-12-22), so it can overlap a wall. */
+function InvalidBadge({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <g className="minimap-invalid-badge" transform={`translate(${x + size / 2} ${y + size / 2}) scale(${size})`}>
+      <circle r={0.27} />
+      <path d="M-0.13 -0.13L0.13 0.13M0.13 -0.13L-0.13 0.13" />
+    </g>
+  );
+}
 
 export function ShipPlanSvg({
   here,
   youId,
   people,
   unidentified,
+  invalidMarkers,
   reachable,
   burningRooms = [],
   brokenDoors = [],
@@ -59,6 +77,8 @@ export function ShipPlanSvg({
   youId?: string | undefined;
   people: MinimapPerson[];
   unidentified: RoomId[];
+  /** iTrackies you can see are away from their owner (#802): drawn with an X badge. */
+  invalidMarkers: readonly InvalidMarker[];
   reachable?: Set<RoomId>;
   burningRooms?: readonly RoomId[];
   brokenDoors?: readonly DoorId[];
@@ -78,14 +98,18 @@ export function ShipPlanSvg({
   const dots = useMemo(
     () =>
       shapes.flatMap((room) => {
-        const inside: (MinimapPerson | "unidentified")[] = people
-          .filter((p) => p.room === room.id)
-          .sort((a, b) => a.id.localeCompare(b.id));
-        for (const r of unidentified) if (r === room.id) inside.push("unidentified");
+        const inside: Marker[] = [
+          ...people
+            .filter((p) => p.room === room.id)
+            .sort((a, b) => a.id.localeCompare(b.id))
+            .map((p) => ({ character: p.character, you: p.id === youId, invalid: false })),
+          ...unidentified.filter((r) => r === room.id).map(() => ({ you: false, invalid: false })),
+          ...invalidMarkers.filter((m) => m.room === room.id).map((m) => ({ character: m.character, you: false, invalid: true })),
+        ];
         const { size, spots } = spotsFor(room, inside.length);
-        return spots.map((at, i) => ({ ...at, size, key: `${room.id}:${i}`, entry: inside[i]! }));
+        return spots.map((at, i) => ({ ...at, size, key: `${room.id}:${i}`, room: room.id, marker: inside[i]! }));
       }),
-    [people, unidentified],
+    [people, unidentified, invalidMarkers, youId],
   );
 
   return (
@@ -157,20 +181,33 @@ export function ShipPlanSvg({
           />
         );
       })}
-      {dots.map(({ x, y, size, key, entry }) => (
-        <image
-          key={key}
-          className={`minimap-person${entry !== "unidentified" && youId !== undefined && entry.id === youId ? " you" : ""}${entry !== "unidentified" && entry.room === here ? " near" : ""}`}
-          href={entry !== "unidentified" ? bustIcon(entry.character) : MUSH_ICON}
-          x={x - size / 2}
-          y={y - size / 2}
-          width={size}
-          height={size}
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <title>{entry !== "unidentified" ? names.character(entry.character) : t(($) => $.minimap.unidentified)}</title>
-        </image>
-      ))}
+      {dots.map(({ x, y, size, key, room, marker }) => {
+        const who = marker.character !== undefined ? names.character(marker.character) : t(($) => $.minimap.unidentified);
+        return (
+          <image
+            key={key}
+            className={[
+              "minimap-person",
+              marker.you && "you",
+              room === here && "near",
+              marker.character === undefined && "unidentified",
+              marker.invalid && "invalid",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            href={marker.character !== undefined ? bustIcon(marker.character) : MUSH_ICON}
+            x={x - size / 2}
+            y={y - size / 2}
+            width={size}
+            height={size}
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <title>{marker.invalid ? t(($) => $.minimap.invalidMarker, { who }) : who}</title>
+          </image>
+        );
+      })}
+      {/* After every icon, so a neighbour never covers a badge. */}
+      {dots.map(({ x, y, size, key, marker }) => marker.invalid && <InvalidBadge key={key} x={x} y={y} size={size} />)}
     </svg>
   );
 }
@@ -181,6 +218,7 @@ export function RoomCaption({
   youId,
   people,
   unidentified,
+  invalidMarkers,
   burningRooms = [],
   brokenEquipment = [],
   emptyText,
@@ -193,6 +231,8 @@ export function RoomCaption({
   youId?: string | undefined;
   people: MinimapPerson[];
   unidentified: RoomId[];
+  /** iTrackies you can see are away from their owner (#802): drawn with an X badge. */
+  invalidMarkers: readonly InvalidMarker[];
   burningRooms?: readonly RoomId[];
   brokenEquipment?: readonly MinimapBrokenEquipment[];
   emptyText: string;
@@ -203,11 +243,16 @@ export function RoomCaption({
   const names = useNames();
   const occupants = pointed ? people.filter((p) => p.room === pointed && p.id !== youId) : [];
   const strangers = pointed ? unidentified.filter((r) => r === pointed).length : 0;
+  const invalidHere = pointed ? invalidMarkers.filter((m) => m.room === pointed) : [];
+  const invalidStrangers = invalidHere.filter((m) => m.character === undefined).length;
+  const invalid = (who: string) => t(($) => $.minimap.invalidMarker, { who });
   const brokenHere = pointed ? brokenEquipment.filter((b) => b.room === pointed) : [];
   const youAreHere = pointed !== null && pointed === here && youId !== undefined;
   const who = [
     ...occupants.map((p) => names.characterGiven(p.character)),
     ...(strangers ? [t(($) => $.minimap.unidentifiedCount, { count: strangers })] : []),
+    ...invalidHere.flatMap((m) => (m.character !== undefined ? [invalid(names.characterGiven(m.character))] : [])),
+    ...(invalidStrangers ? [invalid(t(($) => $.minimap.unidentifiedCount, { count: invalidStrangers }))] : []),
   ].join(", ");
 
   return (

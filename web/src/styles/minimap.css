@@ -1,6 +1,6 @@
 /*
  * Minimap: the deck plan in the room view's bottom-left corner. Your room is
- * amber; the rest is dark indigo. Intact doors use the button cyan (brighter
+ * purple (#802); the rest is dark indigo. Intact doors use the button cyan (brighter
  * when adjacent to your room); broken doors and equipment are gold, urgent
  * equipment orange, and burning rooms deep red.
  */
@@ -40,7 +40,7 @@
   opacity: 1;
 }
 .minimap-room.here {
-  fill: #ffbf00;
+  fill: #761cb2;
   opacity: 1;
 }
 .minimap-room.here.pointed,
@@ -111,6 +111,24 @@
 .minimap-person.you {
   opacity: 1;
   filter: drop-shadow(0 0 0.25px #fff) drop-shadow(0 0 0.25px #fff);
+}
+/* An iTrackie away from its owner (#802): the normal icon with a badge, a shape so it doesn't rely on color. */
+.minimap-person.invalid {
+  opacity: 1;
+}
+/* Drawn in units of the icon's size (InvalidBadge scales it). */
+.minimap-invalid-badge {
+  pointer-events: none;
+}
+.minimap-invalid-badge circle {
+  fill: #e01030;
+  stroke: #fff;
+  stroke-width: 0.06;
+}
+.minimap-invalid-badge path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.11;
 }
 .minimap-caption {
   display: flex;

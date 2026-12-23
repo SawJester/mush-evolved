@@ -229,6 +229,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         youId={view.you.id}
         people={people}
         unidentified={view.unidentified}
+        invalidMarkers={view.invalidMarkers}
         reachable={reachable}
         burningRooms={view.burningRooms}
         brokenDoors={[...knownBrokenDoors(view)]}
@@ -244,6 +245,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         youId={view.you.id}
         people={people}
         unidentified={view.unidentified}
+        invalidMarkers={view.invalidMarkers}
         burningRooms={view.burningRooms}
         brokenEquipment={brokenEquipment}
         emptyText={t(($) => $.kube.clickToTeleport)}

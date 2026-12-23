@@ -1,8 +1,8 @@
 // The whole ship as a small deck plan in the corner of the room view. Your
 // room is drawn in color; every other room is fogged to a grey silhouette,
-// with the people in it as faded dots (everyone's location is public). Doors
+// with the iTrackies in it as faded markers (their owners may be elsewhere, #802). Doors
 // are marked in the walls. Each person is a small character bust. Without ACTOPI you
-// only know who is in your own room; everyone else is a mush.png icon.
+// only know who is in your own room; everyone else is a mush.png icon. A marker you can see is wrong has an X badge.
 //
 // Collapsed by default. A mouse expands it on hover, and hovering a room
 // names it and the people in it; leaving the map collapses it. Touch has no
@@ -14,17 +14,18 @@
 
 import { memo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { DoorId, RoomId } from "@mush2/shared";
+import type { DoorId, InvalidMarker, RoomId } from "@mush2/shared";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
 import type { MinimapBrokenEquipment } from "./plan.ts";
 import { DOUBLE_PRESS_MS } from "../hud/DoublePress.tsx";
-import { sameArrayShallow, sameMinimapPeople, sameSet } from "../hud/viewCompare.ts";
+import { sameArrayShallow, sameInvalidMarkers, sameMinimapPeople, sameSet } from "../hud/viewCompare.ts";
 
 export const Minimap = memo(function Minimap({
   here,
   youId,
   people,
   unidentified,
+  invalidMarkers,
   reachable,
   burningRooms = [],
   brokenDoors = [],
@@ -43,6 +44,8 @@ export const Minimap = memo(function Minimap({
   people: MinimapPerson[];
   /** Rooms of people you can't identify (ACTOPI off), one entry each. */
   unidentified: RoomId[];
+  /** iTrackies you can see are away from their owner (#802). */
+  invalidMarkers: readonly InvalidMarker[];
   reachable: Set<RoomId>;
   /** Rooms on fire revealed ship-wide by Fire Detectors or player reports. */
   burningRooms?: readonly RoomId[];
@@ -112,6 +115,7 @@ export const Minimap = memo(function Minimap({
         youId={youId}
         people={people}
         unidentified={unidentified}
+        invalidMarkers={invalidMarkers}
         reachable={reachable}
         burningRooms={burningRooms}
         brokenDoors={brokenDoors}
@@ -131,6 +135,7 @@ export const Minimap = memo(function Minimap({
           youId={youId}
           people={people}
           unidentified={unidentified}
+          invalidMarkers={invalidMarkers}
           burningRooms={burningRooms}
           brokenEquipment={brokenEquipment}
           emptyText={t(($) => $.minimap.selectRoom)}
@@ -151,6 +156,7 @@ export const Minimap = memo(function Minimap({
   a.brokenEquipment === b.brokenEquipment &&
   sameMinimapPeople(a.people, b.people) &&
   sameArrayShallow(a.unidentified, b.unidentified) &&
+  sameInvalidMarkers(a.invalidMarkers, b.invalidMarkers) &&
   sameSet(a.reachable, b.reachable) &&
   sameArrayShallow(a.burningRooms, b.burningRooms) &&
   sameArrayShallow(a.brokenDoors, b.brokenDoors));

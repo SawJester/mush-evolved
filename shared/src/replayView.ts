@@ -29,7 +29,7 @@ import { activitySeen, inLogWindow, privateLogWindow } from "./log.ts";
 import { moderateName } from "./moderation.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { navigationView, orbitName } from "./navigation.ts";
-import { isLostPlace, isSpacePlace } from "./patrol.ts";
+import { isSpacePlace } from "./patrol.ts";
 import { isPilgredRepaired } from "./pilgred.ts";
 import { plansView } from "./plans.ts";
 import { PROJECT_COMPLETE } from "./projects.ts";
@@ -46,7 +46,7 @@ import { sharedPilgredView } from "./sharedPilgred.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
 import { shipView } from "./ship.ts";
-import { otherPlayerView, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
+import { otherPlayerView, placePeople, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
 import { crewRevealView } from "./victory.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
@@ -195,10 +195,30 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   );
   const view: SeatView = {
     ...own,
+    ...allSeeingPlaces(full, own),
     log,
     ...allSeeingChat(full, body.room, streams),
   };
   return { view, reveal: revealOf(full, log, streams.chat) };
+}
+
+/**
+ * The minimap of the all-seeing mode (owner, 2026-12-22, #802): everyone where they are, whatever ACTOPI says, plus every
+ * iTrackie away from its owner, the followed body's own included. A comatose body's view has no people, so none are placed.
+ */
+function allSeeingPlaces(full: Readonly<FullView>, own: Readonly<SeatView>): Pick<SeatView, "players" | "unidentified" | "invalidMarkers"> {
+  const { players, unidentified, invalidMarkers } = own;
+  if (players.length === 0) return { players, unidentified, invalidMarkers };
+  const state = stateOfFull(full);
+  const placement = placePeople(state, state.players, { here: undefined, actopi: true, tracking: true, allSeeing: true });
+  return {
+    players: players.map(({ room: _room, ...p }) => {
+      const room = placement.rooms.get(p.id);
+      return room === undefined || isSpacePlace(room) ? p : { ...p, room };
+    }),
+    unidentified: placement.unidentified,
+    invalidMarkers: placement.invalidMarkers,
+  };
 }
 
 function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: readonly ChatMessage[]): Reveal {
@@ -355,10 +375,10 @@ export function roomViewFor(
   return withItemsFrozen(() => {
     const you = observerYou(full, room);
     const actopi = state.bios.actopi;
-    const located = (r: RoomId) => allSeeing || actopi || r === room;
+    const placement = placePeople(state, state.players, { here: room, actopi, tracking: true, allSeeing });
     const sight: Sight = {
       here: (r) => r === room,
-      located,
+      placed: (o) => placement.rooms.get(o.id),
       doorSpots: allSeeing,
       curses: allSeeing ? (o) => o.statuses.filter(isCurseId) : () => [],
       seesLivingMush: allSeeing,
@@ -374,13 +394,6 @@ export function roomViewFor(
     };
 
     const players: SeatView["players"] = state.players.map((o) => otherPlayerView(state, o, sight));
-
-    const unidentified: RoomId[] = allSeeing
-      ? []
-      : state.players
-          .filter((p) => p.alive && !located(p.room) && !isLostPlace(p.room) && !isSpacePlace(p.room))
-          .map((p) => p.room)
-          .sort();
 
     const roomWindow = state.config.logWindow.cycles;
     const log: LogEntry[] = allSeeing
@@ -401,7 +414,8 @@ export function roomViewFor(
       consumeEffects: {},
       jokes: [],
       players,
-      unidentified,
+      unidentified: placement.unidentified,
+      invalidMarkers: placement.invalidMarkers,
       cycle: state.cycle,
       ...dayOf(state),
       phase: state.phase,

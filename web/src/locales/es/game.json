@@ -263,6 +263,7 @@
     "selectRoom": "Señala una sala",
     "unidentified": "Sin identificar",
     "unidentifiedCount": "{{count}} sin identificar",
+    "invalidMarker": "{{who}} (iTrackie soltado)",
     "onFire": "En llamas"
   },
   "inspect": {

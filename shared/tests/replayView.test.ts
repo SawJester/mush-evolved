@@ -184,10 +184,10 @@ describe("revealFor", () => {
   // Late in the game, with crew alive in several rooms.
   const full = game.views.findLast((v) => new Set(v.players.filter((p) => p.alive).map((p) => p.room)).size > 2)!;
   const seats = full.players.map((p) => p.mind);
-  /** The view without what all-seeing replaces. */
-  const rest = ({ log: _l, chat: _c, chatCounts: _cc, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => v;
+  /** The view without what all-seeing replaces: people's places are its own (iTrackieMarkers.test.ts). */
+  const rest = ({ players, unidentified: _u, invalidMarkers: _i, log: _l, chat: _c, chatCounts: _cc, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => ({ ...v, players: players.map(({ room: _room, ...p }) => p) });
 
-  it("is the seat's own view plus lines and messages only", () => {
+  it("is the seat's own view plus lines, messages and people's places only", () => {
     for (const s of seats) {
       const own = perspective(full, s);
       const { view } = revealFor(full, s);

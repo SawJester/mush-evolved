@@ -10,20 +10,20 @@ import { doorsOf } from "./doors.ts";
 import { projectEquipment, type EquipmentSight } from "./equipmentView.ts";
 import { fairyRingIn } from "./fairyRings.ts";
 import { isOnFire } from "./fire.ts";
-import { itemsIn } from "./items.ts";
+import { iTrackieRoom, itemsIn } from "./items.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
 import { activitySeen, moveLineFor } from "./log.ts";
-import { isSpacePlace } from "./patrol.ts";
+import { isLostPlace, isSpacePlace } from "./patrol.ts";
 import { publicStatusesOf } from "./statuses.ts";
 import { isRoomTrapped } from "./traps.ts";
-import type { GameState, ItemState, LogEntry, OtherPlayerView, PlayerId, PlayerState, RoomId, SeatView } from "./types.ts";
+import type { GameState, InvalidMarker, ItemState, LogEntry, OtherPlayerView, PlayerId, PlayerState, RoomId, SeatView } from "./types.ts";
 
 /** What a viewer (a live seat or a replay room camera) can see about other people and a room's contents. */
 export interface Sight {
   /** Sees room-only details (statuses, skills, spot, busy, room contents) of `room`. */
   here(room: RoomId): boolean;
-  /** Knows who is in `room` (sets `room` on living non-space players). */
-  located(room: RoomId): boolean;
+  /** The room shown for living `o`, if any (`placePeople`). */
+  placed(o: Readonly<PlayerState>): RoomId | undefined;
   /** Sees `door` spots (Tracker, or all-seeing). */
   doorSpots: boolean;
   /** Curse statuses on `o` visible to this viewer (called only when `o.alive && here(o.room)`). */
@@ -51,6 +51,53 @@ export type RoomContentsView = Pick<
   "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"
 >;
 
+/** Where the minimap puts people: the named, the unidentified dots, and the markers the viewer knows are wrong. */
+export interface Placement {
+  rooms: ReadonlyMap<PlayerId, RoomId>;
+  unidentified: RoomId[];
+  invalidMarkers: InvalidMarker[];
+}
+
+/**
+ * Places `people` (the dead are skipped) for a viewer in `here` (owner, 2026-12-22, #802). People in the viewer's own
+ * room are where they are; anyone else is where their iTrackie is, and only for a `tracking` viewer (one carrying an
+ * iTrackie). A mismatch shows only when the viewer's own room proves it, so nothing here may depend on the real room of
+ * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch.
+ */
+export function placePeople(
+  state: Readonly<GameState>,
+  people: readonly Readonly<PlayerState>[],
+  viewer: { here: RoomId | undefined; actopi: boolean; tracking: boolean; allSeeing?: boolean },
+): Placement {
+  const { here, actopi, tracking, allSeeing = false } = viewer;
+  const rooms = new Map<PlayerId, RoomId>();
+  const unidentified: RoomId[] = [];
+  const invalidMarkers: InvalidMarker[] = [];
+  for (const p of people) {
+    if (!p.alive) continue;
+    const present = p.room === here;
+    if (present || allSeeing) rooms.set(p.id, p.room);
+    const marker = tracking || allSeeing ? iTrackieRoom(state, p) : undefined;
+    // In space (#390) nobody is shown anywhere.
+    if (marker === undefined || isSpacePlace(marker)) continue;
+    const onMap = !isLostPlace(marker);
+    if (allSeeing) {
+      if (onMap && marker !== p.room) invalidMarkers.push({ room: marker, character: p.character });
+    } else if (marker === here) {
+      if (!present) invalidMarkers.push({ room: marker, ...(actopi && { character: p.character }) });
+    } else if (!actopi) {
+      // Never a hint that its owner is in your room: that would say whose it is. A lost player's place names them, and
+      // `lost` already says who and where.
+      if (onMap) unidentified.push(marker);
+    } else if (!present) rooms.set(p.id, marker);
+    else if (onMap) invalidMarkers.push({ room: marker, character: p.character });
+  }
+  unidentified.sort();
+  const key = (m: InvalidMarker) => `${m.room}:${m.character ?? ""}`;
+  invalidMarkers.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  return { rooms, unidentified, invalidMarkers };
+}
+
 /** Who `id` is currently protecting (Bodyguard), if anyone living. */
 export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId | undefined {
   return state.players.find((p) => p.alive && p.protectedBy === id)?.id;
@@ -60,6 +107,7 @@ export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId
 export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerState>, sight: Sight): OtherPlayerView {
   const { id, isBot, botKind, character, room, alive, ready } = o;
   const here = alive && sight.here(room);
+  const placed = alive ? sight.placed(o) : undefined;
   const contamination = here ? sight.contamination(o) : undefined;
   // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
   // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
@@ -76,7 +124,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
     ...(botKind && { botKind }),
     character,
     // Nobody learns where an ejected Mush is (owner, 2026-12-18, #390): ACTOPI included, a player in space has no room.
-    ...(alive && sight.located(room) && !isSpacePlace(room) ? { room } : {}),
+    ...(placed !== undefined && !isSpacePlace(placed) ? { room: placed } : {}),
     alive,
     // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
     ...(o.unclaimed ? { unclaimed: true as const } : {}),

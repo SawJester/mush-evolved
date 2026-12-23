@@ -148,7 +148,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   announcementSeen: { reach: "own", test: "announcement.test.ts", note: "Which announcement pop-up you closed (#393); never to anyone else." },
   role: { reach: "own", test: "leaks.test.ts", note: "Death announces it crew-wide (death.test.ts); everyone's once the game has ended (victory.test.ts)." },
   alpha: { reach: "own", test: "leaks.test.ts", note: "Living alpha Mush are counted in `PlayerView.livingAlphaMush`; all dead Mush carry `OtherPlayerView.mush` for all viewers (owner, 2026-12-03, rules.test.ts)." },
-  room: { reach: "room", test: "rules.test.ts", note: "Everyone's while ACTOPI is on; never a dead player's (death.test.ts)." },
+  room: { reach: "room", test: "rules.test.ts", note: "Only of people in your room. Elsewhere the view gives their iTrackie's room instead (named with ACTOPI on), never that the two differ unless your own room shows it (`invalidMarkers`; #802, iTrackieMarkers.test.ts). Never a dead player's (death.test.ts)." },
   ap: { reach: "own", test: "leaks.test.ts" },
   maxAp: { reach: "own", test: "leaks.test.ts" },
   lyingIn: { reach: "room", test: "leaks.test.ts" },

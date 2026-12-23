@@ -3,6 +3,7 @@ import { roomChannel } from "../src/chat.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { publicEquipmentView } from "../src/equipmentView.ts";
 import { fullViewFor, seatStarts, stateOfFull, type FullView } from "../src/fullView.ts";
+import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { publicItemView } from "../src/itemView.ts";
 import { moderateName } from "../src/moderation.ts";
 import { startGame, type GameSetup } from "../src/replay.ts";
@@ -122,7 +123,8 @@ function richFull(): FullView {
     bios: { ...base.bios, actopi: false },
     players,
     contamination: { ...base.contamination, [human.id]: 1 },
-    items: [hiddenItem, visibleItem, privateItem],
+    // The human in the other room carries their iTrackie, which is what places them (#802).
+    items: [hiddenItem, visibleItem, privateItem, { id: "i-itrackie", type: ITRACKIE_ITEM, at: { kind: "player", id: human.id }, privateTo: human.id }],
     equipment: { ...base.equipment, [targetRoom]: [equip] },
     hostiles: [{ id: "h-mush", kind: "vermin", room: targetRoom, hp: 2, maxHp: 2, mush: true }],
     trappedRooms: [targetRoom],
