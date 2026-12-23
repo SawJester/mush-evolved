@@ -2589,6 +2589,13 @@
     "biosInhibitorsOn": "You switched NERON's AI inhibitors on.",
     "biosInhibitorsOff": "You switched NERON's AI inhibitors off: NERON is uninhibited."
   },
+  "landingWarning": {
+    "title": "Not enough AP to land",
+    "message_one": "This would leave you with {{left}} AP. Landing costs {{landing}} AP, so you would wait about {{count}} cycle to land.",
+    "message_other": "This would leave you with {{left}} AP. Landing costs {{landing}} AP, so you would wait about {{count}} cycles to land.",
+    "back": "Go back",
+    "confirm": "Do it anyway"
+  },
   "criticalItems": {
     "message": "Critical items must stay aboard the Daedalus. You're carrying: {{items}}.",
     "leave": "Leave them behind and launch",

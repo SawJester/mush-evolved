@@ -32,7 +32,8 @@ export const REUSE_MS = 90_000;
 
 /** Why a submission didn't go through: the server's refusal code, or the client's own `offline` or `timeout`. */
 export type SubmitFailure = { error: string } | { lost: "offline" | "timeout" };
-export type SubmitOutcome = { ok: true } | { ok: false; failure: SubmitFailure };
+/** `failure` is null when the player went back at a confirmation (useLandingGate.ts): nothing was sent, nothing to report. */
+export type SubmitOutcome = { ok: true } | { ok: false; failure: SubmitFailure | null };
 /** What an intent prop returns: the server's answer to come, or nothing when nothing waits for one. */
 export type Submitted = Promise<SubmitOutcome> | void;
 
@@ -70,7 +71,7 @@ export function requestReliably(transport: GameTransport, msg: AckedClientMessag
       offConnection();
       clearTimeout(timer);
       // Lost: kept for an identical resubmit. Acked, or refused (the server remembers no refusal): forgotten.
-      if (ids && (outcome.ok || "error" in outcome.failure)) ids.delete(key);
+      if (ids && (outcome.ok || (outcome.failure && "error" in outcome.failure))) ids.delete(key);
       resolve(outcome);
     };
     const offAck = transport.onAck(reqId, (error) => finish(error === undefined ? { ok: true } : { ok: false, failure: { error } }));
@@ -169,7 +170,7 @@ export function failureText(failure: SubmitFailure): string {
 /** For an intent with no form to keep (a checkbox tick, Share projects, an invite, Leave): a failure is an error notice. */
 export function noticeFailure(submitted: Submitted): void {
   void submitted?.then((outcome) => {
-    if (!outcome.ok) showError(failureText(outcome.failure));
+    if (!outcome.ok && outcome.failure) showError(failureText(outcome.failure));
   });
 }
 

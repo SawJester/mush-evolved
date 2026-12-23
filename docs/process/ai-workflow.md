@@ -9530,3 +9530,12 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Request (owner):** move the text about the pointed room out of the line under the map into a tooltip, with fire, broken equipment and who is there stacked.
 - **Built (Claude Code):** a Base UI tooltip anchored to the room's shape, inside `ShipPlanSvg`, so the Superkube's Travel map has it too. The rooms' native SVG `<title>`s are gone (they would show a second tooltip). The row under the map is left only where a tap opened it, for the close button.
 - **Corrected:** a test caught Base UI's tooltip consuming Escape, which would have stopped it closing the map; the tooltip now cancels its own dismissal and lets the key through.
+
+## 2026-12-23: Landing warning for pilots (#832)
+
+- **Decided by the owner (in the issue):** warn about every AP spend that leaves a pilot short of the landing cost, never refuse, no setting to turn it off; the server doesn't enforce it.
+- **Built:** `landingWarning` in shared reads every price from `view.actions`; `useLandingGate` holds the action in `GameView`'s `act` until the player answers.
+- **Differs from the issue's sketch:** shots are instant, so they never sit in the queue: the gate counts sent actions until a view shows them. Skill points can run out between quick presses, so options paid by a point also carry `apWithoutPoint`. With Land under way, an instant shot still warns, since it is paid first and could cost the landing its AP.
+- **What worked:** another session was mid-edit in the same checkout and its missing import broke every view test; a throwaway worktree with only this task's files kept testing possible without touching theirs.
+- **Corrected:** the first version had the joke and post-it dialogs import a context from the landing gate; the owner called it out. They now share `FreeTextActionDialog`, which ignores accidental dismissal while any answer is awaited. A flaky test turned out to be Base UI moving focus to the × a frame after opening; the text field is now the dialog's `initialFocus`.
+- **Not checked at the time:** the tests after that refactor (the owner asked for none in the session), the leak check (it stopped before reporting), the dialog in the running game on a phone and on desktop, and the French and Spanish by a native speaker.

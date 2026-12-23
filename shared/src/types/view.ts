@@ -228,6 +228,8 @@ export interface PublicConfig {
   takeoffAp: number;
   landAp: number;
   patrolShotAp: number;
+  /** AP gained at each cycle change, before modifiers. */
+  apPerCycle: number;
   showerAp: number;
   lieDownAp: number;
   waterAp: number;
@@ -725,6 +727,10 @@ export interface ActionOption {
   lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
+  /** On an action a skill point pays for (`cost.paidBy`): the AP it costs you once you have no skill points left. */
+  apWithoutPoint?: number;
+  /** On a patrol ship's or the Pasiphae's Take off: the AP landing it would cost you, for the landing warning (landingWarning.ts). */
+  landAp?: number;
 }
 
 /** One of your planets as you see it: `null` for a sector no analysis has revealed yet. */

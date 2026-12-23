@@ -2723,6 +2723,14 @@
     "biosInhibitorsOn": "Vous avez activé les inhibiteurs d'IA de NERON.",
     "biosInhibitorsOff": "Vous avez désactivé les inhibiteurs d'IA de NERON : NERON est désinhibé."
   },
+  "landingWarning": {
+    "title": "Pas assez de PA",
+    "message_one": "Il vous resterait {{left}} PA. Atterrir coûte {{landing}} PA : vous devriez attendre environ {{count}} cycle pour atterrir.",
+    "message_many": "Il vous resterait {{left}} PA. Atterrir coûte {{landing}} PA : vous devriez attendre environ {{count}} cycles pour atterrir.",
+    "message_other": "Il vous resterait {{left}} PA. Atterrir coûte {{landing}} PA : vous devriez attendre environ {{count}} cycles pour atterrir.",
+    "back": "Retour",
+    "confirm": "Le faire quand même"
+  },
   "criticalItems": {
     "message": "Les objets critiques doivent rester à bord du Daedalus. Vous portez : {{items}}.",
     "leave": "Les laisser et décoller",

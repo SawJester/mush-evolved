@@ -30,6 +30,7 @@ import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
 import { Acknowledgements } from "./hud/Acknowledgements.tsx";
+import { LandingWarningDialog } from "./hud/LandingWarningDialog.tsx";
 import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
 import { type ReplayHud, ReplayHudProvider } from "./hud/replayHud.tsx";
@@ -60,6 +61,7 @@ import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
 import { GameTransportProvider, useScopedTransport } from "./gameTransportContext.tsx";
 import i18n from "i18next";
+import { useLandingGate } from "./useLandingGate.ts";
 import { noticeFailure, noticeSuccess, refusalText, requestReliably, type RequestOptions, type SubmitOutcome, type Submitted } from "./reliableSubmit.ts";
 import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
@@ -269,19 +271,31 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // Acting shows its result in the iTrackie's Room log tab; the phone's bottom nav stays where it is.
   // A launch while carrying critical items waits for the launch dialog's choice (#517).
   const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
+  // An action that would leave a pilot short of the AP to land waits for the landing warning's answer first (#832).
+  const landingGate = useLandingGate(view);
   /** Does an action; a free-text dialog's action returns its answer to come (FORM_ACTIONS). */
   const act = (action: Action): Submitted => {
     if (readOnly || watching) return;
+    return landingGate.hold(action, () => launchStable(action)) ?? launch(action);
+  };
+  /** Past the landing warning: asks about critical items if it must, then sends. */
+  const launch = (action: Action): Submitted => {
     if (needsLaunchChoice(action, view.inventory)) {
       setPendingLaunch(action);
       return;
     }
+    return perform(action);
+  };
+  const launchStable = useStable(launch);
+  /** Sends an action, its confirmations answered. */
+  const perform = (action: Action): Submitted => {
     const form = FORM_ACTIONS.has(action.type);
     // Offline, nothing goes out and nothing plays (no walk-up, no terminal); a dialog keeps its draft.
     if (form ? !gameTransport.isOpen() : !online()) return Promise.resolve(OFFLINE);
     setPendingLaunch(null);
     const msg = { type: "action", action } as const;
     const submitted = form ? requestReliably(gameTransport, msg, { resend: false }) : actionSends.send(msg);
+    landingGate.track(action, submitted);
     sent(action);
     // An action on an item of a stack moves the selection to the next one, so pressing again works through the stack.
     const next = nextInStack(view, selected, action);
@@ -466,6 +480,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
 
   // Stable callbacks for memoized HUD children (#785): each keeps its identity while always running the latest closure.
   const actStable = useStable(act);
+  const performStable = useStable(perform);
   const selectStable = useStable(select);
   const deselectStable = useCallback(() => selectStable(null), [selectStable]);
   const moveStable = useStable(move);
@@ -575,7 +590,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
           onShareTrade={shareTradeStable}
         />
       )}
-      {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={actStable} onCancel={cancelLaunch} />}
+      {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={performStable} onCancel={cancelLaunch} />}
+      {!observer && <LandingWarningDialog warning={landingGate.held?.warning ?? null} onAnswer={landingGate.answer} />}
       {!observer && !readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar
         view={view}

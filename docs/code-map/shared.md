@@ -124,6 +124,7 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `infection.ts`: `contaminate` (the one way contamination rises), conversion, `contaminationSeenBy`.
 - `items.ts`: containers, capacity and reach helpers, `carriesHeavy`, `iTrackieRoom` (where someone's iTrackie is, #802), `produceItem`, `spawnInRoom`, `removeItem`, `newItemId`.
 - `critical.ts`: critical and supercritical items (#517): `leaveBehind` (from `takeoff`, the Icarus's takeoff in `runExpedition`, and `inactivityCycle`), `noticeLeftBehind`, the launch choice (`CriticalChoice`, `isCriticalChoice`, `criticalChoiceRefusal`) and the client's `needsLaunchChoice`.
+- `landingWarning.ts`: `landingWarning(view, action, sent)` (#832), for the client only: whether an action would leave a pilot with less AP than landing costs, from the prices in `view.actions` (`landAp` on takeoffs, `apWithoutPoint` on actions a skill point pays for).
 - `itemTypes.ts`: the item table, `ITEM_TYPES` (one `ItemType` of flags per `ItemTypeId`), `isItemTypeId` (the guard for ids from input or storage), `itemTypeOf` (an item's type entry by item id), and the research yields `STEROIDS_YIELD`/`NCC_LENS_YIELD`.
 - `charges.ts`: item charges: `startCharges`, `rechargeMicrowaves`, `rechargeScooters`.
 - `itemView.ts`: `itemView`, `allSeeingItemView`, `publicItemView` (#652), `seesShield`, `itemViewKey`, `stackItemViews`, and `preferSpikedInRoom` (client-side viewer-equivalent stacking and server-side spiked-item priority for room `take`/`consume`).

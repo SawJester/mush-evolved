@@ -100,6 +100,7 @@ export function publicConfigView(state: Readonly<GameState>): PublicConfig {
     turretAp: state.config.turrets.cost.ap,
     takeoffAp: state.config.patrol.takeoff.cost.ap,
     landAp: state.config.patrol.land.cost.ap,
+    apPerCycle: state.config.apPerCycle,
     patrolShotAp: state.config.patrol.shot.cost.ap,
     showerAp: state.config.shower.cost.ap,
     lieDownAp: state.config.lieDown.cost.ap,

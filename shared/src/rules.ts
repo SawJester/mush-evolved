@@ -98,7 +98,7 @@ import { merchantsCycle } from "./merchants.ts";
 import { newSignals } from "./signals.ts";
 import { huntersCycle, huntersView, newHunters, startHunters, turretsHere } from "./hunters.ts";
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
-import { canScavenge, CHRONIC_VERTIGO, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
+import { canScavenge, CHRONIC_VERTIGO, commandId, interfaceId, newPatrolShips, offShip, PATROL_SHIPS, shipAboard } from "./patrol.ts";
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
@@ -459,10 +459,21 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
 /** The player as they know themselves: without their curses, which only their odds would otherwise show. */
 const unaware = (p: PlayerState): PlayerState => (p.modifiers.some(isCurseId) ? { ...p, modifiers: withoutCurses(p.modifiers) } : p);
 
+/** What landing the ship `takeoff` names would cost this player once out in it, alone: nobody in the bay affects the price. */
+function landApAfter(state: GameState, p: PlayerState, takeoff: Extract<Action, { type: "takeoff" }>): number {
+  const ship = PATROL_SHIPS.find((s) => interfaceId(s) === takeoff.equipment)!; // offered, so it exists
+  const pilot = { ...p, room: ship.id };
+  const flying = { ...state, players: state.players.map((o) => (o.id === p.id ? pilot : o)) };
+  return ACTIONS.land.cost(flying, pilot, { type: "land", equipment: commandId(ship) }).ap;
+}
+
 function actionOption(state: GameState, p: PlayerState, def: ActionDef<Action>, a: Action, lacks: ActionOption["lacks"]): ActionOption {
+  const cost = def.cost(state, p, a);
   return {
     action: a,
-    cost: def.cost(state, p, a),
+    cost,
+    ...(cost.paidBy && { apWithoutPoint: def.cost(state, { ...p, resources: emptyResources() }, a).ap }),
+    ...(a.type === "takeoff" && { landAp: landApAfter(state, p, a) }),
     chance: def.chance(state, p, a),
     // Shown as if uncursed: the odds would give your own curse away (curses.ts).
     dirt: def.dirtChanceMods(state, unaware(p), a),

@@ -29,6 +29,7 @@ export * from "./itemIds.ts";
 export * from "./statIds.ts";
 export * from "./itemTypes.ts";
 export * from "./critical.ts";
+export * from "./landingWarning.ts";
 export * from "./charges.ts";
 export { allSeeingItemView, itemView, itemViewKey, preferSpikedInRoom, publicItemView, seesShield, stackItemViews, type ItemStack } from "./itemView.ts";
 export * from "./rename.ts";

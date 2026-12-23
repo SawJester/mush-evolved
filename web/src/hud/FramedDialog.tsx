@@ -6,7 +6,7 @@
 // Terminals use TerminalFrame instead, whose title bar also has the login and the terminal's icon.
 
 import { Dialog } from "@base-ui/react/dialog";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { DialogHeader } from "./DialogHeader.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { useTabRowHeight } from "./useTabRowHeight.ts";
@@ -19,6 +19,7 @@ export function FramedDialog({
   className,
   backdropClassName,
   actions,
+  initialFocus,
   children,
 }: {
   heading: string;
@@ -29,12 +30,14 @@ export function FramedDialog({
   backdropClassName?: string;
   /** Buttons in the title bar, between the title and close. */
   actions?: ReactNode;
+  /** What takes focus on opening, instead of the first control (×). Focusing it from an effect loses to Base UI, a frame later. */
+  initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop className={backdropClassName ? `settings-backdrop ${backdropClassName}` : "settings-backdrop"} />
-      <Dialog.Popup className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
+      <Dialog.Popup initialFocus={initialFocus} className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
         <FramedCard heading={heading} closeLabel={closeLabel} actions={actions}>
           {children}
         </FramedCard>

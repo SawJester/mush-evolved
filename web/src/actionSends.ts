@@ -38,7 +38,7 @@ export function createActionSends(transport: GameTransport, notices: ActionNotic
       return requestReliably(transport, msg, { resend: false, reuse: false }, now).then((outcome) => {
         pending.delete(token);
         const wasCovered = covered.delete(token);
-        if (!outcome.ok) {
+        if (!outcome.ok && outcome.failure) {
           if ("error" in outcome.failure) notices.refused(outcome.failure.error);
           else if (!wasCovered) {
             notices.uncertain();
