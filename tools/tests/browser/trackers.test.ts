@@ -65,6 +65,8 @@ async function enterGame(options: BrowserContextOptions): Promise<Page> {
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ waiting: 1, seats: 16, taken: [], unclaimed: [], lineup: [] }) }),
   );
   await context.routeWebSocket(/\/parties\/matchmaker\//, (ws) => {
+    // The picker stays hidden until the queue's first message; a null lineup offers every character.
+    ws.send(JSON.stringify({ type: "queued", waiting: 1, seats: 16, taken: [], unclaimed: [], lineup: null }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as { type?: string };
       if (msg.type === "queue" || msg.type === "resume" || msg.type === "singlePlayer") ws.send(JSON.stringify({ type: "matched", roomId: "ship-test", token: "tok-test" }));
