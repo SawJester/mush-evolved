@@ -403,6 +403,8 @@ export interface PlayerView {
   doors: DoorView[];
   /** Whether the room you are in is on fire (fire.ts). Only the living in a burning room learn it; the crew-wide notice names no room. */
   roomOnFire: boolean;
+  /** Whether the room you are in is defaced this cycle (Defacer, log.ts, #827), never by whom. Always false for the dead and the comatose. */
+  roomDefaced: boolean;
   /** Cycles remaining on an active Ceasefire in the room you are in (ceasefire.ts), or null if none (and null for the dead). */
   roomCeasefire: number | null;
   /** Whether the room you are in is booby-trapped with a spore (traps.ts, #473). Only to living Mush in that room; always false for humans, the dead, and blind players. */

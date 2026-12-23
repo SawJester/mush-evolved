@@ -145,6 +145,11 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   room's order (`SlotCell.scene`), as its own fire. Your room burns at the full rate; the neighbours share at most
   one large room's worth (`emitterBudget`, `NEIGHBOR_EMITTERS`), so many fires at whole-ship fog stay cheap.
   The slots cost up to about 2.6 ms per re-placement (the engine room, 382 cells), only while burning.
+- Defaced room (#827): while `PlayerView.roomDefaced`, `describeScene` marks this room's tiles, doors and equipment
+  `glitch` (`GLITCH_ROLES`), never people, bodies, drones or a neighbour's sprites. The Pixi renderer tears a patch of a few
+  sprites at a time in short bursts, on three clocks with their own pace and phase (`GLITCH.clocks` in `pixi/effects.ts`, the numbers to
+  tune; each rests a second between its bursts, so together they never pass WCAG 2.3.1's three a second), wakes itself with a timer rather than drawing through the calm, and with reduced motion holds one faint,
+  still distortion on a scattered few.
 
 ## Where the animations are
 

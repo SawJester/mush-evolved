@@ -105,7 +105,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   verminCycle: { reach: "never", test: "incidents.test.ts", note: "The vermin incident's cooldown (2026-12-09)." },
   apSpentToday: { reach: "never", test: "leaks.test.ts", note: "The crew's AP spent today (#241), behind the activity overload." },
   pendingFires: { reach: "never", test: "leaks.test.ts", note: "Rooms a Pyromaniac set to ignite at the next cycle change (2026-11-03)." },
-  deloggedRooms: { reach: "never", test: "defacer.test.ts", note: "Rooms a Defacer cleared this cycle (2026-11-22): only their public `delogged` notice shows it, to those in the room." },
+  deloggedRooms: { reach: "room", test: "defacer.test.ts", note: "Rooms a Defacer cleared this cycle (2026-11-22): only as the public `delogged` notice and `roomDefaced` (owner, 2026-12-22, #827), to the living in the room; never who did it." },
   trappedRooms: { reach: "room", test: "trapper.test.ts", note: "Rooms booby-trapped with a spore (#473): only as `PlayerView.roomTrapped` to a living, non-blind Mush in that room; other rooms, humans, and the dead always receive `false` (leaks.test.ts too)." },
   trapSetBy: { reach: "never", test: "glory.test.ts", note: "Who set each trap (a mind), for their glory (#543). Never sent (leaks.test.ts)." },
   fireBy: { reach: "never", test: "gloryUpkeep.test.ts", note: "The Mush Pyromaniac mind behind a pending or burning fire's chain, for their glory (#545). Never sent (leaks.test.ts)." },

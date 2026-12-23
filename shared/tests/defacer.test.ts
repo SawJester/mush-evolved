@@ -3,7 +3,7 @@ import { ACTIONS } from "../src/actions.ts";
 import { killPlayer } from "../src/death.ts";
 import { fullViewFor, perspective, seatStarts } from "../src/fullView.ts";
 import { DELOGGED_KEY, logPrivate, logPublic, logSecret } from "../src/log.ts";
-import { revealFor } from "../src/replayView.ts";
+import { revealFor, roomViewFor } from "../src/replayView.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, mustApply, nextCycle, nextDay, option, player, testConfig } from "./support.ts";
@@ -96,6 +96,38 @@ describe("defacer", () => {
     expect(next.log.some((e) => e.key === DELOGGED_KEY)).toBe(false);
     logPublic(next, ROOM_A, "after");
     expect(keysOf(next, "p1")).toContain("after");
+  });
+
+  it("shows only the living and awake in the room that it is defaced, until the cycle ends (#827)", () => {
+    const seen = (s: GameState, id: string) => viewFor(s, id).roomDefaced;
+    expect(seen(ship(), "p1")).toBe(false);
+    const s = delog();
+    // Everyone in the room, the defacer included, with nothing to say who did it.
+    expect(["p0", "p1", "p2"].map((id) => seen(s, id))).toEqual([true, true, true]);
+
+    // Leaving hides it; coming in later in the cycle shows it.
+    const left = mustApply(s, "p2", { type: "move", to: ROOM_B });
+    expect(seen(left, "p2")).toBe(false);
+    expect(JSON.stringify(viewFor(left, "p2"))).not.toMatch(/"roomDefaced":true|deloggedRooms/);
+    player(left, "p2").room = ROOM_A;
+    expect(seen(left, "p2")).toBe(true);
+
+    const coma = structuredClone(s);
+    player(coma, "p1").statusCycles.coma = 2;
+    expect(seen(coma, "p1")).toBe(false);
+    expect(seen(coma, "p2")).toBe(true);
+
+    const dead = structuredClone(s);
+    killPlayer(dead, player(dead, "p1"), "injury");
+    expect(seen(dead, "p1")).toBe(false);
+
+    // Replays: the viewed room only.
+    const full = fullViewFor(s, seatStarts(s));
+    expect(perspective(full, "p1").roomDefaced).toBe(true);
+    expect(roomViewFor(full, ROOM_A, false).view.roomDefaced).toBe(true);
+    expect(roomViewFor(full, ROOM_B, false).view.roomDefaced).toBe(false);
+
+    expect(seen(nextCycle(s), "p1")).toBe(false);
   });
 
   it("once a day: no longer offered, refused, and back the next day", () => {

@@ -121,3 +121,97 @@ export function flashAmount(elapsed: number, reducedMotion: boolean): number {
   const left = 1 - elapsed / FLASH.ms;
   return FLASH.peak * left * left;
 }
+
+/** One of the clocks a defaced room glitches on: each tears its own patch, in its own time. */
+export interface GlitchClock {
+  /** One burst at most starts in each stretch this long, somewhere in all but its last `GLITCH.restMs`. */
+  slotMs: number;
+  /** How far this clock runs ahead of the others. */
+  phaseMs: number;
+  burstMs: number;
+  /** The bands jump each time this passes within a burst. */
+  stepMs: number;
+  /** The share of slots with no burst. */
+  calm: number;
+  /** How many neighbouring sprites tear together: a filter pass each, and never the whole room. */
+  sprites: number;
+}
+
+/**
+ * A defaced room's glitch (`SceneSprite.glitch`, #827): short bursts in which a patch of the room tears sideways in bands,
+ * on several clocks that drift in and out of step, so they look sporadic. One clock's bursts start at least `restMs`
+ * apart, so any second sees at most one from each: with three clocks, the three WCAG 2.3.1 allows. Don't add a fourth.
+ */
+export const GLITCH = {
+  restMs: 1000,
+  clocks: [
+    { slotMs: 1700, phaseMs: 0, burstMs: 200, stepMs: 100, calm: 0.2, sprites: 8 },
+    { slotMs: 2300, phaseMs: 700, burstMs: 120, stepMs: 120, calm: 0.25, sprites: 4 },
+    { slotMs: 3700, phaseMs: 1900, burstMs: 320, stepMs: 160, calm: 0.3, sprites: 6 },
+  ] satisfies readonly GlitchClock[] as readonly GlitchClock[],
+  /** With reduced motion: this many sprites, scattered over the room, hold one faint distortion. */
+  stillSprites: 24,
+  /** Art pixels: how tall a band is, how far one moves at most, and how far red and cyan part. */
+  band: 3,
+  shift: 4,
+  stillShift: 1,
+  split: 1,
+} as const;
+
+/** A repeatable value in [0, 1) for two whole numbers. */
+function noise(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32;
+}
+
+/** Where one clock is at a moment: which burst (null when calm), which step of it, and how long until that changes. */
+export interface GlitchMoment {
+  burst: number | null;
+  step: number;
+  nextIn: number;
+}
+
+/** Clock number `clock` (into `GLITCH.clocks`) at `now`. */
+export function glitchAt(now: number, clock: number): GlitchMoment {
+  const { slotMs, phaseMs, burstMs, stepMs, calm } = GLITCH.clocks[clock]!;
+  const at = now + phaseMs;
+  const slot = Math.floor(at / slotMs);
+  const t = at - slot * slotMs;
+  if (noise(slot, clock * 8) < calm) return { burst: null, step: 0, nextIn: slotMs - t };
+  const start = noise(slot, clock * 8 + 1) * (slotMs - GLITCH.restMs);
+  if (t < start) return { burst: null, step: 0, nextIn: start - t };
+  if (t >= start + burstMs) return { burst: null, step: 0, nextIn: slotMs - t };
+  const step = Math.floor((t - start) / stepMs);
+  return { burst: slot, step, nextIn: Math.min(burstMs, (step + 1) * stepMs) - (t - start) };
+}
+
+type Glitchable = Pick<SceneSprite, "key" | "kind" | "x" | "y" | "width" | "height">;
+
+/**
+ * The sprites a clock's burst tears, by key: one picked for the burst and those nearest it. Every other burst or so centres on
+ * something other than floor, whose many small tiles would otherwise nearly always win. The same burst always picks the same.
+ */
+export function glitchPatch(sprites: readonly Glitchable[], burst: number, clock: number): Set<string> {
+  const standing = sprites.filter((s) => s.kind !== "ground");
+  const from = standing.length && noise(burst, clock * 8 + 2) < 0.6 ? standing : sprites;
+  const center = from[Math.floor(noise(burst, clock * 8 + 3) * from.length)];
+  if (!center) return new Set();
+  const far = (s: Glitchable) => Math.hypot(s.x + s.width / 2 - center.x - center.width / 2, s.y + s.height / 2 - center.y - center.height / 2);
+  return new Set(
+    sprites
+      .map((s) => ({ key: s.key, d: far(s) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, GLITCH.clocks[clock]!.sprites)
+      .map((s) => s.key),
+  );
+}
+
+/** The sprites that hold the still distortion with reduced motion, by key: spread evenly through the paint order. */
+export function glitchStill(sprites: readonly Glitchable[]): Set<string> {
+  const every = Math.max(1, sprites.length / GLITCH.stillSprites);
+  const keys = new Set<string>();
+  for (let i = 0; i < sprites.length; i += every) keys.add(sprites[Math.floor(i)]!.key);
+  return keys;
+}

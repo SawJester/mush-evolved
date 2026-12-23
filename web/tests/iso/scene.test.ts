@@ -559,3 +559,35 @@ describe("shipPace (#480)", () => {
     expect(PACE_SPEED.ftl).toBeGreaterThan(PACE_SPEED.traveling);
   });
 });
+
+describe("a defaced room (#827)", () => {
+  const sprites = [
+    placed({ key: "t0" }),
+    placed({ key: "t1", kind: "wall", slice: "wall" }),
+    placed({ key: "t2", kind: "door", slice: "door", door: { target: NEXT } } as Partial<PlacedSprite>),
+    placed({ key: "t3", kind: "entity", slice: "server" }),
+    placed({ key: "n:floor", room: NEXT }),
+    placed({ key: "n:door", room: NEXT, kind: "door", slice: "door", door: { target: HERE } } as Partial<PlacedSprite>),
+    actor("ann"),
+    actor("corpse:c1"),
+    actor("drone:d1"),
+    actor("npc:h1"),
+  ];
+  const input = {
+    people: new Map([["ann", person("ann")]]),
+    corpses: [{ id: "c1", character: "kuanti" }],
+    drones: [{ id: "d1" }],
+    hostiles: [{ id: "h1", kind: "cat" }],
+    equipment: new Map([["t3", { id: "e1" }]]),
+  } as unknown as Partial<SceneInput>;
+
+  it("glitches its floor, walls, doors and equipment, and nobody in it or next door", () => {
+    const s = scene(sprites, { ...input, defaced: true });
+    expect(s.sprites.filter((p) => p.glitch).map((p) => p.key)).toEqual(["t0", "t1", "t2", "t3"]);
+    expect(new Set(s.sprites.filter((p) => !p.glitch).map((p) => p.role))).toEqual(new Set(["tile", "person", "corpse", "drone"]));
+  });
+
+  it("glitches nothing otherwise", () => {
+    expect(scene(sprites, input).sprites.some((p) => p.glitch)).toBe(false);
+  });
+});

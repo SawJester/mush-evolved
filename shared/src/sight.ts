@@ -12,7 +12,7 @@ import { fairyRingIn } from "./fairyRings.ts";
 import { isOnFire } from "./fire.ts";
 import { iTrackieRoom, itemsIn } from "./items.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
-import { activitySeen, moveLineFor } from "./log.ts";
+import { activitySeen, isDefaced, moveLineFor } from "./log.ts";
 import { isLostPlace, isSpacePlace } from "./patrol.ts";
 import { publicStatusesOf } from "./statuses.ts";
 import { isRoomTrapped } from "./traps.ts";
@@ -48,7 +48,7 @@ export interface Sight {
 
 export type RoomContentsView = Pick<
   SeatView,
-  "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"
+  "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomDefaced" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"
 >;
 
 /** Where the minimap puts people: the named, the unidentified dots, and the markers the viewer knows are wrong. */
@@ -159,7 +159,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
   };
 }
 
-/** A room's contents (items, equipment, hostiles, doors, fire, ceasefire, trap, Fairy Ring) as seen through `sight`. */
+/** A room's contents (items, equipment, hostiles, doors, fire, defacing, ceasefire, trap, Fairy Ring) as seen through `sight`. */
 export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight: Sight): RoomContentsView {
   if (!sight.here(room)) {
     return {
@@ -168,6 +168,7 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
       hostiles: [],
       doors: [],
       roomOnFire: false,
+      roomDefaced: false,
       roomCeasefire: null,
       roomTrapped: false,
       roomFairyRing: false,
@@ -193,6 +194,8 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
     // Your room's doors (#330): a door's state reaches only the living on either side of it.
     doors: doorsOf(state, room),
     roomOnFire: isOnFire(state, room),
+    // Public to the room, like the `delogged` notice (owner, 2026-12-22, #827): never who did it, nor any other room.
+    roomDefaced: isDefaced(state, room),
     roomCeasefire: state.ceasefires[room] ?? null,
     // Whether the room is booby-trapped (#473): living Mush in that room only; other rooms, humans, and the dead never see it.
     roomTrapped: sight.roomSecrets && isRoomTrapped(state, room),

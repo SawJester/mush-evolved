@@ -9540,13 +9540,21 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Corrected:** the first version had the joke and post-it dialogs import a context from the landing gate; the owner called it out. They now share `FreeTextActionDialog`, which ignores accidental dismissal while any answer is awaited. A flaky test turned out to be Base UI moving focus to the × a frame after opening; the text field is now the dialog's `initialFocus`.
 - **Not checked at the time:** the tests after that refactor (the owner asked for none in the session), the leak check (it stopped before reporting), the dialog in the running game on a phone and on desktop, and the French and Spanish by a native speaker.
 
-## 2026-12-23: Landing warning (#832), wrap-up
+## 2026-12-23: Glitch effect in defaced rooms (#827)
 
-- **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
-- **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.
+- **Decided by the owner (2026-12-22, in the issue):** defacing shows on entering the room; people, corpses, drones and hostile NPCs don't glitch; no setting; the first version's strength was left to Claude, to be tuned by the owner.
+- **Built:** `PlayerView.roomDefaced` beside `roomOnFire`; `describeScene` marks the room's own tiles, doors and equipment; one shared Pixi filter tears a patch of 8 neighbouring sprites for 200 ms, at most one burst starting per one-second slot. Reduced motion holds a faint still distortion on 24 scattered sprites. The numbers are in `GLITCH` (`web/src/iso/pixi/effects.ts`).
+- **What worked:** drawing the torn bands over the untouched sprite, so no holes open; keying bands to world pixels, so neighbouring sprites tear along the same lines; bundling the filter alone into a throwaway headless page to check its pixels without the game.
+- **Not checked at the time:** the look in the running game, Firefox (not installed for Playwright), and frame rate on a real GPU.
+- **Follow-up (owner, same day):** one clock looked too regular, so the glitch now runs on three, each with its own pace, phase, burst length and patch size. Each clock rests at least a second between bursts, which keeps all three together within the issue's three bursts a second by construction.
 
 ## 2026-12-23: `verify` ran a laptop out of memory
 
 - **Problem:** the owner's laptop couldn't finish a `verify`. Vitest starts one worker per CPU thread minus one and never looks at memory: 31 workers in a WSL VM with 7.3 GB. The journal showed 77 memory-pressure messages in the 15 minutes before a shutdown.
 - **Built:** `verify` sets `VITEST_MAX_WORKERS` from the memory available before each workspace (`tools/src/dev/testWorkers.ts`), saves its cache after each workspace, and keeps it in `node_modules/.cache`, as WSL's `/tmp` is in memory and lost on a restart.
 - **Not checked at the time:** no test was run, at the owner's request (the machine would have died), so 0.5 GB per worker is an estimate and the new unit test hasn't run under Vitest.
+
+## 2026-12-23: Landing warning (#832), wrap-up
+
+- **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
+- **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.

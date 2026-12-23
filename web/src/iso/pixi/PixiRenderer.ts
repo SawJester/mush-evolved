@@ -39,8 +39,8 @@ import { gridToPx } from "../placement.ts";
 import { ftlStarfield, ftlStarLayer, STAR_REACH, starfield, type StarfieldImage, starLayer, starPoints, type StarPoint, starStamp } from "../starfield.ts";
 import type { SkyLayerName, SkyReply, SkyRequest } from "../starfield.worker.ts";
 import { CELLS_PER_SECOND } from "../useWalkers.ts";
-import { ESP, espPulse, FLASH, filterKey, flashAmount, lookOf, selectionPulse } from "./effects.ts";
-import { cutawayFilter, EspFilters, FlashFilter, lookFilter } from "./filters.ts";
+import { ESP, espPulse, FLASH, filterKey, flashAmount, GLITCH, glitchAt, glitchPatch, glitchStill, lookOf, selectionPulse } from "./effects.ts";
+import { cutawayFilter, EspFilters, FlashFilter, GlitchFilter, lookFilter } from "./filters.ts";
 import { RoomFire } from "./fire.ts";
 import { RoomSmoke } from "./smoke.ts";
 import { sceneDrawn } from "../../sceneDrawn.ts";
@@ -330,6 +330,14 @@ export class PixiRenderer {
   private bobbing: Drawn[] = [];
   private fading: Drawn[] = [];
   private flashing: Drawn[] = [];
+  /** The defaced room's sprites (`SceneSprite.glitch`). */
+  private glitchable: SceneSprite[] = [];
+  /**
+   * One per clock (`GLITCH.clocks`): its filter, the keys of the sprites it tears right now, and what they were picked for
+   * (a burst and its step, "still", or "" when calm). `glitchTimer` wakes the renderer for the next change on any of them.
+   */
+  private glitches: { filter: GlitchFilter; keys: ReadonlySet<string>; state: string }[] = [];
+  private glitchTimer = 0;
   private scene: Scene | null = null;
   private lastFrame: FrameUpdate | null = null;
   private ready = false;
@@ -486,6 +494,7 @@ export class PixiRenderer {
       const rim = this.color("--glow-rim");
       const resolution = this.app.renderer.resolution;
       this.esp = { pulsing: new EspFilters(rim, 1, resolution), faint: new EspFilters(rim, ESP.faint, resolution) };
+      this.glitches = GLITCH.clocks.map(() => ({ filter: new GlitchFilter(this.cameraUniforms, resolution), keys: new Set(), state: "" }));
     }
     this.app.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.app.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
@@ -565,6 +574,7 @@ export class PixiRenderer {
     cam[0] = x;
     cam[1] = y;
     this.cameraUniforms.uniforms.uZoom = this.zoom;
+    for (const g of this.glitches) g.filter.zoom = this.zoom;
   }
 
   setScene(scene: Scene) {
@@ -614,6 +624,13 @@ export class PixiRenderer {
     if (this.speed !== this.cruise || this.orbiting || this.orbitBlend !== 0) this.requestRender();
     this.noteTurn(scene.turn);
     this.setPlanet(scene.planet);
+    this.glitchable = this.glitches.length ? scene.sprites.filter((s) => s.glitch) : [];
+    // Picked again from the new scene's sprites, before they are painted below.
+    for (const g of this.glitches) {
+      g.state = "";
+      g.keys = new Set();
+    }
+    this.stepGlitch(performance.now());
     const seen = new Set<string>();
     const groundPics = scene.sprites.filter((s) => s.kind === "ground");
     const spritePics = scene.sprites.filter((s) => s.kind !== "ground");
@@ -929,6 +946,7 @@ export class PixiRenderer {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.skyTimer);
     this.skyTimer = 0;
+    clearTimeout(this.glitchTimer);
     this.unsubscribeGraphics?.();
     this.unsubscribeGraphics = null;
     this.reducedMotion.removeEventListener("change", this.onSkyPrefsChange);
@@ -947,6 +965,7 @@ export class PixiRenderer {
     for (const f of this.cutaways.values()) f.destroy();
     this.esp?.pulsing.destroy();
     this.esp?.faint.destroy();
+    for (const g of this.glitches) g.filter.destroy();
     this.fire.destroy();
     this.smoke.destroy();
   }
@@ -1001,7 +1020,10 @@ export class PixiRenderer {
     this.setClip(d, s.clip);
     this.noteFlash(d, s);
     const next: Filter[] = [];
-    // The flash goes first, so the shadow and glow the look adds after it aren't reddened.
+    // Where two clocks' patches meet, the first one tears it.
+    const glitch = s.glitch && this.glitches.find((g) => g.keys.has(s.key));
+    if (glitch) next.push(glitch.filter.filter);
+    // The flash goes before the look, so the shadow and glow the look adds after it aren't reddened.
     if (d.flash) next.push(d.flash.filter.filter);
     if (filter && !focused) next.push(filter);
     if (s.cutaway && this.esp) next.push(this.getCutawayFilter(s.cutaway));
@@ -1024,6 +1046,46 @@ export class PixiRenderer {
     d.flash ??= { start: now, filter: new FlashFilter(FLASH.color, this.app.renderer.resolution) };
     d.flash.start = now;
     d.flash.filter.amount = flashAmount(0, false);
+  }
+
+  /**
+   * Picks the sprites each clock tears at `now` and sets a wake-up for the next change, so the calm between bursts asks for
+   * no frames. Returns the keys of the sprites to repaint. With reduced motion the first clock holds the still distortion.
+   */
+  private stepGlitch(now: number): Set<string> {
+    const changed = new Set<string>();
+    const still = this.reducedMotion.matches;
+    let wakeIn = Infinity;
+    this.glitches.forEach((g, i) => {
+      let state = "";
+      let keys: () => ReadonlySet<string> = () => new Set();
+      if (this.glitchable.length && still && i === 0) {
+        state = "still";
+        keys = () => glitchStill(this.glitchable);
+        g.filter.set(0, GLITCH.stillShift);
+      } else if (this.glitchable.length && !still) {
+        const { burst, step, nextIn } = glitchAt(now, i);
+        wakeIn = Math.min(wakeIn, nextIn);
+        if (burst !== null) {
+          state = `${burst}|${step}`;
+          keys = () => glitchPatch(this.glitchable, burst, i);
+          // The seed stays small, so it is exact as a float in the shader.
+          g.filter.set(((burst % 500) * GLITCH.clocks.length + i) * 8 + step, GLITCH.shift);
+        }
+      }
+      if (state === g.state) return;
+      for (const key of g.keys) changed.add(key);
+      g.state = state;
+      g.keys = keys();
+      for (const key of g.keys) changed.add(key);
+    });
+    if (Number.isFinite(wakeIn) && !this.glitchTimer) {
+      this.glitchTimer = window.setTimeout(() => {
+        this.glitchTimer = 0;
+        if (!this.destroyed && this.glitchable.length) this.requestRender();
+      }, Math.ceil(wakeIn));
+    }
+    return changed;
   }
 
   /** Drops a finished flash's filter from the sprite. */
@@ -1207,6 +1269,11 @@ export class PixiRenderer {
       this.worldDirty = true;
     }
     if (!flashes) this.flashing = this.flashing.filter((d) => d.flash);
+    for (const key of this.stepGlitch(now)) {
+      const d = this.drawn.get(key);
+      if (d) this.paintSprite(d, d.pic as SceneSprite);
+      this.worldDirty = true;
+    }
     const rawDt = this.lastTick ? (now - this.lastTick) / 1000 : 0;
     const capMs = this.skyCapMs();
     // Sky dt allows capped intervals (100 ms+ at 10 fps) so cruising, turning and orbit keep their speed (#791).

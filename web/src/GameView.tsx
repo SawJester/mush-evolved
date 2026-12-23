@@ -682,6 +682,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 layout={layout}
                 room={you.room}
                 onFire={view.roomOnFire}
+                defaced={view.roomDefaced}
                 titleId={roomTitleId}
                 occupants={allPeople(view, observer)
                   .filter((p) => p.alive && p.room === you.room)

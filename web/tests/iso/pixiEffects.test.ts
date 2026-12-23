@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { espPulse, filterKey, FLASH, flashAmount, lookOf, selectionPulse } from "../../src/iso/pixi/effects.ts";
+import { espPulse, filterKey, FLASH, flashAmount, GLITCH, glitchAt, glitchPatch, glitchStill, lookOf, selectionPulse } from "../../src/iso/pixi/effects.ts";
 import type { SceneSprite } from "../../src/iso/scene.ts";
 
 // What a look costs, not how it looks: tints, glows and timings are tuned by eye (`npm run screenshot`), so they aren't
@@ -74,5 +74,70 @@ describe("damage flash", () => {
   it("is nothing with reduced motion", () => {
     expect(flashAmount(0, true)).toBe(0);
     expect(flashAmount(100, true)).toBe(0);
+  });
+});
+
+describe("a defaced room's glitch", () => {
+  const SPAN = 600_000;
+  /** When each burst in the first ten minutes starts, per clock, stepping by `nextIn` as the renderer does. */
+  const starts = GLITCH.clocks.map((_, clock) => {
+    const found: number[] = [];
+    let last: number | null = null;
+    for (let now = 0; now < SPAN; ) {
+      const { burst, nextIn } = glitchAt(now, clock);
+      if (burst !== null && burst !== last) found.push(now);
+      last = burst;
+      expect(nextIn).toBeGreaterThan(0);
+      now += Math.max(nextIn, 0.01);
+    }
+    return found;
+  });
+
+  it("bursts at most three times in any second, all clocks together (WCAG 2.3.1)", () => {
+    const all = starts.flat().sort((a, b) => a - b);
+    for (const [i, t] of all.entries()) expect((all[i + 3] ?? Infinity) - t).toBeGreaterThanOrEqual(1000);
+    // By construction, not by luck of these ten minutes: a clock rests a full second between bursts, and there are three.
+    expect(GLITCH.clocks.length * Math.ceil(1000 / GLITCH.restMs)).toBeLessThanOrEqual(3);
+    for (const c of GLITCH.clocks) expect(c.burstMs).toBeLessThan(GLITCH.restMs);
+  });
+
+  it("runs each clock at its own pace, sometimes overlapping, with calm between", () => {
+    const counts = starts.map((s) => s.length);
+    expect(Math.min(...counts)).toBeGreaterThan(50);
+    expect(new Set(counts).size).toBe(GLITCH.clocks.length);
+    let together = 0;
+    let calm = 0;
+    for (let now = 0; now < SPAN; now += 50) {
+      const going = GLITCH.clocks.filter((_, clock) => glitchAt(now, clock).burst !== null).length;
+      if (going > 1) together++;
+      if (going === 0) calm++;
+    }
+    expect(together).toBeGreaterThan(0);
+    expect(calm).toBeGreaterThan(SPAN / 50 / 2);
+  });
+
+  const floor = Array.from({ length: 200 }, (_, i) => sprite({ key: `f${i}`, kind: "ground", x: (i % 20) * 32, y: Math.floor(i / 20) * 16 }));
+  const walls = Array.from({ length: 10 }, (_, i) => sprite({ key: `w${i}`, kind: "wall", x: i * 32, height: 66 }));
+  const room = [...floor, ...walls];
+
+  it("tears a few neighbouring sprites at a time, the same ones all through a burst, and gets to walls and floor alike", () => {
+    for (const [clock, { sprites }] of GLITCH.clocks.entries()) {
+      const patches = Array.from({ length: 50 }, (_, i) => glitchPatch(room, i, clock));
+      for (const p of patches) expect(p.size).toBe(sprites);
+      expect(glitchPatch(room, 7, clock)).toEqual(patches[7]);
+      const all = [...new Set(patches.flatMap((p) => [...p]))];
+      expect(all.some((k) => k.startsWith("w"))).toBe(true);
+      expect(all.some((k) => k.startsWith("f"))).toBe(true);
+    }
+    expect(glitchPatch(room, 7, 0)).not.toEqual(glitchPatch(room, 7, 1));
+    expect(glitchPatch([], 1, 0).size).toBe(0);
+  });
+
+  it("holds a scattered few with reduced motion", () => {
+    const still = glitchStill(room);
+    expect(still.size).toBe(GLITCH.stillSprites);
+    expect(glitchStill(room)).toEqual(still);
+    expect(glitchStill(walls).size).toBe(walls.length);
+    expect(glitchStill([]).size).toBe(0);
   });
 });

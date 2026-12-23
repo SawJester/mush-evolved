@@ -271,6 +271,7 @@ export function IsoRoom({
   turn,
   flashes,
   onFire,
+  defaced,
   titleId,
 }: {
   layout: ShipLayout;
@@ -308,6 +309,8 @@ export function IsoRoom({
   selectedDoor: RoomId | null;
   /** Whether the room is currently on fire (PlayerView.roomOnFire). */
   onFire?: boolean;
+  /** Whether the room is defaced this cycle (PlayerView.roomDefaced): its floor, walls, doors and equipment glitch. */
+  defaced?: boolean;
   /** The id of the room's name, on the location plate over the room view (GameView): it labels the scene. */
   titleId: string;
   /** What your latest action is on: you walk up to it when this changes (useActingOn). */
@@ -945,9 +948,10 @@ export function IsoRoom({
         turn,
         fireSlots,
         flashes,
+        defaced,
         kept,
       })),
-    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes, kept],
+    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes, defaced, kept],
   );
   // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {

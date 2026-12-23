@@ -8,7 +8,7 @@
 
 import { Color, Filter, GlProgram, UniformGroup } from "pixi.js";
 import type { Cutaway, CutawayAxis } from "../scene.ts";
-import { ESP, type Look, paddingOf } from "./effects.ts";
+import { ESP, GLITCH, type Look, paddingOf } from "./effects.ts";
 
 // Every shader starts with #version 300 es: without it Pixi compiles the program as WebGL1 GLSL (it
 // rewrites `in` and `texture`), where integer min/abs and indexing a vector by a variable don't exist.
@@ -278,6 +278,84 @@ export function cutawayFilter(cut: Cutaway, camera: UniformGroup, resolution: nu
     resolution,
     antialias: "off",
   });
+}
+
+// A defaced room's glitch (#827): bands of the sprite, in the world's art pixels so neighbouring sprites tear along the same
+// lines, moved sideways by whole pixels with red and cyan parted. Drawn over the sprite as it was, so no holes open.
+const glitchFragment = `#version 300 es
+in vec2 vTextureCoord;
+out vec4 finalColor;
+
+precision highp int; // the band hash needs all 32 bits, which phones only give at highp
+uniform sampler2D uTexture;
+uniform highp vec4 uInputSize;
+uniform vec4 uInputClamp;
+uniform highp vec4 uOutputFrame;
+uniform vec2 uCamera;
+uniform float uZoom;
+uniform float uSeed;
+uniform float uShift;
+uniform float uBand;
+uniform float uSplit;
+
+vec4 shifted(float px) {
+  vec2 uv = vTextureCoord - vec2(px * uZoom * uInputSize.z, 0.0);
+  return texture(uTexture, clamp(uv, uInputClamp.xy, uInputClamp.zw));
+}
+
+float noise(float band, float salt) {
+  highp uint h = uint(int(band) + 4096) * 2246822519u ^ uint(int(uSeed) * 2 + int(salt)) * 3266489917u;
+  h = (h ^ (h >> 15u)) * 739982445u;
+  h = (h ^ (h >> 12u)) * 695872825u;
+  return float((h ^ (h >> 15u)) & 65535u) / 65536.0;
+}
+
+void main(void) {
+  vec4 c = texture(uTexture, vTextureCoord);
+  float worldY = (vTextureCoord.y * uInputSize.y + uOutputFrame.y - uCamera.y) / uZoom;
+  float band = floor(floor(worldY) / uBand);
+  if (noise(band, 0.0) < 0.5) {
+    finalColor = c;
+    return;
+  }
+  float by = floor(noise(band, 1.0) * (2.0 * uShift + 1.0)) - uShift;
+  vec4 r = shifted(by + uSplit);
+  vec4 g = shifted(by);
+  vec4 b = shifted(by - uSplit);
+  vec4 torn = vec4(r.r, g.g, b.b, max(r.a, max(g.a, b.a)));
+  finalColor = torn + c * (1.0 - torn.a);
+}
+`;
+
+/** One clock's glitch filter, shared by every sprite in its patch: they tear together. */
+export class GlitchFilter {
+  readonly filter: Filter;
+  private readonly uniforms: UniformGroup;
+
+  constructor(camera: UniformGroup, resolution: number) {
+    this.uniforms = new UniformGroup({
+      uSeed: { value: 0, type: "f32" },
+      uShift: { value: 0, type: "f32" },
+      uBand: { value: GLITCH.band, type: "f32" },
+      uSplit: { value: GLITCH.split, type: "f32" },
+    });
+    this.filter = new Filter({ glProgram: program("iso-glitch", glitchFragment), resources: { camera, glitch: this.uniforms }, padding: 0, resolution, antialias: "off" });
+  }
+
+  /** Which way the bands go (`seed`, a whole number) and how far at most (`shift`, art pixels). */
+  set(seed: number, shift: number) {
+    this.uniforms.uniforms.uSeed = seed;
+    this.uniforms.uniforms.uShift = shift;
+  }
+
+  /** Room for the furthest band at the world's zoom, as padding is in the renderer's pixels. */
+  set zoom(zoom: number) {
+    this.filter.padding = Math.ceil((GLITCH.shift + GLITCH.split) * zoom);
+  }
+
+  destroy() {
+    this.filter.destroy();
+  }
 }
 
 /** One sprite's damage flash: its own filter, as each flash fades on its own clock; dropped once the flash is over. */

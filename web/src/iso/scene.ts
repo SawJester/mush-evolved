@@ -305,7 +305,12 @@ export interface SceneSprite extends ScenePicture {
    * for the count it first sees, like `Scene.turn.n`. Only living people and hostiles in this room have it.
    */
   flash?: number;
+  /** Glitches: part of a defaced room (`SceneInput.defaced`, #827). When, how and how many at once is up to the renderer. */
+  glitch?: boolean;
 }
+
+/** The roles that glitch in a defaced room (owner, 2026-12-22, #827): the room itself, never who or what is in it. */
+const GLITCH_ROLES: ReadonlySet<SceneRole> = new Set(["tile", "door", "equipment"]);
 
 /** How long a fade in or out takes (`SceneSprite.fade`), in ms. */
 export const FADE_MS = 400;
@@ -456,6 +461,8 @@ export interface SceneInput {
   fireSlots?: readonly CellSlot[];
   /** Damage flash counts by actor id (a person's id, or `HOSTILE_PREFIX` and a hostile's): `SceneSprite.flash`. */
   flashes?: ReadonlyMap<string, number>;
+  /** This room is defaced this cycle: its own sprites of `GLITCH_ROLES` glitch, never a neighbour's. */
+  defaced?: boolean;
   /** Fogged tiles' pictures from earlier scenes (`keptPictures`), reused while what they're built from is the same. */
   kept?: KeptPictures;
 }
@@ -675,6 +682,7 @@ export function describeScene(input: SceneInput): Scene {
       at: sprites.length,
     });
   };
+  const glitch = (role: SceneRole) => (input.defaced && GLITCH_ROLES.has(role) ? { glitch: true } : {});
   const ambientStarts = spreadAmbient(placed, input);
   // Turret seats you sit down into: whoever is seated there is clipped to the turret's cavity.
   const roomLayout = layout.rooms.find((r) => r.id === room);
@@ -794,7 +802,7 @@ export function describeScene(input: SceneInput): Scene {
       const broken = brokenDoors?.has(to) ?? false;
       // Hovering a door you can go through outshines its selection.
       const effect = canGo && hover ? "doorHover" : s.door.target === selectedDoor ? "selected" : broken ? "broken" : undefined;
-      sprites.push({ ...tile(), role: "door", reachable: canGo, effect, kind: s.kind, slice: s.slice });
+      sprites.push({ ...tile(), ...glitch("door"), role: "door", reachable: canGo, effect, kind: s.kind, slice: s.slice });
       if (broken) addSmoke(s, s.slice);
       continue;
     }
@@ -803,13 +811,13 @@ export function describeScene(input: SceneInput): Scene {
       // Selected equipment keeps its glow while hovered.
       const effect = isSelected("equipment", eq.id) ? "selected" : hover ? "hover" : undefined;
       const outline = SLICE_OUTLINES[s.slice];
-      sprites.push({ ...tile(), anim, role: "equipment", effect, kind: s.kind, slice: s.slice, ...(outline && { outline }) });
+      sprites.push({ ...tile(), ...glitch("equipment"), anim, role: "equipment", effect, kind: s.kind, slice: s.slice, ...(outline && { outline }) });
       if (eq.broken) addSmoke(s, drawnSlice);
       continue;
     }
     const locker = s.kind === "entity" && isLockerSlice(layout, s.slice);
     const effect = locker ? (inventoryOpen ? "selected" : hover || hoverKey === LOCKER_HOVER_KEY ? "hover" : undefined) : undefined;
-    sprites.push({ ...tile(), anim, role: "tile", ...(effect && { effect }), kind: s.kind, slice: s.slice });
+    sprites.push({ ...tile(), ...glitch("tile"), anim, role: "tile", ...(effect && { effect }), kind: s.kind, slice: s.slice });
   }
   // `placed` is in paint order and keeps its orders when some are left out, so each slot goes before the first sprite at or past it.
   const fire = (input.fireSlots ?? []).map(({ cell, order, room: burning }) => {

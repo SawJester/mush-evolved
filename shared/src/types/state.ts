@@ -319,7 +319,7 @@ export interface GameCore {
    * has one reaches a living Mush (`PlayerView.roomFairyRing`).
    */
   fairyRings: FairyRing[];
-  /** Rooms a Defacer cleared this cycle (log.ts `deface`): nothing is written there until the cycle ends. Never sent; their `delogged` notice shows it. */
+  /** Rooms a Defacer cleared this cycle (log.ts `deface`): nothing is written there until the cycle ends. Never sent as a list: those in the room get its `delogged` notice and `PlayerView.roomDefaced`. */
   deloggedRooms: RoomId[];
   /** A Gravity Simulator was repaired this cycle and gravity comes back at the next cycle change (owner, 2026-11-22, `gravity.ts`). Public: the alert bar shows it. */
   gravityRestarting: boolean;

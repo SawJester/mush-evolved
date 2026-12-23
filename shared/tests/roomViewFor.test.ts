@@ -299,7 +299,7 @@ describe("roomViewFor (#652)", () => {
     const seat = seatViewFor(stateOfFull(full), witness.id);
     const { view } = roomViewFor(full, targetRoom, false);
 
-    for (const key of ["roomItems", "roomEquipment", "hostiles", "doors", "roomOnFire", "roomCeasefire", "roomTrapped", "roomFairyRing"] as const) {
+    for (const key of ["roomItems", "roomEquipment", "hostiles", "doors", "roomOnFire", "roomDefaced", "roomCeasefire", "roomTrapped", "roomFairyRing"] as const) {
       expect(view[key], key).toEqual(seat[key]);
     }
     // Everyone but the witness (a seat view leaves itself out of `players`), here and elsewhere.
