@@ -3797,6 +3797,10 @@
       "title": "Appuyez deux fois",
       "body": "Appuyez deux fois sur une action pour la faire : un appui accidentel ne coûte ainsi aucun point. Pour agir d'un seul appui, activez « Agir d'un seul appui » dans les paramètres."
     },
+    "neronProjects": {
+      "title": "Terminer un projet fait abandonner les autres",
+      "body": "NERON propose {{offered}} projets à la fois. Quand l'équipage en termine un, les {{others}} autres sont définitivement abandonnés, avec leur progression, et de nouveaux projets sont proposés."
+    },
     "hunters": {
       "title": "Des hunters attaquent",
       "body": "Les hunters endommagent la coque. Abattez-les depuis le poste de tir.",

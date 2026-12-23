@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SHIP_ROOMS } from "../src/config.ts";
+import { DEFAULT_CONFIG, SHIP_ROOMS } from "../src/config.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { doorCount, roomsWith } from "../src/situation.ts";
-import { TIP_EAT_AFTER_CYCLES, TIP_HURT_HP, TIP_REST_AP, tipsFor, type TipId } from "../src/tips.ts";
+import { TIP_EAT_AFTER_CYCLES, TIP_HURT_HP, TIP_PROJECTS_OFFERED, TIP_REST_AP, tipsFor, type TipId } from "../src/tips.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
 
@@ -35,6 +35,22 @@ describe("tips", () => {
   it("shows none to the dead or once the game is over", () => {
     expect(ids(ship((s) => (player(s, "p0").alive = false)))).toEqual([]);
     expect(ids(ship((s) => (s.phase = "ended")))).toEqual([]);
+  });
+
+  it("explains discarded projects only in NERON's core's window, with a full batch on offer", () => {
+    expect(TIP_PROJECTS_OFFERED).toBe(DEFAULT_CONFIG.project.offerCount);
+    const s = ship();
+    player(s, "p0").room = "NEXUS_ROOM";
+    const view = viewFor(s, "p0");
+    const shown = (count: number, terminal?: string) => {
+      const projects = Object.fromEntries(Object.entries(view.relay.projects).slice(0, count));
+      expect(Object.keys(projects)).toHaveLength(count);
+      return tipsFor({ ...view, relay: { ...view.relay, projects } }, terminal).some((t) => t.id === "neronProjects");
+    };
+    expect(shown(3, "NERON_CORE")).toBe(true);
+    expect(shown(2, "NERON_CORE")).toBe(false);
+    expect(shown(3)).toBe(false);
+    expect(shown(3, "ASTRO_TERMINAL")).toBe(false);
   });
 
   it("points a tired player at the nearest bed, only at or under the AP line and out of bed", () => {

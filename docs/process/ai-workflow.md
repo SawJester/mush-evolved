@@ -9481,3 +9481,21 @@ Correction (same day): I'd guessed wrong. The owner meant the cast-sheet cell it
 - **Chosen by the assistant:** the routes never read the session or `account_ships`, so "nothing hints that you are on a ship, even to you" holds by construction. The account's games are found from the `game_players` index; a unary `+` in the query keeps SQLite off the public list's index, and a test reads the query plan.
 - **What needed correction:** the first test that the signed-in player gets the same answer used a wrong cookie name, so it passed while signed out. It now checks with `/api/me` that the cookie signs in.
 - **Known limit:** a game's crew still shows the names at the time until #807, so an old name can be matched to a profile through its games. The French and Spanish strings haven't been checked by a native reader.
+
+### 2026-12-22 (NERON projects tip)
+
+Added a new-player tip inside NERON's core's window: finishing one offered project permanently discards the others (Claude Code).
+- The room's tip card is behind the terminal's window, so this one (`neronProjects`, a `CLIENT_TIPS` entry) is drawn by `hud/ProjectsTip.tsx` at the top of the project list. It stays until dismissed once, and follows Show tips and Show all tips again.
+- Hidden when the offer isn't a full batch (the last, short one, or unrestricted terminals), where its numbers would be wrong.
+- Needed correction: tests passed while the text was unreadable (the terminal's dark text on the room card's dark fill); only a screenshot showed it.
+
+### 2026-12-22 (NERON projects tip, revised)
+
+The tip now uses the regular tip card, drawn in a terminal's window while one is open (Claude Code, corrected by the owner).
+- **What needed correction:** the first version added a separate component (`ProjectsTip.tsx`) for one tip. The owner pointed out the existing card only had to show over the terminal. `TerminalDialog` now draws `TipCard` in its window, so every tip stays visible at every terminal, and the new component is gone.
+- **Bug found by the owner:** the tip never showed for them, because it needed exactly three offered projects and the "Unrestricted terminals" cheat offers all of them. It now shows for three or more; only the last, short batch hides it.
+
+### 2026-12-22 (NERON projects tip in the shared catalog)
+
+The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, corrected by the owner).
+- **What needed correction:** it had been hard-coded in `TipCard` and `ONCE_TIPS`, because `tipsFor` couldn't know which terminal was open, and ✕ muted it for good. `tipsFor` now takes the open terminal's type, ✕ hides the tip until the window is opened again, and "Don't show this tip again" mutes it, like the other tips.

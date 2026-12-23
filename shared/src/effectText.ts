@@ -308,6 +308,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
     basicsArrive: (c) => ({ ...followShare(c), fuel: c.navigation.leaveOrbit.fuel }),
   },
   "tips.rest": { body: () => ({ ap: N.lying_down.ap }) },
+  "tips.neronProjects": { body: (c) => ({ offered: c.project.offerCount, others: c.project.offerCount - 1 }) },
   "tips.fuelLeaveOrbit": { body: (c) => ({ fuel: c.navigation.leaveOrbit.fuel }) },
   "skills.desc": { observant: (c) => ({ ap: c.observant.searchApDiscount, chance: pct(c.observant.revealChance) }) },
   drugDispenser: { none: drugCycles },

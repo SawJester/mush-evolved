@@ -1,6 +1,7 @@
 // One tip at a time over the room (#351): what the shared catalog says applies (`tipsFor`), minus what the viewer
 // dismissed or muted (`web/src/tips.ts`), with the client's own `doublePress` tip (`web/src/pressMode.ts`) first when it
-// applies. Advice only: it reads the view and sends nothing to the server.
+// applies. A terminal's window covers the room, so while one is open the card is drawn in it instead (TerminalDialog),
+// and `tipsFor` is told which one it is. Advice only: it reads the view and sends nothing to the server.
 
 import { ONCE_TIPS, tipsFor, type PlayerView, type Tip } from "@mush2/shared";
 import { memo, useEffect, useMemo } from "react";
@@ -12,13 +13,25 @@ import { dismissTip, muteTip, shownTip, syncTips, useTipPrefs } from "../tips.ts
 import { sameViewExceptSpots } from "./viewCompare.ts";
 import "./tips.css";
 
-export const TipCard = memo(function TipCard({ view }: { view: PlayerView }) {
+/** The tip last announced: the card remounts when a terminal opens or closes, and shouldn't announce the same one again. */
+let announced: Tip["id"] | undefined;
+
+interface Props {
+  view: PlayerView;
+  /** The type of the terminal whose window the card is in, if any. */
+  terminal?: string;
+}
+
+export const TipCard = memo(function TipCard({ view, terminal }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const prefs = useTipPrefs();
   const verbosity = useVerbosity();
   const doublePress = useDoublePressTip();
-  const tips = useMemo(() => (doublePress ? [{ id: "doublePress" as const }, ...tipsFor(view)] : tipsFor(view)), [view, doublePress]);
+  const tips = useMemo<Tip[]>(
+    () => [...(doublePress ? [{ id: "doublePress" as const }] : []), ...tipsFor(view, terminal)],
+    [view, terminal, doublePress],
+  );
   const tip = shownTip(tips, prefs);
   const ids = tips.map((x) => x.id).join(",");
 
@@ -38,7 +51,8 @@ export const TipCard = memo(function TipCard({ view }: { view: PlayerView }) {
   const spoken = tip ? `${t(($) => $.tips[tip.id].title)}. ${body(tip)}` : "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tip?.id` is the trigger: a tip is announced when it first shows, not each time its text or the view changes.
   useEffect(() => {
-    if (spoken && verbosity === "all") announce(spoken);
+    if (spoken && verbosity === "all" && tip?.id !== announced) announce(spoken);
+    announced = tip?.id;
   }, [tip?.id]);
 
   if (!tip) return null;
@@ -77,4 +91,4 @@ export const TipCard = memo(function TipCard({ view }: { view: PlayerView }) {
       )}
     </aside>
   );
-}, (a, b) => sameViewExceptSpots(a.view, b.view));
+}, (a, b) => a.terminal === b.terminal && sameViewExceptSpots(a.view, b.view));

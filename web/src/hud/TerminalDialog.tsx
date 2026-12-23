@@ -61,6 +61,7 @@ import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
 import { TerminalFrame } from "./TerminalFrame.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
 import { terminalLogin } from "./terminalUsername.ts";
+import { TipCard } from "./TipCard.tsx";
 import { PlanetList } from "./PlanetList.tsx";
 import { SkillPopover } from "./SkillPopover.tsx";
 import { PlantTerminal } from "./PlantTerminal.tsx";
@@ -179,6 +180,8 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
               <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} onShareTrade={onShareTrade} />
             </TerminalFrame>
           )}
+          {/* The room's tip card is behind the backdrop, so GameView leaves it out while this one shows. */}
+          {terminal && view.you.alive && <TipCard view={view} terminal={terminal.type} />}
           {inventorySpot && inventory}
           {!mobile && sack && sackSpot && (
             <div className="terminal-sack" style={sackSpot}>

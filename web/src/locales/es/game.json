@@ -3752,6 +3752,10 @@
       "title": "Pulsa dos veces",
       "body": "Pulsa dos veces una acción para hacerla, así un toque accidental nunca gasta puntos. Para actuar con una sola pulsación, activa «Actuar con una sola pulsación» en los ajustes."
     },
+    "neronProjects": {
+      "title": "Terminar un proyecto descarta los demás",
+      "body": "NERON ofrece {{offered}} proyectos a la vez. Cuando la tripulación termina uno, los otros {{others}} se descartan para siempre, junto con su progreso, y se ofrecen proyectos nuevos."
+    },
     "hunters": {
       "title": "Los hunters atacan",
       "body": "Los hunters dañan el casco. Derríbalos desde los controles de torreta.",

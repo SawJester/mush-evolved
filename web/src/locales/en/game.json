@@ -3643,6 +3643,10 @@
       "title": "Press twice",
       "body": "Press an action twice to do it, so a stray tap never spends points. To act on one press instead, turn on \"Act on a single press\" in the settings."
     },
+    "neronProjects": {
+      "title": "Finishing a project discards the others",
+      "body": "NERON offers {{offered}} projects at a time. When the crew finishes one of them, the other {{others}} are permanently discarded, along with any progress on them, and new projects are offered."
+    },
     "hunters": {
       "title": "Hunters are attacking",
       "body": "Hunters damage the hull. Shoot them down from the turret controls.",

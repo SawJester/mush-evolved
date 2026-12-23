@@ -15,6 +15,11 @@
   box-shadow: 0 0 6px var(--panel-shadow);
   font-size: 0.9rem;
 }
+/* In a terminal's window (TerminalDialog): over its card and gold outline (3), under the inventory (5). */
+.terminal-popup > .tip-card {
+  z-index: 4;
+  bottom: calc(var(--pad) + 1rem);
+}
 .tip-card p {
   margin: 0.25rem 0 0;
 }

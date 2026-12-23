@@ -8,7 +8,7 @@ import { nearest, roomsWith, doorCount } from "./situation.ts";
 import { CHARACTER_SKILLS, SKILL_SLOTS, hasSkill } from "./skills.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
-export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
+export const TIP_IDS = ["doublePress", "neronProjects", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
 /**
  * Tips the client raises from how the player is using it rather than from the view, so `tipsFor` never returns them:
  * `doublePress` (web/src/pressMode.ts) when a new player's presses keep arming buttons without firing them.
@@ -39,7 +39,8 @@ interface TipDef {
    * ends (welcome).
    */
   once?: true;
-  applies(view: PlayerView): Omit<Tip, "id"> | null;
+  /** `terminal`: the type of the terminal whose window the player has open, if any. */
+  applies(view: PlayerView, terminal?: string): Omit<Tip, "id"> | null;
 }
 
 /** HP at or under which the hurt tip shows: half of the starting 14, the same line bots ask for healing at. */
@@ -48,6 +49,8 @@ export const TIP_HURT_HP = 7;
 export const TIP_REST_AP = 1;
 /** Cycles at 0 satiety after which the eat tip shows, ahead of Hungry, which costs HP. */
 export const TIP_EAT_AFTER_CYCLES = 16;
+/** Projects on offer from which the projects tip shows: a full batch, `project.offerCount` in the config (a test keeps them equal). */
+export const TIP_PROJECTS_OFFERED = 3;
 
 /** The nearest of `rooms` with its distance, or just {} when none can be reached (the text then names no room). */
 function place(view: PlayerView, rooms: readonly RoomId[]): Omit<Tip, "id"> {
@@ -70,6 +73,12 @@ function byFuelTank(view: PlayerView): boolean {
 }
 
 const TIPS: readonly TipDef[] = [
+  {
+    id: "neronProjects",
+    priority: 100,
+    // While NERON's core's window is open. Not when the last, short batch is on offer: the text gives the full batch's numbers.
+    applies: (view, terminal) => (terminal === "NERON_CORE" && Object.keys(view.relay.projects).length >= TIP_PROJECTS_OFFERED ? {} : null),
+  },
   {
     id: "hunters",
     priority: 90,
@@ -165,13 +174,16 @@ const TIPS: readonly TipDef[] = [
 /** Tips shown until dismissed once (`TipDef.once`); the others come back when their situation does. */
 export const ONCE_TIPS: ReadonlySet<TipId> = new Set(TIPS.filter((t) => t.once).map((t) => t.id));
 
-/** Every tip that applies to this view, highest priority first. None for the dead or once the game is over. */
-export function tipsFor(view: PlayerView): Tip[] {
+/**
+ * Every tip that applies to this view, highest priority first. None for the dead or once the game is over. `terminal`
+ * is the type of the terminal whose window the player has open, if any.
+ */
+export function tipsFor(view: PlayerView, terminal?: string): Tip[] {
   if (!view.you.alive || view.phase !== "playing") return [];
   return [...TIPS]
     .sort((a, b) => b.priority - a.priority)
     .flatMap((def) => {
-      const found = def.applies(view);
+      const found = def.applies(view, terminal);
       return found ? [{ id: def.id, ...found }] : [];
     });
 }

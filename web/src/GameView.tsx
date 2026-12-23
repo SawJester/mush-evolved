@@ -740,7 +740,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 />
               </div>
             )}
-            {!observer && you.alive && !readOnly && !watching && <TipCard view={view} />}
+            {/* A terminal's window draws the card itself, over it (TerminalDialog). */}
+            {!observer && you.alive && !readOnly && !watching && (!terminal || turret) && <TipCard view={view} />}
             {/* Before the overlays, so an open one's panel draws over it (#727). */}
             {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? recenterStable : undefined} />}
             {(observer || you.alive) && (
