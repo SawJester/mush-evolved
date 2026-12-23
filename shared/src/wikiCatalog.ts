@@ -9,8 +9,11 @@ import { ACTIONS, type ActionCost, type ActionType } from "./actions.ts";
 import { CHARACTERS } from "./characters.ts";
 import { startCharges } from "./charges.ts";
 import { EQUIPMENT_TYPES } from "./equipment.ts";
+import { eligibleFruitDiseases, FRUIT_BUFF_IDS, fruitValue, type FruitBuffId } from "./fruits.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
+import { ITEM_MODIFIERS } from "./modifiers/items/index.ts";
+import { REPAIR_TOOL, REPAIR_TOOL_ACTIONS } from "./modifiers/items/repair_tool.ts";
 import { createGame } from "./rules.ts";
 import type { GameConfig, GameState, PlantState, PlayerState, Seat } from "./types.ts";
 import { wikiItemGroup } from "./wiki.ts";
@@ -244,6 +247,11 @@ export interface WikiItemFacts extends CommonFacts {
   repairChance?: number;
   critical: boolean;
   private: boolean;
+  /**
+   * A repair tool (wrench, alien bottle opener): each one carried multiplies the odds of these actions by `factor`.
+   * Their odds depend on what they are done to, so only the price is given.
+   */
+  repairTool?: { factor: number; actions: WikiAction[] };
 }
 
 export interface WikiEquipmentFacts extends CommonFacts {
@@ -298,6 +306,14 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
         }
       : {}),
     ...(t.canBeSabotaged && t.canBreak ? { sabotage: { ap: apOf(config, probe, "sabotage", seed) } } : {}),
+    ...(ITEM_MODIFIERS[`${type}_item`] === REPAIR_TOOL
+      ? {
+          repairTool: {
+            factor: config.repair.wrenchFactor,
+            actions: priced(config, probe, REPAIR_TOOL_ACTIONS.map((action) => ({ action })), seed).map(({ chance: _, ...a }) => a),
+          },
+        }
+      : {}),
   };
 }
 
@@ -349,5 +365,72 @@ export function wikiPlantFacts(config: Readonly<GameConfig>, seed = 1): WikiPlan
     growCycles: { ...botany.growCycles },
     oxygen: { perPlant: botany.oxygenPerPlant, room: botany.gardenRoom },
     diseaseDeathCycles: botany.diseaseDeathCycles,
+  };
+}
+
+/** One effect an alien fruit species can draw, with what it adds to the species' score. */
+export interface WikiFruitStat {
+  stat: "ap" | "morale" | "hp";
+  amount: number;
+  score: number;
+}
+
+/**
+ * Everything an alien fruit species can draw at launch and how its score works (`drawFruits`, `config.botany.fruits`):
+ * the pool, never which species drew what.
+ */
+export interface WikiAlienFruitPool {
+  /** At most one per stat, or none (score 0). */
+  stats: WikiFruitStat[];
+  buffs: { id: FruitBuffId; score: number }[];
+  maxBuffs: number;
+  /** A disease's score at the lowest and highest chance: `[atMaxChance, atMinChance]`, the more negative first. */
+  diseases: { id: string; score: readonly [number, number] }[];
+  maxDiseases: number;
+  /** Chance per meal of each disease, 0 to 1. */
+  chance: readonly [number, number];
+  /** Cycles after the meal a disease arrives. */
+  delay: readonly [number, number];
+  /** A species is re-drawn until its total score is in this range. */
+  scoreRange: readonly [number, number];
+  growCyclesPerPoint: number;
+  /** How a hybrid inherits from its two parents (`drawHybrid`, `config.botany.graft`). */
+  hybrid: {
+    /** Chance each parent buff and disease is kept. */
+    keepChance: number;
+    maxBuffs: number;
+    maxDiseases: number;
+    scoreRange: readonly [number, number];
+    maxGrowCycles: number;
+  };
+}
+
+/** The Alien fruit page's pool and score system, read from config and scored by the rules' own `fruitValue`. */
+export function wikiAlienFruitPool(config: Readonly<GameConfig>): WikiAlienFruitPool {
+  const cfg = config.botany.fruits;
+  const none = { ap: 0, morale: 0, hp: 0, buffs: [], diseases: [] };
+  const [minOdds, maxOdds] = cfg.diseaseOdds;
+  const diseaseScore = (id: string, odds: number) => fruitValue(cfg, { ...none, diseases: [{ id, odds: odds / 100 }] });
+  return {
+    stats: [
+      ...cfg.ap.map((o) => ({ stat: "ap" as const, amount: o.ap, score: fruitValue(cfg, { ...none, ap: o.ap }) })),
+      ...cfg.morale.map((o) => ({ stat: "morale" as const, amount: o.morale, score: fruitValue(cfg, { ...none, morale: o.morale }) })),
+      ...cfg.hp.map((o) => ({ stat: "hp" as const, amount: o.hp, score: fruitValue(cfg, { ...none, hp: o.hp }) })),
+    ],
+    buffs: FRUIT_BUFF_IDS.map((id) => ({ id, score: fruitValue(cfg, { ...none, buffs: [id] }) })),
+    maxBuffs: Math.min(cfg.maxSpecials, FRUIT_BUFF_IDS.length),
+    diseases: eligibleFruitDiseases(config).map(([id]) => ({ id, score: [diseaseScore(id, maxOdds), diseaseScore(id, minOdds)] as const })),
+    maxDiseases: Math.min(cfg.maxDiseases, eligibleFruitDiseases(config).length),
+    chance: [minOdds / 100, maxOdds / 100],
+    delay: [cfg.diseaseDelay[0], cfg.diseaseDelay[1]],
+    scoreRange: [cfg.valueRange[0], cfg.valueRange[1]],
+    growCyclesPerPoint: cfg.growCyclesPerPoint,
+    hybrid: {
+      keepChance: config.botany.graft.keepChance,
+      maxBuffs: config.botany.graft.maxBuffs,
+      maxDiseases: config.botany.graft.maxDiseases,
+      scoreRange: [config.botany.graft.valueRange[0], config.botany.graft.valueRange[1]],
+      maxGrowCycles: config.botany.graft.maxGrowCycles,
+    },
   };
 }
