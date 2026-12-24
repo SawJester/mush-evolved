@@ -1,19 +1,46 @@
 /* Self-hosted font faces (bundled by Vite; allowed by CSP font-src 'self').
    Kanit and Days One come from @fontsource (latin + latin-ext woff2 only, for the weights we use:
-   400/700 normal & italic for body copy, 800 for the pod sticker in lobby/podArt.ts, 400 for Days One).
+   400 normal & italic for body copy, 800 for the pod sticker in lobby/podArt.ts, 400 for Days One).
+   Bold text is Kanit SemiBold: its 600 files are declared below for weights 600 to 700, since with no 700 face the
+   browser would draw `font-weight: 700` with the 800 one. The wiki uses this file too (wiki/astro.config.mjs).
    Jersey 10 (400 only) sets the top bar's clock digits (--font-pixel). */
 
 @import "@fontsource/kanit/latin-400.css";
 @import "@fontsource/kanit/latin-ext-400.css";
 @import "@fontsource/kanit/latin-400-italic.css";
 @import "@fontsource/kanit/latin-ext-400-italic.css";
-@import "@fontsource/kanit/latin-700.css";
-@import "@fontsource/kanit/latin-ext-700.css";
-@import "@fontsource/kanit/latin-700-italic.css";
-@import "@fontsource/kanit/latin-ext-700-italic.css";
 @import "@fontsource/kanit/latin-800.css";
 @import "@fontsource/kanit/latin-ext-800.css";
 
 @import "@fontsource/days-one/latin-400.css";
 
 @import "@fontsource/jersey-10/latin-400.css";
+
+@font-face {
+  font-family: "Kanit";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600 700;
+  src: url("@fontsource/kanit/files/kanit-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Kanit";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600 700;
+  src: url("@fontsource/kanit/files/kanit-latin-ext-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Kanit";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600 700;
+  src: url("@fontsource/kanit/files/kanit-latin-600-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Kanit";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600 700;
+  src: url("@fontsource/kanit/files/kanit-latin-ext-600-italic.woff2") format("woff2");
+}

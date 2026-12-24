@@ -9630,3 +9630,15 @@ The owner asked for the "Looking for the next step…" text to go from the repla
 - **Fix:** the five files restore the odds with `afterAll(forceDismantleOdds(...))`, and the helper's comment no longer says isolation makes that unnecessary.
 - **What worked:** deep-freezing the shared tables to list the tests that change them, then running the two suspect files on one worker in both orders.
 - **What needed correction:** running about 18 test workers at once on a 7 GB WSL machine probably crashed it. Run big suites one at a time and let `verify` choose the worker count.
+
+## 2026-12-24: Wiki takes the game's fonts, colours and backdrop
+
+- **Decision:** quick wins only (fonts, dark palette, `bg.jpg`, logo, gold links), in `wiki/src/styles/custom.css` and `astro.config.mjs`. Panels, sidebar icons, the home page and the tab icon went to #838.
+- **What worked:** trying the theme by injecting CSS into the running wiki dev server before changing the repo, then checking the built site through `vite preview`, which sends the wiki's real CSP.
+- **What needed correction:** the logo beside the title cut the title off at 360px, and the longer French one on tablets too, so only desktop widths show the logo.
+
+## 2026-12-24: Wiki theme follow-up, and SemiBold for bold text everywhere
+
+- **Decision (owner):** no backdrop picture on the wiki; its light theme is a white page with the terminals' cyan and navy; the top bar and sidebar get the gold outline in both themes. Bold text is Kanit 600 in the game and the wiki.
+- **What worked:** declaring the 600 files for weights `600 700` in `web/src/styles/fonts.css`, so no `font-weight` rule changed. Just dropping the 700 face would have drawn bold text at 800, which the lobby's pod sticker loads.
+- **What needed correction:** Starlight has two nested `.header` elements, so the outline was drawn twice until the rule was narrowed to `.page > .header`.

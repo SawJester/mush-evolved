@@ -16,6 +16,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: { en: "Mush: Evolved wiki", fr: "Wiki de Mush: Evolved", es: "Wiki de Mush: Evolved" },
+      logo: { src: "../Mush/www/img/design/logo.png", alt: "" },
       defaultLocale: "en",
       // A page missing in fr or es is served at its own URL with the English text and a "not translated" notice.
       locales: {
@@ -25,8 +26,8 @@ export default defineConfig({
       },
       // No `sidebar`: Starlight generates it from the page folders, so a new page never edits a list.
       components: { Footer: "./src/components/Footer.astro" },
-      // Site-wide heading tweaks: a divider under every h2 and a smaller h3.
-      customCss: ["./src/styles/custom.css"],
+      // The game's own font faces, then the site-wide look: the game's fonts and colours, and heading tweaks.
+      customCss: ["../web/src/styles/fonts.css", "./src/styles/custom.css"],
       // The generated character and skill pages (#679) in the sidebar, listed from `shared`.
       routeMiddleware: "./src/routeData.ts",
       lastUpdated: false,
