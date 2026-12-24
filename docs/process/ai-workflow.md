@@ -9568,3 +9568,16 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 
 - The owner found the comm center too fast. The client matched the original's rhythm (30 ticks a second), so this is tuning, not a bug: `com_center_left` and `com_center_right` got `AMBIENT_SPEED` 0.5.
 - Needed correction: a scene test pinned the old timings and was updated. Full `verify:web` was stopped part way; only the scene tests were run.
+
+## 2026-12-23: `verify` runs `shared`'s tests without isolation
+
+- **Problem:** the owner was waiting too long on tests. The laptop is short of memory, not CPU, so few workers fit, and half of `shared`'s time was each of its 351 files importing the same modules again.
+- **Built:** `verify` passes `--no-isolate` for `shared`: 25s with 2 workers or 49s with 1, against 62s with 3 isolated ones; all 4,923 tests pass. `npm test` and CI keep isolation on, to catch a test that passes only because of another file's module state.
+- **Corrected:** the first version kept the 0.5 GB per worker estimate. Workers without isolation keep every module they load (0.73 GB seen), and 5 of them nearly used up the memory, so `shared` now counts 1 GB each. `verify` itself had hidden this by taking `shared` from its cache; running its exact command showed it.
+
+### 2026-12-23: Wheelchair pushes go through doors together (#203)
+
+- **Decision (owner):** build only the door walk now; the pusher walking back when a push ends before any steering stays in #203 for a separate session. Claude rewrote the issue first, since its text predated the 2026-10-24 decision that the pusher steers and walks behind.
+- **Done:** `followTrail` carries the pusher along the other's route through a door, `stepWalkers` holds them back while the other waits, and `IsoRoom` gives both a way out or in on the pusher's, Terrence's and a bystander's screens. At a door they came in by together, the pusher stops in front of it and Terrence a cell past, so nobody stands in the doorway.
+- **What worked:** a jsdom test that runs the real walking hook frame by frame on the real ship map and measures how far apart the two are drawn. It found three older bugs, all fixed here: people leaving by a door vanished for others instead of walking out; rounding could leave someone waiting forever at an open door; and someone wheeled out of bed never left the old room on their own screen.
+- **Needed correction:** Claude's first look at the issue missed the walk-out bug, having read the walking-out code as working. No visual check was done.
