@@ -9623,3 +9623,10 @@ The owner asked for the "Looking for the next step…" text to go from the repla
 - **Decision (owner):** the page lists only significant differences that are built and live. It never mentions websites, the owner, dev-only things or unbuilt modes. Critical items, Infector (disabled), Observant, Sneaky Shower, Eleesha's vertigo and single player came out; Mycelium Spirit is now red, Premonition orange and Hopeless yellow.
 - **What worked:** checking eMush with the clean-room tool, which showed most of the critical items entry described things both games do. The rules are now in the `emush-changes` skill, and a test refuses the most likely banned words.
 - **Needed correction:** the page had listed a disabled skill, a mode that isn't released and a dev cheat as if players had them.
+
+## 2026-12-24: Flaky `items_dismantled` test traced to leaked dismantle odds
+
+- **Problem:** `statsEngineeringScience.test.ts` sometimes failed in `verify` with `illegal_action` and passed on its own. `skills.test.ts` forced every dismantle chance to 0 and never restored it; `verify` runs `shared` with `--no-isolate`, so the next file on that worker got those odds. Four other files leaked odds of 1.
+- **Fix:** the five files restore the odds with `afterAll(forceDismantleOdds(...))`, and the helper's comment no longer says isolation makes that unnecessary.
+- **What worked:** deep-freezing the shared tables to list the tests that change them, then running the two suspect files on one worker in both orders.
+- **What needed correction:** running about 18 test workers at once on a 7 GB WSL machine probably crashed it. Run big suites one at a time and let `verify` choose the worker count.

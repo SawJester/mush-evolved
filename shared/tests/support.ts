@@ -69,8 +69,8 @@ export const testConfig = (overrides: DeepPartial<GameConfig> = {}): GameConfig 
 
 /**
  * Sets every dismantlable type's own `chance` (they override `config.dismantle.successChance`), to force a success
- * (1) or a miss (0). Returns a function that puts the real odds back; test files run isolated, so a file that never
- * restores only affects itself.
+ * (1) or a miss (0). Returns a function that puts the real odds back. Always call it: `verify` runs files without
+ * isolation, so odds left behind break other files. For a whole file, use `afterAll(forceDismantleOdds(1))`.
  */
 export function forceDismantleOdds(odds: number): () => void {
   const types = [...Object.values(ITEM_TYPES), ...Object.values(EQUIPMENT_TYPES)].filter((t) => t.dismantle?.chance !== undefined);
