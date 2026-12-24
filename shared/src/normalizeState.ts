@@ -1157,6 +1157,8 @@ export function normalizeComms(raw: Partial<Comms>): Comms {
     solChance: need(raw, "solChance", t),
     xyloph: copy(need(raw, "xyloph", t)),
     neron: stripUndefined<Comms["neron"]>({ version: need(neron, "version", "CommsState.neron"), progress: need(neron, "progress", "CommsState.neron") }),
+    // A game stored before 2026-12-23 kept no record of its start draw: its workshop manuals may print any blueprint.
+    startBlueprints: copy(added(raw, "startBlueprints", [])),
   });
 }
 

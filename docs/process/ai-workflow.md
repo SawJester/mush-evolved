@@ -9575,6 +9575,13 @@ The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from 
 - **Decided (owner):** the public `delogged` notice is a danger line, so it shows in red. `deface` sets `level: "danger"`, so the existing danger behavior comes with it: the red Room tab badge while unread, and an interrupting screen-reader announcement.
 - **Checked:** the full `verify`. Not looked at in a browser.
 
+## 2026-12-23: Xyloph workshop manuals print different blueprints
+
+- Asked whether the workshop manuals could print duplicates: they could (3 independent uniform picks over all 13 blueprints, ignoring what the ship started with). Owner decided: 3 different ones, never one of the 4 weighted start draws; the fixed Sofa and Grenade may come out.
+- The built blueprints vanish, so the start draw can't be read back from items later. `resolveStartItems` now reports its weighted blueprint picks and `createGame` stores them in `CommsState.startBlueprints` (an `added` field in `normalizeComms`, default `[]`, so no state-version bump). Never sent in any view.
+- Noticed: the start draw already skips blueprints placed earlier in `startItems`, and the fixed Sofa and Grenade come first, so the weighted draw never picks them in practice. The owner's "if they were not randomly selected" case can't happen with the current config, but the code handles it.
+- `npm run emush` couldn't confirm the original's behaviour: `reference/emush` is missing on this machine.
+- Follow-up (2026-12-24): owner asked for the start draw's weights. The manuals now draw from `START_BLUEPRINT_WEIGHTS` without replacement (imported directly, not a new config field, so stored configs need no migration). The first version had used a uniform pick over `BLUEPRINTS` because nothing said otherwise; worth asking about weights when one table already exists.
 ## 2026-12-23: Slowed the comm center animations
 
 - The owner found the comm center too fast. The client matched the original's rhythm (30 ticks a second), so this is tuning, not a bug: `com_center_left` and `com_center_right` got `AMBIENT_SPEED` 0.5.
