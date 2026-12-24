@@ -4,6 +4,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(2 * var(--modal-pad));
+  /* The cards size themselves from this width (100cqw, --px below). A tile can't be the container: that would end its subgrid. */
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -32,12 +34,23 @@
   content: "";
 }
 
-/* The original 50x75 card at 2x with its two bands redrawn here, so they can hold text: the title in the top one, the
-   skills that speed the project up in the bottom one. Only the picture between them comes from the art. The colours are
-   the blue card's; the original's gold cards are drawn blue too (owner, 2026-12-24). The light blue background shows
-   through the padding and gaps as the frame's lines. */
+/* The original 50x75 card, as large as its column allows at a whole number of device pixels per art pixel (owner,
+   2026-12-24). Its two bands are redrawn here, so they can hold text: the title in the top one, the skills that speed the
+   project up in the bottom one. Only the picture between them comes from the art. The colours are the blue card's; the
+   original's gold cards are drawn blue too (owner, 2026-12-24). The light blue background shows through the padding and
+   gaps as the frame's lines. */
 .project-card {
-  --px: calc(1px * var(--ui-art-2)); /* one art pixel */
+  /* Grow to fill the column, but only in whole steps, so the pixel art stays sharp.
+     Example: a 200px column / 48 art pixels = 4.17, rounded down to 4, so the card is 4 * 48 = 192px wide. */
+  --card-art-width: 48; /* the card's width in art pixels */
+  --gaps: calc(2 * 2 * var(--modal-pad)); /* the two gaps between three columns (.project-tiles' gap) */
+  --column-width: calc((100cqw - var(--gaps)) / 3); /* 100cqw is the width of .project-tiles */
+  --exact-fit: calc(var(--column-width) / var(--card-art-width));
+  --px: max(var(--dpx), round(down, var(--exact-fit), var(--dpx))); /* one art pixel; --dpx is one screen pixel */
+  /* The title and skill icons grow with the card, from their usual size on a 2x card (0.7rem text, 1x icons), and never
+     go below it. The icons are pixel art too, so they also grow in whole steps: 1x on a 2x or 3x card, 2x on a 4x one. */
+  --title-size: max(0.7rem, calc(5.6 * var(--px)));
+  --icon-px: max(calc(1px * var(--ui-art-1)), round(down, var(--px) / 2, var(--dpx)));
   --cut: calc(4 * var(--px));
   /* The band's own corner, cut parallel to the frame's, one art pixel in. */
   --band-cut: calc(var(--cut) - 0.5858 * var(--px));
@@ -47,7 +60,7 @@
   grid-template-rows: subgrid;
   row-gap: var(--px);
   box-sizing: border-box;
-  width: calc(48 * var(--px));
+  width: calc(var(--card-art-width) * var(--px));
   max-width: 100%;
   height: 100%;
   padding: var(--px);
@@ -66,10 +79,12 @@
   align-self: stretch;
   box-sizing: border-box;
   min-height: calc(13 * var(--px));
-  padding: var(--space-1);
+  padding: calc(2 * var(--px));
 }
 .project-card-title {
-  font-size: 0.7rem;
+  /* More above and below: the bold text and its dotted underline nearly fill their lines. */
+  padding-block: calc(4 * var(--px));
+  font-size: var(--title-size);
   font-weight: bold;
   line-height: 1.2;
   hyphens: auto;
@@ -82,6 +97,12 @@
 .project-card-skills {
   background: #23418a;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--band-cut)), calc(100% - var(--band-cut)) 100%, var(--band-cut) 100%, 0 calc(100% - var(--band-cut)));
+}
+/* Every skill icon is 25x25. */
+.project-card-skills .skill-icon {
+  width: calc(25 * var(--icon-px));
+  height: calc(25 * var(--icon-px));
+  zoom: 1;
 }
 /* The picture: the card's art less its bands and frame, a 46x43 window that starts 2 across and 15 down. */
 .project-card-art {

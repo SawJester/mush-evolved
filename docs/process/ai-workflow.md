@@ -9624,3 +9624,9 @@ The owner asked why the terminals' tab panel padding was hard-coded and so wide 
 - **Decided (owner):** the relay tokens didn't fit a phone's tile, so they are hidden until a plus button (the collapsibles') at the tile's bottom is pressed. Claude suggested opening them in one full-width panel under all the tiles, not in the narrow tile. The owner rejected a summary button with busts, since it would overflow past three or four contributors.
 - **Built:** one project open at a time, on both layouts. The paused and held-back lines stay on the tile.
 - **Checked:** all five design kit samples measured at 360px and 1600px with the panel open: no overflow. The panel's fr/es heading needs a native speaker.
+
+## 2026-12-24: Project cards grow in whole pixel steps
+
+- The owner asked for "flex grow, but only in whole integer amounts", maybe with layout effects, so NERON's project cards are as large as they can be. CSS does it alone: the list is a size container and one art pixel is `round(down, column / 48, var(--dpx))`. The container has to be the list, not the tile, because containment ends a tile's subgrid.
+- The title's missing padding was really `--space-1`, visually used up by the bold text and its underline; it is now `--space-2` above and below. Measured on the design kit page, since the dev lobby's seat was locked and `terminalShots.ts` could not board.
+- Follow-ups from the owner: the one-line formula was hard to read, so it became named steps with a worked example. The title, its padding and the skill icons now grow with the card too, the icons in whole pixel steps of their own (1x on a 2x or 3x card, 2x on a 4x one). Claude first assumed the skill icons were 24x24; measuring showed 25x25.
