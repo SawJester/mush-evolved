@@ -504,7 +504,7 @@
     "sporesInfo": {
       "what": "Las esporas son la forma en que los Mush propagan su infección entre los humanos.",
       "gain": "<b>Se obtienen:</b> extrae una de tu propio cuerpo por {{extractAp}} <ap/>. Es un trabajo engorroso y te deja sucio. Entre todos, los Mush pueden extraer {{perDay}} al día, y puedes llevar {{max}} a la vez.",
-      "spend": "<b>Se gastan:</b> contagia a un humano por {{spikeAp}} <ap/> y {{spikeSpores}} <spore/>. Cada contagio lo acerca a la conversión; con suficientes, se une a los Mush. Algunas habilidades Mush también usan esporas."
+      "spend": "<b>Se gastan:</b> contagia a un humano por {{spikeAp}} <ap/> y {{spikeSpores}} <spore/>. Cada contagio lo acerca a la conversión; con suficientes, se une a los Mush. Hacerlo y Pasar tiempo en compañía también usan una espora para contagiar a un humano. Algunas habilidades Mush también usan esporas."
     },
     "eng": {
       "name": "Puntos de Ingeniería",

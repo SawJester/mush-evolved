@@ -9754,3 +9754,7 @@ The owner asked for the book icon on items and equipment too. A planted hydropot
 - **Decision (owner):** Paola and Gioele can't flirt with each other, and the rule must not name the characters.
 - **Built:** an optional `family` on `CHARACTERS` and a `sameFamily` check in `FlirtAction.validate`. DTT needs a flirt both ways, so it is out of reach too; Bond and STT are unchanged.
 - **What worked:** `npm run emush -- find flirt` showed eMush has the same rule as a generic family check, and the wiki confirmed that the two are father and daughter, so no rule question was left to ask.
+
+## 2026-12-24: STT/DTT contamination costs a spore
+
+The owner asked that Spend time together and Do the thing contaminate only if the Mush has a spore, which is deducted. Claude asked two follow-ups: the pregnancy extra is free but needs the Mush to have had a spore; the spore is kept when the human is immune or resists (the owner chose this over Claude's recommendation to match Spike). `contaminate` now returns whether it landed. eMush's Do the Thing also needs and removes a spore, so no new entry was added to the differences list. The Mush spore help text mentions the cost in en/fr/es.

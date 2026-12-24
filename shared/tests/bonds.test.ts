@@ -232,15 +232,42 @@ describe("contamination", () => {
   for (const type of ["dtt", "stt"] as const) {
     it(`rises by 1 for the human when ${type.toUpperCase()} includes exactly one Mush, whoever starts it (owner, 2026-12-16 for STT)`, () => {
       let s = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+      player(s, "p2").spores = 2;
       s = mustApply(s, "p2", { type, target: "p0" });
       expect(s.contamination).toEqual({ p0: 1 });
+      expect(player(s, "p2").spores).toBe(1);
       s = mustApply(nextDay(s), "p0", { type, target: "p2" });
       expect(s.contamination).toEqual({ p0: 2 });
+      expect(player(s, "p2").spores).toBe(0);
+    });
+
+    it(`still happens but contaminates nobody when the Mush has no spore (${type.toUpperCase()}; owner, 2026-12-24)`, () => {
+      const s0 = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+      player(s0, "p2").spores = 0;
+      const s = mustApply(s0, "p0", { type, target: "p2" });
+      expect(s.contamination).toEqual({});
+      expect(player(s, "p2").spores).toBe(0);
+      expect(s.sharedOnDay).toMatchObject({ p0: 1, p2: 1 });
+    });
+
+    it(`keeps the spore when the human is immune or resists (${type.toUpperCase()}; owner, 2026-12-24)`, () => {
+      const immune = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+      player(immune, "p2").spores = 1;
+      const hygienist = structuredClone(immune);
+      player(immune, "p0").modifiers.push("immunity");
+      player(hygienist, "p0").skills.push("strong_skin");
+      hygienist.config = { ...hygienist.config, strongSkin: { ...hygienist.config.strongSkin, resistOdds: 1 } };
+      for (const s0 of [immune, hygienist]) {
+        const s = mustApply(s0, "p2", { type, target: "p0" });
+        expect(s.contamination).toEqual({});
+        expect(player(s, "p2").spores).toBe(1);
+      }
     });
   }
 
   it("converts the human at the capacity", () => {
     let s = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+    player(s, "p2").spores = config.infection.capacity;
     for (let i = 0; i < config.infection.capacity; i++) s = mustApply(i === 0 ? s : nextDay(s), "p0", dtt("p2"));
     expect(player(s, "p0").role).toBe("mush");
     expect(viewFor(s, "p0").log.at(-1)).toMatchObject({ key: "converted" });
@@ -271,7 +298,9 @@ describe("contamination", () => {
   });
 
   it("is in no human's view, and Mush see it only as the human's level", () => {
-    const s = mustApply(alone(pairUp(ship(), "p0", "p2"), "p0", "p2"), "p2", dtt("p0"));
+    const s0 = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+    player(s0, "p2").spores = 1;
+    const s = mustApply(s0, "p2", dtt("p0"));
     expect(s.contamination).toEqual({ p0: 1 });
     for (const id of ["p0", "p1", "p3"]) expect(JSON.stringify(viewFor(s, id))).not.toMatch(/contamin/i);
     expect(viewFor(s, "p2").players.find((p) => p.id === "p0")!.contamination).toBe(1);

@@ -90,14 +90,24 @@ describe("pregnancy", () => {
   it("gives a human an extra spore when made pregnant by a Mush", () => {
     const s0 = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p2"), "p0", "p2");
     const { mushExtraSpore } = s0.config.share.pregnancy;
+    player(s0, "p2").spores = 2;
     const s = mustApply(s0, "p0", dtt("p2"));
     expect(player(s, "p0").statuses).toContain("pregnant");
     expect(s.contamination["p0"]).toBe(1 + mushExtraSpore);
+    expect(player(s, "p2").spores).toBe(1); // the extra is free (owner, 2026-12-24)
 
     // If already pregnant, a subsequent DTT with a Mush adds only the normal 1 spore.
     const s2 = mustApply(nextDay(s), "p0", dtt("p2"));
     // 1 + mushExtraSpore (2) + 1 = 3 => converts to Mush at default capacity 3.
     expect(player(s2, "p0").role).toBe("mush");
+  });
+
+  it("gives no extra contamination when the Mush has no spore (owner, 2026-12-24)", () => {
+    const s0 = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p2"), "p0", "p2");
+    player(s0, "p2").spores = 0;
+    const s = mustApply(s0, "p0", dtt("p2"));
+    expect(player(s, "p0").statuses).toContain("pregnant");
+    expect(s.contamination).toEqual({});
   });
 
   it("costs every living crewmate morale when a pregnant crewmate dies (but not when traded)", () => {

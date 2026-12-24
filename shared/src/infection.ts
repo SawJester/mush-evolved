@@ -18,18 +18,19 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * The one way contamination rises (spikes, DTT with a Mush). Reaching capacity converts the human. `givers` are the
  * minds (`PlayerState.mind`) that gave each of the `amount` spores, in order, where one is known: each earns `INFECT`
  * glory, and the giver of the spore that converts is the converter, who gets `NEW_MUSH`'s leftover (owner,
- * 2026-11-30 and 2026-12-02, #541, #543). Mutates a state that the caller already cloned.
+ * 2026-11-30 and 2026-12-02, #541, #543). Returns whether the contamination landed (false when immune or resisted).
+ * Mutates a state that the caller already cloned.
  */
-export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): void {
-  if (human.role !== "human" || !human.alive) return;
+export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): boolean {
+  if (human.role !== "human" || !human.alive) return false;
   if (isImmune(human)) {
     // #761: a shower's immunity is Antique Perfume's (a fruit's resistance gives the same status, so it counts too).
     if (!hasImmunityTrait(human) && hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
-    return;
+    return false;
   }
   if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) {
     recordStat(state, human, "skill_strong_skin_spores_blocked", amount);
-    return;
+    return false;
   }
   const before = state.contamination[human.id] ?? 0;
   const level = before + amount;
@@ -52,6 +53,7 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
     tellMush(state, "mushContaminated", { name: human.character, level, capacity });
   }
   contaminated(state, human, amount);
+  return true;
 }
 
 /** The living Mush body a giver mind plays now, if any: a giver cured or dead since earns nothing. */

@@ -53,9 +53,10 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
       gainMorale(state, who, state.config.share.effect.morale);
       state.sharedOnDay[who.id] = day;
     }
-    const human = player.role === "human" ? player : other;
-    // STT contaminates like DTT (owner, 2026-12-16).
-    const contaminating = player.role !== other.role;
+    const [human, mush] = player.role === "human" ? [player, other] : [other, player];
+    // STT contaminates like DTT (owner, 2026-12-16). It takes one of the Mush's spores; with none, the action still
+    // happens but nothing is contaminated (owner, 2026-12-24).
+    const contaminating = player.role !== other.role && mush.spores >= 1;
     if (this.type === "stt") {
       recordStat(state, player, "stts_had");
       recordStat(state, other, "stts_had");
@@ -75,7 +76,11 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
       if (who.morale > before) recordStat(state, who, "morale_gained", who.morale - before);
       logPrivate(state, who.id, "firstTime");
     }
-    if (contaminating) contaminate(state, human, 1, [(human === player ? other : player).mind]);
+    // The spore is kept when the human is immune or resists (owner, 2026-12-24), unlike a spike's.
+    if (contaminating && contaminate(state, human, 1, [mush.mind])) {
+      mush.spores -= 1;
+      recordStat(state, mush, "spores_placed");
+    }
     // Owner, 2026-11-21: on DTT, each living non-pregnant partner rolls independently for pregnancy (everyone eligible).
     if (this.type === "dtt") {
       const { chance, mushExtraSpore } = state.config.share.pregnancy;
@@ -88,7 +93,8 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
           addStatus(who, "pregnant");
           logPrivate(state, who.id, "becamePregnant");
           logPrivate(state, partner.id, "partnerBecamePregnant", { name: who.character });
-          if (who.role === "human" && partner.role === "mush" && mushExtraSpore > 0) {
+          // Free, but only when the Mush had a spore for the contamination above (owner, 2026-12-24).
+          if (contaminating && who.role === "human" && mushExtraSpore > 0) {
             contaminate(state, who, mushExtraSpore, Array<string>(mushExtraSpore).fill(partner.mind));
           }
         }
