@@ -268,3 +268,24 @@
 .wiki-card > p {
   flex: 1 1 14rem;
 }
+/* A weapon's hit outcomes: one effect per line, no bullets. */
+.wiki-hit-effects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wiki-hit-effects li {
+  margin: 0;
+}
+/* The blueprint recipe table: each item with its icon. */
+.wiki-blueprint-item {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.wiki-blueprint-item img {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  image-rendering: pixelated;
+}

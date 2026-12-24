@@ -6,6 +6,8 @@
 // checks that two seeds give the same catalog).
 
 import { ACTIONS, type ActionCost, type ActionType } from "./actions.ts";
+import { adjustedDamageRange } from "./actions/attack.ts";
+import { BLUEPRINTS, type Blueprint } from "./blueprints.ts";
 import { CHARACTERS } from "./characters.ts";
 import { startCharges } from "./charges.ts";
 import { EQUIPMENT_TYPES } from "./equipment.ts";
@@ -15,6 +17,8 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { ITEM_MODIFIERS } from "./modifiers/items/index.ts";
 import { REPAIR_TOOL, REPAIR_TOOL_ACTIONS } from "./modifiers/items/repair_tool.ts";
 import { createGame } from "./rules.ts";
+import { weaponOutcomeWeight } from "./modifiers.ts";
+import type { DeepReadonly, WeaponHitOutcome, WeaponMissOutcome, WeaponOutcomeEffects, WeaponStats } from "./types/config.ts";
 import type { GameConfig, GameState, PlantState, PlayerState, Seat } from "./types.ts";
 import { wikiItemGroup } from "./wiki.ts";
 
@@ -147,6 +151,22 @@ export function wikiEquipmentTypes(): string[] {
   return Object.keys(EQUIPMENT_TYPES).filter((t) => !HIDDEN_EQUIPMENT.has(t));
 }
 
+/** A blueprint recipe as the wiki lists it: what it makes and the items it uses up, each type once with its count. */
+export interface WikiBlueprint {
+  key: string;
+  makes: Blueprint["makes"];
+  needs: { type: ItemTypeId; count: number }[];
+}
+
+/** Every recipe a blueprint can carry (`BLUEPRINTS`), in their order there. */
+export function wikiBlueprints(): WikiBlueprint[] {
+  return Object.entries(BLUEPRINTS).map(([key, b]) => {
+    const counts = new Map<ItemTypeId, number>();
+    for (const type of b.needs) counts.set(type, (counts.get(type) ?? 0) + 1);
+    return { key, makes: b.makes, needs: [...counts].map(([type, count]) => ({ type, count })) };
+  });
+}
+
 /** An action as the wiki shows it: its base price for a crew member with no skills or traits, and its odds below 1. */
 export interface WikiAction {
   action: ActionType;
@@ -236,7 +256,17 @@ export interface WikiItemFacts extends CommonFacts {
   cook?: { into: ItemTypeId; chefOnly: boolean };
   hyperfreeze?: { into: ItemTypeId };
   charges?: number;
-  weapon?: { damage: readonly [number, number]; accuracy: number; area: boolean; melee: boolean; consumed: boolean };
+  weapon?: {
+    damage: readonly [number, number];
+    accuracy: number;
+    area: boolean;
+    melee: boolean;
+    consumed: boolean;
+    /** HP the attacker loses on every hit (rocket launcher, grenade). */
+    selfDamage?: readonly [number, number];
+    hitOutcomes: WikiWeaponOutcome[];
+    missOutcomes: WikiWeaponOutcome[];
+  };
   /** Can be picked up / hidden; hiding costs this many AP. */
   canTake: boolean;
   hide?: { ap: number };
@@ -264,6 +294,50 @@ export interface WikiEquipmentFacts extends CommonFacts {
   builtOnly: boolean;
 }
 
+/**
+ * One way a weapon's hit or miss can turn out (`WeaponStats.hitOutcomes` / `missOutcomes`): its share of hits (or
+ * misses) for an attacker with no skills, and with Shooter (`gunman`) on a firearm, both through the rules'
+ * `weaponOutcomeWeight`; whether it is a critical or a fumble; the damage a hit rolls (none when it kills outright;
+ * `mushDamage` against a Mush); and its other effects as the rules apply them (`applyOutcomeEffects`).
+ */
+export interface WikiWeaponOutcome {
+  chance: number;
+  shooterChance?: number;
+  critical: boolean;
+  fumble: boolean;
+  damage?: readonly [number, number];
+  mushDamage?: readonly [number, number];
+  effects: DeepReadonly<WeaponOutcomeEffects>;
+}
+
+function weaponOutcomes(config: Readonly<GameConfig>, type: ItemTypeId, weapon: DeepReadonly<WeaponStats>, kind: "hit" | "miss", seed: number): WikiWeaponOutcome[] {
+  const { state, player } = wikiProbeShip(config, { kind: "item", type }, seed);
+  const shooter: PlayerState = { ...player, skills: [...player.skills, "gunman"] };
+  const list: readonly DeepReadonly<WeaponHitOutcome | WeaponMissOutcome>[] = kind === "hit" ? weapon.hitOutcomes : weapon.missOutcomes;
+  const shares = (p: PlayerState) => {
+    const weights = list.map((o) =>
+      weaponOutcomeWeight(o.weight, { state, player: p, weapon, kind, critical: "critical" in o && o.critical === true, fumble: "fumble" in o && o.fumble === true }),
+    );
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    return weights.map((w) => w / total);
+  };
+  const base = shares(player);
+  const withShooter = weapon.gun ? shares(shooter) : undefined;
+  return list.map((o, i) => {
+    const effects = o.effects ?? {};
+    const rolls = kind === "hit" && !(effects.instantKill === "target" && !weapon.area);
+    return {
+      chance: base[i]!,
+      ...(withShooter ? { shooterChance: withShooter[i]! } : {}),
+      critical: "critical" in o && o.critical === true,
+      fumble: "fumble" in o && o.fumble === true,
+      ...(rolls ? { damage: adjustedDamageRange(weapon.damage, effects) } : {}),
+      ...(rolls && weapon.mushDamage ? { mushDamage: adjustedDamageRange(weapon.mushDamage, effects) } : {}),
+      effects,
+    };
+  });
+}
+
 const apOf = (config: Readonly<GameConfig>, probe: Probe, action: ActionType, seed: number) => priced(config, probe, [{ action }], seed)[0]!.ap;
 
 /** An item type's page facts. A grouped type gets its group's actions. */
@@ -285,7 +359,18 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
     ...(t.hyperfreeze ? { hyperfreeze: { into: t.hyperfreeze.into } } : {}),
     ...(startCharges(config, type) !== undefined ? { charges: startCharges(config, type) } : {}),
     ...(weapon
-      ? { weapon: { damage: weapon.damage, accuracy: weapon.accuracy, area: weapon.area === true, melee: weapon.melee === true, consumed: weapon.consumed === true } }
+      ? {
+          weapon: {
+            damage: weapon.damage,
+            accuracy: weapon.accuracy,
+            area: weapon.area === true,
+            melee: weapon.melee === true,
+            consumed: weapon.consumed === true,
+            ...(weapon.selfDamage ? { selfDamage: weapon.selfDamage } : {}),
+            hitOutcomes: weaponOutcomes(config, type, weapon, "hit", seed),
+            missOutcomes: weaponOutcomes(config, type, weapon, "miss", seed),
+          },
+        }
       : {}),
     canTake,
     ...(canHide ? { hide: { ap: apOf(config, probe, "hide", seed) } } : {}),

@@ -1,0 +1,89 @@
+---
+// A weapon item page's "On a hit" or "On a miss" table: each way a hit or miss can turn out (`WikiWeaponOutcome`),
+// whether it is a critical or a fumble, its share of hits (or misses), the share with Shooter on a firearm, and what it
+// does, in plain lines with the game's icons. Injuries are named with the game's own status names. Every number comes
+// from the rules' weapon tables (config/weaponOutcomes.ts).
+import { wikiUrl, type WikiItemFacts, type WikiWeaponOutcome } from "@mush2/shared";
+import { skillIcon } from "../../../web/src/art/assets.ts";
+import { fillText, gameText, percent, skillName } from "../game.ts";
+import RichText from "./RichText.astro";
+
+interface Props {
+  weapon: NonNullable<WikiItemFacts["weapon"]>;
+  kind: "hit" | "miss";
+  lang: string;
+}
+const { weapon, kind, lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const outcomes = kind === "hit" ? weapon.hitOutcomes : weapon.missOutcomes;
+const showShooter = outcomes.some((o) => o.shooterChance !== undefined);
+const range = (r: readonly [number, number]) => (r[0] === r[1] ? String(r[0]) : `${r[0]}–${r[1]}`);
+const withChance = (text: string, chance: number | undefined) => (chance === undefined || chance >= 1 ? text : `${text} (${percent(lang, chance)})`);
+const injuryName = (id: string) => (id === "random" ? t("wiki.randomInjury") : (gameText(lang, `status.${id}`) ?? id));
+const label = (o: WikiWeaponOutcome) => t(o.critical ? "wiki.hit.critical" : o.fumble ? "wiki.hit.fumble" : "wiki.hit.normal");
+
+function lines(o: WikiWeaponOutcome): string[] {
+  const e = o.effects;
+  const out: string[] = [];
+  if (o.damage && o.damage[1] > 0) {
+    const dmg = fillText(t(weapon.area ? "wiki.hit.areaDamage" : "wiki.hit.damage"), { range: range(o.damage) });
+    out.push(o.mushDamage ? `${dmg} ${fillText(t("wiki.hit.mushDamage"), { range: range(o.mushDamage) })}` : dmg);
+  }
+  if (e.instantKill === "target" && !weapon.area) out.push(t("wiki.hit.kill"));
+  if (e.instantKill === "attacker") out.push(t("wiki.hit.killAttacker"));
+  if (e.splashDamage) out.push(withChance(fillText(t("wiki.hit.splashDamage"), { amount: e.splashDamage.amount }), e.splashDamage.chance));
+  if (e.apLoss) out.push(fillText(t(`wiki.hit.apLoss.${e.apLoss.who}`), { count: e.apLoss.amount }));
+  for (const inj of e.injuries ?? []) {
+    const name = (inj.count ?? 1) > 1 ? `${inj.count} × ${injuryName(inj.injury)}` : injuryName(inj.injury);
+    const line = withChance(fillText(t(`wiki.hit.injury.${inj.who}`), { injury: name }), inj.chance);
+    out.push(inj.ifCharged ? `${line} ${t("wiki.hit.ifCharged")}` : line);
+  }
+  // A used-up weapon (the grenade) is gone anyway: its `destroy` adds nothing to the Consumed fact.
+  if (e.weaponEffect === "drop") out.push(t("wiki.hit.drop"));
+  if (e.weaponEffect === "break") out.push(t("wiki.hit.break"));
+  if (e.breakRandomItems) out.push(fillText(t("wiki.hit.breakItems"), { count: e.breakRandomItems }));
+  return out.length > 0 ? out : [t("wiki.hit.nothing")];
+}
+---
+
+<p>{t(kind === "hit" ? "wiki.onHitDesc" : "wiki.onMissDesc")}</p>
+{kind === "hit" && weapon.selfDamage && <p><RichText text={fillText(t("wiki.hit.selfDamage"), { range: range(weapon.selfDamage) })} lang={lang} /></p>}
+<table class="wiki-actions wiki-hits">
+  <thead>
+    <tr>
+      <th>{t(kind === "hit" ? "wiki.hit.kind" : "wiki.miss.kind")}</th>
+      <th>{t("wiki.hit.chance")}</th>
+      {
+        showShooter && (
+          <th>
+            <a href={wikiUrl(lang, "skills", "gunman")} class="wiki-skill-link">
+              <img src={skillIcon("gunman")} alt="" />
+              {skillName(lang, "gunman")}
+            </a>
+          </th>
+        )
+      }
+      <th>{t("wiki.effect")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      outcomes.map((o) => (
+        <tr>
+          <td>{label(o)}</td>
+          <td>{percent(lang, o.chance)}</td>
+          {showShooter && <td>{o.shooterChance === undefined ? "" : percent(lang, o.shooterChance)}</td>}
+          <td>
+            <ul class="wiki-hit-effects">
+              {lines(o).map((line) => (
+                <li>
+                  <RichText text={line} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
