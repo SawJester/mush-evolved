@@ -9748,3 +9748,9 @@ The owner found that chat removed links to the game's own wiki: `SAFE_LINKS` (#5
 ## 2026-12-24: Wiki links for items and equipment in Inspect
 
 The owner asked for the book icon on items and equipment too. A planted hydropot links to its species on the Plants page and a grouped type to its place on the family page. Types with no page (not built yet, the Superkube), doors and hostiles get no icon, since a wiki path with no page would open the game instead of a 404.
+
+## 2026-12-24: Relatives can't flirt
+
+- **Decision (owner):** Paola and Gioele can't flirt with each other, and the rule must not name the characters.
+- **Built:** an optional `family` on `CHARACTERS` and a `sameFamily` check in `FlirtAction.validate`. DTT needs a flirt both ways, so it is out of reach too; Bond and STT are unchanged.
+- **What worked:** `npm run emush -- find flirt` showed eMush has the same rule as a generic family check, and the wiki confirmed that the two are father and daughter, so no rule question was left to ask.

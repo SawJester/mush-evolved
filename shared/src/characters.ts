@@ -17,6 +17,9 @@ export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3];
  */
 export type Gender = "male" | "female" | "neutral";
 
+/** Family ids: characters with the same `family` are related, and relatives can't flirt (`sameFamily`). */
+export type Family = "rinaldo";
+
 export const CHARACTERS = [
   // Andie Graham is non-binary here (owner, 2026-12-03; the original let the player choose): gender-free log wording.
   { id: "andie", name: "Andie Graham", given: "Andie", gender: "neutral", difficulty: 2 },
@@ -26,23 +29,35 @@ export const CHARACTERS = [
   { id: "eleesha", name: "Eleesha Williams", given: "Eleesha", gender: "female", difficulty: 3 },
   { id: "finola", name: "Finola Keegan", given: "Finola", gender: "female", difficulty: 1 },
   { id: "frieda", name: "Frieda Bergmann", given: "Frieda", gender: "female", difficulty: 1 },
-  { id: "gioele", name: "Gioele Rinaldo", given: "Gioele", gender: "male", difficulty: 2 },
+  { id: "gioele", name: "Gioele Rinaldo", given: "Gioele", gender: "male", difficulty: 2, family: "rinaldo" },
   { id: "hua", name: "Jiang Hua", given: "Hua", gender: "female", difficulty: 2 },
   { id: "ian", name: "Ian Soulton", given: "Ian", gender: "male", difficulty: 1 },
   { id: "janice", name: "Janice Kent", given: "Janice", gender: "female", difficulty: 2 },
   { id: "jinsu", name: "Kim Jin Su", given: "Jin Su", gender: "male", difficulty: 3 },
   { id: "kuanti", name: "Lai Kuan Ti", given: "Kuan Ti", gender: "male", difficulty: 2 },
-  { id: "paola", name: "Paola Rinaldo", given: "Paola", gender: "female", difficulty: 1 },
+  { id: "paola", name: "Paola Rinaldo", given: "Paola", gender: "female", difficulty: 1, family: "rinaldo" },
   { id: "raluca", name: "Raluca Tomescu", given: "Raluca", gender: "female", difficulty: 1 },
   { id: "roland", name: "Roland Zuccali", given: "Roland", gender: "male", difficulty: 1 },
   { id: "stephen", name: "Stephen Seagull", given: "Stephen", gender: "male", difficulty: 2 },
   { id: "terrence", name: "Terrence Archer", given: "Terrence", gender: "male", difficulty: 2 },
-] as const satisfies readonly { id: string; name: string; given: string; gender: Gender; difficulty: Difficulty }[];
+] as const satisfies readonly { id: string; name: string; given: string; gender: Gender; difficulty: Difficulty; family?: Family }[];
 
 export type CharacterId = (typeof CHARACTERS)[number]["id"];
 
 export function isCharacterId(value: unknown): value is CharacterId {
   return CHARACTERS.some((c) => c.id === value);
+}
+
+/** The family a character belongs to, or undefined for one with no relatives aboard (or one the list doesn't know). */
+function characterFamily(id: string): Family | undefined {
+  const c = CHARACTERS.find((ch) => ch.id === id);
+  return c && "family" in c ? c.family : undefined;
+}
+
+/** Whether two characters are related, by the `family` in `CHARACTERS`. */
+export function sameFamily(a: string, b: string): boolean {
+  const family = characterFamily(a);
+  return family !== undefined && family === characterFamily(b);
 }
 
 /** A crew member's full name. Proper names, so never translated. Falls back to the id for one the list doesn't know. */

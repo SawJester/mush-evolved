@@ -174,7 +174,7 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `slurList.ts`: `SLURS`, the words chat and names filter (#325; en/fr/es entries with source, patterns and whitelist, credited in `NOTICE`), and `TEST_WORD`, a made-up word on the list for tests.
 - `safeLinks.ts` (#592): `SAFE_LINKS` (hosts, `*.` wildcards, path prefixes), `trimLink` (trailing punctuation), `safeLinkHref` (https only, no user info or port, path matched after normalizing at a segment boundary), `linkPieces`. Shared by moderation and the client.
 - `wiki.ts` (#678): the wiki's URLs. `WIKI_BASE` (`/wiki`), `WIKI_LANGUAGES` (the lobby languages, English the fallback), `WIKI_SECTIONS` (`characters`, `skills`, `items`, `equipment`), `wikiLanguage`, `wikiHomeUrl`, and `wikiUrl(lang, section, id)` (`/wiki/<lang>/<section>/<id>/`; throws on an id that isn't a URL-safe game id). The only place wiki URLs are built.
-- `characters.ts`: cosmetic crew identities, no rules effect.
+- `characters.ts`: crew identities, cosmetic except `family` (`sameFamily`: relatives can't flirt).
 - `names.ts`: room, equipment, item and skill display names per ship language (`NAME_CATALOGS`, from `locales/names.{en,fr,es}.json`; `roomName`, `itemName`, ...). Web merges them into its i18next catalogs; the server's bot prompts use them so bots say what players see.
 - `shipLayout.ts`: types for `Mush/derived/ship-art.json` and `ship-map.json` (`ShipLayout` is the two together) and `placedEquipment`.
 - `actions/speech.ts`: the Leader's Fiery speech and the Motivator's Boring speech (room-wide morale and MP gifts; `PlayerState.boringToday`).

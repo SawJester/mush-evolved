@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHARACTERS, sameFamily } from "../src/characters.ts";
 import { killPlayer } from "../src/death.ts";
 import { MODIFIERS, contaminationCapacity } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
@@ -96,6 +97,26 @@ describe("flirting", () => {
     player(s, "p0").modifiers.push("antisocial");
     expect(option(s, "p0", flirt("p1"))).toBeUndefined();
     expect(applyAction(s, "p0", flirt("p1")).ok).toBe(false);
+  });
+
+  it("is hidden between relatives, both ways, even with bonds both ways (owner, 2026-12-24)", () => {
+    const s = ship();
+    player(s, "p0").character = "paola";
+    player(s, "p1").character = "gioele";
+    const bonded = bondBoth(s, "p0", "p1");
+    for (const [a, b] of [["p0", "p1"], ["p1", "p0"]] as const) {
+      expect(option(bonded, a, flirt(b))).toBeUndefined();
+      expect(applyAction(bonded, a, flirt(b)).ok).toBe(false);
+    }
+    // Each can still flirt with anyone else.
+    expect(offered(bondBoth(bonded, "p0", "p3"), "p0")).toContainEqual(flirt("p3"));
+    expect(offered(bondBoth(bonded, "p1", "p3"), "p1")).toContainEqual(flirt("p3"));
+  });
+
+  it("counts Paola and Gioele as the only relatives", () => {
+    const ids = CHARACTERS.map((c) => c.id);
+    const pairs = ids.flatMap((a, i) => ids.slice(i + 1).filter((b) => sameFamily(a, b)).map((b) => [a, b]));
+    expect(pairs).toEqual([["gioele", "paola"]]);
   });
 
   it("logs privately to both, and to no one else", () => {
