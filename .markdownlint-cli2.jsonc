@@ -17,6 +17,8 @@
     ".claude/worktrees/**",
     ".screenshots/**",
     "Mush/**",
+    // Generated from docs/rules/changes-from-emush.md.
+    "wiki/src/content/docs/en/changes-from-emush.md",
     // Notes and drafts, not maintained.
     "docs/scratchpad/**",
     // Append-only log: old entries are never rewritten.

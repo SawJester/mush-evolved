@@ -5,8 +5,8 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/headers.ts",
+    "dev": "node scripts/changesPage.ts && ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "node scripts/changesPage.ts && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/headers.ts",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
   "dependencies": {

@@ -9611,3 +9611,15 @@ The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from 
 ## 2026-12-24: Replay controls: no visible search text
 
 The owner asked for the "Looking for the next step…" text to go from the replay controls, because text coming and going there shifted the buttons. Removed on desktop and phone; the fixed-size, screen-reader-only status line still announces a search.
+
+## 2026-12-24: The changes-from-eMush doc is a wiki page
+
+- **Decision (owner):** the wiki shows `docs/rules/changes-from-emush.md`, generated at build time so there is one copy to edit. English only; fr/es show the English text with the notice.
+- **What worked:** reading the hostile NPC code before rewriting the "planned" row. It showed that vermin arrive after expeditions, which `implemented-rules.md` still denied; those stale lines are fixed too.
+- **Needed correction:** the doc had called hostile NPCs unbuilt and held an issue number; a test now refuses issue numbers in it. No visual check was done.
+
+## 2026-12-24: Cleaned up the changes-from-eMush page, with a skill to maintain it
+
+- **Decision (owner):** the page lists only significant differences that are built and live. It never mentions websites, the owner, dev-only things or unbuilt modes. Critical items, Infector (disabled), Observant, Sneaky Shower, Eleesha's vertigo and single player came out; Mycelium Spirit is now red, Premonition orange and Hopeless yellow.
+- **What worked:** checking eMush with the clean-room tool, which showed most of the critical items entry described things both games do. The rules are now in the `emush-changes` skill, and a test refuses the most likely banned words.
+- **Needed correction:** the page had listed a disabled skill, a mode that isn't released and a dev cheat as if players had them.
