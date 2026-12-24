@@ -9695,3 +9695,8 @@ The owner asked why the terminals' tab panel padding was hard-coded and so wide 
 ## 2026-12-24: Replay controls: no visible search text
 
 The owner asked for the "Looking for the next step…" text to go from the replay controls, because text coming and going there shifted the buttons. Removed on desktop and phone; the fixed-size, screen-reader-only status line still announces a search.
+
+## 2026-12-24: Reviewing the project sessions before landing (#830, #831)
+
+- **What worked:** checking the branch against the issues' invariants beside a general code review. The review found that a spoil's button had lost its visible text, since the gain badge that replaces the text is never shown for a spoil. Fixed, with a test.
+- **Decision (owner):** two edge cases are accepted and recorded in `rules-design.md`: a waiting contribution's stat after a Transfer, and a one-person open session showing that its contributor is in the Nexus.

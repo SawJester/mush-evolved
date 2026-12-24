@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { I18nextProvider } from "react-i18next";
+import type { ActionOption, PlayerView } from "@mush2/shared";
+
+vi.hoisted(() => {
+  window.matchMedia = (query: string) =>
+    ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
+  Element.prototype.getAnimations = () => [];
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
+import { TerminalBody } from "../../src/hud/TerminalDialog.tsx";
+import { terminalSamples } from "../../src/designKit/samples.ts";
+
+afterEach(cleanup);
+
+it("a spoil's button keeps its visible text, since it has no gain badge", () => {
+  const { view: base, terminal } = terminalSamples.find((s) => s.terminal.type === "RESEARCH_LAB")!;
+  const research = base.actions.find(({ action }) => action.type === "research")!;
+  const spoil = { ...research, action: { ...research.action, type: "spoil_research" } } as ActionOption;
+  const view: PlayerView = { ...base, actions: [research, spoil] };
+  const { container } = render(
+    <I18nextProvider i18n={i18n}>
+      <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
+    </I18nextProvider>,
+  );
+  const label = () => container.querySelector(".relay-row .action-label")!;
+  const visible = () => [...label().childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("");
+  expect(label().querySelector(".relay-badge")).toBeTruthy();
+  expect(visible()).not.toContain("Progress");
+
+  fireEvent.click(screen.getByRole("button", { name: "Spoil samples" }));
+  expect(label().querySelector(".relay-badge")).toBeNull();
+  expect(visible()).toContain("Progress");
+});

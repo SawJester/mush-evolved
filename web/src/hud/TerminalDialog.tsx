@@ -1045,7 +1045,8 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const extras = !finished ? (more?.(id) ?? []) : [];
                 const caption = describeFinished ? desc?.(id) : undefined;
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
-                // A spoil adds nothing real, so only the true work button shows its gain.
+                // A spoil adds nothing real, so only the true work button shows its gain; a spoil keeps its text instead.
+                const gainOf = button?.option === option ? relay[id] : undefined;
                 const workButton = button && view && (
                   <ProgressButton
                     key={button.option.action.type}
@@ -1053,11 +1054,11 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                     option={button.option}
                     onAction={onAction}
                     text={t(($) => $.research.work)}
-                    hideText={!!relay[id]}
-                    target={button.option === option ? relay[id] : undefined}
+                    hideText={!!gainOf}
+                    target={gainOf}
                     chance={button.chance}
                     showChance={!!work}
-                    hint={workHint(id, button.option.chance)}
+                    hint={gainOf ? workHint(id, button.option.chance) : gainHint(t, undefined, button.option.chance)}
                   />
                 );
                 const { solid, stripes, text: stripesText } = striped(id, percent);
