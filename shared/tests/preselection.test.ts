@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, PRESELECTION, resolveConfig } from "../src/config.ts";
 import { BOOK_ITEM, ITRACKIE_ITEM } from "../src/itemIds.ts";
+import { newComms } from "../src/comms.ts";
 import { doubledSeats, doubleTicketAccounts, drawMush, joinShip, leaveShip, preselectionDeadline, selectsMush } from "../src/preselection.ts";
 import { applyInput, replayGame, type Input } from "../src/replay.ts";
 import { fullViewFor, seatStarts } from "../src/fullView.ts";
@@ -35,7 +36,7 @@ describe("a ship in pre-selection", () => {
     expect(s.players).toEqual([]);
     expect(s.preselection).toBe(true);
     expect(Object.values(s.titles).every((t) => t === null)).toBe(true);
-    expect(s.comms).toEqual(createGame([], noAlternates(config), 2).comms);
+    expect(s.comms).toEqual(newComms(s.config, s.comms.startBlueprints));
   });
 
   it("seats a joiner as a human with the start inventory, waking in the cycle they join", () => {
