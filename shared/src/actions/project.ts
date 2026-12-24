@@ -2,8 +2,8 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { canWorkProject, cpuPriorityBonus, friendCpuBonus, neronFriendsAboard } from "../bios.ts";
 import { equipmentHere } from "../equipment.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "../projects.ts";
-import { applyPlan, planContribution, plannedGain } from "../projectRelay.ts";
-import { makeToken, tokenWith, TOP_ROLL } from "../relay.ts";
+import { applyPlan, gainShares, planContribution, plannedGain } from "../projectRelay.ts";
+import { makeToken, tokenWith, TOP_ROLL, type RelayToken } from "../relay.ts";
 import { logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { completeProject, offeredProjects } from "../projectEffects.ts";
@@ -72,17 +72,23 @@ export class ProjectAction extends Action<ProjectActionData> {
     // BIOS CPU priority adds a flat +1% per point after the roll (owner, 2026-12-08).
     const flat = cpuPriorityBonus(state, "projects");
     let gain = left;
+    let shares = new Map([[player.id, gain]]);
     if (!genius) {
       const token = makeToken(state, config, player, skills, 0, flat, friends.length > 0 ? TOP_ROLL : undefined);
       gain = plannedGain(plan, config, token, left);
+      shares = gainShares(plan, config, token, gain);
       applyPlan(state, project, plan, token);
     }
     const progress = before + gain;
-    if (progress > before) recordStat(state, player, "projects_progress_added", progress - before);
+    // Waiting tokens that count now credit whoever made them, not the player who opened the session (owner, 2026-12-24).
+    for (const p of state.players) recordStat(state, p, "projects_progress_added", shares.get(p.id) ?? 0);
     if (friends.length > 0 && !waits) {
       // #761 (owner, 2026-12-20): with no roll to compare, the Friend is credited the progress over the middle of the
-      // range the contribution would have had without it (its CPU priority bonus left out).
-      const without = (roll: number) => plannedGain(plan, config, tokenWith(roll, config, player, skills, 0, flat - friendCpuBonus(state, "projects")), left);
+      // range the contribution would have had without it (its CPU priority bonus left out). Waiting tokens it gave the top
+      // roll are compared the same way now that they count (owner, 2026-12-24).
+      const plain = (t: RelayToken, roll: number): RelayToken =>
+        t.roll === TOP_ROLL ? { ...t, roll, ...(t.flat !== undefined && { flat: t.flat - state.config.bios.friendCpuPriorityBonus }) } : t;
+      const without = (roll: number) => plannedGain({ ...plan, absorbed: plan.absorbed.map((t) => plain(t, roll)) }, config, tokenWith(roll, config, player, skills, 0, flat - friendCpuBonus(state, "projects")), left);
       const typical = before + Math.floor((without(0) + without(TOP_ROLL)) / 2);
       for (const holder of friends) recordStat(state, holder, "skill_neron_only_friend_projects_progress", progress - typical);
     }

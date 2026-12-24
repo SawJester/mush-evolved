@@ -246,8 +246,39 @@ describe("project relay sessions (#830)", () => {
     const done = work(waiting, "p1", "NEXUS_ROOM");
     const top = B + (B >> 1);
     expect(done.projects[P]).toBe(2 * top);
-    // Only p1's own token is compared with the middle of its range.
-    expect(stat(done)).toBe(top - Math.floor((B + top) / 2));
+    // Both tokens are compared with the middle of their range, now that both count.
+    expect(stat(done)).toBe(2 * top - Math.floor((2 * B + 2 * top) / 2));
+  });
+
+  it("leaves the Friend's CPU priority bonus on a waiting token out of the comparison", () => {
+    const s = ship();
+    player(s, "p3").skills = ["neron_only_friend"];
+    s.bios.cpu_priority = "projects";
+    const done = work(work(s, "p0", "SICK_BAY"), "p1", "NEXUS_ROOM");
+    const [top, bonus] = [B + (B >> 1), s.config.bios.friendCpuPriorityBonus];
+    expect(player(done, "p3").stats.skill_neron_only_friend_projects_progress).toBe(2 * (top + bonus) - Math.floor((2 * B + 2 * top) / 2));
+  });
+
+  it("credits each contributor's stat with their own share when waiting tokens start to count (owner, 2026-12-24)", () => {
+    const added = (g: GameState, id: string) => player(g, id).stats.projects_progress_added ?? 0;
+    let s = work(work(ship(), "p0", "SICK_BAY", 3), "p2", "MOTOR_ROOM");
+    expect([added(s, "p0"), added(s, "p2")]).toEqual([0, 0]);
+    flat(s);
+    s = work(s, "p1", "NEXUS_ROOM");
+    const values = (id: string) => viewFor(s, "p1").relay.projects[P]!.sessions![0]!.tokens.filter((t) => t.by === id).reduce((n, t) => n + t.value, 0);
+    for (const id of ["p0", "p1", "p2"]) expect(added(s, id)).toBe(values(id));
+    expect(added(s, "p0")).toBeGreaterThanOrEqual(3 * B);
+    expect(added(s, "p0") + added(s, "p1") + added(s, "p2")).toBe(s.projects[P]);
+  });
+
+  it("never credits more than the progress left", () => {
+    let s = work(ship(), "p0", "SICK_BAY", 2);
+    s.projects[P] = PROJECT_COMPLETE - B - 1;
+    flat(s);
+    s = work(s, "p1", "NEXUS_ROOM");
+    const added = ["p0", "p1"].map((id) => player(s, id).stats.projects_progress_added ?? 0);
+    expect(added[0]! + added[1]!).toBe(B + 1);
+    expect(added[0]).toBeGreaterThan(0);
   });
 
   it("holding belongs to the body after a Transfer", () => {
@@ -297,8 +328,8 @@ describe("project relay sessions (#830)", () => {
     batches(s)[0]!.tokens[0]!.roll = 0.123456789;
     const open = (id: string) => viewFor(s, id).relay.projects[P]!.sessions;
     for (const id of ["p0", "p1", "p2"]) {
-      expect(open(id)).toMatchObject([{ room: "NEXUS_ROOM", status: "open", holders: ["p0"], tokens: [{ by: "p0" }] }]);
-      expect(JSON.stringify(viewFor(s, id).relay.projects)).not.toMatch(/roll|0\.123456789/);
+      expect(open(id)).toMatchObject([{ room: "NEXUS_ROOM", status: "open", tokens: [{ by: "p0" }] }]);
+      expect(JSON.stringify(viewFor(s, id).relay.projects)).not.toMatch(/holders|roll|0\.123456789/);
     }
     expect(viewFor(s, "p3").relay.projects).toEqual({});
     s.bios.crew_lock = "projects";
@@ -306,7 +337,7 @@ describe("project relay sessions (#830)", () => {
     s.bios.crew_lock = "piloting";
 
     s = work(s, "p0", "SICK_BAY"); // leaves the Nexus: paused, and a waiting token
-    expect(open("p0")).toMatchObject([{ status: "paused", holders: [] }]);
+    expect(open("p0")).toMatchObject([{ status: "paused" }]);
     expect(open("p1")).toEqual([]);
     expect(open("p2")).toEqual([]);
     // Nothing else of p2's view tells them of it: their gain is their token and the waiting one.

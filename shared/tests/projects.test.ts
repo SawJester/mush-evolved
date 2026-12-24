@@ -357,7 +357,7 @@ describe("NERON projects", () => {
         // Only p0 would repeat.
         ...(id === "p0" && { penalized: true }),
         tokens: [],
-        sessions: [{ room: "NEXUS_ROOM", status: "open", percent: s.projects.FLOOR_HEATING, holders: ["p0"], tokens: [{ by: "p0", value: s.projects.FLOOR_HEATING, day: 1 }] }],
+        sessions: [{ room: "NEXUS_ROOM", status: "open", percent: s.projects.FLOOR_HEATING, tokens: [{ by: "p0", value: s.projects.FLOOR_HEATING, day: 1 }] }],
         batches: [],
         waitingTokens: [],
       });

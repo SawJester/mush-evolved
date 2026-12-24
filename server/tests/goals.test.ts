@@ -1591,6 +1591,15 @@ describe("project order (#428)", () => {
     return option?.action.type === "project" ? option.action.project : undefined;
   };
 
+  it("works only in the Nexus, even beside a working auxiliary terminal, where a contribution may add nothing (#830)", () => {
+    const { game, id } = atCore({ AUXILIARY_TERMINAL: 100 });
+    const seen = (room: "SICK_BAY" | "NEXUS_ROOM") => viewFor(edit(game, id, (p) => void (p.room = room)), id);
+    expect(pickProject(seen("SICK_BAY"))).toBeDefined();
+    for (const room of ["SICK_BAY", "NEXUS_ROOM"] as const) {
+      expect(projectOptions(seen(room), memory()).map((goal) => goal.key)).toEqual(["project:NEXUS_ROOM"]);
+    }
+  });
+
   it("works on Fire Detector ahead of unimplemented projects at 0%", () => {
     expect(BOT_PROJECT_ORDER[0]).toBe("FIRE_SENSOR");
     const { game, id } = atCore();

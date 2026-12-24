@@ -1,6 +1,6 @@
-import { PROJECT_COMPLETE, PROJECT_IDS, type ActionOption, type PlayerView, type ProjectId } from "@mush2/shared";
+import { PROJECT_COMPLETE, PROJECT_IDS, type ActionOption, type PlayerView, type ProjectId, type RoomId } from "@mush2/shared";
 import { hasBotSkill } from "../duties.ts";
-import { canAfford, roomsWith, where } from "./blocks.ts";
+import { canAfford, where } from "./blocks.ts";
 import type { BotMemory, Goal, GoalDef } from "./types.ts";
 import { deskWorkReserve, mostAdvanced, workAt } from "./work.ts";
 
@@ -9,6 +9,9 @@ import { deskWorkReserve, mostAdvanced, workAt } from "./work.ts";
  * the survival harness measures its effect by itself; the rest fall back to the most advanced.
  */
 export const BOT_PROJECT_ORDER: readonly ProjectId[] = ["FIRE_SENSOR"];
+
+/** Bots never work from an auxiliary terminal: with no session open in the Nexus it adds no progress (#830). Using sessions well is #448. */
+const CORE_ROOM: RoomId = "NEXUS_ROOM";
 
 /** The first offered project in `BOT_PROJECT_ORDER`, else the most advanced one. */
 export function pickProject(view: PlayerView): ActionOption | undefined {
@@ -29,16 +32,10 @@ export function projectOptions(view: PlayerView, memory: BotMemory, assumeClean 
   if (view.bios?.crew_lock === "projects" && !hasBotSkill(view, "designer")) return [];
   const free = view.you.resources.core > 0 || view.you.resources.comp > 0;
   const cost = free ? 0 : view.config.projectAp;
-  const auxOnline = (view.projects.AUXILIARY_TERMINAL ?? 0) >= PROJECT_COMPLETE;
-  const core = roomsWith(view, ["NERON_CORE"])
-    .filter((room) => auxOnline || room === "NEXUS_ROOM")
-    .find(
-      (room) =>
-        !memory.ended.has(`project:${room}`) &&
-        (room !== view.you.room || pickProject(view) !== undefined) &&
-        canAfford(view, room, cost, deskWorkReserve(view, memory), memory),
-    );
-  return core ? [workAt("project", core, `Work on NERON projects at a terminal ${where(view, core)}, Fire Detector first, then the most advanced`, pickProject, deskWorkReserve)] : [];
+  if (memory.ended.has(`project:${CORE_ROOM}`)) return [];
+  if (view.you.room === CORE_ROOM && pickProject(view) === undefined) return [];
+  if (!canAfford(view, CORE_ROOM, cost, deskWorkReserve(view, memory), memory)) return [];
+  return [workAt("project", CORE_ROOM, `Work on NERON projects at a terminal ${where(view, CORE_ROOM)}, Fire Detector first, then the most advanced`, pickProject, deskWorkReserve)];
 }
 
 export const project: GoalDef = { id: "project", priority: 50, options: (view, memory) => projectOptions(view, memory) };

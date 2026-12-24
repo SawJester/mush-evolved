@@ -73,6 +73,24 @@ export function waitingGain(waiting: readonly RelayToken[], config: Readonly<Rel
   return worth([...waiting, token]) - worth([...waiting]);
 }
 
+/**
+ * Who added how much of a contribution's `gain` (owner, 2026-12-24): each waiting token it brings in credits its maker
+ * with its value in the session, and the contributor gets the rest: their own token and any progress they won back.
+ * Adds up to `gain`; near 100%, the waiting tokens, made first, are credited first.
+ */
+export function gainShares(plan: Readonly<ContributionPlan>, config: Readonly<RelayProgressConfig>, token: Readonly<RelayToken>, gain: number): Map<PlayerId, number> {
+  const { values } = poolProgress({ tokens: [...plan.batch.tokens, ...plan.absorbed, token] }, config, Number.POSITIVE_INFINITY);
+  const shares = new Map<PlayerId, number>();
+  let left = gain;
+  const credit = (by: PlayerId, n: number) => {
+    shares.set(by, (shares.get(by) ?? 0) + n);
+    left -= n;
+  };
+  for (const [i, t] of plan.absorbed.entries()) credit(t.by, Math.min(left, values[plan.batch.tokens.length + i]!));
+  credit(token.by, left);
+  return shares;
+}
+
 /** Stores `plan` with its new `token`. */
 export function applyPlan(state: GameState, project: ProjectId, plan: Readonly<ContributionPlan>, token: RelayToken): void {
   const batch = { ...plan.batch, tokens: [...plan.batch.tokens, ...plan.absorbed, token] };

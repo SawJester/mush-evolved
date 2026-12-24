@@ -9652,6 +9652,13 @@ The owner asked why the terminals' tab panel padding was hard-coded and so wide 
 - **Research too (owner):** the same tall bar. The owner wanted the assay divisions configurable and not necessarily even: `config.research.assayMarks` already was, but the client read the default list and drew equal parts. The view now sends the ship's marks, and each part is as wide as the percent it covers.
 - **Padding fix:** the terminal body's top padding didn't count the 3px gold outline, as its other sides did, so on a phone content nearly touched it. Fixed for every terminal and framed window.
 - **Not checked in a browser:** tests only.
+
+## 2026-12-24: Code review of the project sessions before landing (#830, #831)
+
+- **Found by the review, fixed:** the gold outline read `--pad` as pixels after it became a `rem` value (now a registered `<length>`); the view sent who holds a session open to auxiliary terminals though nothing showed it (removed); bots could spend AP at auxiliary terminals for no progress (Nexus only until #448).
+- **Decided (owner):** when waiting contributions start to count, "Project progress added" credits whoever made each one, not the player who opened the session. NERON's Only Friend is credited for them then too. Claude chose to give progress won back from the penalty to the partner who joined.
+- **Corrected:** Claude had read the rules diff and called it free of bugs and leaks before the review found these.
+
 ## 2026-12-23: Xyloph workshop manuals print different blueprints
 
 - Asked whether the workshop manuals could print duplicates: they could (3 independent uniform picks over all 13 blueprints, ignoring what the ship started with). Owner decided: 3 different ones, never one of the 4 weighted start draws; the fixed Sofa and Grenade may come out.

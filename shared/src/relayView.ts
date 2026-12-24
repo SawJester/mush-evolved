@@ -11,7 +11,7 @@ import { offeredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
 import { contributionGain, poolProgress, repeatPenalized, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
-import { holdersHere, planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
+import { planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
 import type { GameState, PlayerState, ProjectSessionView, RelayTargetView } from "./types.ts";
@@ -104,7 +104,6 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
       room: batch.room,
       status: batch.status,
       percent: Math.min(percent, worth.progress),
-      holders: holdersHere(state, batch),
       tokens: withWorth(batch.tokens),
     }];
   });

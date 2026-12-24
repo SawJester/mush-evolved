@@ -710,14 +710,14 @@ export interface RelayTargetView {
 }
 
 /**
- * A NERON project's relay session (#830, projectRelay.ts). `room` is where it was opened, `holders` who keeps it open
- * there now (none while paused), `percent` its share of the project's progress. Tokens are as in `RelayTargetView`.
+ * A NERON project's relay session (#830, projectRelay.ts). `room` is where it was opened, `percent` its share
+ * of the project's progress. Who holds it open is not sent: it would tell an auxiliary terminal who is in the Nexus now
+ * (owner, 2026-12-24). Tokens are as in `RelayTargetView`.
  */
 export interface ProjectSessionView {
   room: RoomId;
   status: "open" | "paused";
   percent: number;
-  holders: PlayerId[];
   tokens: { by: PlayerId; value: number; penalty?: number; day?: number }[];
 }
 

@@ -7,6 +7,12 @@
  * can't follow the cut, so the corner layers redraw its three lines along each diagonal. --c is a whole number of pixels and
  * each line is 0.7071px across (one pixel per row on a 45° step), so the lines land on pixel steps instead of blurring.
  */
+/* Registered so TabOutline, which reads it from the computed style, gets pixels and not "0.5rem". */
+@property --pad {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 .cut-card {
   --c: round(max(0px, var(--cut) - var(--pad) * 0.5858), 1px); /* 0 when the frame is square (the iTrackie on phones) */
   --d: calc((var(--c) - 0.5px) * 0.7071);
