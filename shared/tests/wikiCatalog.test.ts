@@ -219,7 +219,6 @@ describe("wiki catalog", () => {
     const knife = wikiItemFacts(DEFAULT_CONFIG, "knife");
     expect(knife.actions).toEqual([{ action: "attack", ap: DEFAULT_CONFIG.weapons.cost.ap, mp: 0, chance: DEFAULT_CONFIG.weapons.types.knife!.accuracy }]);
     expect(knife.dismantle?.ap).toBe(DEFAULT_CONFIG.dismantle.cost.ap);
-    expect(knife.hide?.ap).toBe(DEFAULT_CONFIG.hide.cost.ap);
     const pod = wikiEquipmentFacts(DEFAULT_CONFIG, "SURGERY_POD");
     expect(pod.actions[0]).toMatchObject({ action: "surgery", ap: DEFAULT_CONFIG.surgery.cost.apOther });
   });

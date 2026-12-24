@@ -1,12 +1,12 @@
 ---
-// The rows a generated item or equipment page shares in its Details list (#680): hiding it, dismantling it (price, odds
+// The rows a generated item or equipment page shares in its Details list (#680): dismantling it (price, odds
 // and the scrap it leaves, linked) and a Mush's sabotage, each with the price the rules give.
 import { wikiItemUrl, type ItemTypeId, type WikiItemFacts } from "@mush2/shared";
 import { actionName, fillText, itemIcon, itemName, percent, priceText } from "../game.ts";
 import RichText from "./RichText.astro";
 
 interface Props {
-  facts: Pick<WikiItemFacts, "dismantle" | "sabotage"> & { hide?: WikiItemFacts["hide"] };
+  facts: Pick<WikiItemFacts, "dismantle" | "sabotage">;
   lang: string;
 }
 const { facts, lang } = Astro.props;
@@ -15,16 +15,6 @@ const scrap = (n: number, item: ItemTypeId) => ({ n, item });
 const d = facts.dismantle;
 ---
 
-{
-        facts.hide && (
-          <>
-            <dt>{actionName(lang, "hide")}</dt>
-            <dd>
-              <RichText text={priceText({ ap: facts.hide.ap, mp: 0 })} lang={lang} />
-            </dd>
-          </>
-        )
-}
 {
         d && (
           <>

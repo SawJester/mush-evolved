@@ -9642,3 +9642,7 @@ The owner asked for the "Looking for the next step…" text to go from the repla
 - **Decision (owner):** no backdrop picture on the wiki; its light theme is a white page with the terminals' cyan and navy; the top bar and sidebar get the gold outline in both themes. Bold text is Kanit 600 in the game and the wiki.
 - **What worked:** declaring the 600 files for weights `600 700` in `web/src/styles/fonts.css`, so no `font-weight` rule changed. Just dropping the 700 face would have drawn bold text at 800, which the lobby's pod sticker loads.
 - **What needed correction:** Starlight has two nested `.header` elements, so the outline was drawn twice until the rule was narrowed to `.page > .header`.
+
+## 2026-12-24: Hide removed from the wiki's item pages
+
+The owner found the Hide row redundant: it was in the Details list of nearly every item page with the same price. Removed the row and `WikiItemFacts.hide`. For 22 items it was the only detail, so item pages now leave the Details section out when there is nothing in it, as equipment pages already did.

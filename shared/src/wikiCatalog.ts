@@ -267,9 +267,8 @@ export interface WikiItemFacts extends CommonFacts {
     hitOutcomes: WikiWeaponOutcome[];
     missOutcomes: WikiWeaponOutcome[];
   };
-  /** Can be picked up / hidden; hiding costs this many AP. */
+  /** Can be picked up. */
   canTake: boolean;
-  hide?: { ap: number };
   breakable: boolean;
   /** Breaking it destroys it instead of leaving it broken. */
   destroyedWhenBroken: boolean;
@@ -348,7 +347,6 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
   const entries = group === "drug" ? DRUG_ACTIONS : group === "alien_fruit" ? ALIEN_FRUIT_ACTIONS : group === "hybrid" ? HYBRID_ACTIONS : (ITEM_ACTIONS[type] ?? []);
   const weapon = config.weapons.types[type];
   const canTake = t.canTake !== false;
-  const canHide = canTake && t.canDrop !== false && t.canHide !== false;
   return {
     actions: priced(config, probe, entries, seed),
     // A drug's real effects are drawn per ship; its table entry is only a placeholder.
@@ -373,7 +371,6 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
         }
       : {}),
     canTake,
-    ...(canHide ? { hide: { ap: apOf(config, probe, "hide", seed) } } : {}),
     breakable: t.canBreak === true,
     destroyedWhenBroken: t.canBreak === true && t.isDestroyedWhenBroken === true,
     ...(t.canBreak && t.repairChance !== undefined ? { repairChance: t.repairChance } : {}),
