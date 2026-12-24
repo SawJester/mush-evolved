@@ -597,7 +597,7 @@
   flex: none;
   max-width: 100%;
 }
-/* The bare icons right after a character's name, no button sprite (like the close ×): the wiki link (book.png), then a
+/* The bare icons right after the target's name, no button sprite (like the close ×): the wiki link (book.png), then a
    player's Report (att.png), each with an invisible hit-area expansion for touch, no wider than half the gap between
    them so they don't overlap. They never shrink; a long name is cut short instead. */
 .inspect-head > .inspect-head-icon {

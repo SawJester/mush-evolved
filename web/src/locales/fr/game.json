@@ -269,7 +269,7 @@
   "inspect": {
     "self": "{{character}} (vous) : inspecter",
     "deselect": "Désélectionner",
-    "wiki": "{{character}} sur le wiki",
+    "wiki": "{{name}} sur le wiki",
     "fruitUnknown": "Les effets sont inconnus : seul un Botaniste, Cuistot ou Polyvalent connaît cette espèce.",
     "fruitBuffs": {
       "treat_disease": "Soin des maladies (les maladies guérissent de {{extraCycles}} cycle de plus par cycle pendant {{cycles}} cycles)",

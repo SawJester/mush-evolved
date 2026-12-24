@@ -20,7 +20,7 @@ import { createGame } from "./rules.ts";
 import { weaponOutcomeWeight } from "./modifiers.ts";
 import type { DeepReadonly, WeaponHitOutcome, WeaponMissOutcome, WeaponOutcomeEffects, WeaponStats } from "./types/config.ts";
 import type { GameConfig, GameState, PlantState, PlayerState, Seat } from "./types.ts";
-import { wikiItemGroup } from "./wiki.ts";
+import { wikiEquipmentUrl, wikiItemGroup, wikiItemUrl, wikiPlantsUrl } from "./wiki.ts";
 
 /** One action an item or piece of equipment gives, as the wiki lists it. */
 export interface WikiActionEntry {
@@ -149,6 +149,21 @@ export function wikiItemTypes(): ItemTypeId[] {
 /** Equipment types with a page. */
 export function wikiEquipmentTypes(): string[] {
   return Object.keys(EQUIPMENT_TYPES).filter((t) => !HIDDEN_EQUIPMENT.has(t));
+}
+
+/**
+ * The wiki page for an item as a view shows it, or undefined when it has none (a type with no effect yet): a hydropot with
+ * a plant in it links to that species on the Plants page, a grouped type to its place on the family's page.
+ */
+export function wikiItemPage(lang: string, item: { type: string; plant?: { species: string } | undefined }): string | undefined {
+  if (item.plant) return wikiPlantsUrl(lang, item.plant.species);
+  const known = wikiItemGroup(item.type) !== undefined || (wikiItemTypes() as string[]).includes(item.type);
+  return known ? wikiItemUrl(lang, item.type) : undefined;
+}
+
+/** The wiki page for an equipment type, or undefined when it has none. */
+export function wikiEquipmentPage(lang: string, type: string): string | undefined {
+  return wikiEquipmentTypes().includes(type) ? wikiEquipmentUrl(lang, type) : undefined;
 }
 
 /** A blueprint recipe as the wiki lists it: what it makes and the items it uses up, each type once with its count. */

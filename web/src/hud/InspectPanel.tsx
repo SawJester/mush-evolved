@@ -5,7 +5,7 @@ import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target, wikiUrl } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
@@ -41,7 +41,7 @@ import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleIcon, useReplayHud } from "./replayHud.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
-import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, sameTarget, type Resolved } from "./targets.ts";
+import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, sameTarget, wikiPageOf, type Resolved } from "./targets.ts";
 import { sameViewExceptSpots } from "./viewCompare.ts";
 
 export const InspectPanel = memo(function InspectPanel({
@@ -148,6 +148,7 @@ export const InspectPanel = memo(function InspectPanel({
             : resolved
             ? names.itemOf(resolved.item)
             : undefined;
+  const wikiPage = resolved && wikiPageOf(resolved, i18n.resolvedLanguage ?? "en");
   // The line that sits under the name in the details; on phones it follows the name in the header row instead.
   const targetSub =
     resolved?.kind === "hostile"
@@ -168,16 +169,10 @@ export const InspectPanel = memo(function InspectPanel({
           <strong>{targetName}</strong>
           {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
         </span>
-        {/* A character's wiki page, right after the name; a new tab, so the game stays open. */}
-        {resolved?.kind === "player" && (
-          <Hint label={t(($) => $.inspect.wiki, { character: names.character(resolved.person.character) })}>
-            <a
-              className="inspect-head-icon"
-              href={wikiUrl(i18n.resolvedLanguage ?? "en", "characters", resolved.person.character)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t(($) => $.inspect.wiki, { character: names.character(resolved.person.character) })}
-            >
+        {/* The target's wiki page, right after the name; a new tab, so the game stays open. */}
+        {wikiPage && targetName && (
+          <Hint label={t(($) => $.inspect.wiki, { name: targetName })}>
+            <a className="inspect-head-icon" href={wikiPage} target="_blank" rel="noopener noreferrer" aria-label={t(($) => $.inspect.wiki, { name: targetName })}>
               <img src={WIKI_ICON} alt="" />
             </a>
           </Hint>

@@ -2,7 +2,7 @@
 // No rules here: a target is shown only if the view contains it, and actions
 // come from view.actions.
 
-import { actionInTerminal, doorId, doorTo, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView } from "@mush2/shared";
+import { actionInTerminal, doorId, doorTo, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView, wikiEquipmentPage, wikiItemPage, wikiUrl } from "@mush2/shared";
 
 export type Resolved =
   | { kind: "player"; person: YouView | OtherPlayerView }
@@ -10,6 +10,21 @@ export type Resolved =
   | { kind: "item"; item: ItemView; carried: boolean }
   | { kind: "door"; door: DoorView }
   | { kind: "hostile"; hostile: HostileView };
+
+/** The target's wiki page, or undefined when it has none (doors, hostiles, and a few item and equipment types). */
+export function wikiPageOf(target: Resolved, lang: string): string | undefined {
+  switch (target.kind) {
+    case "player":
+      return wikiUrl(lang, "characters", target.person.character);
+    case "equipment":
+      return wikiEquipmentPage(lang, target.equipment.type);
+    case "item":
+      return wikiItemPage(lang, target.item);
+    case "door":
+    case "hostile":
+      return undefined;
+  }
+}
 
 export function sameTarget(a: Target | null, b: Target | null): boolean {
   return !!a && !!b && a.kind === b.kind && a.id === b.id;

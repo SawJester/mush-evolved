@@ -9744,3 +9744,7 @@ The owner found that chat removed links to the game's own wiki: `SAFE_LINKS` (#5
 - A character's name in Inspect is followed by the bare `book.png` icon, linking to their wiki page in the UI language; the site nav has a Wiki link with the same icon. Both open a new tab, so a game or a lobby queue isn't left.
 - The owner asked whether it could overflow. Measured in a headless browser on the design kit's Inspect page (1600, 1024 and 360px wide, and a 200px header): the icon and the close button keep their size and an overlong name is cut short.
 - Needed correction: the first measuring script opened the wrong design kit page and waited out a 30 s timeout per width. Open the component's own page and set a short timeout.
+
+## 2026-12-24: Wiki links for items and equipment in Inspect
+
+The owner asked for the book icon on items and equipment too. A planted hydropot links to its species on the Plants page and a grouped type to its place on the family page. Types with no page (not built yet, the Superkube), doors and hostiles get no icon, since a wiki path with no page would open the game instead of a 404.

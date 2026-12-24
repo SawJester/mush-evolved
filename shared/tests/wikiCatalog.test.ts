@@ -19,10 +19,12 @@ import {
   WIKI_PROBE,
   type WikiActionEntry,
   wikiEquipmentFacts,
+  wikiEquipmentPage,
   wikiEquipmentTypes,
   wikiAlienFruitPool,
   wikiBlueprints,
   wikiItemFacts,
+  wikiItemPage,
   wikiItemTypes,
   wikiPlantFacts,
   wikiProbeShip,
@@ -189,6 +191,17 @@ describe("wiki catalog", () => {
     for (const type of Object.keys(EQUIPMENT_ACTIONS)) expect(wikiEquipmentTypes(), type).toContain(type);
     expect(wikiEquipmentTypes()).not.toContain("SUPERKUBE");
     expect(Object.keys(EQUIPMENT_TYPES)).toContain("SUPERKUBE");
+  });
+
+  it("links an item or equipment to its page, and gives none for a type without one", () => {
+    expect(wikiItemPage("fr", { type: "blaster" })).toBe("/wiki/fr/items/blaster/");
+    expect(wikiItemPage("en", { type: "fruit05" })).toBe("/wiki/en/items/alien_fruit/#fruit05");
+    expect(wikiItemPage("en", { type: "tree_pot", plant: { species: "fruit05" } })).toBe("/wiki/en/plants/#fruit05");
+    expect(wikiItemPage("en", { type: "tree_pot" })).toBe("/wiki/en/items/tree_pot/");
+    const unbuilt = Object.keys(ITEM_TYPES).filter((t) => ITEM_TYPES[t as ItemTypeId].notImplemented);
+    for (const type of [...unbuilt, "no_such_item"]) expect(wikiItemPage("en", { type }), type).toBeUndefined();
+    expect(wikiEquipmentPage("es", "ASTRO_MODULE")).toBe("/wiki/es/equipment/astro_module/");
+    expect(wikiEquipmentPage("en", "SUPERKUBE")).toBeUndefined();
   });
 
   it("leaves out types with no effect yet, and gives each grouped family one page", () => {
