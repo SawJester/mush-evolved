@@ -150,7 +150,7 @@ function handFilled() {
   });
   game.navigation = { heading: game.navigation.heading, orbit: "pl-1", arriving: { planet: "pl-1" }, lastTurn: { n: 3, side: "left" } };
   game.hunters.list.push({ id: "h1", hp: 2, hitChance: 0.4, target: { kind: "ship" }, type: "dice", countdown: null });
-  game.relay.projects.p = { lastBy: a.id, streak: 2 };
+  game.relay.projects.p = { batches: [{ room: "NEXUS_ROOM", status: "open", holders: [a.id], tokens: [{ by: a.id, base: 6, roll: 0.2, cycle: 1 }] }, { room: "SICK_BAY", status: "waiting", holders: [], tokens: [{ by: b.id, base: 6, roll: 0.4, flat: 1, unpenalized: true }] }] };
   game.relay.research.r = { tokens: [{ by: a.id, base: 3, roll: 0.5, batch: 1 }], pending: [{ by: b.id, base: 2, roll: 0.1, contaminatedBy: b.id }], batches: [{ cycle: 1, spoiled: [{ by: b.id }] }] };
   game.chatOutbox = { sealed: [{ channel: "global", page: 0, messages: [game.chat.at(-1)!] }], dropped: [{ channel: "pc-2", pages: 1 }] };
   return { game, overrides };
@@ -548,9 +548,19 @@ describe("upgrade", () => {
       PLASMA_SHIELD: { tokens: [{ by: "p0", base: 6, roll: 0.1 }, { by: "p1", base: 6, roll: 0.2 }, { by: "p1", base: 6, roll: 0.3 }] },
       EMPTY: { tokens: [] },
     };
-    upgrade({ game: raw, overrides }, 115);
+    UPGRADE_STEPS.find((step) => step.to === 116)!.run(raw, overrides);
     expect(raw.relay.projects).toEqual({ PLASMA_SHIELD: { lastBy: "p1", streak: 2 } });
-    expect(normalizeGame(raw, overrides).relay.projects).toEqual({ PLASMA_SHIELD: { lastBy: "p1", streak: 2 } });
+  });
+
+  it("upgradeTo127 drops project streaks and keeps every project's exact progress (#830)", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    raw.projects = { PLASMA_SHIELD: 37 };
+    raw.relay.projects = { PLASMA_SHIELD: { lastBy: "p1", streak: 2 } };
+    upgrade({ game: raw, overrides }, 126);
+    const loaded = normalizeGame(raw, overrides);
+    expect(loaded.projects).toEqual({ PLASMA_SHIELD: 37 });
+    expect(loaded.relay.projects).toEqual({});
   });
 
   it("upgradeTo117 drops the removed selfDisease cheat (#170) and keeps the others", () => {

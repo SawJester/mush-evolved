@@ -16,6 +16,7 @@ import type { ActionDef } from "./actions.ts";
 import { getUp } from "./bed.ts";
 import { SHIP_ROOMS } from "./config.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
+import { closeSessions } from "./projectRelay.ts";
 import { independentMeet } from "./modifiers/skills/unconcerned.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import type { Action, GameState, PlayerId, PlayerState, RoomId, Spot, SpotFacing } from "./types.ts";
@@ -88,7 +89,7 @@ export function standUp(p: PlayerState, action: Pick<ActionDef<Action>, "visibil
 
 /**
  * Moves `p` into `room` and clears room-local state (bed, accommodation offers, guarding, hacked terminals, boarded
- * Icarus), stamping `enteredRoomAt` from `state.now`. Both `arrive` (door moves) and `board` (non-door moves) go
+ * Icarus), stamping `enteredRoomAt` from `state.now`, and ends the project relay sessions `p` was the last to hold. Both `arrive` (door moves) and `board` (non-door moves) go
  * through this.
  */
 export function setRoom(state: GameState, p: PlayerState, room: RoomId): void {
@@ -97,6 +98,7 @@ export function setRoom(state: GameState, p: PlayerState, room: RoomId): void {
   // Independent: anyone who shared the room being left, or shares the one entered, has met someone this cycle.
   independentMeet(state, p.room);
   p.room = room;
+  closeSessions(state); // the last holder leaving ends a project's relay session
   independentMeet(state, room);
   p.enteredRoomAt = state.now;
   removeStatus(p, "guardian"); // changing room ends guarding (guard.ts)

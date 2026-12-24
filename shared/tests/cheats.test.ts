@@ -187,6 +187,8 @@ describe("relay and title cheats", () => {
     const coreView = viewFor(s, "p0");
     expect(coreView.projects[unoffered]).toBe(10);
     expect(Object.keys(coreView.relay.projects).sort()).toEqual([...PROJECT_IDS].sort());
+    // The ones the crew isn't offered are marked, for the core's Cheat tab.
+    expect(PROJECT_IDS.filter((id) => !coreView.relay.projects[id]!.cheat).sort()).toEqual([...batch].sort());
     expect(offered(s, "p0").filter((a) => a.type === "project").map((a) => a.project).sort()).toEqual([...PROJECT_IDS].sort());
 
     // Completing an unoffered project with the cheat removes only that project from the deck.

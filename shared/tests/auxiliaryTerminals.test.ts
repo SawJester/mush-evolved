@@ -96,7 +96,9 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
       let next = mustApply(s, "p1", { type: "access", equipment });
       const offeredId = Object.keys(view.relay.projects)[0]!;
       next = mustApply(next, "p1", { type: "project", equipment, project: offeredId });
-      expect(next.projects[offeredId]).toBeGreaterThan(0);
+      // Nobody has opened its session in the Nexus, so the contribution waits (#830, projectRelay.test.ts).
+      expect(next.projects[offeredId] ?? 0).toBe(0);
+      expect(next.relay.projects[offeredId]!.batches).toMatchObject([{ room, status: "waiting" }]);
 
       next = mustApply(next, "p0", { type: "coup", equipment, title: "commander" });
       expect(player(next, "p0").coupPending).toBe("commander");

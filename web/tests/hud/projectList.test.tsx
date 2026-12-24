@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { PROJECT_COMPLETE, type PlayerView } from "@mush2/shared";
+import { characterName, hasSkill, PROJECT_COMPLETE, projectSkills, type PlayerView } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -17,7 +17,8 @@ vi.hoisted(() => {
 
 import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
-import { TerminalBody } from "../../src/hud/TerminalDialog.tsx";
+import { ProjectScreen, TerminalBody } from "../../src/hud/TerminalDialog.tsx";
+import { projectSessionSamples, SESSION_PROJECT } from "../../src/designKit/samples.ts";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 afterEach(cleanup);
@@ -32,21 +33,183 @@ function renderCore(overrides: Partial<PlayerView>) {
 }
 
 describe("NERON core project list", () => {
-  it("puts discarded projects in a Discarded tab and captions done and discarded ones with their description", () => {
+  it("puts discarded projects in a Discarded tab and lists done and discarded ones as rows", () => {
     renderCore({ projects: { ARMOUR_CORRIDOR: PROJECT_COMPLETE }, discardedProjects: ["DISMANTLING"], relay: { research: {}, projects: {}, pilgred: null } });
     const tabs = screen.getByRole("tablist", { name: "NERON projects" });
     expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Active", "Done", "Discarded"]);
 
     fireEvent.click(within(tabs).getByRole("tab", { name: "Done" }));
     const done = screen.getByRole("list", { name: "Done" });
-    expect(within(done).getByText(i18n.t("projects.desc.ARMOUR_CORRIDOR"))).toBeTruthy();
+    expect(within(done).getByText(i18n.t("projects.names.ARMOUR_CORRIDOR"))).toBeTruthy();
     expect(within(done).queryByText("Complete")).toBeNull();
 
     fireEvent.click(within(tabs).getByRole("tab", { name: "Discarded" }));
     const discarded = screen.getByRole("list", { name: "Discarded" });
     const row = within(discarded).getByRole("listitem");
     expect(row.className).toContain("research-item-discarded");
-    expect(within(row).getByText(i18n.t("projects.desc.DISMANTLING"))).toBeTruthy();
+    expect(within(row).getByText(i18n.t("projects.names.DISMANTLING"))).toBeTruthy();
     expect(within(row).queryByRole("progressbar")).toBeNull();
+  });
+});
+
+describe("an active project's card", () => {
+  it("has the name in its top band, a skill button in its bottom one, and the percent on the bar", () => {
+    const { view, terminal } = projectSessionSamples.alone;
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    const name = i18n.t(`projects.names.${SESSION_PROJECT}` as never) as string;
+    const tile = screen.getByRole("progressbar", { name }).closest("li")!;
+    expect(tile.querySelector(".project-card-title")!.textContent).toBe(name);
+    const skills = projectSkills(SESSION_PROJECT);
+    const buttons = within(tile.querySelector<HTMLElement>(".project-card-skills")!).getAllByRole("button");
+    expect(buttons).toHaveLength(skills.length);
+    // Lit for the skills you have, dimmed for the rest, and said in words too.
+    buttons.forEach((button, i) => {
+      const met = hasSkill(view.you, skills[i]!);
+      expect(button.querySelector(".skill-icon")!.hasAttribute("data-lit")).toBe(met);
+      expect(button.getAttribute("aria-label")).toMatch(met ? /, Met$/ : /, Not met$/);
+    });
+    expect(tile.querySelector(".research-progress > .project-tile-percent")!.textContent).toBe(`${view.projects[SESSION_PROJECT]}%`);
+  });
+});
+
+describe("the Cheat tab", () => {
+  it("holds the projects only the unrestricted terminals cheat offers, apart from the crew's own", () => {
+    const state = sampleState();
+    state.players[0]!.cheats = ["freeHacking"];
+    state.players[0]!.room = "NEXUS_ROOM";
+    const view = sampleView(state);
+    const { relay } = view;
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={view.roomEquipment.find((e) => e.type === "NERON_CORE")!} view={view} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    const tabs = screen.getByRole("tablist", { name: "NERON projects" });
+    expect(within(screen.getByRole("list", { name: "Active" })).getAllByRole("progressbar")).toHaveLength(3);
+    fireEvent.click(within(tabs).getByRole("tab", { name: "Cheat" }));
+    const cheat = within(screen.getByRole("list", { name: "Cheat" })).getAllByRole("progressbar").map((bar) => bar.getAttribute("aria-label"));
+    expect(cheat.length).toBeGreaterThan(3);
+    expect(cheat).toContain(i18n.t(`projects.names.${Object.keys(relay.projects).find((id) => relay.projects[id]!.cheat)}` as never));
+  });
+
+  it("isn't there without the cheat", () => {
+    renderCore({});
+    expect(screen.queryByRole("tab", { name: "Cheat" })).toBeNull();
+  });
+});
+
+describe("NERON project relay sessions (#831)", () => {
+  /** The sample's row for the project worked on, and what the view says about it. */
+  function row(kind: keyof typeof projectSessionSamples) {
+    const { view, terminal } = projectSessionSamples[kind];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    const target = view.relay.projects[SESSION_PROJECT]!;
+    const character = (id: string) => [view.you, ...view.players].find((p) => p.id === id)!.character;
+    const name = (id: string) => characterName(character(id));
+    const item = screen.getByRole("progressbar", { name: i18n.t(`projects.names.${SESSION_PROJECT}` as never) }).closest("li")!;
+    /** Opens the tile's contributions with its plus button, and gives their panel. */
+    const open = () => {
+      const label = `Contributions: ${i18n.t(`projects.names.${SESSION_PROJECT}` as never) as string}`;
+      expect(screen.queryByRole("region", { name: label })).toBeNull();
+      const plus = within(item).getByRole("button", { name: label });
+      expect(plus.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(plus);
+      expect(plus.getAttribute("aria-expanded")).toBe("true");
+      return within(screen.getByRole("region", { name: label }));
+    };
+    return { item: within(item), target, name, open, percent: view.projects[SESSION_PROJECT]! };
+  }
+
+  it("shows the open session's chips, share of the bar and what it holds back", () => {
+    const { item, target, name, open, percent } = row("alone");
+    const session = target.sessions![0]!;
+    const chips = within(open().getByRole("list", { name: "Session contributions" })).getAllByRole("button");
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(
+      session.tokens.map((k) => `${name(k.by)}: ${k.value}%${k.penalty ? `, penalty ${k.penalty}` : ""}`),
+    );
+    expect(session.tokens.some((k) => k.penalty)).toBe(true);
+    expect(target.waiting).toBeGreaterThan(0);
+    expect(item.getByText(`${target.waiting}% held back until someone else joins the session`)).toBeTruthy();
+
+    const bar = item.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe(String(percent));
+    expect(bar.getAttribute("aria-valuetext")).toBe(`${percent}%, including ${session.percent}% from the open session`);
+    const part = (prop: string) => Number(bar.style.getPropertyValue(prop));
+    expect(part("--pending")).toBeCloseTo(session.percent / 100);
+    expect(part("--value") + part("--pending")).toBeCloseTo(percent / 100);
+    expect(item.queryByText(/Waiting/)).toBeNull();
+  });
+
+  it("shows every contribution of a crowded session with no line about who is there, and opens a chip's details on click", () => {
+    const { item, open } = row("crowded");
+    expect(item.queryByText(/Session open/)).toBeNull();
+    const chips = within(open().getByRole("list", { name: "Session contributions" })).getAllByRole("button");
+    expect(chips).toHaveLength(18);
+    fireEvent.click(chips[0]!);
+    expect(screen.getByText("Day 1")).toBeTruthy();
+  });
+
+  it("says your session is paused, with no stripes or held-back line, beside your waiting contributions", () => {
+    const { item, target, name, open } = row("paused");
+    expect(item.getByText("Paused: your repeat penalty still applies")).toBeTruthy();
+    expect(item.queryByText(/Session open|held back/)).toBeNull();
+    expect(item.getByRole("progressbar").getAttribute("aria-valuetext")).toBeNull();
+    // Said in each waiting chip's details, not in the tile.
+    expect(item.queryByText(/not counted until/)).toBeNull();
+    const chips = within(open().getByRole("list", { name: "Waiting contributions" })).getAllByRole("button");
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(
+      target.waitingTokens!.map((k) => `${name(k.by)}: ${k.value}%, waiting, not counted yet${k.penalty ? `, penalty ${k.penalty}` : ""}`),
+    );
+    expect(target.waitingTokens!.some((k) => k.penalty)).toBe(true);
+    fireEvent.click(chips[0]!);
+    expect(screen.getByText("Medlab")).toBeTruthy();
+    expect(screen.getByText("Waiting: not counted until someone contributes in the Nexus")).toBeTruthy();
+  });
+
+  it("at an auxiliary terminal with no session, shows no status line, and what your contribution would add", () => {
+    const { item, target, open } = row("waiting");
+    expect(target.gainWaits).toBe(true);
+    expect(target.gain.min).toBeGreaterThan(0);
+    expect(item.getByRole("button", { name: new RegExp(`Progress.* \\+${target.gain.min}–${target.gain.max}%`) })).toBeTruthy();
+    expect(within(open().getByRole("list", { name: "Waiting contributions" })).getAllByRole("button")).toHaveLength(3);
+    expect(item.queryByText(/Session open|Paused|held back/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Session contributions" })).toBeNull();
+  });
+
+  it("shows each ended session as one chip that opens its contributions", () => {
+    const { target, name, open } = row("ended");
+    const chips = within(open().getByRole("list", { name: "Ended sessions" })).getAllByRole("button");
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(target.batches!.map((b) => `Session ${b.number} · ${b.percent}%`));
+    expect(chips).toHaveLength(2);
+    fireEvent.click(chips[1]!);
+    const worst = target.batches![1]!.tokens.find((k) => k.penalty)!;
+    expect(screen.getAllByText(`${name("p3")}: ${worst.value}%, penalty ${worst.penalty}`).length).toBeGreaterThan(0);
+  });
+
+  it("closes the contributions with the same button, and keeps the status lines on the tile", () => {
+    const { item, open } = row("alone");
+    const panel = open();
+    expect(panel.queryByText(/held back/)).toBeNull();
+    expect(item.getByText(/held back/)).toBeTruthy();
+    fireEvent.click(item.getByRole("button", { name: /^Contributions/ }));
+    expect(screen.queryByRole("region", { name: /^Contributions/ })).toBeNull();
+  });
+
+  it("shows no session details in the read-only tracker, even beside the core", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ProjectScreen view={projectSessionSamples.alone.view} />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByRole("list", { name: "Session contributions" })).toBeNull();
+    expect(screen.queryByText(/Session open|held back/)).toBeNull();
   });
 });

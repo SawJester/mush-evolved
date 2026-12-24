@@ -22,7 +22,7 @@ import { useShipLayout } from "../iso/shipLayout.ts";
 import type { EquipmentView, PlayerView, PostGameView } from "@mush2/shared";
 import { GameFrame } from "./GameFrame.tsx";
 import { Figure, noop, Section } from "./KitSection.tsx";
-import { bodyTakenView, chatView, chosenMushView, convertedView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
+import { bodyTakenView, chatView, chosenMushView, convertedView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, projectSessionSamples, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
 
 function TerminalFigure({ view, terminal, note }: { view: PlayerView; terminal: EquipmentView; note?: string }) {
   const names = useNames();
@@ -55,6 +55,9 @@ export function TerminalBodiesSection() {
     >
       {terminalSamples.map((sample) => (
         <TerminalFigure key={sample.terminal.id} {...sample} />
+      ))}
+      {Object.values(projectSessionSamples).map((sample) => (
+        <TerminalFigure key={sample.note} {...sample} />
       ))}
     </Section>
   );

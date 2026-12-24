@@ -537,7 +537,7 @@
     "research": "Advances the research by handing in a sample, tested at the next assay. Within one assay, taking turns with crewmates is worth more than one person working alone.",
     "spoil_research": "Hands in a sample that looks like any other, but always spoils at the next assay.",
     "contaminate": "Contaminates a crewmate's pending sample in this research, which will spoil at the next assay. You don't choose whose sample it is.",
-    "project": "Advances the NERON project according to your skills. Taking turns with crewmates is worth more than one person working alone.",
+    "project": "Advances the NERON project according to your skills. Repeat contributions by the same person are worth less, but contributions made in the same session pool together. A session stays open while someone who contributed in the Nexus is still there.",
     "repair_pilgred": "Helps repair the PILGRED reactor. Repairing PILGRED will let the Daedalus return to Sol.",
     "return_to_sol": "After all this time, maybe it's time to see what's happening on Sol. The Daedalus heads home and the game ends at the next cycle change.",
     "travel_to_eden": "A new hope, a new Eden, and the promise of a fresh start. The Daedalus sets course for Eden and the game ends at the next cycle change.",
@@ -2334,6 +2334,7 @@
     "researched": "{{name}} worked on {{research}} ({{percent}}%).",
     "researchCompleted": "Research has moved forward. The paper \"{{research}}\" has been published and its immediate applications are ready.",
     "projectWorked": "{{name}} moved the research on the {{project}} project forward ({{percent}}%).",
+    "projectWaiting": "{{name}} worked on the {{project}} project. This contribution will count once someone works on the project in the Nexus.",
     "projectCompleted": "Thanks to {{name}}, the {{project}} project is now in place!",
     "pilgredRepaired": "You advanced the repair of PILGRED.",
     "pilgredDone": "{{name}} has just finished repairing PILGRED.",
@@ -2864,6 +2865,7 @@
       "active": "Active",
       "blocked": "Blocked",
       "done": "Done",
+      "cheat": "Cheat",
       "unimplemented": "Unimplemented"
     },
     "none": "Nothing here.",
@@ -2992,7 +2994,17 @@
     "batchToken": "{{name}}: {{percent}}%",
     "batchTokenPenalty": "{{name}}: {{percent}}%, penalty {{penalty}}",
     "batchSpoiled": "Spoiled samples",
-    "rollNote": "Values include a random bonus."
+    "rollNote": "Values include a random bonus.",
+    "contributionsTo": "Contributions: {{project}}",
+    "sessionTokens": "Session contributions",
+    "sessionPaused": "Paused: your repeat penalty still applies",
+    "heldBack": "{{percent}}% held back until someone else joins the session",
+    "waitingTokens": "Waiting contributions",
+    "waitingNote": "Waiting: not counted until someone contributes in the Nexus",
+    "waitingToken": "{{name}}: {{percent}}%, waiting, not counted yet",
+    "waitingTokenPenalty": "{{name}}: {{percent}}%, waiting, not counted yet, penalty {{penalty}}",
+    "endedSessions": "Ended sessions",
+    "endedSession": "Session {{number}} · {{percent}}%"
   },
   "astro": {
     "title": "Your planets",
@@ -3090,6 +3102,7 @@
     "unimplemented": "Unimplemented",
     "tipSkills": "Skills that speed it up:",
     "title": "NERON projects",
+    "withSession": "{{percent}}%, including {{session}}% from the open session",
     "names": {
       "PATROL_SHIP_LAUNCHER": "Launch Propulsion System",
       "PATROLSHIP_BLASTER_GUN": "Blaster gun",

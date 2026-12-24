@@ -139,7 +139,7 @@ describe("Signals tab", () => {
     expect(screen.getByRole("group", { name: "Replies" })).toBeTruthy();
     // One small Deal! per deal on its row; a skill deal shows the skill's icon, dimmed and saying so (nobody has it here).
     expect(screen.getAllByRole("button", { name: /Deal!/ })).toHaveLength(2);
-    expect(screen.getByAltText(/Nobody in the Comms Officer's room has the/).hasAttribute("data-met")).toBe(false);
+    expect(screen.getByAltText(/Nobody in the Comms Officer's room has the/).hasAttribute("data-lit")).toBe(false);
     expect(screen.getByRole("button", { name: /No deal!/ })).toBeTruthy();
     // Each side of a deal has one caption underneath its tiles.
     const captions = Array.from(document.querySelectorAll(".signal-deal-side > .signal-deal-caption")).map((el) => el.textContent);

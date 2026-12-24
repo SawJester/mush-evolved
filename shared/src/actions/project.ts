@@ -2,7 +2,8 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { canWorkProject, cpuPriorityBonus, friendCpuBonus, neronFriendsAboard } from "../bios.ts";
 import { equipmentHere } from "../equipment.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "../projects.ts";
-import { relayGainRange, rollRelayGain, touchRelay } from "../relay.ts";
+import { applyPlan, planContribution, plannedGain } from "../projectRelay.ts";
+import { makeToken, tokenWith, TOP_ROLL } from "../relay.ts";
 import { logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { completeProject, offeredProjects } from "../projectEffects.ts";
@@ -15,9 +16,9 @@ export type ProjectActionData = { type: "project"; equipment: string; project: s
 /**
  * Work on a NERON project at NERON's core (2 AP; free with a Designer or Computer point, which is spent; the Designer
  * point goes first since it works nowhere else, owner 2026-10-24). Only 3 randomly drawn projects are offered at a time
- * (or all unfinished ones with unrestricted terminals). Rolls progress directly with a per-project relay streak penalty
- * for consecutive contributions by the same player (no tokens; owner, 2026-11-14). Completing one offered project retires
- * the other two offered alongside it. On completion the project's effects start (projectEffects.ts). Public room log.
+ * (or all unfinished ones with unrestricted terminals). Each contribution is a relay token in the project's session in the
+ * Nexus; from an auxiliary terminal with no session open it waits, adding nothing yet (projectRelay.ts; owner,
+ * 2026-12-23). Completing one offered project retires the other two offered alongside it. On completion the project's effects start (projectEffects.ts). Public room log.
  */
 export class ProjectAction extends Action<ProjectActionData> {
   override terminal = true;
@@ -59,34 +60,36 @@ export class ProjectAction extends Action<ProjectActionData> {
     // Genius (owner, 2026-11-05): the next project finishes at once, and the status is used up.
     const genius = player.statuses.includes("genius");
     if (genius) removeStatus(player, "genius");
-    // BIOS CPU priority adds a flat +1% per point after the roll (owner, 2026-12-08).
-    const range = relayGainRange(
-      projectProgressConfig(state.config.project.progress, project),
-      player,
-      projectSkillsFor(project, player),
-      state.relay.projects[project],
-      cpuPriorityBonus(state, "projects"),
-    );
-    // NERON's Only Friend aboard: every contribution gets the top of its range, streak penalty included (owner, 2026-12-08).
-    const friends = genius ? [] : neronFriendsAboard(state);
-    const gain = genius ? PROJECT_COMPLETE : friends.length > 0 ? range.max : rollRelayGain(state, range);
+    // Pooled in the project's relay session, or waiting for one (projectRelay.ts; #830, owner, 2026-12-23).
+    const config = projectProgressConfig(state.config.project.progress, project);
+    const skills = projectSkillsFor(project, player);
+    const plan = planContribution(state.relay.projects[project], player.id, player.room);
+    const waits = !genius && plan.batch.status === "waiting";
     const before = state.projects[project] ?? 0;
-    const progress = Math.min(PROJECT_COMPLETE, before + gain);
+    const left = PROJECT_COMPLETE - before;
+    // NERON's Only Friend aboard: every new token gets the top roll (owner, 2026-12-08).
+    const friends = genius ? [] : neronFriendsAboard(state);
+    // BIOS CPU priority adds a flat +1% per point after the roll (owner, 2026-12-08).
+    const flat = cpuPriorityBonus(state, "projects");
+    let gain = left;
+    if (!genius) {
+      const token = makeToken(state, config, player, skills, 0, flat, friends.length > 0 ? TOP_ROLL : undefined);
+      gain = plannedGain(plan, config, token, left);
+      applyPlan(state, project, plan, token);
+    }
+    const progress = before + gain;
     if (progress > before) recordStat(state, player, "projects_progress_added", progress - before);
-    if (friends.length > 0) {
+    if (friends.length > 0 && !waits) {
       // #761 (owner, 2026-12-20): with no roll to compare, the Friend is credited the progress over the middle of the
       // range the contribution would have had without it (its CPU priority bonus left out).
-      const without = relayGainRange(
-        projectProgressConfig(state.config.project.progress, project),
-        player,
-        projectSkillsFor(project, player),
-        state.relay.projects[project],
-        cpuPriorityBonus(state, "projects") - friendCpuBonus(state, "projects"),
-      );
-      const typical = Math.min(PROJECT_COMPLETE, before + Math.floor((without.min + without.max) / 2));
+      const without = (roll: number) => plannedGain(plan, config, tokenWith(roll, config, player, skills, 0, flat - friendCpuBonus(state, "projects")), left);
+      const typical = before + Math.floor((without(0) + without(TOP_ROLL)) / 2);
       for (const holder of friends) recordStat(state, holder, "skill_neron_only_friend_projects_progress", progress - typical);
     }
-    if (!genius) touchRelay(state.relay.projects, project, player.id);
+    if (waits) {
+      logPublic(state, player.room, "projectWaiting", { name: player.character, project });
+      return;
+    }
     logPublic(state, player.room, progress >= PROJECT_COMPLETE ? "projectCompleted" : "projectWorked", { name: player.character, project, percent: progress });
     if (progress >= PROJECT_COMPLETE) {
       recordStat(state, player, "projects_completed");

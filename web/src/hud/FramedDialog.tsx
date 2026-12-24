@@ -1,6 +1,6 @@
 // The terminal frame as a modal, the owner's preferred modal style (web/CLAUDE.md): the iTrackie's glowing kit-panel
 // around the light cut card, a fixed title bar (title left, × right), a scrolling body, and the gold outline
-// (TabOutline) from the title bar down. The styles are in terminal.css and settings.css.
+// (TabOutline) from the title bar down. The styles are in modal.css, terminal.css and settings.css.
 // The caller keeps Dialog.Root (open state, and a Dialog.Trigger if it has one) and puts this inside it; `children` is
 // the body. A body that is a single `.settings-tabs` Tabs.Root puts its tabs on the tab line (SettingsDialog).
 // Terminals use TerminalFrame instead, whose title bar also has the login and the terminal's icon.
@@ -36,8 +36,8 @@ export function FramedDialog({
 }) {
   return (
     <Dialog.Portal>
-      <Dialog.Backdrop className={backdropClassName ? `settings-backdrop ${backdropClassName}` : "settings-backdrop"} />
-      <Dialog.Popup initialFocus={initialFocus} className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
+      <Dialog.Backdrop className={backdropClassName ? `modal-backdrop ${backdropClassName}` : "modal-backdrop"} />
+      <Dialog.Popup initialFocus={initialFocus} className={className ? `modal-popup terminal-popup kit-panel ${className}` : "modal-popup terminal-popup kit-panel"}>
         <FramedCard heading={heading} closeLabel={closeLabel} actions={actions}>
           {children}
         </FramedCard>

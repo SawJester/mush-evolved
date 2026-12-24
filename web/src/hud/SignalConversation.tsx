@@ -15,7 +15,7 @@ import { Popover } from "@base-ui/react/popover";
 import { type Action, type ActionOption, characterName, characterUsername, type FeedEntry as SignalFeedEntry, isActiveSignal, type PlayerView, type SharedTrade, type SignalView } from "@mush2/shared";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { bustIcon, FACTION_ICONS, itemIcon, REBEL_BASE_ICONS, SHIP_RESOURCE_ICONS, skillIcon, TAB_ICONS } from "../art/assets.ts";
+import { bustIcon, FACTION_ICONS, itemIcon, REBEL_BASE_ICONS, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
@@ -30,6 +30,7 @@ import { Hint } from "./IconButton.tsx";
 import { ItemFace } from "./ItemFace.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { SignalIcon, useSignalCaption, useSignalName } from "./Signals.tsx";
+import { SkillIcon } from "./SkillIcon.tsx";
 import { nextPlayback, type Playback, skipPlayback } from "./signalPlayback.ts";
 
 type Deal = NonNullable<SignalView["merchant"]>["deals"][number];
@@ -376,7 +377,7 @@ export function DealList({ deals, action }: { deals: readonly ListedDeal[]; acti
       </div>
       <ol aria-label={t(($) => $.comms.merchants.dealsLabel)}>
         {deals.map((deal, i) => {
-          // The skill's icon is dimmed when nobody in the officer's room has it: the rules' `blocked` says so.
+          // The skill's icon is lit up when someone in the officer's room has it, dimmed when nobody does: the rules' `blocked` says so.
           const met = deal.blocked !== "skill";
           const sideText = terms(deal);
           return (
@@ -388,10 +389,9 @@ export function DealList({ deals, action }: { deals: readonly ListedDeal[]; acti
               <DealSide label={t(($) => $.comms.merchants.receive)} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
               {deal.skill ? (
                 <Hint label={<span className="skill-name">{names.skill(deal.skill)}</span>}>
-                  <img
-                    className="signal-deal-skill"
-                    data-met={met ? "" : undefined}
-                    src={skillIcon(deal.skill)}
+                  <SkillIcon
+                    skill={deal.skill}
+                    lit={met}
                     alt={met ? names.skill(deal.skill) : t(($) => $.comms.merchants.blocked.skill, { skill: names.skill(deal.skill) })}
                   />
                 </Hint>

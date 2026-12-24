@@ -371,8 +371,8 @@
   grid-template-columns: 1fr 1fr;
   width: min(20rem, 100%);
 }
-.settings-popup.skill-picker {
-  width: min(56rem, calc(100vw - 2rem));
+.modal-popup.skill-picker {
+  --modal-width: 56rem;
 }
 /* In the picker the cards sit on the terminal's light card (terminal.css), so they take its colours: the title bar's
    deeper cyan for the header, the card's edge for the rim. */

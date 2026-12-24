@@ -24,7 +24,9 @@ import {
   endGame,
   killPlayer,
   PRESELECTION,
+  PROJECT_COMPLETE,
   queueAction,
+  setRoom,
   sharePlanet,
   sendChat,
   produceItem,
@@ -43,7 +45,9 @@ import {
   type PlayerState,
   type PlayerView,
   type PrivateChannelId,
+  type ProjectId,
   type Role,
+  type RoomId,
   type Seat,
   type TitleId,
   type Winner,
@@ -146,6 +150,42 @@ export function moveToEquipment(state: GameState, type: string, id: PlayerId = S
 export function givePlanet(state: GameState, planet: Planet, id: PlayerId = SAMPLE_SEAT): GameState {
   const next = structuredClone(state);
   (next.planets[id] ??= []).push(planet);
+  return next;
+}
+
+/** The NERON core in each room that has one, once the auxiliary terminals work. */
+export const CORES = { NEXUS_ROOM: "NEXUS_ROOM:NERON_CORE", SICK_BAY: "SICK_BAY:neron_sick" } as const;
+
+/** The auxiliary NERON terminals work (their project is done). */
+export function auxiliaryTerminals(state: GameState): GameState {
+  const next = structuredClone(state);
+  next.projects.AUXILIARY_TERMINAL = PROJECT_COMPLETE;
+  return next;
+}
+
+/** `project` is on offer at `percent`. */
+export function offerProject(state: GameState, project: ProjectId, percent: number): GameState {
+  const next = structuredClone(state);
+  next.projects[project] = percent;
+  next.projectDeck = [project, ...next.projectDeck.filter((id) => id !== project)];
+  return next;
+}
+
+/** `id` goes to `room` (ending a session they alone held elsewhere, as any departure does). */
+export function goTo(state: GameState, room: RoomId, id: PlayerId = SAMPLE_SEAT): GameState {
+  const next = structuredClone(state);
+  setRoom(next, seat(next, id), room);
+  return next;
+}
+
+/** `id` works on `project` from the core in `room`, `times` times, through the rules but with AP to spare. */
+export function workOnProject(state: GameState, project: ProjectId, room: keyof typeof CORES, times = 1, id: PlayerId = SAMPLE_SEAT): GameState {
+  let next = seat(state, id).room === room ? state : goTo(state, room, id);
+  for (let i = 0; i < times; i++) {
+    next = structuredClone(next);
+    seat(next, id).ap = 12;
+    next = act(next, { type: "project", equipment: CORES[room], project }, id);
+  }
   return next;
 }
 

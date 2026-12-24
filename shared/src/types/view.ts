@@ -681,7 +681,7 @@ export interface PlayerView {
 export interface RelayTargetView {
   /** Progress held back only for lack of other contributors (docs/plans/archive/relay-tokens.md). */
   waiting: number;
-  /** How much the target goes up if you contribute now, over your token's roll. */
+  /** How much the target goes up if you contribute now, over your token's roll (or once it counts, with `gainWaits`). */
   gain: { min: number; max: number };
   /**
    * Its tokens in the order they were made: who made each and what it is worth in the best arrangement. A research's
@@ -693,8 +693,28 @@ export interface RelayTargetView {
   tokens: { by: PlayerId; value: number; pending?: true; penalty?: number; day?: number }[];
   /** Research only: the striped segment, what the pending samples are worth together if they all pass. */
   pending?: number;
-  /** Research only: its verified batches in assay order (#722). */
+  /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. */
   batches?: ResearchBatchView[];
+  /** NERON projects only: its open relay session, or your own paused one (#830; at most one today). `tokens` stays empty. */
+  sessions?: ProjectSessionView[];
+  /** NERON projects only: contributions from auxiliary terminals that count for nothing until someone contributes in the Nexus, each at what it would then be worth. */
+  waitingTokens?: { by: PlayerId; room: RoomId; value: number; penalty?: number; day?: number }[];
+  /** NERON projects only: your contribution would wait too, so `gain` is what it would add once someone contributes in the Nexus. */
+  gainWaits?: true;
+  /** NERON projects only: you can work on it only through the unrestricted terminals cheat; the crew isn't offered it. */
+  cheat?: true;
+}
+
+/**
+ * A NERON project's relay session (#830, projectRelay.ts). `room` is where it was opened, `holders` who keeps it open
+ * there now (none while paused), `percent` its share of the project's progress. Tokens are as in `RelayTargetView`.
+ */
+export interface ProjectSessionView {
+  room: RoomId;
+  status: "open" | "paused";
+  percent: number;
+  holders: PlayerId[];
+  tokens: { by: PlayerId; value: number; penalty?: number; day?: number }[];
 }
 
 /**

@@ -21,6 +21,7 @@ import { removeStatus } from "./statuses.ts";
 import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { strikeSlots } from "./plans.ts";
+import { closeSessions } from "./projectRelay.ts";
 import { refreshTitles } from "./titles.ts";
 import { humanDied } from "./sanity.ts";
 import { allLivingInactive, endGame, mushWinOnDeath } from "./victory.ts";
@@ -158,6 +159,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   if (!player.alive) return;
   player.alive = false;
   player.deathCause = cause;
+  closeSessions(state);
   recordShipStat(state, "total_deaths");
   const causeStat = deathCauseStat(cause, opts.disease);
   if (causeStat) recordShipStat(state, causeStat);

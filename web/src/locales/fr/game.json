@@ -553,7 +553,7 @@
     "research": "Avance la Recherche en fournissant un échantillon, testé lors de la prochaine analyse. Au sein d'une même analyse, se relayer entre équipiers rapporte plus que de travailler en solo.",
     "spoil_research": "Fournit un échantillon qui ressemble à tous les autres, mais qui est toujours gâché lors de la prochaine analyse.",
     "contaminate": "Contamine l'échantillon en attente d'un équipier dans cette Recherche ; il sera gâché lors de la prochaine analyse. Vous ne choisissez pas de qui il vient.",
-    "project": "Avance le Projet NERON en fonction de vos capacités. Se relayer entre équipiers rapporte plus que de travailler en solo.",
+    "project": "Avance le Projet NERON en fonction de vos capacités. Les contributions répétées d'une même personne rapportent moins, mais celles d'une même session sont mises en commun. Une session reste ouverte tant qu'une personne qui a contribué dans le Nexus s'y trouve encore.",
     "repair_pilgred": "Participe à la réparation du réacteur PILGRED. Réparer PILGRED permettra au Daedalus de revenir sur Sol.",
     "return_to_sol": "Après tout ce temps, peut-être serait-il temps de voir ce qu'il se passe sur Sol. Le Daedalus rentre et la partie se termine au prochain changement de cycle.",
     "travel_to_eden": "Un nouvel espoir, un nouvel Éden. Et la promesse d'un recommencement. Le Daedalus met le cap sur Éden et la partie se termine au prochain changement de cycle.",
@@ -2456,6 +2456,7 @@
     "researched": "{{name}} a travaillé sur {{research}} ({{percent}} %).",
     "researchCompleted": "La Recherche a progressé. L'article « {{research}} » a été publié et ses applications immédiates sont prêtes.",
     "projectWorked": "{{name}} a fait progresser la recherche sur le projet « {{project}} » ({{percent}} %).",
+    "projectWaiting": "{{name}} a travaillé sur le projet « {{project}} ». Cette contribution comptera quand quelqu'un travaillera sur le projet dans le Nexus.",
     "projectCompleted": "Grâce à {{name}}, le projet {{project}} a été mis en place !",
     "pilgredRepaired": "Vous avez fait progresser la réparation de PILGRED.",
     "pilgredDone": "{{name}} vient de terminer les réparations du PILGRED.",
@@ -3000,6 +3001,7 @@
       "active": "À faire",
       "blocked": "Bloqué",
       "done": "Fait",
+      "cheat": "Triche",
       "unimplemented": "Non implémentées"
     },
     "none": "Rien ici.",
@@ -3128,7 +3130,17 @@
     "batchToken": "{{name}} : {{percent}} %",
     "batchTokenPenalty": "{{name}} : {{percent}} %, pénalité {{penalty}}",
     "batchSpoiled": "Échantillons gâchés",
-    "rollNote": "Les valeurs incluent un bonus aléatoire."
+    "rollNote": "Les valeurs incluent un bonus aléatoire.",
+    "contributionsTo": "Contributions : {{project}}",
+    "sessionTokens": "Contributions de la session",
+    "sessionPaused": "En pause : votre pénalité de répétition s'applique toujours",
+    "heldBack": "{{percent}} % retenus jusqu'à ce que quelqu'un d'autre rejoigne la session",
+    "waitingTokens": "Contributions en attente",
+    "waitingNote": "En attente : non comptée tant que personne ne contribue dans le Nexus",
+    "waitingToken": "{{name}} : {{percent}} %, en attente, pas encore comptée",
+    "waitingTokenPenalty": "{{name}} : {{percent}} %, en attente, pas encore comptée, pénalité {{penalty}}",
+    "endedSessions": "Sessions terminées",
+    "endedSession": "Session {{number}} · {{percent}} %"
   },
   "astro": {
     "title": "Vos planètes",
@@ -3226,6 +3238,7 @@
     "unimplemented": "Non implémentés",
     "tipSkills": "Compétences qui l'accélèrent :",
     "title": "Projets NERON",
+    "withSession": "{{percent}} %, dont {{session}} % de la session ouverte",
     "names": {
       "PATROL_SHIP_LAUNCHER": "Propulseur de décollage",
       "PATROLSHIP_BLASTER_GUN": "Canon blaster",

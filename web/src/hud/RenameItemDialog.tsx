@@ -43,7 +43,7 @@ export function RenameItemDialog({
   return (
     <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="settings-backdrop confirm-backdrop" />
+        <Dialog.Backdrop className="modal-backdrop confirm-backdrop" />
         <Dialog.Popup className="confirm-popup">
           <Dialog.Title className="confirm-message">{t(($) => $.rename.title, { item: itemName })}</Dialog.Title>
           <form

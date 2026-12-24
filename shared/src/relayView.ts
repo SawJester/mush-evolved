@@ -1,6 +1,6 @@
 // What a player sees of the relay state (relay.ts; docs/plans/archive/relay-tokens.md; research's samples, assay.ts):
-// research and PILGRED token pools and progress, plus the currently offered NERON projects' progress and relay streak gain
-// ranges (projects use no tokens). All progress, `waiting`, gains and tokens go only to the living in the target's room until
+// research and PILGRED token pools and progress, plus the currently offered NERON projects' progress, gain ranges, relay
+// sessions and waiting tokens (projectRelay.ts). All progress, `waiting`, gains and tokens go only to the living in the target's room until
 // complete; completion reaches every room (owner, 2026-10-31). Rolls and contamination never go out.
 
 import { canWorkProject, canWorkResearch, cpuPriorityBonus, neronFriendAboard } from "./bios.ts";
@@ -8,12 +8,13 @@ import { equipmentHere } from "./equipment.ts";
 import { dayOf } from "./helpers.ts";
 import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgred.ts";
 import { offeredProjects } from "./projectEffects.ts";
-import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor } from "./projects.ts";
+import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
-import { contributionGain, poolProgress, relayGainRange, type RelayPool, type RelayProgressConfig, type RelayToken, type RelayStreak, type ResearchPool } from "./relay.ts";
+import { contributionGain, poolProgress, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
+import { holdersHere, planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
-import type { GameState, PlayerState, RelayTargetView } from "./types.ts";
+import type { GameState, PlayerState, ProjectSessionView, RelayTargetView } from "./types.ts";
 
 const EMPTY: RelayPool = { tokens: [] };
 const EMPTY_RESEARCH: ResearchPool = { tokens: [], pending: [], batches: [] };
@@ -61,10 +62,68 @@ function targetView(state: Readonly<GameState>, pool: Readonly<RelayPool> | unde
   return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus, flat), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })) };
 }
 
-/** A project's gain range for `you`; NERON's Only Friend aboard (`maxed`) pins it to its top (owner, 2026-12-08). */
-function streakEntry(streak: Readonly<RelayStreak> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], flat = 0, maxed = false): RelayTargetView {
-  const gain = relayGainRange(config, you, skills, streak, flat);
-  return { waiting: 0, gain: maxed ? { min: gain.max, max: gain.max } : gain, tokens: [] };
+/**
+ * A project as seen from a NERON core (#830): your gain, with any progress won back, its session, its ended sessions
+ * (`batches`) and its waiting tokens. Waiting tokens, and your gain where yours would only wait (`gainWaits`), are shown
+ * at what they would be worth together once someone opens a session (owner, 2026-12-23). NERON's Only Friend aboard
+ * (`maxed`) pins the gain to its top (owner, 2026-12-08). A paused session is shown only to its own contributor.
+ * `cheat`: on offer only through your unrestricted terminals.
+ */
+function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<PlayerState>, flat: number, maxed: boolean, cheat: boolean): RelayTargetView {
+  const config = projectProgressConfig(state.config.project.progress, id);
+  const relay = state.relay.projects[id];
+  const percent = state.projects[id] ?? 0;
+  const left = PROJECT_COMPLETE - percent;
+  const plan = planContribution(relay, you.id, you.room);
+  const batches = relay?.batches ?? [];
+  const waitingBatches = batches.filter((b) => b.status === "waiting");
+  const waitingPool = waitingBatches.flatMap((b) => b.tokens);
+  const waits = plan.batch.status === "waiting";
+  const gain = (roll: number) => {
+    const token = tokenWith(roll, config, you, projectSkillsFor(id, you), 0, flat);
+    return waits ? waitingGain(waitingPool, config, token, left) : plannedGain(plan, config, token, left);
+  };
+  const withWorth = (tokens: readonly RelayToken[]) => {
+    const { values, penalties } = poolProgress({ tokens: [...tokens] }, config, Number.POSITIVE_INFINITY);
+    return tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...(penalties[i]! > 0 && { penalty: penalties[i]! }), ...madeOn(state, t) }));
+  };
+  const waitingRooms = waitingBatches.flatMap((b) => b.tokens.map(() => b.room));
+  let waiting = 0;
+  const sessions = batches.flatMap((batch): ProjectSessionView[] => {
+    if (batch.status === "waiting" || batch.status === "ended" || (batch.status === "paused" && !batch.holders.includes(you.id))) return [];
+    const worth = poolProgress(batch, config, Number.POSITIVE_INFINITY);
+    waiting += worth.waiting;
+    return [{
+      room: batch.room,
+      status: batch.status,
+      percent: Math.min(percent, worth.progress),
+      holders: holdersHere(state, batch),
+      tokens: withWorth(batch.tokens),
+    }];
+  });
+  return {
+    waiting: Math.min(left, waiting),
+    gain: { min: gain(maxed ? TOP_ROLL : 0), max: gain(TOP_ROLL) },
+    ...(waits && { gainWaits: true as const }),
+    ...(cheat && { cheat: true as const }),
+    tokens: [],
+    sessions,
+    batches: batches
+      .filter((b) => b.status === "ended")
+      .map((b, i) => {
+        // Dated by its last contribution.
+        const last = Math.max(...b.tokens.map((t) => t.cycle ?? 0));
+        const at = dayOf({ cycle: last, config: state.config });
+        return {
+          number: i + 1,
+          ...(last > 0 && { at: { day: at.day, cycle: at.cycleOfDay } }),
+          percent: poolProgress(b, config, Number.POSITIVE_INFINITY).progress,
+          tokens: withWorth(b.tokens),
+          spoiled: [],
+        };
+      }),
+    waitingTokens: withWorth(waitingPool).map((t, i) => ({ ...t, room: waitingRooms[i]! })),
+  };
 }
 
 /** Each target's percent for this viewer: all of them in its room, otherwise only the completed ones. */
@@ -78,12 +137,12 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
   const atCore = you.alive && canWorkProject(state, you) && equipmentHere(state, you, "NERON_CORE").length > 0;
   const atPilgred = you.alive && pilgredTerminalsHere(state, you).length > 0;
   const research = state.config.research.progress;
-  const project = state.config.project.progress;
   const researchFlat = researchBonus(state);
   const projectBonus = cpuPriorityBonus(state, "projects");
   const friendAboard = neronFriendAboard(state);
   const offered = atCore ? offeredProjects(state, you) : [];
   const offeredSet = new Set<string>(offered);
+  const onOffer = new Set<string>(atCore ? offeredProjects(state) : []);
   const count = (pool: Readonly<RelayPool | ResearchPool> | undefined) => (pool ? [...pool.tokens, ...("pending" in pool ? pool.pending : [])].filter((t) => t.by === you.id).length : 0);
   const counts = (pools: Readonly<Record<string, RelayPool | ResearchPool>>) => Object.fromEntries(Object.entries(pools).flatMap(([id, pool]) => (count(pool) ? [[id, count(pool)]] : [])));
   return {
@@ -95,7 +154,7 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     pilgred: atPilgred ? state.pilgred.progress : null,
     relay: {
       research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state, state.relay.research[id], researchProgressConfig(research, id), you, 0, researchFlat)])) : {},
-      projects: atCore ? Object.fromEntries(offered.map((id) => [id, streakEntry(state.relay.projects[id], projectProgressConfig(project, id), you, projectSkillsFor(id, you), projectBonus, friendAboard)])) : {},
+      projects: atCore ? Object.fromEntries(offered.map((id) => [id, projectEntry(state, id, you, projectBonus, friendAboard, !onOffer.has(id))])) : {},
       pilgred: atPilgred ? targetView(state, state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
     },
     // Your own tokens, wherever you are: your own information.

@@ -116,7 +116,7 @@ describe("NERON projects", () => {
     expect(repeat.projects.PLASMA_SHIELD).toBe(1);
   });
 
-  it("costs AP and advances the chosen project, for anyone, with the relay penalty for repeats and no tokens", () => {
+  it("costs AP and advances the chosen project, for anyone, with the relay penalty for repeats, pooled in a session", () => {
     const s = game();
     setProgress(s, { project: "FIRE_SENSOR" }, 0);
     const ap = s.players[1]!.ap;
@@ -127,7 +127,7 @@ describe("NERON projects", () => {
     expect(first).toBeLessThanOrEqual(9);
     expect(r.state.players[1]!.ap).toBe(ap - AP);
     expect(r.state.research).toEqual({});
-    expect(r.state.relay.projects.FIRE_SENSOR).toEqual({ lastBy: "p1", streak: 1 });
+    expect(r.state.relay.projects.FIRE_SENSOR).toMatchObject({ batches: [{ room: "NEXUS_ROOM", status: "open", holders: ["p1"], tokens: [{ by: "p1" }] }] });
     expect("projects" in viewFor(r.state, "p1").yourTokens).toBe(false);
     const again = applyAction(r.state, "p1", work("FIRE_SENSOR"));
     // The repeat is penalised by 2: 4-6.
@@ -137,7 +137,7 @@ describe("NERON projects", () => {
     // noRelayPenalty cheat waives the repeat penalty on projects too.
     const noPenalty = must(setCheat(r.state, "p1", "noRelayPenalty", true));
     expect(viewFor(noPenalty, "p1").relay.projects.FIRE_SENSOR!.gain).toEqual({ min: 6, max: 9 });
-    // Someone else in between resets the streak.
+    // Someone else in the session lifts the penalty.
     const other = applyAction(r.state, "p0", work("FIRE_SENSOR"));
     if (!other.ok) throw new Error(other.error);
     const back = applyAction(other.state, "p1", work("FIRE_SENSOR"));
@@ -352,8 +352,12 @@ describe("NERON projects", () => {
       expect(viewFor(s, id).projects).toEqual(s.projects);
       expect(viewFor(s, id).relay.projects.FLOOR_HEATING).toEqual({
         waiting: 0,
-        gain: id === "p0" ? { min: 10, max: 15 } : { min: 12, max: 18 },
+        // p0's top roll goes to their first token, the one without a penalty, so it adds 1 more than half of 10 (relay.ts).
+        gain: id === "p0" ? { min: 10, max: 16 } : { min: 12, max: 18 },
         tokens: [],
+        sessions: [{ room: "NEXUS_ROOM", status: "open", percent: s.projects.FLOOR_HEATING, holders: ["p0"], tokens: [{ by: "p0", value: s.projects.FLOOR_HEATING, day: 1 }] }],
+        batches: [],
+        waitingTokens: [],
       });
     }
     expect(viewFor(s, "p2").projects).toEqual({});

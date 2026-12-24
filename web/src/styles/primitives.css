@@ -153,3 +153,15 @@ button.list-row:focus-visible {
   color: var(--danger);
   font-size: 0.85rem;
 }
+
+/* A skill's icon, lit up or dimmed (hud/SkillIcon.tsx). */
+.skill-icon {
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.skill-icon[data-lit] {
+  filter: drop-shadow(0 0 1px #1fc900) drop-shadow(0 0 3px #1fc900);
+}
+.skill-icon:not([data-lit]) {
+  opacity: 0.4;
+}

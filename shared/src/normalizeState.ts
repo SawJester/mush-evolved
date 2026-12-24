@@ -42,7 +42,8 @@ import type { FullView, SeatStart, SeatStarts } from "./fullView.ts";
 import { PROJECT_IDS } from "./projects.ts";
 import type { GiveAsset, MerchantDeal, ReceiveAsset } from "./merchants.ts";
 import type { FeedEntry, MerchantData, RebelData, Signal, SignalsState } from "./signals.ts";
-import type { AssayBatch, RelayPool, RelayStreak, RelayToken, ResearchPool, Sample } from "./relay.ts";
+import type { ProjectRelay, RelayBatch } from "./projectRelay.ts";
+import type { AssayBatch, RelayPool, RelayToken, ResearchPool, Sample } from "./relay.ts";
 import type {
   Announcement,
   ChatMark,
@@ -103,7 +104,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 126;
+export const STATE_VERSION = 127;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -153,7 +154,7 @@ const upgradeTo115: UpgradeStep = {
 };
 
 /**
- * Before 116, `game.relay.projects` stored token pools (`{ tokens }`); projects now store only a `RelayStreak`
+ * Before 116, `game.relay.projects` stored token pools (`{ tokens }`); projects then stored only a streak
  * (`{ lastBy, streak }`). Convert any non-empty token list into the trailing contributor's streak and drop empty pools.
  */
 const upgradeTo116: UpgradeStep = {
@@ -162,7 +163,7 @@ const upgradeTo116: UpgradeStep = {
   run: (game) => {
     const relay = game.relay as { projects?: Record<string, { tokens?: { by: PlayerId }[]; lastBy?: PlayerId | null; streak?: number }> } | undefined;
     if (!relay || !relay.projects) return;
-    const next: Record<string, RelayStreak> = {};
+    const next: Record<string, { lastBy: PlayerId | null; streak: number }> = {};
     for (const [id, entry] of Object.entries(relay.projects)) {
       if (!entry) continue;
       if (Array.isArray(entry.tokens)) {
@@ -442,8 +443,21 @@ const upgradeTo126: UpgradeStep = {
   },
 };
 
+/**
+ * Before 127, `game.relay.projects` stored each project's streak (`{ lastBy, streak }`); it now stores relay sessions
+ * (#830). Progress is in `game.projects`, untouched. The streaks are dropped: each player gets one free reset (owner, 2026-12-23).
+ */
+const upgradeTo127: UpgradeStep = {
+  to: 127,
+  paths: ["game.relay.projects"],
+  run: (game) => {
+    const relay = game.relay as { projects?: unknown } | undefined;
+    if (relay) relay.projects = {};
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with
@@ -1369,16 +1383,20 @@ export function normalizeAssayBatch(raw: Partial<AssayBatch>): AssayBatch {
   return stripUndefined<AssayBatch>({ cycle: need(raw, "cycle", t), spoiled: need(raw, "spoiled", t).map((s) => stripUndefined<{ by: PlayerId }>({ by: need(s, "by", t) })) });
 }
 
-export function normalizeRelayStreak(raw: Partial<RelayStreak>): RelayStreak {
-  const t = "RelayStreak";
-  return stripUndefined<RelayStreak>({ lastBy: need(raw, "lastBy", t), streak: need(raw, "streak", t) });
+export function normalizeRelayBatch(raw: Partial<RelayBatch>): RelayBatch {
+  const t = "RelayBatch";
+  return stripUndefined<RelayBatch>({ room: need(raw, "room", t), status: need(raw, "status", t), holders: [...need(raw, "holders", t)], tokens: need(raw, "tokens", t).map(normalizeRelayToken) });
+}
+
+export function normalizeProjectRelay(raw: Partial<ProjectRelay>): ProjectRelay {
+  return stripUndefined<ProjectRelay>({ batches: need(raw, "batches", "ProjectRelay").map(normalizeRelayBatch) });
 }
 
 type Relay = GameCore["relay"];
 
 export function normalizeRelay(raw: Partial<Relay>): Relay {
   const t = "Relay";
-  return stripUndefined<Relay>({ research: mapValues(need(raw, "research", t), normalizeResearchPool), projects: mapValues(need(raw, "projects", t), normalizeRelayStreak) });
+  return stripUndefined<Relay>({ research: mapValues(need(raw, "research", t), normalizeResearchPool), projects: mapValues(need(raw, "projects", t), normalizeProjectRelay) });
 }
 
 type Pilgred = GameCore["pilgred"];

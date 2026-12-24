@@ -1,6 +1,6 @@
 // Preloads CSS :hover / :active sprite images in the background after startup so the first
 // hover or press doesn't flash transparent while the browser fetches and decodes them.
-// Keep in sync with styles/buttons.css, hud/settings.css and hud/tips.css.
+// Keep in sync with styles/buttons.css, hud/modal.css, hud/settings.css and hud/tips.css.
 
 import chatButtonOver from "../../Mush/derived/ui/chat-button-over.png?url";
 import but2BgOver from "../../Mush/www/img/design/but2bgover.png?url";

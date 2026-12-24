@@ -131,6 +131,7 @@ export function tradableProjects(state: Readonly<Pick<GameState, "projects">>): 
  */
 export function loseProject(state: GameState, project: ProjectId): void {
   delete state.projects[project];
+  delete state.relay.projects[project];
   if (!state.lostProjects.includes(project)) state.lostProjects.push(project);
   state.projectDeck = state.projectDeck.filter((id) => id !== project);
   state.bios.disabledProjects = state.bios.disabledProjects.filter((id) => id !== project);
@@ -141,6 +142,8 @@ export function loseProject(state: GameState, project: ProjectId): void {
 export function completeProject(state: GameState, project: ProjectId, retire: readonly ProjectId[] = [project]): void {
   state.projects[project] = PROJECT_COMPLETE;
   const retired = new Set(retire);
+  // Their relay sessions and waiting tokens go with them (#830).
+  for (const id of [project, ...retire]) delete state.relay.projects[id];
   state.projectDeck = state.projectDeck.filter((id) => !retired.has(id));
   recordShipStat(state, "projects_unlocked");
   onProjectCompleted(state, project);

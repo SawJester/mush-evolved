@@ -14,7 +14,8 @@ import type { NpcState } from "../npcs.ts";
 import type { TurnSide } from "../navigation.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { ProjectId } from "../projects.ts";
-import type { RelayPool, RelayStreak, ResearchPool } from "../relay.ts";
+import type { ProjectRelay } from "../projectRelay.ts";
+import type { RelayPool, ResearchPool } from "../relay.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
 import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
@@ -177,10 +178,10 @@ export interface GameCore {
   /** NERON projects a merchant took (TECHNO_REWRITE, merchants.ts): back to 0% and never proposed, finished or traded again (owner, 2026-11-21). Never sent. */
   lostProjects: ProjectId[];
   /**
-   * Research sample pools (`research`, assay.ts) and per-project contributor streaks (`projects`, relay.ts).
-   * Research contributor and value go only to the living in the lab (rolls and contamination never); project streaks never leave the server (only the computed gain range does).
+   * Research sample pools (`research`, assay.ts) and per-project relay sessions and waiting tokens (`projects`, projectRelay.ts).
+   * Research contributor and value go only to the living in the lab (rolls and contamination never); a project's sessions, ended ones included, and waiting tokens go only to the living who can work at a NERON core, without rolls, and a paused session only to its contributor.
    */
-  relay: { research: Record<string, ResearchPool>; projects: Record<string, RelayStreak> };
+  relay: { research: Record<string, ResearchPool>; projects: Record<string, ProjectRelay> };
   /**
    * PILGRED's repair (pilgred.ts): percent done and its relay tokens (relay.ts). Both go only to the living in a room
    * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent.

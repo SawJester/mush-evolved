@@ -1,8 +1,7 @@
 /* A terminal's window (TerminalDialog): the glowing dark frame of the iTrackie (kit.css's .kit-panel) around a
-   .cut-card like the iTrackie's, with the terminal's icon from the design kit in the title bar's bottom-right corner. Layout comes from settings.css's .settings-popup. */
-.settings-popup.terminal-popup {
-  --pad: 12px;
-  /* Centred with margins rather than settings.css's transform, which would make the popup the containing block of
+   .cut-card like the iTrackie's, with the terminal's icon from the design kit in the title bar's bottom-right corner. Layout comes from modal.css's .modal-popup. */
+.modal-popup.terminal-popup {
+  /* Centred with margins rather than modal.css's transform, which would make the popup the containing block of
      fixed children: the desktop's inventory sack (TerminalDialog) is fixed over the room view's own. */
   left: 0;
   right: 0;
@@ -14,6 +13,22 @@
   overflow: visible;
   background: none;
   border: 0;
+}
+/* On .terminal-popup alone, since the design kit's stand-ins aren't .modal-popup. */
+.terminal-popup {
+  /* The frame's thickness, the card's inner padding, and the same past the 3px gold outline. */
+  --pad: var(--modal-pad);
+  --card-pad: var(--modal-pad);
+  --card-inset: calc(var(--card-pad) + 3px);
+  /* Under the title bar's text. */
+  --header-gap: var(--modal-pad);
+}
+/* Lists in a modal keep the same spacing as its padding. */
+.terminal-body .research-list {
+  gap: var(--modal-pad);
+}
+.terminal-body .research-item + .research-item {
+  padding-top: var(--modal-pad);
 }
 /* The card itself is a .cut-card (styles/cut-card.css); corner art (NERON's core) goes on a layer of its own. */
 /* The tab row's height, measured by TerminalFrame (useTabRowHeight) since the tabs grow with the UI scale; this is the
@@ -37,19 +52,19 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding-inline: calc(1rem + 3px);
+  gap: var(--space-4);
+  padding-inline: var(--card-inset);
 }
 /* The deeper cyan of the title bar runs down to the tab line, so the card's own colour starts only below it. */
 .terminal-top {
   flex: none;
-  padding-bottom: 1rem;
+  padding-bottom: var(--card-pad);
   background: var(--terminal-header-bg);
 }
 .terminal-body {
   flex: 1;
   min-height: 0;
-  padding-block: 1rem calc(1rem + 3px);
+  padding-block: var(--card-pad) var(--card-inset);
   overflow-y: auto;
 }
 /* A tabbed terminal: the tabs sit on the tab line and only the open panel scrolls. */
@@ -68,7 +83,7 @@
   /* Above the title bar, so the tabs draw over the terminal's icon where they meet. The row's colour is a shadow of
      .terminal-top's (below), since a background here would hide the icon. */
   z-index: 2;
-  padding-inline: calc(1rem + 3px);
+  padding-inline: var(--card-inset);
 }
 .terminal-top:has(+ .terminal-body > .settings-tabs) {
   box-shadow: 0 var(--tab-row) 0 var(--terminal-header-bg);
@@ -76,7 +91,7 @@
 .terminal-body > .settings-tabs > [role="tabpanel"] {
   flex: 1;
   min-height: 0;
-  padding: 1rem calc(1rem + 3px) calc(1rem + 3px);
+  padding: var(--card-pad) var(--card-inset) var(--card-inset);
   overflow-y: auto;
 }
 
@@ -217,20 +232,22 @@
 .terminal-header {
   flex-wrap: wrap;
   /* A slightly deeper cyan than the card (as is the rest of .terminal-top), instead of the dialog's dark bar. */
-  margin: 0 calc(-1rem - 3px);
-  padding: calc(3px + 1rem) calc(1rem + 3px) 0.5rem;
+  margin: 0 calc(-1 * var(--card-inset));
+  padding: var(--card-inset) var(--card-inset) var(--header-gap);
   background: var(--terminal-header-bg);
 }
 /* A plain title takes the room left beside close and wraps its own text, so close never drops to a second line. */
-.terminal-header > .settings-title {
+.terminal-header > .modal-title {
   flex: 1 1 0;
   min-width: 0;
 }
 /* A terminal's (TerminalFrame): a flex row of the name, its actions (the phone's sack) and close, then the login below
-   across the whole bar. The icon floats right beside the login (the login wraps around it), and its picture hangs down to
-   the tab line (the tabs may run over it). flow-root makes the bar tall enough for the float. */
+   across the whole bar. The icon shares the login's grid cell, behind its text, at the right, and its picture hangs down
+   to the tab line (the tabs may run over it). The cell is tall enough for both. */
 .terminal-header.terminal-frame-header {
-  display: flow-root;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 .terminal-title-row {
   display: flex;
@@ -242,26 +259,26 @@
   min-width: 0;
 }
 .terminal-frame-header > .terminal-icon {
-  float: right;
-  margin-left: 0.75rem;
+  grid-area: 2 / 1;
+  justify-self: end;
   /* Down past the header's and .terminal-top's bottom padding to the tab line, and right past the side padding to the
      gold outline (3px). */
-  margin-right: -1.3rem;
-  margin-bottom: -1.5rem;
+  margin-right: calc(-0.3rem - var(--card-pad));
+  margin-bottom: calc(-1 * var(--header-gap) - var(--card-pad));
 }
 .terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon {
   /* And past the tab row, stopping above its 3px gold rule. */
-  margin-bottom: calc(-1.5rem - var(--tab-row) + 3px);
+  margin-bottom: calc(-1 * var(--header-gap) - var(--card-pad) - var(--tab-row) + 3px);
 }
-/* The picture, placed from the header (sticky, so its containing block): right at the gold outline, as the float's
+/* The picture, placed from the header (sticky, so its containing block): right at the gold outline, as the icon's
    margin-right puts the span, and down past .terminal-top's bottom padding to the tab line, or past the tab row to its
    gold rule. */
 .terminal-frame-header > .terminal-icon::before {
-  right: calc(1rem + 3px - 1.3rem);
-  bottom: -1rem;
+  right: calc(3px - 0.3rem);
+  bottom: calc(-1 * var(--card-pad));
 }
 .terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon::before {
-  bottom: calc(-1rem - var(--tab-row) + 3px);
+  bottom: calc(-1 * var(--card-pad) - var(--tab-row) + 3px);
 }
 .terminal-title,
 .terminal-login {
@@ -274,12 +291,23 @@
   overflow-wrap: anywhere;
 }
 
-/* The cosmetic login, under the terminal's name. Wraps on a phone rather than scrolling sideways. */
+/* The cosmetic login, under the terminal's name and over the icon, so it has the title bar's whole width. Wraps on a
+   phone rather than scrolling sideways. */
 .terminal-login {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--accent);
+}
+/* Slightly smaller, and into the right padding, so "Welcome, fbergmann. Access granted." fits one line at 360px. */
+@media (max-width: 1023px) {
+  .terminal-login {
+    margin-right: calc(-1 * var(--card-pad));
+    font-size: 0.75rem;
+  }
 }
 
 /* The Command terminal's Intergalactic tab: one big button per destination, each across the whole row. */
@@ -319,7 +347,7 @@
 .project-share-actions {
   display: flex;
   justify-content: center;
-  margin-top: var(--space-2);
+  margin-top: var(--modal-pad);
 }
 .pilgred-share-actions {
   grid-column: 1 / -1;

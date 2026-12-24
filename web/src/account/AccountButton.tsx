@@ -28,7 +28,7 @@ export function AccountButton({ account, onChange, nav = false }: { account: Acc
         <span className={nav ? "site-nav-account-name" : "account-button-name"}>{account ? account.displayName : t(($) => $.account.signIn)}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="settings-backdrop" />
+        <Dialog.Backdrop className="modal-backdrop" />
         <Dialog.Popup className="account-popup">
           <DialogHeader heading={t(($) => $.account.title)} closeLabel={t(($) => $.account.close)} />
           {account ? (

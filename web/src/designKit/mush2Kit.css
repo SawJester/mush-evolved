@@ -206,9 +206,8 @@
   font-size: 12px;
 }
 
-/* A stand-in for TerminalDialog's popup (settings.css's .settings-popup.terminal-popup), in the page flow instead of fixed. */
+/* A stand-in for TerminalDialog's popup (terminal.css's .modal-popup.terminal-popup), in the page flow instead of fixed. */
 .m2k-terminal {
-  --pad: 12px;
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 32px));
   height: 22rem;

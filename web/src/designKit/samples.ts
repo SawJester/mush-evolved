@@ -6,6 +6,7 @@ import { arriveMerchant } from "@mush2/shared/src/merchants.ts";
 import {
   act,
   addHunters,
+  auxiliaryTerminals,
   breakAll,
   channel,
   bodyTaken,
@@ -13,10 +14,12 @@ import {
   giveItems,
   givePlanet,
   giveTitle,
+  goTo,
   kill,
   lastChannel,
   moveTo,
   moveToEquipment,
+  offerProject,
   pickSkills,
   SAMPLE_SEAT,
   queue,
@@ -26,6 +29,7 @@ import {
   share,
   spend,
   thread,
+  workOnProject,
 } from "./sampleView.ts";
 
 export const humanView = sampleView(spend(giveTitle(pickSkills(sampleState(), ["pilot"]), "commander"), { ap: 3, mp: 1 }));
@@ -68,6 +72,34 @@ export const terminalSamples: { view: PlayerView; terminal: EquipmentView }[] = 
   if (!terminal) throw new Error(`No ${type} in the sample room`);
   return { view, terminal };
 });
+
+/**
+ * NERON project relay sessions (#831), one state per sample, on a project partly done before: alone with penalties, a
+ * crowded session, your own paused one beside your waiting contributions, and an auxiliary terminal where others'
+ * contributions wait, and two ended sessions before your open one.
+ */
+export const SESSION_PROJECT = "ARMOUR_CORRIDOR";
+const ship = offerProject(auxiliaryTerminals(sampleState()), SESSION_PROJECT, 20);
+const alone = workOnProject(ship, SESSION_PROJECT, "NEXUS_ROOM", 3);
+const crowded = ["p1", "p2", "p3", "p4", "p5"].reduce((s, id) => workOnProject(s, SESSION_PROJECT, "NEXUS_ROOM", 3, id), alone);
+const paused = goTo(workOnProject(alone, SESSION_PROJECT, "SICK_BAY", 2), "NEXUS_ROOM");
+const waiting = goTo(workOnProject(workOnProject(ship, SESSION_PROJECT, "SICK_BAY", 2, "p1"), SESSION_PROJECT, "SICK_BAY", 1, "p2"), "SICK_BAY");
+const leaveNexus = (s: GameState, ids: string[]) => ids.reduce((next, id) => goTo(next, "SICK_BAY", id), s);
+const twice = leaveNexus(workOnProject(workOnProject(ship, SESSION_PROJECT, "NEXUS_ROOM", 1, "p1"), SESSION_PROJECT, "NEXUS_ROOM", 1, "p2"), ["p1", "p2"]);
+const afterSessions = workOnProject(leaveNexus(workOnProject(twice, SESSION_PROJECT, "NEXUS_ROOM", 3, "p3"), ["p3"]), SESSION_PROJECT, "NEXUS_ROOM");
+const atCore = (state: GameState, note: string) => {
+  const view = sampleView(state);
+  const terminal = view.roomEquipment.find((e) => e.type === "NERON_CORE");
+  if (!terminal) throw new Error("No NERON_CORE in the sample room");
+  return { view, terminal, note };
+};
+export const projectSessionSamples = {
+  alone: atCore(alone, "alone in an open session"),
+  crowded: atCore(crowded, "a crowded session"),
+  paused: atCore(paused, "your paused session and waiting contributions"),
+  waiting: atCore(waiting, "waiting contributions at an auxiliary terminal"),
+  ended: atCore(afterSessions, "ended sessions"),
+};
 
 /** Hunters attacking: six, every kind once and a second plain hunter, at full hp and a little less. */
 const HUNTERS = 6;

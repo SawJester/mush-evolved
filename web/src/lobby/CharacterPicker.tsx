@@ -157,7 +157,7 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
       </Tabs.Root>
       <Dialog.Root open={live !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="settings-backdrop" />
+          <Dialog.Backdrop className="modal-backdrop" />
           <Dialog.Popup className="pod-dialog">
             {shown && (
               <>

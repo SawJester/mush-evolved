@@ -191,7 +191,7 @@ a.site-nav-notifications:focus-visible {
   margin: 0;
   padding: 0 var(--space-2);
 }
-/* Above the pages (their fixed toolbars are 10) but under the dialogs (settings.css's backdrop, 20), so the account
+/* Above the pages (their fixed toolbars are 10) but under the dialogs (modal.css's backdrop, 20), so the account
    dialog opened from the drawer draws over it. */
 .site-nav-backdrop {
   position: fixed;

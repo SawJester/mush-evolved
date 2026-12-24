@@ -4,6 +4,7 @@
 import { characterGivenName, type CharacterId } from "@mush2/shared";
 import { useState } from "react";
 import { standingSprite } from "../art/assets.ts";
+import { SkillIcon } from "../hud/SkillIcon.tsx";
 import { TagPills, type PillTag } from "../hud/StatusIcons.tsx";
 import { TerminalFrame } from "../hud/TerminalFrame.tsx";
 import { noop, Section } from "./KitSection.tsx";
@@ -52,6 +53,9 @@ function Primitives() {
       </fieldset>
       <p className="sub">A muted note: a hint, an empty state or a caption.</p>
       <TagPills tags={PILLS} />
+      <div>
+        <SkillIcon skill="pilot" lit alt="Pilot, lit" /> <SkillIcon skill="pilot" lit={false} alt="Pilot, dimmed" />
+      </div>
       <button type="button" className="list-row" onClick={noop}>
         <span style={{ flex: 1 }}>List row: a signal or a thread</span>
         <span>3</span>
@@ -71,7 +75,7 @@ export function PrimitivesSection() {
           its control, on a <code>label</code> or a <code>fieldset</code>), <code>.pick-tile</code> (a portrait over a
           name, toggled with <code>aria-pressed</code>), <code>.sub</code> (a muted note), <code>.tag-pill</code> (a status
           card&apos;s tags: who can see it, Permanent, its kind, and an outlined state; <code>TagPills</code> in{" "}
-          <code>hud/StatusIcons.tsx</code>) and <code>.list-row</code> (a signal or thread row: a fixed light band with a
+          <code>hud/StatusIcons.tsx</code>), <code>.skill-icon</code> (<code>SkillIcon</code>: lit up or dimmed) and <code>.list-row</code> (a signal or thread row: a fixed light band with a
           faint divider edge, the same on both surfaces). Each reads surface tokens
           (<code>--text</code>, <code>--muted</code>, <code>--field-*</code>, <code>--pick-*</code>, <code>--tag-*</code>) that{" "}
           <code>tokens.css</code> sets for the dark panels and <code>cut-card.css</code> redefines for the light card.

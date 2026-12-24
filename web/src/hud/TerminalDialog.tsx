@@ -43,7 +43,7 @@ import {
 } from "@mush2/shared";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { CHECK_ICON, itemIcon, PILGRED_CARD, PROJECT_CARDS, RESEARCH_CARDS, skillIcon, UNCHECK_ICON } from "../art/assets.ts";
+import { CHECK_ICON, COLLAPSE_ICON, EXPAND_ICON, itemIcon, PILGRED_CARD, PROJECT_CARDS, RESEARCH_CARDS, skillIcon, UNCHECK_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -53,7 +53,7 @@ import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
 import { InventoryToggle } from "./InventoryOverlay.tsx";
 import { measureBand } from "./RoomOverlay.tsx";
-import { gainHint, RelayDetails, withGain } from "./RelayDetails.tsx";
+import { gainHint, gainText, hasContributions, openSessionShare, RelayDetails, RelayLines, withGain } from "./RelayDetails.tsx";
 import { useSharedBy } from "./trackers.ts";
 import { BiosTerminal } from "./BiosTerminal.tsx";
 import { CommsCenter } from "./CommsCenter.tsx";
@@ -63,11 +63,13 @@ import { useLazyPopup } from "./lazyPopup.ts";
 import { terminalLogin } from "./terminalUsername.ts";
 import { TipCard } from "./TipCard.tsx";
 import { PlanetList } from "./PlanetList.tsx";
+import { SkillIcon } from "./SkillIcon.tsx";
 import { SkillPopover } from "./SkillPopover.tsx";
 import { PlantTerminal } from "./PlantTerminal.tsx";
 import { CommandTerminal } from "./CommandTerminal.tsx";
 import "./settings.css";
 import "./terminal.css";
+import "./projectTiles.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 import { sameTarget } from "./targets.ts";
 import { sameViewExceptSpots } from "./viewCompare.ts";
@@ -164,8 +166,8 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="settings-backdrop" />
-        <Dialog.Popup className="settings-popup terminal-popup kit-panel" aria-labelledby={titleId}>
+        <Dialog.Backdrop className="modal-backdrop" />
+        <Dialog.Popup className="modal-popup terminal-popup kit-panel" aria-labelledby={titleId}>
           {terminal && (
             <TerminalFrame
               key={terminal.id}
@@ -415,7 +417,9 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
       footer={share}
       ids={ids}
       progress={{ ...sharedProgress, ...view.projects }}
-      relay={view.relay.projects}
+      relay={terminal ? view.relay.projects : {}} // The tracker shows no session details, even beside a core (#831).
+      columns
+      cheat={(id) => view.relay.projects[id]?.cheat ?? false}
       discarded={(id) => discarded.has(id)}
       needs={(id) => {
         const skills = PROJECTS.find((p) => p.id === id)?.skills ?? [];
@@ -747,7 +751,7 @@ export interface TipList {
 }
 
 interface Checklist {
-  /** With `skill` (a project's skills), the entry is the box and the skill's icon, its name and description in the skill popover, with no text. */
+  /** With `skill` (a project's skills), the entry is just the skill's icon, lit up when met, its name and description in the skill popover. */
   items: { label: string; met: boolean; skill?: string }[];
 }
 
@@ -779,11 +783,15 @@ interface ProgressListProps {
   /** Entries that will never be available again (projects the view lists as discarded), in a Discarded tab after Done. */
   discarded?: (id: string) => boolean;
   discardedLabel?: string;
-  /** Done and discarded rows show the entry's description as a caption instead of "Complete" (projects). */
+  /** Entries you can work on only through a cheat, in a Cheat tab of their own (projects). */
+  cheat?: (id: string) => boolean;
+  /** At the terminal, the Active tab's entries are tiles in a three-column grid, like a shared project's card in chat, instead of rows (projects). */
+  columns?: boolean;
+  /** Done and discarded rows show the entry's description as a caption instead of "Complete" (projects' tracker). */
   describeFinished?: boolean;
-  /** The view's offer to work on this entry, if any. */
   /** A checklist under an item: for research what must be in the lab before it can be worked on, for projects the skills that speed it up (the button itself comes from `view.actions`). */
   needs?: (id: string) => Checklist | null;
+  /** The view's offer to work on this entry, if any. */
   option: (id: string) => ActionOption | undefined;
   /**
    * What the work button sends and the success chance it always shows (research: Progress, or the spoil while the toggle
@@ -792,7 +800,7 @@ interface ProgressListProps {
   work?: (id: string, option: ActionOption) => { option: ActionOption; chance: number } | null;
   /**
    * The work button starts the row of relay chips under the bar instead of sitting in the footer, labelled with what it
-   * would add ("Progress +6–9%") unless it sends a spoil (research).
+   * would add ("Progress +6–9%") unless it sends a spoil (research; not used by the read-only lists).
    */
   workInRelay?: boolean;
   /** Other buttons beside the work button, from the view's offers (research: Contaminate), with their tooltip text. */
@@ -871,8 +879,8 @@ function segmentStyles(marks: readonly number[], percent: number, pending: numbe
 }
 
 /**
- * A research or project's progress bar. With samples pending their assay, the bar is the trigger for a tooltip saying how
- * much is pending (hover, focus or tap), so the percent beside it stays short and never wraps. With `segments` it is a row
+ * A research or project's progress bar. With a striped part (samples pending their assay, or a project's open session),
+ * the bar is the trigger for a tooltip saying how much it is (hover, focus or tap), so the percent beside it stays short and never wraps. With `segments` it is a row
  * of separate bars with a hairline gap between them (research: one per assay mark), still one progressbar to assistive tech.
  */
 function ProgressBar({
@@ -926,29 +934,68 @@ function ProgressBar({
   );
 }
 
-type ProgressTab = "active" | "blocked" | "done" | "discarded" | "unimplemented";
-const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "discarded", "unimplemented"];
+/** An entry's checklist: a research's needs as text, a project's skills as icons that open their description. */
+function NeedsList({ needs }: { needs: Checklist }) {
+  const { t } = useTranslation();
+  return (
+    <ul>
+      {needs.items.map(({ label, met, skill }) => {
+        const state = met ? t(($) => $.research.met) : t(($) => $.research.unmet);
+        return skill ? (
+          <li key={label}>
+            <SkillPopover skill={skill} className="research-need-skill" aria-label={`${label}, ${state}`}>
+              <SkillIcon skill={skill} lit={met} alt="" />
+            </SkillPopover>
+          </li>
+        ) : (
+          <li key={label} className={met ? "research-need-met" : undefined}>
+            <img src={met ? CHECK_ICON : UNCHECK_ICON} alt={state} />
+            {label}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Brings a panel into view as it opens: on a short screen it would open below the fold. (jsdom has no scrollIntoView.) */
+const scrollToPanel = (panel: HTMLElement | null) => panel?.scrollIntoView?.({ block: "nearest" });
+
+type ProgressTab = "active" | "blocked" | "done" | "discarded" | "cheat" | "unimplemented";
+const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "discarded", "cheat", "unimplemented"];
 
 /**
  * Every research or project with its progress (only in its room until complete), its relay tokens and, when the view offers it, a button to work on it, in three
  * tabs: Active (in progress, then available), Blocked (not offered by the view, so for research the lab misses a need)
- * and Done, then (projects) Discarded, the ones that will never be available again, plus (desktop only) a last
+ * and Done, then (projects) Discarded, the ones that will never be available again, and Cheat, the ones only a cheat lets you work on, plus (desktop only) a last
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, workInRelay = false, more, view, onAction, readOnly = false, known }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, cheat, columns = false, describeFinished = false, needs, option: optionFor, work, workInRelay = false, more, view, onAction, readOnly = false, known }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
-  const allRows = ids.map((id) => ({ id, percent: progress[id] ?? 0, option: optionFor(id), discarded: discarded?.(id) ?? false }));
+  // The tile whose contributions are open under the tiles: one at a time.
+  const [inspected, setInspected] = useState<string | null>(null);
+  const inspectId = useId();
+  const allRows = ids.map((id) => ({ id, percent: progress[id] ?? 0, option: optionFor(id), discarded: discarded?.(id) ?? false, cheat: cheat?.(id) ?? false }));
   const rows = unimplemented ? allRows.filter((r) => !unimplemented(r.id)) : allRows;
   const open = rows.filter((r) => !r.discarded);
-  const pendingOf = (id: string) => relay[id]?.pending ?? 0;
+  // The striped part of the bar and what it says: research's pending samples come on top of its percent, while a
+  // project's open session is already part of it (#831).
+  const striped = (id: string, percent: number): { solid: number; stripes: number; text: string | undefined } => {
+    const session = openSessionShare(relay[id]);
+    if (session > 0) return { solid: percent - session, stripes: session, text: t(($) => $.projects.withSession, { percent, session }) };
+    const pending = relay[id]?.pending ?? 0;
+    return { solid: percent, stripes: pending, text: pending ? t(($) => $.research.withPending, { percent, pending }) : undefined };
+  };
+  const startedFirst = (list: typeof rows) => [...list.filter((r) => r.percent > 0), ...list.filter((r) => r.percent === 0)];
   const groups: Record<ProgressTab, typeof rows> = {
-    active: [...open.filter((r) => r.percent > 0 && r.percent < complete && r.option), ...open.filter((r) => r.percent === 0 && r.option)],
-    blocked: open.filter((r) => r.percent < complete && !r.option),
+    active: startedFirst(open.filter((r) => r.percent < complete && r.option && !r.cheat)),
+    blocked: open.filter((r) => r.percent < complete && !r.option && !r.cheat),
     done: open.filter((r) => r.percent >= complete),
     discarded: rows.filter((r) => r.discarded),
+    cheat: startedFirst(open.filter((r) => r.percent < complete && r.cheat)),
     unimplemented: unimplemented && !mobile ? allRows.filter((r) => unimplemented(r.id)) : [],
   };
   const shown = PROGRESS_TABS.filter((key) => key === "active" || groups[key].length > 0);
@@ -974,12 +1021,101 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
       {shown.map((key) => (
         <Tabs.Panel key={key} value={key}>
           {intro && <div className="progress-intro">{intro}</div>}
-          {groups[key].length === 0 ? <p>{t(($) => $.research.none)}</p> : renderRows(groups[key], tabLabel(key))}
+          {groups[key].length === 0 ? <p>{t(($) => $.research.none)}</p> : columns && key === "active" ? renderTiles(groups[key], tabLabel(key)) : renderRows(groups[key], tabLabel(key))}
           {footer}
         </Tabs.Panel>
       ))}
     </Tabs.Root>
   );
+
+  /**
+   * The Active tab's entries as tiles (projectTiles.css): a card with the name in its top band, the art's picture, and the
+   * skills that speed it up in its bottom band; then the bar with the percent as a badge, the work button with what it
+   * would add, its session's status lines, and a plus button that opens its contributions in a panel under all the tiles,
+   * where the chips have the window's whole width.
+   */
+  function renderTiles(list: typeof rows, listLabel: string) {
+    const openTarget = list.some((r) => r.id === inspected) && inspected ? relay[inspected] : undefined;
+    return (
+      <>
+      <ul className="project-tiles" aria-label={listLabel}>
+        {list.map(({ id, percent, option }) => {
+          const card = cards[id.toLowerCase()];
+          const target = relay[id];
+          const skills = needs?.(id);
+          const { solid, stripes, text: stripesText } = striped(id, percent);
+          const tip = { name: name(id), desc: desc?.(id), flavor: flavor?.(id), list: tipList?.(id) };
+          return (
+            <li key={id} className="project-tile">
+              <div className="project-card">
+                <div className="project-card-title">
+                  <EntryTip {...tip} trigger={<span />}>
+                    {name(id)}
+                  </EntryTip>
+                </div>
+                <EntryTip {...tip} trigger={<span className="project-card-art" />}>
+                  {card && <img src={card} alt={name(id)} />}
+                </EntryTip>
+                {/* Kept when empty, so the card has its bottom band. */}
+                <div className="project-card-skills research-needs">{skills && <NeedsList needs={skills} />}</div>
+              </div>
+              <div className="research-progress">
+                {/* Striped for the open session's share (#831). */}
+                <ProgressBar
+                  label={name(id)}
+                  percent={percent}
+                  complete={complete}
+                  pending={stripesText}
+                  style={{ "--value": Math.min(1, solid / complete), "--pending": Math.min(1, stripes / complete) } as CSSProperties}
+                />
+                {/* The progressbar already says it to assistive tech. */}
+                <span className="relay-badge project-tile-percent" aria-hidden="true">
+                  {t(($) => $.research.percent, { percent })}
+                </span>
+              </div>
+              {option && view && (
+                <ActionButton view={view} option={option} onAction={onAction} hint={workHint(id, option.chance)}>
+                  {/* The gain on its own line: beside the label it doesn't fit a third of a phone's width. */}
+                  <ActionLabel text={t(($) => $.research.work)} cost={option.cost} chance={option.chance} />
+                  {/* The space keeps the two apart in the button's accessible name. */}{" "}
+                  {target && <span className="project-tile-gain">{gainText(t, target.gain)}</span>}
+                </ActionButton>
+              )}
+              {target && (
+                <div className="project-tile-lines">
+                  <RelayLines target={target} />
+                </div>
+              )}
+              {view && hasContributions(target) && (
+                <button
+                  type="button"
+                  className="terminal-collapsible-trigger project-tile-inspect"
+                  aria-label={t(($) => $.relay.contributionsTo, { project: name(id) })}
+                  aria-expanded={inspected === id}
+                  aria-controls={inspected === id ? inspectId : undefined}
+                  onClick={() => setInspected(inspected === id ? null : id)}
+                >
+                  <img className="terminal-collapsible-icon" src={inspected === id ? COLLAPSE_ICON : EXPAND_ICON} alt="" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {view && inspected && hasContributions(openTarget) && (
+        <section key={inspected} ref={scrollToPanel} id={inspectId} className="project-contributions" aria-label={t(($) => $.relay.contributionsTo, { project: name(inspected) })}>
+          <strong>{t(($) => $.relay.contributionsTo, { project: name(inspected) })}</strong>
+          <RelayDetails target={openTarget} view={view} chipsOnly />
+        </section>
+      )}
+      </>
+    );
+  }
+
+  /** The work button's tooltip: what it adds, its odds, and whether that waits for a session (#831). */
+  function workHint(id: string, chance: number) {
+    return gainHint(t, relay[id]?.gain, chance, relay[id]?.gainWaits && t(($) => $.relay.waitingNote));
+  }
 
   function renderRows(list: typeof rows, listLabel: string) {
     return (
@@ -997,7 +1133,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 // A spoil adds nothing real, so only the true work button shows its gain.
                 const workButton = button && view && (
-                  <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={gainHint(t, relay[id]?.gain, button.option.chance)}>
+                  <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={workHint(id, button.option.chance)}>
                     <ActionLabel
                       text={workInRelay && button.option === option ? withGain(t, t(($) => $.research.work), relay[id]?.gain) : t(($) => $.research.work)}
                       cost={button.option.cost}
@@ -1006,6 +1142,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                     />
                   </ActionButton>
                 );
+                const { solid, stripes, text: stripesText } = striped(id, percent);
                 const footerButtons = (!workInRelay && option) || extras.length > 0;
                 return (
                   <li key={id} className={`research-item research-item-${kind}`}>
@@ -1026,14 +1163,14 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                         <span>{t(($) => $.research.notDone)}</span>
                       ) : (
                         <div className="research-progress">
-                          {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). */}
+                          {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). Projects: striped for the open session's share (#831). */}
                           <ProgressBar
                             label={name(id)}
                             percent={percent}
                             complete={complete}
-                            pending={pendingOf(id) ? t(($) => $.research.withPending, { percent, pending: pendingOf(id) }) : undefined}
-                            style={{ "--value": Math.min(1, percent / complete), "--pending": Math.min(1, pendingOf(id) / complete) } as CSSProperties}
-                            segments={marks && segmentStyles(marks, percent, pendingOf(id))}
+                            pending={stripesText}
+                            style={{ "--value": Math.min(1, solid / complete), "--pending": Math.min(1, stripes / complete) } as CSSProperties}
+                            segments={marks && segmentStyles(marks, solid, stripes)}
                           />
                         </div>
                       )}
@@ -1045,20 +1182,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                       <div className="research-footer">
                         {needed && (
                           <div className="research-needs">
-                            <ul>
-                              {needed.items.map(({ label, met, skill }) => (
-                                <li key={label} className={met ? "research-need-met" : undefined}>
-                                  <img src={met ? CHECK_ICON : UNCHECK_ICON} alt={met ? t(($) => $.research.met) : t(($) => $.research.unmet)} />
-                                  {skill ? (
-                                    <SkillPopover skill={skill} className="research-need-skill" aria-label={label}>
-                                      <img src={skillIcon(skill)} alt="" />
-                                    </SkillPopover>
-                                  ) : (
-                                    label
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
+                            <NeedsList needs={needed} />
                           </div>
                         )}
                         {!finished && footerButtons && (

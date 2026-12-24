@@ -9563,3 +9563,64 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 
 - **Decided (owner):** the public `delogged` notice is a danger line, so it shows in red. `deface` sets `level: "danger"`, so the existing danger behavior comes with it: the red Room tab badge while unread, and an interrupting screen-reader announcement.
 - **Checked:** the full `verify`. Not looked at in a browser.
+
+## 2026-12-23: NERON project relay sessions (#830)
+
+- **Decided (owner, in the issue):** contributions to a project pool with the people who overlap in the Nexus, replacing the per-player streak. Auxiliary terminals join a session or wait, and never open or hold one. A lone player's session pauses instead of ending. Claude chose the log line's wording and the view's field names.
+- **Built:** `shared/src/projectRelay.ts`, with one pure function deciding where a contribution goes, and `closeSessions` run on every room change and death. `STATE_VERSION` is 127: it drops the old streaks and keeps progress, and it needs a deploy of its own. The interface is #831.
+- **Worked:** the issue's test list and state sketch carried over almost unchanged, and a property test over random contributions, moves and deaths checks that progress never falls or passes the tokens' unpenalized worth.
+- **Corrected:** the leak check was first launched before any code existed, so it had nothing to review and was run again. The second run found no breach, and a comment that wrongly said waiting tokens' worth is never given: in the Nexus the gain range includes it.
+- **Not checked:** no browser check. French and Spanish need a native speaker. eMush wasn't available here to confirm its project penalty for `changes-from-emush.md`.
+
+## 2026-12-23: NERON project relay sessions, interface (#831)
+
+- **Decided (owner, in the issue):** the status lines' wording, the same at an auxiliary terminal, and +0% on the button with no note when a contribution would only wait. Claude chose to hide the held-back line on a paused session, since nobody can join it until its owner reopens it, and to keep session details out of the read-only tracker even beside a core.
+- **Built:** in `RelayDetails.tsx` and `TerminalDialog.tsx`, web only, from the view #830 already sent. The design kit has four samples made through the real rules, which the tests use too.
+- **Worked:** the samples made every state easy to look at without steering several players into the Nexus. Checked at desktop width and 360px, in English and French.
+- **Not checked:** a live game with several players at the core. French and Spanish need a native speaker (`agy` isn't installed here).
+
+## 2026-12-23: NERON project sessions, after the owner tried them (#830, #831)
+
+- **Decided (owner):** ended sessions show as chips with NERON's icon, like research's assays; waiting contributions show what they would add; the "Session open while…" line is gone; NERON's core is a three-column grid like the shared projects, with a Cheat tab for projects only the cheat offers.
+- **Built:** ended sessions are kept as `ended` batches instead of being deleted. Claude moved the gain from the work button to a line above it, since both don't fit in a third of a 360px screen, and left descriptions of done projects to their tooltip.
+- **Corrected:** the "missing" penalty marker was the No relay penalty cheat, which makes every token unpenalized; the dev game's state showed it at once.
+- **Not checked:** no browser check. French and Spanish need a native speaker.
+
+## 2026-12-23: NERON project columns, second pass (#831)
+
+- **Decided (owner):** only the Active tab uses the three columns; the other tabs keep the stacked rows. Each column has the terminal header's colour, the percent has a fixed height, and the work button is as wide as the column with the gain inside it.
+- **Corrected:** the gain first went on the button's one line, which overflowed at 360px (measured in the design kit), so it is a second line in the button. A more specific rule in `terminal.css` then kept the button one line tall; the measured heights showed it.
+- **Checked:** sizes measured in the design kit at 360px and desktop width, in English and French. Nobody looked at screenshots.
+
+## 2026-12-23: Terminal card padding on phones
+
+The owner asked why the terminals' tab panel padding was hard-coded and so wide on phones. The rule predated any use of the spacing tokens in `terminal.css`, and the same `1rem + 3px` was repeated in the title bar, tab row, body and icon offsets. They now share `--card-pad` (`--space-4`, or `--space-2` below 1024px) and `--card-inset` (that plus the 3px gold outline), set on `.terminal-popup`. Needed correction: the variables first went on `.settings-popup.terminal-popup`, which the design kit's stand-ins don't match. Checked in the design kit at 360px and 1600px; `terminalShots.ts` failed at the character picker, so not in a live game.
+
+## 2026-12-23: Terminal login on one line, level project tiles (#831)
+
+- **Changed (owner's requests):** the terminal icon now sits behind the login text instead of floating beside it, and the login is slightly smaller on phones. A row of project tiles shares its lines with CSS subgrid, so a long name no longer pushes one tile's bar and button down. The "Waiting: not counted until..." line moved from the tile into each waiting chip's details.
+- **Choice:** the owner asked for a fixed height for the names; subgrid was used instead, since names run from one to three lines at 360px and a fixed height would either cut some off or leave a gap under short ones.
+- **Checked:** measured in the design kit at 360px (English, French) and 1600px with names of one to three lines. Moving the icon alone did not fit the login at 360px; measuring showed it was 4px short.
+
+## 2026-12-24: One compact spacing for every modal, and the modal frame out of settings.css
+
+- Every framed modal now takes its spacing from two tokens in `hud/modal.css`: `--modal-margin` (`--space-1`) and `--modal-pad` (`--space-1` on phones, `--space-2` on desktop) for the frame, the card padding and the gaps in lists and project tiles. It was first applied to the NERON core's window only; the owner then asked for it on all modals. Gaps between a window's sections and form controls are unchanged, and so is the original game's pop-up box.
+- `.settings-popup` had become every modal's frame, so it is now `.modal-popup` (with `.modal-backdrop` and `.modal-title`), imported by `settings.css` so the cascade order is unchanged. Windows set `--modal-width` instead of repeating the width sums.
+
+## 2026-12-24: Project cards drawn in CSS, and a shared lit-up skill icon
+
+- **Changed (owner's requests):** the NERON core's Active tab shows each project as its card at double size, with the original's two bands redrawn in CSS (`hud/projectTiles.css`): the name in the top one, the skills that speed it up in the bottom one, only the picture cropped from the art. The percent is a badge on the bar's top edge. Gold cards are drawn blue too (owner).
+- **Skill icons:** the checkboxes beside a project's skills are gone. `SkillIcon` (`hud/SkillIcon.tsx`) is lit up with a green glow or dimmed, shared with the merchants' deals, which had their own dimming. The state is also in the button's accessible name.
+- **Checked:** every card's picture sits in the same window of the 50x75 art. Measured in the design kit at 360px (en, fr, es), 412px and 1600px with every project name: at most three lines and no overflow. "Desmantelamiento" and two other long words don't fit a line and break.
+
+## 2026-12-24: Dividers between project tiles
+
+- **Changed (owner's requests):** the NERON core's Active tab has a thin divider between its three tiles instead of a background and padding on each, so each tile's content is wider on phones. A card's skill icons are spaced evenly across its bottom band.
+- **Explained, not changed:** the owner saw no penalty on new contributions after turning the No relay penalty cheat off. Tokens made with the cheat on stay in the session and count as other contributors, so they still break up the streak.
+- **Checked:** measured in the design kit at 360px, 412px and 1600px, with a screenshot at 360px.
+
+## 2026-12-24: Project contributions behind a plus button
+
+- **Decided (owner):** the relay tokens didn't fit a phone's tile, so they are hidden until a plus button (the collapsibles') at the tile's bottom is pressed. Claude suggested opening them in one full-width panel under all the tiles, not in the narrow tile. The owner rejected a summary button with busts, since it would overflow past three or four contributors.
+- **Built:** one project open at a time, on both layouts. The paused and held-back lines stay on the tile.
+- **Checked:** all five design kit samples measured at 360px and 1600px with the panel open: no overflow. The panel's fr/es heading needs a native speaker.
