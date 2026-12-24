@@ -9607,3 +9607,7 @@ The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from 
 - **Decision:** `GameView` turns a push into a generic "follows"; `party.ts` and `walkGoals.ts` (pure) hold who goes with whom and everyone's goals, moved out of `IsoRoom`. `ActingOn.party` (`bring`, `leave`, `stay`) says what an action does to the pair.
 - **What worked:** agreeing the plan before touching code, and new tests checked to fail without their fix.
 - **Needed correction:** the first version's tests started at the room change, so they never saw the time before it, where the owner found the bug at once. No visual check was done.
+
+## 2026-12-24: Replay controls: no visible search text
+
+The owner asked for the "Looking for the next step…" text to go from the replay controls, because text coming and going there shifted the buttons. Removed on desktop and phone; the fixed-size, screen-reader-only status line still announces a search.

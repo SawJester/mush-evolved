@@ -387,12 +387,6 @@ button.replay-older-build:focus-visible {
   background: var(--accent);
 }
 
-.replay-searching {
-  color: var(--muted);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
 /* Following a channel (#655): the desktop picker's trigger stays narrow. */
 .replay-channel {
   min-width: 0;
