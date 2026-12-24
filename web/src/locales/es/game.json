@@ -1205,6 +1205,7 @@
     }
   },
   "pilgred": {
+    "name": "PILGRED",
     "label": "Reparación de PILGRED",
     "desc": "El reactor PILGRED. La única forma conocida de viajar más rápido que la luz cuando partió el Daedalus. Repararlo quizá os permita volver a Sol.",
     "share": "Compartir estado",
@@ -3054,8 +3055,8 @@
     "notDone": "Sin completar",
     "basics": "Nociones de investigación",
     "basicsWhat": "La investigación es la forma en que la tripulación inventa nuevas herramientas, medicinas y armas contra los Mush. Cada investigación tiene una barra que se llena del 0 % al 100 %. Al llegar al 100 %, la investigación se completa y su efecto se aplica a toda la nave desde ese momento.",
-    "basicsWork": "Para ayudar, ve al Laboratorio y pulsa Progresar en una investigación. Cuesta {{ap}} PA y entrega una muestra que hace avanzar la barra. El trabajo de laboratorio ensucia: puedes ensuciarte, y no podrás volver a investigar hasta que te hayas duchado.",
-    "basicsTeam": "La investigación avanza más rápido en equipo. Dentro de un mismo ensayo, las muestras seguidas de una misma persona valen cada vez menos, así que turnarse con los compañeros es mejor que una sola persona lo haga todo. Los Biólogos, Médicos y tripulantes Polivalentes aportan mucho más por muestra. Cada botón Progresar muestra cuánto añadirías ahora mismo.",
+    "basicsWork": "Para ayudar, ve al Laboratorio y pulsa el botón bajo la barra de una investigación. Cuesta {{ap}} PA y entrega una muestra que hace avanzar la barra. El trabajo de laboratorio ensucia: puedes ensuciarte, y no podrás volver a investigar hasta que te hayas duchado.",
+    "basicsTeam": "La investigación avanza más rápido en equipo. Dentro de un mismo ensayo, las muestras seguidas de una misma persona valen cada vez menos, así que turnarse con los compañeros es mejor que una sola persona lo haga todo. Los Biólogos, Médicos y tripulantes Polivalentes aportan mucho más por muestra. La insignia de cada botón muestra cuánto añadirías ahora mismo.",
     "basicsNeeds": "Algunas investigaciones necesitan algo antes de que se pueda trabajar en ellas: un objeto en el laboratorio (en el suelo o en manos de alguien allí), Chun en la sala o un Mush muerto. Mientras tanto esperan en la pestaña Bloqueado, con lo que necesitan en una lista.",
     "spoil": "Estropear las muestras",
     "contaminate": "Contaminar una muestra",
@@ -3068,8 +3069,8 @@
     "tokens": "Contribuciones",
     "token": "{{name}}: {{percent}} %",
     "unknown": "Alguien",
-    "withGain": "{{action}} {{gain}}",
     "gainHint": "Añade {{gain}} de progreso.",
+    "gainPenalized": "Se aplica tu penalización por repetición.",
     "failChance": "Probabilidad de fallo: {{percent}} %.",
     "samples": "Muestras",
     "tokenPending": "{{name}}: {{percent}} %, pendiente",
@@ -3356,7 +3357,7 @@
     "xylophUndeciphered": "Aún sin descifrar.",
     "neronTitle": "Actualización de NERON",
     "neronVersion": "NERON versión {{version}}",
-    "neronProgress": "{{percent}} % hacia la próxima actualización. Cada actualización termina un proyecto de NERON.",
+    "neronNote": "Cada actualización termina un proyecto de NERON.",
     "neronUpgrade": "Mejorar",
     "rebelStatus": {
       "complete": "Completada",

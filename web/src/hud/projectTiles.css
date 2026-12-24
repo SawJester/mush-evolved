@@ -71,6 +71,14 @@
     calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
   );
 }
+/* PILGRED's card stands alone, so it is always 3x (owner, 2026-12-24) and has rows of its own. */
+.pilgred-repair > .project-card {
+  --px: calc(1px * var(--ui-art-3));
+  grid-row: auto;
+  grid-template-rows: auto;
+  height: auto;
+  text-align: center;
+}
 .project-card-title,
 .project-card-skills {
   display: flex;
@@ -125,21 +133,9 @@
   outline-offset: -2px;
 }
 
-/* The bar, with the percent as a badge centred on its top edge; the padding is the badge's upper half. */
 .project-tile > .research-progress {
-  position: relative;
   grid-row: 4;
   justify-self: stretch;
-  padding-top: 0.5rem;
-}
-.project-tile-percent {
-  position: absolute;
-  top: 0.5rem;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 0.75rem;
-  /* The bar under it keeps its tooltip. */
-  pointer-events: none;
 }
 .project-tile > button {
   grid-row: 5;
@@ -155,16 +151,13 @@
   border: 1px solid var(--terminal-rule);
   background: var(--terminal-header-bg);
 }
-/* As wide as the tile and two lines tall: the action, then what it would add. The long selector outranks terminal.css's
-   one-line size for a terminal's action buttons. */
+/* As wide as the tile. The long selector outranks terminal.css's padding and font size for a terminal's action buttons. */
 .terminal-body .project-tiles > .project-tile > button[data-action] {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   justify-self: stretch;
   min-width: 0;
-  height: auto;
   margin: 0;
   padding: 0.25rem;
   font-size: 0.8rem;

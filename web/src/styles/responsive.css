@@ -379,13 +379,12 @@
 
 /* Phone inspect: the target (portrait or item) on the left in a 16:9 box, the actions on the right. */
 @media (max-width: 1023.98px) {
-  /* A terminal's research or project row: the title takes the full width above the card, with the percent at
-     their right (settings.css). */
+  /* A terminal's research or project row: the title takes the full width above the card (settings.css). */
   li.research-item {
     grid-template-areas:
-      "title title pct"
-      "card body body"
-      "card footer footer";
+      "title title"
+      "card body"
+      "card footer";
   }
   /* Narrower work buttons, so a project's two skills and the button share a line at 360px (settings.css). */
   li.research-item .research-actions > button {

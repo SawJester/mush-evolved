@@ -1188,6 +1188,7 @@
     }
   },
   "pilgred": {
+    "name": "PILGRED",
     "label": "PILGRED repair",
     "desc": "The PILGRED reactor. The only known way to travel faster than light when the Daedalus left. Repairing it may let you return to Sol.",
     "share": "Share status",
@@ -2963,8 +2964,8 @@
     "notDone": "Not complete",
     "basics": "Research basics",
     "basicsWhat": "Research is how the crew invents new tools, medicines and weapons against the Mush. Each research has a bar that fills from 0% to 100%. When it reaches 100%, the research is complete and its effect works for the whole ship from then on.",
-    "basicsWork": "To help, come to the Laboratory and press Progress on a research. It costs {{ap}} AP and hands in a sample that moves the bar forward. Lab work is messy: you might get dirty, and you can't research again until you've showered.",
-    "basicsTeam": "Research goes fastest as a team. Within one assay, samples from the same person in a row are worth less each time, so taking turns with crewmates beats one person doing it all. Biologists, Medics and Polyvalent crewmates add a lot more per sample. Each Progress button shows how much you would add right now.",
+    "basicsWork": "To help, come to the Laboratory and press the button under a research's bar. It costs {{ap}} AP and hands in a sample that moves the bar forward. Lab work is messy: you might get dirty, and you can't research again until you've showered.",
+    "basicsTeam": "Research goes fastest as a team. Within one assay, samples from the same person in a row are worth less each time, so taking turns with crewmates beats one person doing it all. Biologists, Medics and Polyvalent crewmates add a lot more per sample. The badge on each button shows how much you would add right now.",
     "basicsNeeds": "Some researches need something before anyone can work on them: an item in the lab (on the floor or held by someone there), Chun in the room, or a Mush who has died. Until then they wait in the Blocked tab, with what they need listed.",
     "spoil": "Spoil samples",
     "contaminate": "Contaminate a sample",
@@ -2977,8 +2978,8 @@
     "tokens": "Contributions",
     "token": "{{name}}: {{percent}}%",
     "unknown": "Someone",
-    "withGain": "{{action}} {{gain}}",
     "gainHint": "Adds {{gain}} progress.",
+    "gainPenalized": "Your repeat penalty applies.",
     "failChance": "Failure chance: {{percent}}%.",
     "samples": "Samples",
     "tokenPending": "{{name}}: {{percent}}%, pending",
@@ -3265,7 +3266,7 @@
     "xylophUndeciphered": "Not yet deciphered.",
     "neronTitle": "NERON update",
     "neronVersion": "NERON version {{version}}",
-    "neronProgress": "{{percent}}% toward the next update. Each update completes a NERON project.",
+    "neronNote": "Each update completes a NERON project.",
     "neronUpgrade": "Upgrade",
     "rebelStatus": {
       "complete": "Complete",

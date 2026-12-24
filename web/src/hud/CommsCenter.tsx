@@ -6,13 +6,15 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
+import { ProgressButton, ProgressWork } from "./ProgressWork.tsx";
+import { gainHint } from "./RelayDetails.tsx";
 import { Signals } from "./Signals.tsx";
 import { EntryTip } from "./TerminalDialog.tsx";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
@@ -79,26 +81,13 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
 
           <section className="research-item" aria-label={t(($) => $.comms.neronTitle)}>
             <div className="research-body">
-              <div className="research-title">
-                <strong>{t(($) => $.comms.neronVersion, { version: screen.neron.version })}</strong>
+              <strong>{t(($) => $.comms.neronVersion, { version: screen.neron.version })}</strong>
+              <ProgressWork label={t(($) => $.comms.neronTitle)} percent={screen.neron.progress} complete={100}>
                 {neron && (
-                  <ActionButton view={view} option={neron} onAction={onAction}>
-                    <ActionLabel text={t(($) => $.comms.neronUpgrade)} cost={neron.cost} chance={neron.chance} />
-                  </ActionButton>
+                  <ProgressButton big view={view} option={neron} onAction={onAction} text={t(($) => $.comms.neronUpgrade)} target={screen.neron} hint={gainHint(t, screen.neron.gain, neron.chance)} />
                 )}
-              </div>
-              <div className="research-progress">
-                <div
-                  className="kit-progress neron"
-                  role="progressbar"
-                  aria-label={t(($) => $.comms.neronTitle)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={screen.neron.progress}
-                  style={{ "--value": screen.neron.progress / 100 } as CSSProperties}
-                />
-              </div>
-              <span className="sub">{t(($) => $.comms.neronProgress, { percent: screen.neron.progress })}</span>
+              </ProgressWork>
+              <span className="sub">{t(($) => $.comms.neronNote)}</span>
             </div>
           </section>
         </div>

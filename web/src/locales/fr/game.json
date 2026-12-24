@@ -1205,6 +1205,7 @@
     }
   },
   "pilgred": {
+    "name": "PILGRED",
     "label": "Réparation de PILGRED",
     "desc": "Le réacteur PILGRED. La seule façon de voyager plus vite que la lumière connue au moment du départ du Daedalus. Sa remise en état vous permettra peut-être de retourner sur Sol.",
     "share": "Partager l'état",
@@ -3099,8 +3100,8 @@
     "notDone": "Non terminée",
     "basics": "Bases de la recherche",
     "basicsWhat": "La recherche permet à l'équipage d'inventer de nouveaux outils, médicaments et armes contre les Mush. Chaque recherche a une barre qui se remplit de 0 % à 100 %. À 100 %, la recherche est terminée et son effet s'applique à tout le vaisseau à partir de ce moment.",
-    "basicsWork": "Pour aider, venez au Laboratoire et appuyez sur Progresser sur une recherche. Cela coûte {{ap}} PA et dépose un échantillon qui fait avancer la barre. Le travail en labo est salissant : vous pouvez vous salir, et vous ne pourrez plus faire de recherche avant de vous être douché.",
-    "basicsTeam": "La recherche avance plus vite en équipe. Au sein d'une même analyse, les échantillons d'une même personne à la suite valent de moins en moins, donc se relayer avec ses équipiers vaut mieux qu'une seule personne qui fait tout. Les Biologistes, Médecins et équipiers Polyvalents apportent beaucoup plus par échantillon. Chaque bouton Progresser indique combien vous ajouteriez maintenant.",
+    "basicsWork": "Pour aider, venez au Laboratoire et appuyez sur le bouton sous la barre d'une recherche. Cela coûte {{ap}} PA et dépose un échantillon qui fait avancer la barre. Le travail en labo est salissant : vous pouvez vous salir, et vous ne pourrez plus faire de recherche avant de vous être douché.",
+    "basicsTeam": "La recherche avance plus vite en équipe. Au sein d'une même analyse, les échantillons d'une même personne à la suite valent de moins en moins, donc se relayer avec ses équipiers vaut mieux qu'une seule personne qui fait tout. Les Biologistes, Médecins et équipiers Polyvalents apportent beaucoup plus par échantillon. Le badge de chaque bouton indique combien vous ajouteriez maintenant.",
     "basicsNeeds": "Certaines recherches ont besoin de quelque chose avant qu'on puisse y travailler : un objet dans le labo (au sol ou porté par quelqu'un sur place), Chun dans la pièce, ou un Mush mort. En attendant, elles restent dans l'onglet Bloqué, avec la liste de ce qu'il leur faut.",
     "spoil": "Gâcher les échantillons",
     "contaminate": "Contaminer un échantillon",
@@ -3113,8 +3114,8 @@
     "tokens": "Contributions",
     "token": "{{name}} : {{percent}} %",
     "unknown": "Quelqu'un",
-    "withGain": "{{action}} {{gain}}",
     "gainHint": "Ajoute {{gain}} de progression.",
+    "gainPenalized": "Votre pénalité de répétition s'applique.",
     "failChance": "Risque d’échec : {{percent}} %.",
     "samples": "Échantillons",
     "tokenPending": "{{name}} : {{percent}} %, en attente",
@@ -3401,7 +3402,7 @@
     "xylophUndeciphered": "Pas encore déchiffrée.",
     "neronTitle": "Mise à jour de NERON",
     "neronVersion": "NERON version {{version}}",
-    "neronProgress": "{{percent}} % vers la prochaine mise à jour. Chaque mise à jour termine un projet NERON.",
+    "neronNote": "Chaque mise à jour termine un projet NERON.",
     "neronUpgrade": "Améliorer",
     "rebelStatus": {
       "complete": "Terminée",

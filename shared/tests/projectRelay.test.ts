@@ -92,6 +92,28 @@ describe("project relay sessions (#830)", () => {
     expect(s.projects[P]!).toBeLessThanOrEqual(6 * (B + (B >> 1)));
   });
 
+  it("flags a contribution that would take the repeat penalty, and only then", () => {
+    const penalized = (s: GameState, id: string) => viewFor(s, id).relay.projects[P]!.penalized;
+    let s = ship();
+    setRoom(s, player(s, "p0"), "NEXUS_ROOM");
+    setRoom(s, player(s, "p1"), "NEXUS_ROOM");
+    expect(penalized(s, "p0")).toBeUndefined();
+    s = work(s, "p0", "NEXUS_ROOM");
+    expect(penalized(s, "p0")).toBe(true);
+    // p1 would break p0's streak, not take a penalty.
+    expect(penalized(s, "p1")).toBeUndefined();
+    s = work(s, "p1", "NEXUS_ROOM");
+    expect(penalized(s, "p0")).toBeUndefined();
+    s = work(s, "p0", "NEXUS_ROOM");
+    expect(penalized(s, "p0")).toBe(true);
+    player(s, "p0").cheats = ["noRelayPenalty"];
+    expect(penalized(s, "p0")).toBeUndefined();
+
+    // Contributions that only wait count against each other too.
+    s = work(ship(), "p0", "SICK_BAY");
+    expect(viewFor(s, "p0").relay.projects[P]).toMatchObject({ gainWaits: true, penalized: true });
+  });
+
   it("an auxiliary terminal joins an open session, but never opens one or holds one", () => {
     let s = work(ship(), "p0", "SICK_BAY");
     expect(statuses(s)).toEqual(["waiting"]);

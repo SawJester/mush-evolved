@@ -93,6 +93,7 @@ export function publicConfigView(state: Readonly<GameState>): PublicConfig {
     merchantDealAp: state.config.merchants.deal.cost.ap,
     missionApGranted: state.config.commanderMission.apGranted,
     researchSpoilChance: state.config.research.spoilChance,
+    researchAssayMarks: [...state.config.research.assayMarks],
     researchAp: state.config.research.cost.ap,
     projectAp: state.config.project.cost.ap,
     pilgredAp: state.config.pilgred.cost.ap,

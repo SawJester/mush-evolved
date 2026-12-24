@@ -178,23 +178,18 @@ button.bios-switch:focus-visible {
   }
 }
 
-/* A list row: the card on the left; beside it the title row with the percent at its right edge, then the bar, then the
+/* A list row: the card on the left; beside it the title row, then the bar with the percent in it, then the
    footer (checklist left, work buttons right). On a phone (responsive.css) the title row spans the card too, so a title
-   isn't squeezed into the space left by the card and percent. */
+   isn't squeezed into the space left by the card. */
 li.research-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
-    "card title pct"
-    "card body body"
-    "card footer footer";
+    "card title"
+    "card body"
+    "card footer";
   column-gap: 0.5rem;
   row-gap: 0.25rem;
-}
-li.research-item > .research-percent {
-  grid-area: pct;
-  align-self: center;
-  white-space: nowrap;
 }
 /* The checklist and the buttons share a line while they fit, the buttons at its right; otherwise they wrap, and the
    checklist wraps inside itself. */
@@ -320,6 +315,40 @@ li.research-item .research-title {
   background: repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px);
 }
 
+/* A bar twice the usual height, with the percent as a badge at its right end, --space-1 clear of its 2px edges
+   (TallProgressBar in ProgressWork.tsx). */
+.research-progress.tall {
+  position: relative;
+}
+.research-progress.tall .kit-progress {
+  /* kit.css's fill for the 16px bar, with its stops in percent so it stretches. */
+  --fill: linear-gradient(#e0f7bf 10%, #a8ea40 10% 20%, #91e400 20% 40%, #8fe400 40% 50%, #84e100 50% 60%, #71dd00 60% 70%, #58d700 70% 80%, #3ccf00 80% 90%, #1fc900 90%);
+  height: 2rem;
+}
+.research-progress.tall > .progress-badge {
+  position: absolute;
+  inset-block: calc(2px + var(--space-1));
+  right: calc(2px + var(--space-1));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-1);
+  font-size: 0.875rem;
+  /* The bar under it keeps its tooltip. */
+  pointer-events: none;
+}
+
+/* A tall bar over its big work button, each as wide as the row (ProgressWork: PILGRED and NERON's update). */
+.progress-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.progress-work > button.big {
+  width: 100%;
+  margin: 0;
+}
+
 /* Relay tokens (RelayDetails.tsx). */
 /* The row under a target's bar (#722): a research's Progress button first, then the verified batch chips, then the
    pending sample chips (or PILGRED's tokens), wrapping on a phone. Each list wraps inside itself too. */
@@ -430,6 +459,12 @@ li.research-item .research-title {
   line-height: 0.875rem;
   text-align: center;
 }
+/* On a button (ActionLabel's badge): sized with the label, which shrinks to fit, and without the button's text shadow. */
+.action-label .relay-badge {
+  font-size: 0.85em;
+  line-height: 1.2;
+  text-shadow: none;
+}
 /* Warning, a batch with a spoiled sample: the iTrackie tabs' amber badge (itrackie.css). */
 .relay-badge.warning {
   background: var(--tint-warning);
@@ -440,13 +475,15 @@ li.research-item .research-title {
   background: var(--tint-danger);
   border-color: #790108;
 }
-/* Research's bar split at its assay marks (each quarter its own bar), with a hairline gap between them. */
+/* Research's bar split at its assay marks, with a hairline gap between the parts. Each part's flex-grow is the percent it
+   covers (segmentStyles in ProgressWork.tsx). */
 .progress-segments {
   display: flex;
   gap: 2px;
 }
 .progress-segments > .kit-progress {
-  flex: 1 1 0;
+  flex-shrink: 1;
+  flex-basis: 0;
   min-width: 0;
 }
 /* A bar with a striped part opens a tooltip saying how much it is. */

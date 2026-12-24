@@ -354,6 +354,8 @@ describe("NERON projects", () => {
         waiting: 0,
         // p0's top roll goes to their first token, the one without a penalty, so it adds 1 more than half of 10 (relay.ts).
         gain: id === "p0" ? { min: 10, max: 16 } : { min: 12, max: 18 },
+        // Only p0 would repeat.
+        ...(id === "p0" && { penalized: true }),
         tokens: [],
         sessions: [{ room: "NEXUS_ROOM", status: "open", percent: s.projects.FLOOR_HEATING, holders: ["p0"], tokens: [{ by: "p0", value: s.projects.FLOOR_HEATING, day: 1 }] }],
         batches: [],

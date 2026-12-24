@@ -10,7 +10,7 @@ import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgre
 import { offeredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
-import { contributionGain, poolProgress, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
+import { contributionGain, poolProgress, repeatPenalized, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
 import { holdersHere, planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
@@ -41,6 +41,7 @@ function researchView(state: Readonly<GameState>, pool: Readonly<ResearchPool> |
   return {
     waiting,
     gain: contributionGain(pendingPool, config, you, RESEARCH_SKILLS, left, bonus, flat),
+    ...(repeatPenalized(p.pending, config, tokenWith(0, config, you, RESEARCH_SKILLS, bonus, flat)) && { penalized: true as const }),
     pending: progress,
     tokens: p.pending.map((t, i) => withPenalty({ by: t.by, value: values[i]!, pending: true as const, ...madeOn(state, t) }, penalties[i]!)),
     batches: batches.map((b) => {
@@ -59,7 +60,12 @@ function researchView(state: Readonly<GameState>, pool: Readonly<ResearchPool> |
 function targetView(state: Readonly<GameState>, pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0, flat = 0): RelayTargetView {
   const p = pool ?? EMPTY;
   const { waiting, values } = poolProgress(p, config, complete);
-  return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus, flat), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })) };
+  return {
+    waiting,
+    gain: contributionGain(p, config, you, skills, complete, bonus, flat),
+    ...(repeatPenalized(p.tokens, config, tokenWith(0, config, you, skills, bonus, flat)) && { penalized: true as const }),
+    tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })),
+  };
 }
 
 /**
@@ -79,8 +85,9 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
   const waitingBatches = batches.filter((b) => b.status === "waiting");
   const waitingPool = waitingBatches.flatMap((b) => b.tokens);
   const waits = plan.batch.status === "waiting";
+  const yours = (roll: number) => tokenWith(roll, config, you, projectSkillsFor(id, you), 0, flat);
   const gain = (roll: number) => {
-    const token = tokenWith(roll, config, you, projectSkillsFor(id, you), 0, flat);
+    const token = yours(roll);
     return waits ? waitingGain(waitingPool, config, token, left) : plannedGain(plan, config, token, left);
   };
   const withWorth = (tokens: readonly RelayToken[]) => {
@@ -104,6 +111,7 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
   return {
     waiting: Math.min(left, waiting),
     gain: { min: gain(maxed ? TOP_ROLL : 0), max: gain(TOP_ROLL) },
+    ...(repeatPenalized(waits ? waitingPool : [...plan.batch.tokens, ...plan.absorbed], config, yours(0)) && { penalized: true as const }),
     ...(waits && { gainWaits: true as const }),
     ...(cheat && { cheat: true as const }),
     tokens: [],

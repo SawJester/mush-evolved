@@ -14,6 +14,7 @@ import { neronAnnounce } from "./chat.ts";
 import { grantGlory } from "./glory.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
+import { neronProgress } from "./modifiers.ts";
 import { availableProjects, projectActive } from "./projects.ts";
 import { completeProject } from "./projectEffects.ts";
 import { roll, rollInt } from "./rng.ts";
@@ -331,7 +332,17 @@ export function applyXyloph(state: GameState, entry: XylophEntryId): void {
  */
 export function rollNeronGain(state: GameState): number {
   const draw = rollInt(state, state.config.comms.neron.rollMax) + 1;
-  return Math.ceil(draw / Math.max(1, state.comms.neron.version));
+  return neronGainOf(state, draw);
+}
+
+/** What a `draw` of 1 to rollMax is worth at NERON's current version. */
+const neronGainOf = (state: Readonly<GameState>, draw: number): number => Math.ceil(draw / Math.max(1, state.comms.neron.version));
+
+/** How much one update by `player` would add now, over its draw, capped at what is left. Pure: nothing is drawn. */
+export function neronGainRange(state: Readonly<GameState>, player: Readonly<PlayerState>): { min: number; max: number } {
+  const left = NERON_UPDATE_COMPLETE - state.comms.neron.progress;
+  const gain = (draw: number) => Math.min(left, neronProgress(state, player, neronGainOf(state, draw)));
+  return { min: gain(1), max: gain(state.config.comms.neron.rollMax) };
 }
 
 /**
@@ -362,7 +373,7 @@ export function commsTerminalView(state: Readonly<GameState>, viewer: Readonly<P
     solChance: comms.solChance,
     xylophLeft: xylophLeft(state).length,
     xylophFound: XYLOPH_IDS.filter((id) => xylophFound(state, id)),
-    neron: { ...comms.neron },
+    neron: { ...comms.neron, gain: neronGainRange(state, viewer) },
   };
   const signals = signalsView(state, viewer);
   if (!signals) return view;

@@ -160,6 +160,11 @@ export function contributionGain(pool: Readonly<RelayPool>, config: Readonly<Rel
   return { min: after(0), max: after(TOP_ROLL) };
 }
 
+/** Whether adding `token` beside `tokens` costs its maker a relay penalty: the best ordering then holds more penalty than before. */
+export function repeatPenalized(tokens: readonly Readonly<RelayToken>[], config: Readonly<RelayProgressConfig>, token: Readonly<RelayToken>): boolean {
+  return sum(arrangeTokens([...tokens, token], config.relayPenalty)) > sum(arrangeTokens(tokens, config.relayPenalty));
+}
+
 /** Adds this player's token to `pool` and returns the target's new progress. */
 export function contribute(state: GameState, pool: RelayPool, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], complete = 100, bonus = 0): number {
   pool.tokens.push(makeToken(state, config, player, skills, bonus));

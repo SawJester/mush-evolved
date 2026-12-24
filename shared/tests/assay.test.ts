@@ -39,6 +39,19 @@ const keys = (s: GameState, id: PlayerId) => viewFor(s, id).log.map((e) => e.key
 const sample = (by: PlayerId, contaminatedBy?: PlayerId): Sample => ({ by, base: 6, roll: 0, ...(contaminatedBy && { contaminatedBy }) });
 
 describe("research assays", () => {
+  it("has marks in ascending order that end at complete, or a research could never finish", () => {
+    expect(MARKS).toEqual([...MARKS].sort((a, b) => a - b));
+    expect(MARKS.at(-1)).toBe(RESEARCH_COMPLETE);
+  });
+
+  it("assays at the ship's own marks, evenly spaced or not, and sends them in the view", () => {
+    const s = game(0, 7, [10, 70, 100]);
+    expect(viewFor(s, "p0").config.researchAssayMarks).toEqual([10, 70, 100]);
+    const marks = s.config.research.assayMarks;
+    const at = (base: number) => assayDue({ tokens: [], pending: [{ by: "p0", base, roll: 0 }], batches: [] }, R.progress, marks, RESEARCH_COMPLETE);
+    expect([at(9), at(10)]).toEqual([false, true]);
+  });
+
   it("uses the configured 12% base spoil chance", () => {
     expect(R.spoilChance).toBe(0.12);
   });

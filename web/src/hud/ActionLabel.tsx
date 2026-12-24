@@ -35,7 +35,8 @@ function useFitText(content: string) {
 /**
  * Button content for an action: the icon of the resource that pays for it in place of AP (`cost.paidBy`, a Computer
  * point, a care point...), bold AP cost and the action icon (only when it costs AP), then the label,
- * then the chance of success in parentheses when the action can fail, then an icon when it is private, secret or covert.
+ * then the chance of success in parentheses when the action can fail, then an icon when it is private, secret or covert,
+ * then, always last, a badge (what the action would add).
  */
 export function ActionLabel({
   text,
@@ -43,6 +44,8 @@ export function ActionLabel({
   chance = 1,
   visibility = "public",
   showChance = false,
+  hideText = false,
+  badge,
 }: {
   text: string;
   cost: ActionCost;
@@ -50,10 +53,14 @@ export function ActionLabel({
   visibility?: ActionVisibility;
   /** Show the chance even at 100% (the research lab's Progress button, which flips to a sure spoil). */
   showChance?: boolean;
+  /** Keep `text` for screen readers only (the Progress buttons, whose badge says enough). */
+  hideText?: boolean;
+  /** A badge at the end, red with a `penalty`: the words that say so to a screen reader. */
+  badge?: { text: string; penalty?: string | undefined } | undefined;
 }) {
   const { t } = useTranslation();
   const { paidBy } = cost;
-  const ref = useFitText(`${text}|${cost.ap}|${paidBy}|${chance}|${visibility}`);
+  const ref = useFitText(`${text}|${cost.ap}|${paidBy}|${chance}|${visibility}|${hideText}|${badge?.text}`);
   return (
     <span className="action-label" ref={ref}>
       {paidBy && <img src={RESOURCE_ICONS[paidBy]} alt="" />}
@@ -63,11 +70,18 @@ export function ActionLabel({
           <img src={ACTION_ICON} alt="" />
         </>
       )}
-      {text}
+      {hideText ? <span className="sr-only">{text}</span> : text}
       {cost.ap > 0 && <span className="sr-only">{`, ${cost.ap} ${t(($) => $.stat.ap)}`}</span>}
       {paidBy && <span className="sr-only">{t(($) => $.actions.paidBy, { resource: t(($) => $.resources[paidBy].name) })}</span>}
       {(chance < 1 || showChance) && <span className="action-chance">{t(($) => $.actions.chance, { percent: Math.round(chance * 100) })}</span>}
       {visibility !== "public" && <img src={VISIBILITY_ICONS[visibility]} alt={t(($) => $.actions.visibility[visibility])} />}
+      {badge && (
+        <>
+          {/* The space keeps the badge apart in the button's accessible name. */}{" "}
+          <span className={badge.penalty ? "relay-badge danger" : "relay-badge"}>{badge.text}</span>
+          {badge.penalty && <span className="sr-only">{`, ${badge.penalty}`}</span>}
+        </>
+      )}
     </span>
   );
 }

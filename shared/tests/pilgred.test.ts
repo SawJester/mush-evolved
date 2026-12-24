@@ -99,8 +99,11 @@ describe("PILGRED repair", () => {
     const one = base + cfg.progress.skillBoost;
     const penalty = cfg.progress.relayPenalty;
     expect(gainOf(s, "p0").min).toBe(one);
+    expect(viewFor(s, "p0").relay.pilgred!.penalized).toBeUndefined();
     s = repairBy(s, "p0");
     expect(gainOf(s, "p0").min).toBe(one - penalty);
+    expect(viewFor(s, "p0").relay.pilgred!.penalized).toBe(true);
+    expect(viewFor(s, "p1").relay.pilgred!.penalized).toBeUndefined();
     s = repairBy(s, "p0");
     expect(viewFor(s, "p0").relay.pilgred!.waiting).toBeGreaterThan(0);
     // p1's repair breaks up p0's run, so it is worth at least p1's base plus the penalty it lifts from p0 (more when

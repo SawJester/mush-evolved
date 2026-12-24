@@ -215,6 +215,8 @@ export interface PublicConfig {
   missionApGranted: number;
   /** Chance an honest research sample spoils at its assay (`research.spoilChance`), so Progress can show its odds. */
   researchSpoilChance: number;
+  /** The percents a research is assayed at (`research.assayMarks`), where its bar is divided. */
+  researchAssayMarks: number[];
   /**
    * Base AP prices of the actions a bot plans to walk to (server/src/bots/goals/), before modifiers and free skill points:
    * a bot sees a real price only for actions in its own room. Never used to work out legality.
@@ -683,6 +685,8 @@ export interface RelayTargetView {
   waiting: number;
   /** How much the target goes up if you contribute now, over your token's roll (or once it counts, with `gainWaits`). */
   gain: { min: number; max: number };
+  /** Contributing now would take a relay penalty (already in `gain`). */
+  penalized?: true;
   /**
    * Its tokens in the order they were made: who made each and what it is worth in the best arrangement. A research's
    * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
@@ -788,7 +792,8 @@ export interface CommsTerminalView {
   xylophLeft: number;
   /** The entries drawn so far, in database order (not draw order), for the terminal's grid of deciphered cells. */
   xylophFound: XylophEntryId[];
-  neron: { version: number; progress: number };
+  /** NERON's update; `gain` is what one update by you would add now, over its draw. */
+  neron: { version: number; progress: number; gain: { min: number; max: number } };
   /**
    * The Signals tab (signals.ts): every signal so far, active and inactive, oldest first, with its conversation. Only
    * for a viewer with access to the Comms Officer title; absent for anyone else, with no count (owner, 2026-11-16). The

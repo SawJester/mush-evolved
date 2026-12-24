@@ -102,6 +102,24 @@ describe("Command terminal and Comms center disabled buttons", () => {
     expect(button.getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("shows NERON's update as PILGRED's repair: the percent in the bar, and what an update adds last on the button", () => {
+    const { s, comRoom, comTerminal } = makeBridgeState();
+    s.players[0]!.room = comRoom;
+    s.comms.linked = true;
+    s.comms.neron = { version: 2, progress: 30 };
+    s.titles.comms_officer = "p0";
+    render(
+      <I18nextProvider i18n={i18n}>
+        <CommsCenter terminal={{ id: comTerminal.id, type: comTerminal.type, broken: false, room: comRoom }} view={viewFor(s, "p0")} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    const bar = screen.getByRole("progressbar", { name: "NERON update" });
+    expect(bar.parentElement!.querySelector(".progress-badge")!.textContent).toBe("30%");
+    const label = screen.getByRole("button", { name: /Upgrade/ }).querySelector(".action-label")!;
+    expect(label.lastElementChild!.className).toBe("relay-badge");
+    expect(label.lastElementChild!.textContent).toBe("+1–50%");
+  });
+
   it("disables Scan and Delete with reasons in the Astro terminal while traveling to a planet or orbiting", () => {
     const s = sampleState();
     const [astroRoom, astroEq] = Object.entries(s.equipment).find(([, list]) => list.some((e) => e.type === "ASTRO_MODULE"))!;

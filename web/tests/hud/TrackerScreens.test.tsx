@@ -39,7 +39,7 @@ await loadGameLocale();
 import { saveThreadsTab } from "../../src/threadsTab.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { TrackersOverlay } from "../../src/hud/TrackersOverlay.tsx";
-import { TerminalBody } from "../../src/hud/TerminalDialog.tsx";
+import { FinalResearchScreen, TerminalBody } from "../../src/hud/TerminalDialog.tsx";
 import { OpenTrackerContext, type TrackedFeature } from "../../src/hud/trackers.ts";
 import { SAMPLE_SEAT, sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
@@ -190,6 +190,21 @@ describe("Botany tracker", () => {
     expect(screen.getByText(`${characterGivenName(view.you.character)}, day 2, cycle 3`)).toBeTruthy();
     expect(screen.getByText("Water the banana")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Share status" })).toBeNull();
+  });
+});
+
+describe("a research's bar", () => {
+  it("is divided at the ship's assay marks, each part as wide as the percent it covers", () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <FinalResearchScreen research={{ MYCOSCAN: 40 }} marks={[10, 70, 100]} />
+      </I18nextProvider>,
+    );
+    const bar = screen.getAllByRole("progressbar").find((b) => b.getAttribute("aria-valuenow") === "40")!;
+    const parts = [...bar.children] as HTMLElement[];
+    expect(parts.map((p) => p.style.flexGrow)).toEqual(["10", "60", "30"]);
+    expect(parts.map((p) => Number(p.style.getPropertyValue("--value")))).toEqual([1, 0.5, 0]);
+    expect(bar.parentElement!.querySelector(".progress-badge")!.textContent).toBe("40%");
   });
 });
 

@@ -18,7 +18,7 @@ vi.hoisted(() => {
 import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import { ProjectScreen, TerminalBody } from "../../src/hud/TerminalDialog.tsx";
-import { projectSessionSamples, SESSION_PROJECT } from "../../src/designKit/samples.ts";
+import { projectSessionSamples, SESSION_PROJECT, terminalSamples } from "../../src/designKit/samples.ts";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 afterEach(cleanup);
@@ -72,7 +72,42 @@ describe("an active project's card", () => {
       expect(button.querySelector(".skill-icon")!.hasAttribute("data-lit")).toBe(met);
       expect(button.getAttribute("aria-label")).toMatch(met ? /, Met$/ : /, Not met$/);
     });
-    expect(tile.querySelector(".research-progress > .project-tile-percent")!.textContent).toBe(`${view.projects[SESSION_PROJECT]}%`);
+    expect(tile.querySelector(".research-progress > .progress-badge")!.textContent).toBe(`${view.projects[SESSION_PROJECT]}%`);
+  });
+});
+
+describe("PILGRED's repair", () => {
+  it("has a project's card, titled PILGRED, with Technician and Physicist lit for the skills you have", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "PILGRED")!;
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={{ ...view, you: { ...view.you, skills: ["physicist"] } }} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    expect(document.querySelector(".project-card-title")!.textContent).toBe("PILGRED");
+    const skills = within(document.querySelector<HTMLElement>(".project-card-skills")!).getAllByRole("button");
+    expect(skills.map((b) => b.getAttribute("aria-label"))).toEqual(["Technician, Not met", "Physicist, Met"]);
+  });
+
+  it("has the percent as a badge in its bar, and the gain as the Repair button's, red only when your repeat penalty would apply", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "PILGRED")!;
+    const target = view.relay.pilgred!;
+    for (const penalized of [false, true]) {
+      const { penalized: _, ...rest } = target;
+      render(
+        <I18nextProvider i18n={i18n}>
+          <TerminalBody terminal={terminal} view={{ ...view, relay: { ...view.relay, pilgred: penalized ? { ...rest, penalized } : rest } }} onAction={() => {}} />
+        </I18nextProvider>,
+      );
+      const bar = screen.getByRole("progressbar");
+      expect(bar.parentElement!.querySelector(".progress-badge")!.textContent).toBe(`${view.pilgred}%`);
+      const button = document.querySelector<HTMLElement>("button[data-action=repair_pilgred]")!;
+      const badge = button.querySelector(".relay-badge")!;
+      expect(badge.textContent).toContain(`+${target.gain.min}`);
+      expect(badge.classList.contains("danger")).toBe(penalized);
+      expect(button.textContent!.includes("Your repeat penalty applies.")).toBe(penalized);
+      cleanup();
+    }
   });
 });
 
@@ -182,6 +217,34 @@ describe("NERON project relay sessions (#831)", () => {
     expect(within(open().getByRole("list", { name: "Waiting contributions" })).getAllByRole("button")).toHaveLength(3);
     expect(item.queryByText(/Session open|Paused|held back/)).toBeNull();
     expect(screen.queryByRole("list", { name: "Session contributions" })).toBeNull();
+  });
+
+  it("shows the gain as the button's badge, red and said in words only when your repeat penalty would apply", () => {
+    for (const kind of ["alone", "waiting"] as const) {
+      const { item, target } = row(kind);
+      const button = item.getByRole("button", { name: /Progress/ });
+      const badge = button.querySelector(".relay-badge")!;
+      const { min, max } = target.gain;
+      expect(badge.textContent).toBe(min === max ? `+${min}%` : `+${min}–${max}%`);
+      expect(within(button).getByText("Progress").className).toBe("sr-only");
+      expect(target.penalized ?? false).toBe(kind === "alone");
+      expect(badge.classList.contains("danger")).toBe(kind === "alone");
+      expect(button.textContent!.includes("Your repeat penalty applies.")).toBe(kind === "alone");
+      cleanup();
+    }
+  });
+
+  it("has the share button only in the Active tab", () => {
+    const { view, terminal } = projectSessionSamples.alone;
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={{ ...view, canShareProjects: true, discardedProjects: ["DISMANTLING"] }} onAction={() => {}} onShareProjects={() => {}} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Share status" }).className).toBe("big");
+    fireEvent.click(screen.getByRole("tab", { name: "Discarded" }));
+    const panel = screen.getByRole("list", { name: "Discarded" }).closest<HTMLElement>("[role=tabpanel]")!;
+    expect(within(panel).queryByRole("button", { name: "Share status" })).toBeNull();
   });
 
   it("shows each ended session as one chip that opens its contributions", () => {

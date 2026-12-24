@@ -547,7 +547,21 @@ describe("communication center", () => {
       const next = must(applyAction(s, "p0", updateNeron));
       expect(next.comms.neron).toEqual({ version: 1, progress: expectedGain });
       expect(next.log.find((e) => e.key === "neronUpdating")).toMatchObject({ visibleTo: ["p0"], params: { percent: expectedGain } });
-      expect(viewFor(next, "p1").comms.terminal?.neron).toEqual({ version: 1, progress: expectedGain });
+      expect(viewFor(next, "p1").comms.terminal?.neron).toEqual({ version: 1, progress: expectedGain, gain: { min: 1, max: 100 - expectedGain } });
+    });
+
+    it("shows what an update would add: by version, capped at what is left, halved by your own Migraine only", () => {
+      const s = ship(true);
+      const gain = (id: string) => viewFor(s, id).comms.terminal!.neron.gain;
+      expect(gain("p0")).toEqual({ min: 1, max: 100 });
+      s.comms.neron.version = 3;
+      expect(gain("p0")).toEqual({ min: 1, max: 34 });
+      s.players[0]!.role = "human"; // A Mush carries it without suffering any of it.
+      s.players[0]!.modifiers.push("migraine_disease");
+      expect(gain("p0")).toEqual({ min: 0, max: 17 });
+      expect(gain("p1")).toEqual({ min: 1, max: 34 });
+      s.comms.neron.progress = 90;
+      expect(gain("p1")).toEqual({ min: 1, max: 10 });
     });
 
     it("at 100% the version goes up, progress resets to 0 (no carryover), and a random unfinished project completes", () => {

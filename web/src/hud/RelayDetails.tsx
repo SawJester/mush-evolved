@@ -7,14 +7,17 @@ import { useNames } from "../i18n/names.ts";
 import { ArtImg } from "../art/ArtImg.tsx";
 import { bustIcon, NERON_ICON, TAB_ICONS } from "../art/assets.ts";
 
-/** A work button's text with the gain if you contribute now (relay tokens, docs/plans/archive/relay-tokens.md): "Progress +6-9%". */
-export function withGain(t: TFunction, action: string, gain: RelayTargetView["gain"] | undefined): string {
-  return gain ? t(($) => $.relay.withGain, { action, gain: gainText(t, gain) }) : action;
-}
-
 /** A gain range: "+6–9%", or "+6%" when it is a single value. */
 export function gainText(t: TFunction, gain: RelayTargetView["gain"]): string {
   return gain.min === gain.max ? t(($) => $.relay.gainOne, { min: gain.min }) : t(($) => $.relay.gain, { min: gain.min, max: gain.max });
+}
+
+/** What contributing now would add, and whether your repeat penalty lowers it. */
+export type Contribution = Pick<RelayTargetView, "gain" | "penalized">;
+
+/** A work button's badge (Progress, PILGRED's Repair): its gain, red when your repeat penalty would apply. */
+export function gainBadge(t: TFunction, target: Contribution | undefined): { text: string; penalty?: string | undefined } | undefined {
+  return target && { text: gainText(t, target.gain), penalty: target.penalized && t(($) => $.relay.gainPenalized) };
 }
 
 /**

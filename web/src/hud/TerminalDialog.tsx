@@ -18,6 +18,7 @@ import {
   hasSkill,
   MAX_SHARED_PILGRED_TEXT_LENGTH,
   PILGRED_COMPLETE,
+  PILGRED_SKILLS,
   PROJECT_COMPLETE,
   PROJECT_IDS,
   PROJECTS,
@@ -39,6 +40,7 @@ import {
   type PlayerView,
   type RelayTargetView,
   type SharedPlantRow,
+  type SkillId,
   type Target,
 } from "@mush2/shared";
 import type { TFunction } from "i18next";
@@ -53,7 +55,7 @@ import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
 import { InventoryToggle } from "./InventoryOverlay.tsx";
 import { measureBand } from "./RoomOverlay.tsx";
-import { gainHint, gainText, hasContributions, openSessionShare, RelayDetails, RelayLines, withGain } from "./RelayDetails.tsx";
+import { gainHint, hasContributions, openSessionShare, RelayDetails, RelayLines } from "./RelayDetails.tsx";
 import { useSharedBy } from "./trackers.ts";
 import { BiosTerminal } from "./BiosTerminal.tsx";
 import { CommsCenter } from "./CommsCenter.tsx";
@@ -63,6 +65,7 @@ import { useLazyPopup } from "./lazyPopup.ts";
 import { terminalLogin } from "./terminalUsername.ts";
 import { TipCard } from "./TipCard.tsx";
 import { PlanetList } from "./PlanetList.tsx";
+import { ProgressButton, ProgressWork, TallProgressBar } from "./ProgressWork.tsx";
 import { SkillIcon } from "./SkillIcon.tsx";
 import { SkillPopover } from "./SkillPopover.tsx";
 import { PlantTerminal } from "./PlantTerminal.tsx";
@@ -265,7 +268,7 @@ const noAction = () => {};
 
 /** The research lab's list as the Research tracker (#674): read-only, completed first, progress only where the view has it. */
 export function ResearchScreen({ view }: { view: PlayerView }) {
-  if (view.finalTrackers) return <FinalResearchScreen research={view.finalTrackers.research} />;
+  if (view.finalTrackers) return <FinalResearchScreen research={view.finalTrackers.research} marks={view.config.researchAssayMarks} />;
   return <ResearchList terminal={null} view={view} onAction={noAction} />;
 }
 
@@ -323,7 +326,7 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
   const spoilOn = spoiling && canSpoil;
   return (
     <ProgressList
-      {...researchStatics(t, names)}
+      {...researchStatics(t, names, view.config.researchAssayMarks)}
       readOnly={!terminal}
       intro={
         <>
@@ -387,16 +390,16 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
   const sharedProgress = !terminal ? Object.fromEntries((view.sharedProjects?.cards ?? []).map((c) => [c.project, c.percent])) : {};
   const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view);
   const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
-  // Shown whenever a project is on offer, at the end of each tab (as Botany's share); disabled with the reason when you
+  // Shown whenever a project is on offer, at the end of the Active tab; disabled with the reason when you
   // can't share (no iTrackie).
   const share = terminal && onShareProjects && Object.keys(view.relay.projects).length > 0 && (
     <div className="project-share-actions">
       {view.canShareProjects ? (
         // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
-        <DoublePressButton onPress={onShareProjects}>{t(($) => $.projects.share)}</DoublePressButton>
+        <DoublePressButton className="big" onPress={onShareProjects}>{t(($) => $.projects.share)}</DoublePressButton>
       ) : (
         <Popover.Root>
-          <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
+          <Popover.Trigger openOnHover delay={200} className="action-disabled big" aria-disabled="true" render={<button type="button" />}>
             {t(($) => $.projects.share)}
           </Popover.Trigger>
           <Popover.Portal>
@@ -434,12 +437,12 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
 }
 
 /** The research list's fixed props, shared by the lab, the tracker and the final tracker. */
-function researchStatics(t: TFunction, names: ReturnType<typeof useNames>) {
+function researchStatics(t: TFunction, names: ReturnType<typeof useNames>, marks: readonly number[]) {
   return {
     label: t(($) => $.research.title),
     ids: RESEARCH_IDS,
     complete: RESEARCH_COMPLETE,
-    marks: DEFAULT_CONFIG.research.assayMarks,
+    marks,
     cards: RESEARCH_CARDS,
     name: names.research,
     desc: (id: string) => t(dynamicKey(`research.desc.${id}`), { defaultValue: "" }) || undefined,
@@ -480,10 +483,10 @@ function ResearchBasics() {
 const noOption = () => undefined;
 
 /** The Research tracker once the game has ended (#767): every research's real progress. Also the finished game page's (#792). */
-export function FinalResearchScreen({ research }: { research: Record<string, number> }) {
+export function FinalResearchScreen({ research, marks = DEFAULT_CONFIG.research.assayMarks }: { research: Record<string, number>; marks?: readonly number[] }) {
   const { t } = useTranslation();
   const names = useNames();
-  return <ProgressList {...researchStatics(t, names)} readOnly known={() => true} intro={<ResearchBasics />} progress={research} relay={{}} option={noOption} view={null} onAction={noAction} />;
+  return <ProgressList {...researchStatics(t, names, marks)} readOnly known={() => true} intro={<ResearchBasics />} progress={research} relay={{}} option={noOption} view={null} onAction={noAction} />;
 }
 
 /** The NERON projects tracker once the game has ended (#767): the real progress of the projects it lists. Also the finished game page's (#792). */
@@ -507,8 +510,8 @@ export function FinalProjectScreen({ projects }: { projects: Record<string, numb
 }
 
 /**
- * PILGRED's repair: its card on the left (hover, focus or tap for the description), and beside it the progress bar (sent only
- * to people at the terminal) over, when the view offers it, the repair as one big button (as Return to Sol). Relay tokens below.
+ * PILGRED's repair, top to bottom: the progress bar (sent only to people at the terminal), when the view offers it the
+ * repair as one big button (as Return to Sol), its card as a project tile's, relay tokens, and the share button.
  */
 function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) {
   const { t } = useTranslation();
@@ -533,24 +536,20 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
 
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
-      <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
-      <div className="pilgred-controls">
-        <div className="research-progress">
-          <ProgressBar
-            label={t(($) => $.pilgred.label)}
-            percent={percent}
-            complete={PILGRED_COMPLETE}
-            pending={undefined}
-            style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
-          />
-          <span>{t(($) => $.research.percent, { percent })}</span>
-        </div>
+      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE}>
         {option && (
-          <ActionButton className="big" view={view} option={option} onAction={onAction} hint={t(($) => $.relay.help)}>
-            <ActionLabel text={withGain(t, t(($) => $.actions.repairPilgred), view.relay.pilgred?.gain)} cost={option.cost} chance={option.chance} />
-          </ActionButton>
+          <ProgressButton
+            big
+            view={view}
+            option={option}
+            onAction={onAction}
+            text={t(($) => $.actions.repairPilgred)}
+            target={view.relay.pilgred ?? undefined}
+            hint={[t(($) => $.relay.help), view.relay.pilgred?.penalized && t(($) => $.relay.gainPenalized)].filter(Boolean).join(" ")}
+          />
         )}
-      </div>
+      </ProgressWork>
+      <PilgredCard you={view.you} />
       <div className="pilgred-relay">
         <RelayDetails target={view.relay.pilgred ?? undefined} view={view} />
       </div>
@@ -580,13 +579,13 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
  * instead. Read-only.
  */
 export function SharedPilgredScreen({ view }: { view: PlayerView }) {
-  return view.finalTrackers ? <FinalPilgredScreen percent={view.finalTrackers.pilgred} /> : <LiveSharedPilgredScreen view={view} />;
+  return view.finalTrackers ? <FinalPilgredScreen percent={view.finalTrackers.pilgred} you={view.you} /> : <LiveSharedPilgredScreen view={view} />;
 }
 
 /** The PILGRED tracker once the game has ended (#767): the real repair percent. Also the finished game page's (#792). */
-export function FinalPilgredScreen({ percent }: { percent: number }) {
+export function FinalPilgredScreen({ percent, you }: { percent: number; you?: PlayerView["you"] }) {
   const { t } = useTranslation();
-  return <PilgredScreenFrame byLine={t(($) => $.trackers.finalReport)} percent={percent} />;
+  return <PilgredScreenFrame byLine={t(($) => $.trackers.finalReport)} percent={percent} you={you} />;
 }
 
 function LiveSharedPilgredScreen({ view }: { view: PlayerView }) {
@@ -594,27 +593,16 @@ function LiveSharedPilgredScreen({ view }: { view: PlayerView }) {
   const shared = view.sharedPilgred;
   const byLine = useSharedBy(shared, view);
   if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
-  return <PilgredScreenFrame byLine={byLine} percent={shared.percent} note={shared.text} />;
+  return <PilgredScreenFrame byLine={byLine} percent={shared.percent} note={shared.text} you={view.you} />;
 }
 
-function PilgredScreenFrame({ byLine, percent, note }: { byLine: string; percent: number; note?: string | undefined }) {
+function PilgredScreenFrame({ byLine, percent, note, you }: { byLine: string; percent: number; note?: string | undefined; you: PlayerView["you"] | undefined }) {
   const { t } = useTranslation();
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
-      <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
-      <div className="pilgred-controls">
-        <p className="sub shared-by">{byLine}</p>
-        <div className="research-progress">
-          <ProgressBar
-            label={t(($) => $.pilgred.label)}
-            percent={percent}
-            complete={PILGRED_COMPLETE}
-            pending={undefined}
-            style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
-          />
-          <span>{t(($) => $.research.percent, { percent })}</span>
-        </div>
-      </div>
+      <p className="sub shared-by">{byLine}</p>
+      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} />
+      <PilgredCard you={you} />
       {note && <p className="shared-note">{note}</p>}
     </div>
   );
@@ -667,16 +655,7 @@ function SharePilgredForm({
           }}
         />
       </label>
-      <div className="research-progress">
-        <ProgressBar
-          label={t(($) => $.pilgred.label)}
-          percent={percent}
-          complete={PILGRED_COMPLETE}
-          pending={undefined}
-          style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
-        />
-        <span>{t(($) => $.research.percent, { percent })}</span>
-      </div>
+      <TallProgressBar label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} />
       <p className="sub share-planet-disclaimer">{t(($) => $.pilgred.shareDisclaimer)}</p>
       <label className="share-planet-text">
         <span>{t(($) => $.pilgred.noteLabel)}</span>
@@ -740,7 +719,10 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
 
 /** A project tooltip's list of the skills that speed up work on it (none for an unknown id). */
 export function projectSkillsTip(t: TFunction, names: ReturnType<typeof useNames>, project: string): TipList | undefined {
-  const skills = projectSkills(project);
+  return skillsTip(t, names, projectSkills(project));
+}
+
+function skillsTip(t: TFunction, names: ReturnType<typeof useNames>, skills: readonly SkillId[]): TipList | undefined {
   return skills.length ? { label: t(($) => $.projects.tipSkills), items: skills.map((skill) => ({ label: names.skill(skill), icon: skillIcon(skill) })) } : undefined;
 }
 
@@ -759,14 +741,14 @@ interface ProgressListProps {
   label: string;
   /** Shown at the top of every tab's panel, scrolling with the list (research: basics and the spoil toggle). */
   intro?: React.ReactNode;
-  /** Shown at the end of every tab's panel, scrolling with the list (NERON projects: Share status). */
+  /** Shown at the end of the Active tab's panel, scrolling with the list (NERON projects: Share status). */
   footer?: React.ReactNode;
   ids: readonly string[];
   progress: Record<string, number>;
   /** Each target's relay pool, from the view (only in its room). */
   relay: Record<string, RelayTargetView>;
   complete: number;
-  /** Where the bar splits into segments (research: its assay marks, so each quarter is its own bar). */
+  /** Where the bar splits into segments (research: its assay marks, evenly spaced or not). */
   marks?: readonly number[];
   cards: Record<string, string>;
   name: (id: string) => string;
@@ -799,8 +781,7 @@ interface ProgressListProps {
    */
   work?: (id: string, option: ActionOption) => { option: ActionOption; chance: number } | null;
   /**
-   * The work button starts the row of relay chips under the bar instead of sitting in the footer, labelled with what it
-   * would add ("Progress +6–9%") unless it sends a spoil (research; not used by the read-only lists).
+   * The work button starts the row of relay chips under the bar instead of sitting in the footer, (research; not used by the read-only lists).
    */
   workInRelay?: boolean;
   /** Other buttons beside the work button, from the view's offers (research: Contaminate), with their tooltip text. */
@@ -864,74 +845,33 @@ export function EntryTip({ name, desc, flavor, list, trigger, children }: { name
 }
 
 /**
- * Each segment's share of a bar split at `marks` (research's assay marks): how much of it is filled (`--value`) and how
- * much of it is pending samples (`--pending`, drawn right after the fill), each 0 to 1 of that segment.
+ * A project's card, or PILGRED's (projectTiles.css): the name in its top band, the art's picture, and in its bottom band
+ * the skills that speed the work up, lit for the ones you have. The name and picture open `tip`.
  */
-function segmentStyles(marks: readonly number[], percent: number, pending: number): CSSProperties[] {
-  const clamp = (x: number) => Math.max(0, Math.min(1, x));
-  return marks.map((hi, i) => {
-    const lo = i === 0 ? 0 : marks[i - 1]!;
-    const span = hi - lo;
-    const value = clamp((percent - lo) / span);
-    const pend = clamp((Math.min(percent + pending, hi) - Math.max(percent, lo)) / span);
-    return { "--value": value, "--pending": pend } as CSSProperties;
-  });
+function ProjectCard({ art, tip, skills }: { art: string | undefined; tip: { name: string; desc?: string; flavor?: string; list?: TipList | undefined }; skills: Checklist | null | undefined }) {
+  return (
+    <div className="project-card">
+      <div className="project-card-title">
+        <EntryTip {...tip} trigger={<span />}>
+          {tip.name}
+        </EntryTip>
+      </div>
+      <EntryTip {...tip} trigger={<span className="project-card-art" />}>
+        {art && <img src={art} alt={tip.name} />}
+      </EntryTip>
+      {/* Kept when empty, so the card has its bottom band. */}
+      <div className="project-card-skills research-needs">{skills && <NeedsList needs={skills} />}</div>
+    </div>
+  );
 }
 
-/**
- * A research or project's progress bar. With a striped part (samples pending their assay, or a project's open session),
- * the bar is the trigger for a tooltip saying how much it is (hover, focus or tap), so the percent beside it stays short and never wraps. With `segments` it is a row
- * of separate bars with a hairline gap between them (research: one per assay mark), still one progressbar to assistive tech.
- */
-function ProgressBar({
-  label,
-  percent,
-  complete,
-  pending,
-  style,
-  segments,
-}: {
-  label: string;
-  percent: number;
-  complete: number;
-  pending: string | undefined;
-  style: CSSProperties;
-  segments?: CSSProperties[] | undefined;
-}) {
-  const className = segments ? "progress-segments" : "kit-progress neron";
-  const children = segments?.map((segment, i) => <div key={i} className="kit-progress neron" style={segment} />);
-  if (!pending)
-    return (
-      <div className={className} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={complete} aria-valuenow={percent} style={segments ? undefined : style}>
-        {children}
-      </div>
-    );
-  return (
-    <Popover.Root>
-      {/* Base UI makes a non-native trigger focusable itself, so keyboard users can open it too. */}
-      <Popover.Trigger
-        openOnHover
-        delay={200}
-        nativeButton={false}
-        render={<div />}
-        className={`${className} has-pending`}
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={complete}
-        aria-valuenow={percent}
-        aria-valuetext={pending}
-        style={segments ? undefined : style}
-      >
-        {children}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{pending}</Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
-  );
+/** PILGRED's card; its skills are left out without a `you` (a finished game's page). */
+function PilgredCard({ you }: { you: PlayerView["you"] | undefined }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const tip = { name: t(($) => $.pilgred.name), desc: t(($) => $.pilgred.desc), list: skillsTip(t, names, PILGRED_SKILLS) };
+  const skills = you && { items: PILGRED_SKILLS.map((skill) => ({ label: names.skill(skill), met: hasSkill(you, skill), skill })) };
+  return <ProjectCard art={PILGRED_CARD} tip={tip} skills={skills} />;
 }
 
 /** An entry's checklist: a research's needs as text, a project's skills as icons that open their description. */
@@ -1022,7 +962,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
         <Tabs.Panel key={key} value={key}>
           {intro && <div className="progress-intro">{intro}</div>}
           {groups[key].length === 0 ? <p>{t(($) => $.research.none)}</p> : columns && key === "active" ? renderTiles(groups[key], tabLabel(key)) : renderRows(groups[key], tabLabel(key))}
-          {footer}
+          {key === "active" && footer}
         </Tabs.Panel>
       ))}
     </Tabs.Root>
@@ -1047,39 +987,11 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
           const tip = { name: name(id), desc: desc?.(id), flavor: flavor?.(id), list: tipList?.(id) };
           return (
             <li key={id} className="project-tile">
-              <div className="project-card">
-                <div className="project-card-title">
-                  <EntryTip {...tip} trigger={<span />}>
-                    {name(id)}
-                  </EntryTip>
-                </div>
-                <EntryTip {...tip} trigger={<span className="project-card-art" />}>
-                  {card && <img src={card} alt={name(id)} />}
-                </EntryTip>
-                {/* Kept when empty, so the card has its bottom band. */}
-                <div className="project-card-skills research-needs">{skills && <NeedsList needs={skills} />}</div>
-              </div>
-              <div className="research-progress">
-                {/* Striped for the open session's share (#831). */}
-                <ProgressBar
-                  label={name(id)}
-                  percent={percent}
-                  complete={complete}
-                  pending={stripesText}
-                  style={{ "--value": Math.min(1, solid / complete), "--pending": Math.min(1, stripes / complete) } as CSSProperties}
-                />
-                {/* The progressbar already says it to assistive tech. */}
-                <span className="relay-badge project-tile-percent" aria-hidden="true">
-                  {t(($) => $.research.percent, { percent })}
-                </span>
-              </div>
+              <ProjectCard art={card} tip={tip} skills={skills} />
+              {/* Striped for the open session's share (#831). */}
+              <TallProgressBar label={name(id)} percent={percent} complete={complete} solid={solid} stripes={stripes} pending={stripesText} />
               {option && view && (
-                <ActionButton view={view} option={option} onAction={onAction} hint={workHint(id, option.chance)}>
-                  {/* The gain on its own line: beside the label it doesn't fit a third of a phone's width. */}
-                  <ActionLabel text={t(($) => $.research.work)} cost={option.cost} chance={option.chance} />
-                  {/* The space keeps the two apart in the button's accessible name. */}{" "}
-                  {target && <span className="project-tile-gain">{gainText(t, target.gain)}</span>}
-                </ActionButton>
+                <ProgressButton view={view} option={option} onAction={onAction} text={t(($) => $.research.work)} hideText={!!target} target={target} hint={workHint(id, option.chance)} />
               )}
               {target && (
                 <div className="project-tile-lines">
@@ -1112,9 +1024,11 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
     );
   }
 
-  /** The work button's tooltip: what it adds, its odds, and whether that waits for a session (#831). */
+  /** The work button's tooltip: what it adds, its odds, whether your repeat penalty applies, and whether it waits for a session (#831). */
   function workHint(id: string, chance: number) {
-    return gainHint(t, relay[id]?.gain, chance, relay[id]?.gainWaits && t(($) => $.relay.waitingNote));
+    const target = relay[id];
+    const notes = [target?.penalized && t(($) => $.relay.gainPenalized), target?.gainWaits && t(($) => $.relay.waitingNote)];
+    return gainHint(t, target?.gain, chance, notes.filter(Boolean).join(" "));
   }
 
   function renderRows(list: typeof rows, listLabel: string) {
@@ -1133,14 +1047,18 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 // A spoil adds nothing real, so only the true work button shows its gain.
                 const workButton = button && view && (
-                  <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={workHint(id, button.option.chance)}>
-                    <ActionLabel
-                      text={workInRelay && button.option === option ? withGain(t, t(($) => $.research.work), relay[id]?.gain) : t(($) => $.research.work)}
-                      cost={button.option.cost}
-                      chance={button.chance}
-                      showChance={!!work}
-                    />
-                  </ActionButton>
+                  <ProgressButton
+                    key={button.option.action.type}
+                    view={view}
+                    option={button.option}
+                    onAction={onAction}
+                    text={t(($) => $.research.work)}
+                    hideText={!!relay[id]}
+                    target={button.option === option ? relay[id] : undefined}
+                    chance={button.chance}
+                    showChance={!!work}
+                    hint={workHint(id, button.option.chance)}
+                  />
                 );
                 const { solid, stripes, text: stripesText } = striped(id, percent);
                 const footerButtons = (!workInRelay && option) || extras.length > 0;
@@ -1150,8 +1068,6 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                     <div className="research-title">
                       <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
                     </div>
-                    {/* The percent at the title row's right edge. */}
-                    {!finished && !unknown && <span className="research-percent">{t(($) => $.research.percent, { percent })}</span>}
                     <div className="research-body">
                       {finished ? (
                         caption ? (
@@ -1162,17 +1078,8 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                       ) : unknown ? (
                         <span>{t(($) => $.research.notDone)}</span>
                       ) : (
-                        <div className="research-progress">
-                          {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). Projects: striped for the open session's share (#831). */}
-                          <ProgressBar
-                            label={name(id)}
-                            percent={percent}
-                            complete={complete}
-                            pending={stripesText}
-                            style={{ "--value": Math.min(1, solid / complete), "--pending": Math.min(1, stripes / complete) } as CSSProperties}
-                            segments={marks && segmentStyles(marks, solid, stripes)}
-                          />
-                        </div>
+                        // Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). Projects: striped for the open session's share (#831).
+                        <TallProgressBar label={name(id)} percent={percent} complete={complete} solid={solid} stripes={stripes} pending={stripesText} marks={marks} />
                       )}
                       {view ? <RelayDetails target={relay[id]} view={view} lead={workInRelay && !finished ? workButton : undefined} /> : null}
                     </div>

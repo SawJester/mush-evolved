@@ -64,7 +64,7 @@
 .terminal-body {
   flex: 1;
   min-height: 0;
-  padding-block: var(--card-pad) var(--card-inset);
+  padding-block: var(--card-inset);
   overflow-y: auto;
 }
 /* A tabbed terminal: the tabs sit on the tab line and only the open panel scrolls. */
@@ -91,7 +91,7 @@
 .terminal-body > .settings-tabs > [role="tabpanel"] {
   flex: 1;
   min-height: 0;
-  padding: var(--card-pad) var(--card-inset) var(--card-inset);
+  padding: var(--card-inset);
   overflow-y: auto;
 }
 
@@ -320,26 +320,17 @@
   width: 100%;
 }
 
-/* PILGRED's terminal: the card on the left (its description in the card's tooltip); beside it the progress bar over the
-   repair as one big button across the rest of the row (as the Command terminal's destinations); relay tokens below. */
+/* PILGRED's terminal, top to bottom: the progress bar, the repair as one big button, the card in the middle of its row
+   (its description in its tooltip), relay tokens, and the share button. */
 .pilgred-repair {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.75rem;
-  row-gap: 0.5rem;
-  align-items: center;
-}
-.pilgred-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
 }
-.pilgred-controls button.big {
-  width: 100%;
-}
-.pilgred-relay {
-  grid-column: 1 / -1;
+.pilgred-repair > .project-card {
+  flex: none;
+  align-self: center;
 }
 .pilgred-relay:empty {
   display: none;
@@ -350,9 +341,8 @@
   margin-top: var(--modal-pad);
 }
 .pilgred-share-actions {
-  grid-column: 1 / -1;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 .share-pilgred-percent {
   display: inline-flex;
