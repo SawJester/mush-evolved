@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
+import { BLUEPRINTS } from "../src/blueprints.ts";
 import { startCharges } from "../src/charges.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
@@ -20,6 +21,7 @@ import {
   wikiEquipmentFacts,
   wikiEquipmentTypes,
   wikiAlienFruitPool,
+  wikiBlueprints,
   wikiItemFacts,
   wikiItemTypes,
   wikiPlantFacts,
@@ -220,6 +222,40 @@ describe("wiki catalog", () => {
     expect(knife.hide?.ap).toBe(DEFAULT_CONFIG.hide.cost.ap);
     const pod = wikiEquipmentFacts(DEFAULT_CONFIG, "SURGERY_POD");
     expect(pod.actions[0]).toMatchObject({ action: "surgery", ap: DEFAULT_CONFIG.surgery.cost.apOther });
+  });
+
+  it("gives each weapon's hit and miss outcomes as shares, with Shooter's only on firearms", () => {
+    for (const type of wikiItemTypes()) {
+      const weapon = wikiItemFacts(DEFAULT_CONFIG, type).weapon;
+      if (!weapon) continue;
+      const gun = DEFAULT_CONFIG.weapons.types[type]!.gun === true;
+      for (const list of [weapon.hitOutcomes, weapon.missOutcomes]) {
+        expect(list.reduce((sum, o) => sum + o.chance, 0)).toBeCloseTo(1);
+        if (gun) expect(list.reduce((sum, o) => sum + o.shooterChance!, 0)).toBeCloseTo(1);
+        else expect(list.every((o) => o.shooterChance === undefined)).toBe(true);
+      }
+    }
+    // Blaster: Shooter doubles the critical weights (75 + 2 × 9 of 93) and the plain miss (2 × 75 + 8 of 158).
+    const blaster = wikiItemFacts(DEFAULT_CONFIG, "blaster").weapon!;
+    expect(blaster.hitOutcomes[0]).toMatchObject({ chance: 75 / 84, shooterChance: 75 / 93 });
+    expect(blaster.missOutcomes[0]).toMatchObject({ chance: 75 / 83, shooterChance: 150 / 158, fumble: false });
+    expect(blaster.missOutcomes[1]).toMatchObject({ fumble: true, shooterChance: 2 / 158 });
+    expect(blaster.missOutcomes.every((o) => o.damage === undefined)).toBe(true);
+    const knife = wikiItemFacts(DEFAULT_CONFIG, "knife").weapon!;
+    expect(knife.hitOutcomes[0]).toMatchObject({ critical: false, damage: [1, 5], chance: 75 / 94 });
+    expect(knife.hitOutcomes[1]).toMatchObject({ critical: true, damage: [3, 7] });
+    expect(knife.hitOutcomes.find((o) => o.effects.instantKill)?.damage).toBeUndefined();
+    const natamy = wikiItemFacts(DEFAULT_CONFIG, "natamy_riffle").weapon!;
+    expect(natamy.hitOutcomes[1]).toMatchObject({ damage: [2, 6], mushDamage: [6, 15] });
+  });
+
+  it("lists every blueprint recipe with its ingredients counted", () => {
+    const list = wikiBlueprints();
+    expect(list.map((b) => b.key)).toEqual(Object.keys(BLUEPRINTS));
+    expect(list.find((b) => b.key === "SUPPORT_DRONE")!.needs).toEqual([
+      { type: "metal_scraps", count: 4 },
+      { type: "plastic_scraps", count: 1 },
+    ]);
   });
 
   it("lists the repair tool actions, priced, only on the repair tools", () => {

@@ -1,7 +1,7 @@
 ---
 // An item's page (#680), generated at build time from `shared` for every language: icon, the game's description and
 // Examine's flavour line, the actions particular to it with their price and odds (`wikiItemFacts`), the actions a
-// repair tool improves, its fixed facts
+// repair tool improves, a weapon's hit and miss outcomes (`WeaponOutcomes`), the blueprint's recipes (`BlueprintRecipes`), its fixed facts
 // (eating it, charges, weapon numbers, hiding, dismantling, sabotage, breaking), then any hand-written prose. Drugs,
 // alien fruits and hybrids have one page per family, listing every member with an anchor of its id; what tells members
 // apart is drawn per game, so it never appears. Every number comes from the rules.
@@ -10,9 +10,11 @@ import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, wikiItemUrl, wikiPlan
 import "../../../styles/generated.css";
 import ActionsTable from "../../../components/ActionsTable.astro";
 import AlienFruitPool from "../../../components/AlienFruitPool.astro";
+import BlueprintRecipes from "../../../components/BlueprintRecipes.astro";
 import CommonFacts from "../../../components/CommonFacts.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
+import WeaponOutcomes from "../../../components/WeaponOutcomes.astro";
 import {
   consumeText,
   factorText,
@@ -48,6 +50,11 @@ const unknownLine = group === "drug" ? gameText(lang, "itemAttr.drugUnknown") : 
 const actionsHeading = t("wiki.actions");
 const toolHeading = t("wiki.toolActions");
 const factsHeading = t("wiki.facts");
+const onHitHeading = t("wiki.onHit");
+const onMissHeading = t("wiki.onMiss");
+const blueprintsHeading = t("wiki.blueprints");
+// A weapon that never misses (the grenade) gets no miss table.
+const misses = facts.weapon !== undefined && facts.weapon.accuracy < 1;
 const membersHeading = t("wiki.members");
 const headings = [
   ...(group ? [{ depth: 2, slug: "members", text: membersHeading }] : []),
@@ -57,8 +64,11 @@ const headings = [
         { depth: 2, slug: "score", text: t("wiki.score") },
       ]
     : []),
+  ...(id === "blueprint" ? [{ depth: 2, slug: "recipes", text: blueprintsHeading }] : []),
   ...(facts.actions.length > 0 ? [{ depth: 2, slug: "actions", text: actionsHeading }] : []),
   ...(facts.repairTool ? [{ depth: 2, slug: "tool-actions", text: toolHeading }] : []),
+  ...(facts.weapon ? [{ depth: 2, slug: "on-hit", text: onHitHeading }] : []),
+  ...(misses ? [{ depth: 2, slug: "on-miss", text: onMissHeading }] : []),
   { depth: 2, slug: "facts", text: factsHeading },
 ];
 ---
@@ -91,6 +101,15 @@ const headings = [
   {(group === "alien_fruit" || group === "hybrid") && <AlienFruitPool lang={lang} kind={group} />}
 
   {
+    id === "blueprint" && (
+      <section>
+        <h2 id="recipes">{blueprintsHeading}</h2>
+        <BlueprintRecipes lang={lang} />
+      </section>
+    )
+  }
+
+  {
     facts.actions.length > 0 && (
       <section>
         <h2 id="actions">{actionsHeading}</h2>
@@ -105,6 +124,24 @@ const headings = [
         <h2 id="tool-actions">{toolHeading}</h2>
         <p>{fillText(t("wiki.toolActionsDesc"), { factor: factorText(lang, facts.repairTool.factor) })}</p>
         <ActionsTable actions={facts.repairTool.actions} lang={lang} success={factorText(lang, facts.repairTool.factor)} />
+      </section>
+    )
+  }
+
+  {
+    facts.weapon && (
+      <section>
+        <h2 id="on-hit">{onHitHeading}</h2>
+        <WeaponOutcomes weapon={facts.weapon} kind="hit" lang={lang} />
+      </section>
+    )
+  }
+
+  {
+    misses && facts.weapon && (
+      <section>
+        <h2 id="on-miss">{onMissHeading}</h2>
+        <WeaponOutcomes weapon={facts.weapon} kind="miss" lang={lang} />
       </section>
     )
   }
