@@ -9758,3 +9758,8 @@ The owner asked for the book icon on items and equipment too. A planted hydropot
 ## 2026-12-24: STT/DTT contamination costs a spore
 
 The owner asked that Spend time together and Do the thing contaminate only if the Mush has a spore, which is deducted. Claude asked two follow-ups: the pregnancy extra is free but needs the Mush to have had a spore; the spore is kept when the human is immune or resists (the owner chose this over Claude's recommendation to match Spike). `contaminate` now returns whether it landed. eMush's Do the Thing also needs and removes a spore, so no new entry was added to the differences list. The Mush spore help text mentions the cost in en/fr/es.
+
+## 2026-12-24: Skill sections, icons and links on the "Changes from eMush" page
+
+- The skill tables became one `####` section per skill. The wiki build now writes the page as MDX and adds each skill's icon and page link from the skill's English name in the heading, so the doc stays plain Markdown on GitHub. A test fails if a skill heading doesn't match a name in the game.
+- Correction along the way: the doc said "Radio Pirate", but the game's name is Radio Piracy. Importing all of `@mush2/shared` from the plain Node build script failed (JSON import attributes), so it imports `skills.ts` directly.

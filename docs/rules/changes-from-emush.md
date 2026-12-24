@@ -163,9 +163,9 @@ In eMush, a strict turn-order penalty takes 2% off each consecutive action by th
 
 Demoralizer works the same as eMush's Disheartening Contact, with only its English name changed.
 
-#### 🔴 Radio Pirate
+#### 🔴 Radio Piracy
 
-In eMush, Radio Pirate costs 3 AP, breaks the target's iTrackie, and lets the Mush write in their place until the target speaks again. In Mush: Evolved, **nothing breaks and nobody is told**:
+In eMush, Radio Piracy costs 3 AP, breaks the target's iTrackie, and lets the Mush write in their place until the target speaks again. In Mush: Evolved, **nothing breaks and nobody is told**:
 
 - **Cost and limit:** once per day, private. It costs 3 AP at the Communication Center on any other living player anywhere, Mush included, or 2 AP on a living roommate. It never rings Myco-alarms.
 - **Reading:** the Mush reads every channel the target reads. For private channels, that means new messages only, never history.
@@ -193,17 +193,27 @@ In eMush, Nightmarish costs 0 AP and gives a sleeping player nightmares, which c
 - **Effect:** the victim's **injury and dirt chances are multiplied by 4**, and Metal Plate and Tremor incidents always deal them maximum damage.
 - **Visibility:** the victim never sees the curse, even in action odds. Mush see it on roommates as a Mush-only status, never overhead.
 
-#### Other Mush skills
+#### 🟠 Nimble Fingers
 
-| Impact | Mush Skill | eMush | Mush: Evolved |
-| :--- | :--- | :--- | :--- |
-| 🟠 | **Nimble Fingers** | Grants secret camera install and remove actions only. | A 0 AP instant toggle with a private status. While active, all public actions, including movement, **become Secret**. They are hidden when unwitnessed and unfilmed, and shown as revealed secret lines when a living roommate or working camera sees them. The exceptions are Travel, Leave Orbit, Return to Sol and Travel to Eden. |
-| 🟠 | **Doorman** | Once per day, 0 AP, on a random working door in the room. | The Mush **chooses which working door** in the room to break, with no daily limit. The first use each day costs 0 AP, and later ones cost 2 AP. |
-| 🟠 | **Hard-boiled** | Takes 1 off each non-critical combat hit outside expeditions, stacking with Plastenite Armor. A 1-damage hit is fully absorbed. | Same reduction and stacking, but armor and Hard-boiled together **never reduce a hit below 1 damage**. Plastenite Armor alone has the same floor, including in expedition fights. |
+In eMush, Nimble Fingers only grants secret camera install and remove actions. In Mush: Evolved, it is a 0 AP instant toggle with a private status:
+
+- **Effect:** while active, all your public actions, including movement, **become Secret**. They are hidden when unwitnessed and unfilmed, and shown as revealed secret lines when a living roommate or working camera sees them.
+- **Exceptions:** Travel, Leave Orbit, Return to Sol and Travel to Eden stay public.
+
+#### 🟠 Doorman
+
+In eMush, Doorman breaks a random working door in the room, once per day for 0 AP. In Mush: Evolved:
+
+- **Target:** you **choose which working door** in the room to break.
+- **Cost and limit:** there is no daily limit. The first use each day costs 0 AP, and later ones cost 2 AP.
+
+#### 🟠 Hard-boiled
+
+In eMush, Hard-boiled takes 1 off each non-critical combat hit outside expeditions and stacks with Plastenite Armor, so a 1-damage hit is fully absorbed. In Mush: Evolved, the reduction and stacking are the same, but armor and Hard-boiled together **never reduce a hit below 1 damage**. Plastenite Armor alone has the same floor, including in expedition fights.
 
 ### Reworked Human Skills & Actions
 
-Two skills changed only their English names: Designer (formerly Conceptor) and Computer Scientist (formerly IT Expert). Their mechanics and point pools match eMush.
+Designer (formerly Conceptor) changed only its English name. Its mechanics and point pool match eMush.
 
 #### 🟠 Cold Blooded
 
@@ -220,20 +230,56 @@ In eMush, Reinforce works on unbroken targets only, uses only metal scraps (lost
 - **Scrap:** picked automatically and used up only on success. Metal adds 10% and plastic adds 5%, up to 50%.
 - **Effect:** the percentage is the target's chance to resist a breakdown incident that picks it alone. At 25% or more, it also blocks Dismantle and Sabotage.
 
-#### Other human skills and actions
+#### 🟠 Politician (Coup)
 
-| Impact | Skill / Action | eMush | Mush: Evolved |
-| :--- | :--- | :--- | :--- |
-| 🟠 | **Politician (Coup)** | Once per game at NERON's Core, Commander only. | **Unlimited uses, on any ship title** you don't hold. It costs 3 AP at any working NERON Core, is secret, and has a 50% dirty chance. You can have one pending coup per cycle, and spend 3 AP again to switch its title. It resolves per title at the next cycle change if you are still alive and active. |
-| 🟠 | **Persecutor (Anathema)** | The Outcast loses a fifth of their success chances and their stealth. Titles are untouched. | Costs 1 AP, and also drops the Outcast to the **bottom of every title line** while cursed. Any title they hold passes on at once, unless nobody else can take it. The whole crew sees the reordered lines. Lifting the curse restores their place but not their titles. |
-| 🟠 | **Genius** | Instant Research or Project completion once per game. | A 0 AP private action, once per game, that grants the private Genius status. It completes your next Research (skipping the assay) or NERON Project at once, **or guarantees your next equipment or hull repair**. It doesn't work on PILGRED. |
-| 🟠 | **Determined** | After a failed action, the success chance of the next try rises faster. | A 0 AP private action, once per day, that grants the private Determination status. Your next action with a success chance below 99% **succeeds at 99%**, and uses it up either way. The faster rise after a failure is gone. |
-| 🟠 | **Optimist** | Daily morale loss is reduced by 1. | **Replaced with joke actions.** Tell joke (2 AP, once per day, public room log) lets you write a joke for a roommate, who reads it privately. They gain 1–3 morale and have disorders calmed for 2–4 cycles. Listeners can Retell joke (1 AP, once per joke heard) to any roommate who hasn't heard it, until day end. |
-| 🟠 | **Premonition** | Only works on someone in your room, and always costs 1 morale. | Works on **any living crewmate, on the ship or off it**. Each use gives you a private Terrible visions stack, and each stack makes Premonition cost 1 more morale (1, then 2, then 3...). One stack wears off at each cycle change. The stacks stay with the body in a Body Transfer. |
-| 🟠 | **Green Thumb** | Gives 2 hydropots when picked. Your grafts start at 25% of their grow time. | Grafts still start at 25%, but it gives no hydropots; the ship starts with 2 more in the storages instead. Plants in your room **produce oxygen outside the Hydroponic Garden**. A sick plant there has a 10% chance per Green Thumb to recover at each cycle change. |
-| 🟡 | **Radio Expert** | Helps only with contacting Sol (and NERON projects). | Each living Radio Expert on the Bridge also gives rebel base decodes **+100% progress**, stacking with each other. |
-| 🟡 | **Commander — Issue Mission** | Order dialog with custom text and an accept or refuse step. | Costs 1 AP from any room, once per ship per day, Commander title only. It privately **grants +3 AP** to any active living crewmate anywhere. |
-| 🟡 | **Hauler** | Not in eMush (Derek has 5 skills). | A **new 6th pickable skill for Derek**, also found in random skill books. It gives +1 inventory slot and no MP penalty when carrying heavy objects. |
+In eMush, a Coup works once per game at NERON's Core, on the Commander title only. In Mush: Evolved, it has **unlimited uses, on any ship title** you don't hold:
+
+- **Cost:** 3 AP at any working NERON Core. It is secret and has a 50% dirty chance.
+- **Limit:** one pending coup per cycle. You can spend 3 AP again to switch its title.
+- **Result:** it resolves per title at the next cycle change, if you are still alive and active.
+
+#### 🟠 Persecutor (Anathema)
+
+In eMush, the Outcast loses a fifth of their success chances and their stealth, but titles are untouched. In Mush: Evolved, Anathema costs 1 AP and also drops the Outcast to the **bottom of every title line** while cursed:
+
+- **Held titles:** any title they hold passes on at once, unless nobody else can take it.
+- **Visibility:** the whole crew sees the reordered lines.
+- **Lifting the curse:** this restores their place, but not their titles.
+
+#### 🟠 Genius
+
+In eMush, Genius instantly completes a Research or Project, once per game. In Mush: Evolved, it is a 0 AP private action, once per game, that grants the private Genius status:
+
+- **Effect:** it completes your next Research (skipping the assay) or NERON Project at once, **or guarantees your next equipment or hull repair**.
+- **Limit:** it doesn't work on PILGRED.
+
+#### 🟠 Determined
+
+In eMush, after a failed action, the success chance of your next try rises faster. In Mush: Evolved, that faster rise is gone. Determined is a 0 AP private action, once per day, that grants the private Determination status. Your next action with a success chance below 99% **succeeds at 99%**, and uses the status up either way.
+
+#### 🟠 Optimist
+
+In eMush, Optimist reduces your daily morale loss by 1. In Mush: Evolved, that is **replaced with joke actions**:
+
+- **Tell joke:** 2 AP, once per day, with a public room log. You write a joke for a roommate, who reads it privately.
+- **Effect:** the listener gains 1–3 morale and has their disorders calmed for 2–4 cycles.
+- **Retell joke:** 1 AP, once per joke heard. Listeners can retell it to any roommate who hasn't heard it, until day end.
+
+#### 🟠 Premonition
+
+In eMush, Premonition only works on someone in your room, and always costs 1 morale. In Mush: Evolved:
+
+- **Target:** **any living crewmate, on the ship or off it**.
+- **Cost:** each use gives you a private Terrible visions stack, and each stack makes Premonition cost 1 more morale (1, then 2, then 3...). One stack wears off at each cycle change.
+- **Body Transfer:** the stacks stay with the body.
+
+#### 🟠 Green Thumb
+
+In eMush, Green Thumb gives 2 hydropots when picked, and your grafts start at 25% of their grow time. In Mush: Evolved, grafts still start at 25%, but the rest differs:
+
+- **Hydropots:** it gives none. The ship starts with 2 more in the storages instead.
+- **Oxygen:** plants in your room **produce oxygen outside the Hydroponic Garden**.
+- **Sick plants:** a sick plant in your room has a 10% chance per Green Thumb to recover at each cycle change.
 
 #### 🟡 Rebel
 
@@ -242,6 +288,18 @@ In eMush, Rebel speeds up decoding rebel base messages. In Mush: Evolved, it has
 - **Weapon:** only you can fire it. It gives +1 in expedition fights and counts for Centauri.
 - **iTrackie channels:** while it works, whoever carries it can use every iTrackie channel.
 - **Divert:** on expeditions you see the next sector. Once per sector, you can spend 2 AP to swap it for a random other unexplored one.
+
+#### 🟡 Radio Expert
+
+In eMush, Radio Expert helps only with contacting Sol (and NERON projects). In Mush: Evolved, each living Radio Expert on the Bridge also gives rebel base decodes **+100% progress**, stacking with each other.
+
+#### 🟡 Hauler
+
+Hauler is not in eMush, where Derek has 5 skills. In Mush: Evolved, it is a **new 6th pickable skill for Derek**, also found in random skill books. It gives +1 inventory slot and no MP penalty when carrying heavy objects.
+
+#### 🟡 Commander's Issue Mission
+
+In eMush, the Commander writes an order in a dialog, and the target accepts or refuses it. In Mush: Evolved, it privately **grants +3 AP** to any active living crewmate anywhere. It costs 1 AP from any room, once per ship per day, and needs the Commander title.
 
 ### Innate Character Traits, Morale & Titles
 

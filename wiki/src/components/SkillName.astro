@@ -1,0 +1,27 @@
+---
+// A skill's name after its icon, linked to its wiki page when it has one (only human skills do).
+import { isSkill, wikiUrl } from "@mush2/shared";
+import { skillIcon } from "../../../web/src/art/assets.ts";
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const { lang } = Astro.locals.starlightRoute;
+const href = isSkill(id) ? wikiUrl(lang, "skills", id) : undefined;
+const Tag = href ? "a" : "span";
+---
+
+<Tag href={href}><img class="skill-icon" src={skillIcon(id)} alt="" /><slot /></Tag>
+
+<style>
+  /* Inline, so the name keeps the baseline of the heading text after it. */
+  .skill-icon {
+    display: inline;
+    width: 20px;
+    height: 20px;
+    margin: 0 0.25rem 0 0;
+    vertical-align: -0.1em;
+    image-rendering: pixelated;
+  }
+</style>

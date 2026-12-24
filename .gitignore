@@ -11,4 +11,4 @@ reference/
 # The wiki's generated types (astro sync)
 wiki/.astro/
 # The wiki page made from docs/rules/changes-from-emush.md (wiki/scripts/changesPage.ts)
-wiki/src/content/docs/en/changes-from-emush.md
+wiki/src/content/docs/en/changes-from-emush.mdx

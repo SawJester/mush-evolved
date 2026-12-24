@@ -1,4 +1,22 @@
-// Turns `docs/rules/changes-from-emush.md` (GitHub Markdown) into a Starlight page. Pure, so it can be tested.
+// Turns `docs/rules/changes-from-emush.md` (GitHub Markdown) into a Starlight MDX page. Pure, so it can be tested.
+
+import { DISABLED_MUSH_SKILLS, MUSH_SKILLS, SKILLS } from "../../shared/src/skills.ts";
+import names from "../../shared/src/locales/names.en.json" with { type: "json" };
+
+/** Every skill's English name and id, longest name first so a name that starts with another one wins. */
+const SKILL_NAMES = [...SKILLS, ...MUSH_SKILLS]
+  .filter((id) => !(DISABLED_MUSH_SKILLS as readonly string[]).includes(id))
+  .map((id) => ({ id, name: names.skills.names[id] }))
+  .sort((a, b) => b.name.length - a.name.length);
+
+/** `#### 🟠 Genius` gets the skill's icon, and a link if the skill has a page. The heading must start with its name. */
+function skillHeadings(markdown: string): string {
+  return markdown.replace(/^(#### \S+ )(.+)$/gm, (line, start: string, text: string) => {
+    const skill = SKILL_NAMES.find(({ name }) => text === name || text.startsWith(`${name} `));
+    if (!skill) return line;
+    return `${start}<SkillName id="${skill.id}">${skill.name}</SkillName>${text.slice(skill.name.length)}`;
+  });
+}
 
 /** GitHub's callouts and the Starlight aside each becomes. */
 const ASIDES: Record<string, string> = { NOTE: "note", TIP: "tip", IMPORTANT: "note", WARNING: "caution", CAUTION: "caution" };
@@ -32,12 +50,14 @@ export function changesPage(doc: string): string {
     '  label: "Changes from eMush"',
     "---",
     "",
-    "<!-- Generated from docs/rules/changes-from-emush.md by wiki/scripts/changesPage.ts: edit that file. -->",
+    "{/* Generated from docs/rules/changes-from-emush.md by wiki/scripts/changesPage.ts: edit that file. */}",
+    "",
+    'import SkillName from "../../../components/SkillName.astro";',
     "",
     // The wrapper lets styles/custom.css size this page's wide tables alone.
     '<div class="wide-tables">',
     "",
-    asides(body).trim(),
+    skillHeadings(asides(body)).trim(),
     "",
     "</div>",
     "",

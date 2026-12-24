@@ -5,7 +5,7 @@ description: Maintain docs/rules/changes-from-emush.md, the public list of diffe
 
 # Maintain the "Changes from eMush" page
 
-`docs/rules/changes-from-emush.md` is the only copy to edit. The wiki build makes its public page from it (`wiki/scripts/changesPage.ts`); never edit `wiki/src/content/docs/en/changes-from-emush.md`.
+`docs/rules/changes-from-emush.md` is the only copy to edit. The wiki build makes its public page from it (`wiki/scripts/changesPage.ts`); never edit `wiki/src/content/docs/en/changes-from-emush.mdx`.
 
 Readers are eMush veterans who want to know what will surprise them. They don't know the code or how the project is run.
 
@@ -41,7 +41,8 @@ The owner has the last word on ratings and on what is significant. Don't undo a 
 ## Writing an entry
 
 - Give eMush's behaviour first, then ours, in plain words with the numbers a player sees. No flavour text.
-- Use a table row for a short difference, and a `####` heading with bullets when it needs more than about three sentences.
+- **A skill always gets its own `####` heading**, never a table row: `#### 🟠 Genius`, starting with the skill's exact English name in the game. The wiki build adds the icon and link from that name.
+- For anything else, use a table row for a short difference, and a `####` heading with bullets when it needs more than about three sentences.
 - Put higher ratings first within a table or section.
 - A skill or disease that was only renamed gets a few words where it is first used, never a note at the top of a section.
 - Links must be to headings on the page or full `https://` URLs. After renaming a heading, update **Jump to** and any link to it.
