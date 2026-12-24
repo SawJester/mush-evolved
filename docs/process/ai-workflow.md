@@ -9734,3 +9734,7 @@ The owner asked for the "Looking for the next step…" text to go from the repla
 ## 2026-12-24: Hide removed from the wiki's item pages
 
 The owner found the Hide row redundant: it was in the Details list of nearly every item page with the same price. Removed the row and `WikiItemFacts.hide`. For 22 items it was the only detail, so item pages now leave the Details section out when there is nothing in it, as equipment pages already did.
+
+## 2026-12-24: Links to our own wiki allowed in chat
+
+The owner found that chat removed links to the game's own wiki: `SAFE_LINKS` (#592) never listed it. Added the production, staging and test hosts, each limited to `/wiki`. They are exact hosts, not `*.workers.dev`, since anyone can register a site there. A custom domain will need its own entry.

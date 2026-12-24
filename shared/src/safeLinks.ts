@@ -22,6 +22,10 @@ export interface SafeLink {
 export const SAFE_LINKS: readonly SafeLink[] = [
   // The game and its sources.
   { host: "github.com", path: "/nearbear/mush-evolved" },
+  // Our own wiki, on each environment's exact host (anyone can register a workers.dev site) and only under /wiki.
+  { host: "mush2-server.nearbearnearbear.workers.dev", path: "/wiki" },
+  { host: "mush2-server-staging.nearbearnearbear.workers.dev", path: "/wiki" },
+  { host: "mush2-server-test.nearbearnearbear.workers.dev", path: "/wiki" },
   { host: "emushpedia.com" },
   { host: "*.emushpedia.com" },
   { host: "mushrespored.miraheze.org" },

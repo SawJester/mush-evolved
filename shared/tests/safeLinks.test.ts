@@ -41,6 +41,18 @@ describe("safeLinkHref", () => {
     expect(safeLinkHref("https://github.com/nearbear/mush-evolved%2F..%2Fother")).toBeNull();
     expect(safeLinkHref("https://github.com/nearbear/mush-evolved\\..\\..\\other")).toBeNull();
   });
+
+  it("allows the game's own wiki on each environment, and nothing else on workers.dev", () => {
+    for (const env of ["", "-staging", "-test"]) {
+      const site = `https://mush2-server${env}.nearbearnearbear.workers.dev`;
+      expect(safeLinkHref(`${site}/wiki/en/characters/derek/`)).toBe(`${site}/wiki/en/characters/derek/`);
+      expect(safeLinkHref(`${site}/`)).toBeNull();
+      expect(safeLinkHref(`${site}/auth/discord`)).toBeNull();
+      expect(safeLinkHref(`${site}/wiki/../auth/discord`)).toBeNull();
+    }
+    expect(safeLinkHref("https://evil.workers.dev/wiki/en/")).toBeNull();
+    expect(safeLinkHref("https://evil.nearbearnearbear.workers.dev/wiki/en/")).toBeNull();
+  });
 });
 
 describe("trimLink", () => {
