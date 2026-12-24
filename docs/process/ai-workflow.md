@@ -9563,3 +9563,8 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 
 - **Decided (owner):** the public `delogged` notice is a danger line, so it shows in red. `deface` sets `level: "danger"`, so the existing danger behavior comes with it: the red Room tab badge while unread, and an interrupting screen-reader announcement.
 - **Checked:** the full `verify`. Not looked at in a browser.
+
+## 2026-12-23: Slowed the comm center animations
+
+- The owner found the comm center too fast. The client matched the original's rhythm (30 ticks a second), so this is tuning, not a bug: `com_center_left` and `com_center_right` got `AMBIENT_SPEED` 0.5.
+- Needed correction: a scene test pinned the old timings and was updated. Full `verify:web` was stopped part way; only the scene tests were run.

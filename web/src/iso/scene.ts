@@ -144,6 +144,8 @@ const AMBIENT_SPEED: Readonly<Record<string, number>> = {
   tank_o2_left_front: 0.5,
   tank_o2_right_front: 0.5,
   tank_o2_right_back: 0.5,
+  com_center_left: 0.5,
+  com_center_right: 0.5,
 };
 
 /** One walk cycle: the six 32x48 frames of a crew strip, half a second in all. */
