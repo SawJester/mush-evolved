@@ -90,9 +90,17 @@ describe("ownCells", () => {
   });
 
   it("puts a pusher beside the wheelchair, each on their own cell", () => {
-    const got = ownCells([claim("pusher", c(2, 0), CLAIM.door, { pushes: "t" }), claim("t", c(2, 0), CLAIM.door), claim("o", c(2, 0), CLAIM.cell)], floor, none);
+    const got = ownCells([claim("pusher", c(2, 0), CLAIM.door, { follows: "t" }), claim("t", c(2, 0), CLAIM.door), claim("o", c(2, 0), CLAIM.cell)], floor, none);
     expect(distinct(got)).toBe(true);
     expect(steps(got.get("pusher")!, got.get("t")!)).toBe(1);
+  });
+
+  it("at a door they came in by together, stops the pusher there and the wheelchair past it, on every screen", () => {
+    for (const you of ["pusher", "a", undefined]) {
+      const got = ownCells([claim("a", c(2, 0), CLAIM.door, { leads: true, you: you === "a" }), claim("pusher", c(2, 0), CLAIM.door, { follows: "a", you: you === "pusher" })], floor, none);
+      expect(got.get("pusher")).toEqual(c(2, 0));
+      expect(steps(got.get("pusher")!, got.get("a")!)).toBe(1);
+    }
   });
 
   it("shares only once the room is full", () => {

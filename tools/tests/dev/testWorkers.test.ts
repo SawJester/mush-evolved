@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testWorkers } from "../../src/dev/testWorkers.ts";
+import { SHARED_MODULES_WORKER_BYTES, testWorkers } from "../../src/dev/testWorkers.ts";
 
 const GB = 1024 ** 3;
 
@@ -16,5 +16,11 @@ describe("testWorkers", () => {
   it("never goes below one worker", () => {
     expect(testWorkers(32, 0.5 * GB)).toBe(1);
     expect(testWorkers(1, 16 * GB)).toBe(1);
+  });
+
+  it("allows fewer workers when each needs more memory", () => {
+    const available = 4 * 1024 ** 3;
+    expect(testWorkers(32, available)).toBe(6);
+    expect(testWorkers(32, available, SHARED_MODULES_WORKER_BYTES)).toBe(3);
   });
 });

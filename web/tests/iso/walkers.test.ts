@@ -124,3 +124,65 @@ describe("followTrail (pushing a wheelchair)", () => {
     expect(past.route.at(-1)).toEqual({ x: 3, y: 0 });
   });
 });
+
+describe("pushing a wheelchair through a door", () => {
+  /** This room's floor: x 0 to 2, two deep. The doorway is at x 3, the other room beyond. */
+  const floor = [0, 1, 2].flatMap((x) => [{ x, y: 0 }, { x, y: 1 }]);
+  const doorway = { x: 3, y: 0, door: "t5" };
+  const gap = (a: Motion, b: Motion) => Math.abs(a.pos.x - b.pos.x) + Math.abs(a.pos.y - b.pos.y);
+  /** Walks both until neither has further to go, and says the smallest and largest gap between them on the way. */
+  const walkBoth = (leader: Motion, pusher: Motion, doors = new Map<string, Door>()) => {
+    pusher.behind = "terrence";
+    // The pusher first: whoever is listed first must not matter.
+    const motions = new Map([["pusher", pusher], ["terrence", leader]]);
+    let least = Infinity, most = 0;
+    run(motions, doors, () => {
+      least = Math.min(least, gap(leader, pusher));
+      most = Math.max(most, gap(leader, pusher));
+      return !leader.route.length && !pusher.route.length;
+    });
+    return { least, most, doors };
+  };
+
+  it("goes out a cell behind, both waiting while the door opens", () => {
+    const leader = motion({ pos: { x: 2, y: 0 }, route: [doorway, { x: 4, y: 0 }] });
+    const pusher = motion({ pos: { x: 1, y: 0 } });
+    expect(followTrail(floor, pusher, leader, false, { cell: { x: 2, y: 0 }, then: [doorway] })).toBe(true);
+    expect(pusher.route).toEqual([{ x: 2, y: 0 }, doorway]);
+    const { least, most } = walkBoth(leader, pusher);
+    expect(least).toBeCloseTo(1, 1);
+    expect(most).toBeCloseTo(1, 1);
+    expect(pusher.pos).toEqual({ x: 3, y: 0 });
+  });
+
+  it("has nothing to follow when the leader isn't going out", () => {
+    const pusher = motion({ pos: { x: 1, y: 0 } });
+    expect(followTrail(floor, pusher, motion({ pos: { x: 2, y: 0 } }), false, { cell: { x: 2, y: 0 }, then: [doorway] })).toBe(false);
+    expect(pusher.route).toEqual([]);
+  });
+
+  it("comes in a cell behind and stops on the floor, so the door shuts", () => {
+    const leader = motion({ pos: { x: 4, y: 0 }, route: [doorway, { x: 2, y: 0 }, { x: 1, y: 0 }] });
+    const pusher = motion({ pos: { x: 5, y: 0 }, route: [{ x: 4, y: 0 }, doorway, { x: 2, y: 0 }] });
+    followTrail(floor, pusher, leader, false, { cell: { x: 2, y: 0 } });
+    const { least, most, doors } = walkBoth(leader, pusher);
+    expect(least).toBeCloseTo(1, 1);
+    expect(most).toBeCloseTo(1, 1);
+    expect(pusher.pos).toEqual({ x: 2, y: 0 });
+    expect(doors.get("t5")?.state).toBe("closing");
+  });
+
+  it("goes to a cell of their own rather than stop in the doorway or on the leader", () => {
+    const leader = motion({ pos: { x: 2, y: 0 } });
+    const pusher = motion({ pos: { x: 3, y: 0 }, inDoor: "t5", route: [{ x: 2, y: 0 }] });
+    followTrail(floor, pusher, leader, false, { cell: { x: 2, y: 1 } });
+    expect(pusher.route).toEqual([{ x: 2, y: 0 }, { x: 2, y: 1 }]);
+  });
+
+  it("still follows when steered off before the pusher is out of the doorway", () => {
+    const leader = motion({ pos: { x: 2, y: 0 }, route: [{ x: 1, y: 0 }, { x: 0, y: 0 }] });
+    const pusher = motion({ pos: { x: 3, y: 0 }, inDoor: "t5", route: [{ x: 2, y: 0 }] });
+    followTrail(floor, pusher, leader, false, { cell: { x: 2, y: 0 } });
+    expect(pusher.route).toEqual([{ x: 2, y: 0 }, { x: 1, y: 0 }]);
+  });
+});

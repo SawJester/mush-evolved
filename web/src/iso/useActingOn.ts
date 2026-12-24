@@ -17,8 +17,11 @@ export interface ActingOn {
   n: number;
   /** The action is public, so the walk is sent to the server for your roommates to see. */
   share: boolean;
-  /** The action ends a wheelchair push you're part of (`endsAccommodation`), so you walk up to it even if you were pushing or pushed. */
-  endsPush: boolean;
+  /**
+   * Going about with someone (party.ts), whether you `bring` them along (a move takes both through the door), `leave` them
+   * (the action ends a wheelchair push, `endsAccommodation`) or `stay` with them, walking nowhere.
+   */
+  party: "bring" | "leave" | "stay";
   /** Opening a terminal (`access`): the server seats you there (#192), so the walk up to it isn't sent. */
   seats?: boolean;
 }
@@ -50,8 +53,8 @@ export function useActingOn(
     const target = to ? { kind: "door" as const, to } : action && actionTarget(action);
     if (!action || !target) return;
     const visibility = actionVisibility(action.type, statuses ? { statuses } : undefined, actionItemType(items, action));
-    const endsPush = !!you && endsAccommodation(action, you.id, visibility);
-    setActingOn((a) => ({ target, n: (a?.n ?? 0) + 1, share: visibility === "public", endsPush, ...(action.type === "access" && { seats: true }) }));
+    const party = to ? "bring" : you && endsAccommodation(action, you.id, visibility) ? "leave" : "stay";
+    setActingOn((a) => ({ target, n: (a?.n ?? 0) + 1, share: visibility === "public", party, ...(action.type === "access" && { seats: true }) }));
   };
 
   const before = useRef(you);

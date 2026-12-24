@@ -9559,6 +9559,17 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
 - **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.
 
+## 2026-12-23: weapon hit outcomes on the wiki
+
+Each weapon's item page gets an "On a hit" table (`WeaponHits.astro`) built from `WikiHitOutcome` in `wikiCatalog.ts`: every hit outcome's share of hits (base weights, before Gunman), Normal or Critical, its damage range after `adjustedDamageRange` (Mush range for the Natamy rifle), and its other effects as mechanical lines with the game's injury names; the attacker's per-hit self-damage shown above. Miss/fumble outcomes left out (the request said "on hit"). Unused outcome fields (`mushMultiplier`, `skillMaxDamage`) and the grenade's `destroy` (already the Consumed fact) aren't shown; a 0–0 range (the rocket's −8 critical) hides its damage line. Worked: reusing the rules' own damage-range helper so the wiki can't drift from combat.
+
+## 2026-12-23: weapon miss outcomes and Shooter chances on the wiki
+
+Follow-up to the hit table: weapon pages also get an "On a miss" table (none for the grenade, which never misses), and firearms (`gun: true`) get a Shooter column on both. Both chances come from the rules' `weaponOutcomeWeight` on the wiki probe ship, once for the skill-less player and once with `gunman` added, so the wiki follows the Gunman hook (doubles critical hits and plain misses on firearms) instead of copying its rule. `WeaponHits.astro` became `WeaponOutcomes.astro` with a `kind` prop. Needed correction: my hand-worked blaster numbers in the test (critical weights sum to 9, not 11).
+
+## 2026-12-23: blueprint recipes on the wiki
+
+The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from `wikiBlueprints()` in `wikiCatalog.ts`, read straight from `BLUEPRINTS`: each result (icon, linked to its item or equipment page) and its ingredients counted ("4 × Metal Scraps"), sorted by translated name. No draw weights shown (not asked for).
 ## 2026-12-23: Danger level on the Defacer's notice
 
 - **Decided (owner):** the public `delogged` notice is a danger line, so it shows in red. `deface` sets `level: "danger"`, so the existing danger behavior comes with it: the red Room tab badge while unread, and an interrupting screen-reader announcement.
@@ -9641,3 +9652,39 @@ The owner asked why the terminals' tab panel padding was hard-coded and so wide 
 - **Research too (owner):** the same tall bar. The owner wanted the assay divisions configurable and not necessarily even: `config.research.assayMarks` already was, but the client read the default list and drew equal parts. The view now sends the ship's marks, and each part is as wide as the percent it covers.
 - **Padding fix:** the terminal body's top padding didn't count the 3px gold outline, as its other sides did, so on a phone content nearly touched it. Fixed for every terminal and framed window.
 - **Not checked in a browser:** tests only.
+## 2026-12-23: Xyloph workshop manuals print different blueprints
+
+- Asked whether the workshop manuals could print duplicates: they could (3 independent uniform picks over all 13 blueprints, ignoring what the ship started with). Owner decided: 3 different ones, never one of the 4 weighted start draws; the fixed Sofa and Grenade may come out.
+- The built blueprints vanish, so the start draw can't be read back from items later. `resolveStartItems` now reports its weighted blueprint picks and `createGame` stores them in `CommsState.startBlueprints` (an `added` field in `normalizeComms`, default `[]`, so no state-version bump). Never sent in any view.
+- Noticed: the start draw already skips blueprints placed earlier in `startItems`, and the fixed Sofa and Grenade come first, so the weighted draw never picks them in practice. The owner's "if they were not randomly selected" case can't happen with the current config, but the code handles it.
+- `npm run emush` couldn't confirm the original's behaviour: `reference/emush` is missing on this machine.
+- Follow-up (2026-12-24): owner asked for the start draw's weights. The manuals now draw from `START_BLUEPRINT_WEIGHTS` without replacement (imported directly, not a new config field, so stored configs need no migration). The first version had used a uniform pick over `BLUEPRINTS` because nothing said otherwise; worth asking about weights when one table already exists.
+## 2026-12-23: Slowed the comm center animations
+
+- The owner found the comm center too fast. The client matched the original's rhythm (30 ticks a second), so this is tuning, not a bug: `com_center_left` and `com_center_right` got `AMBIENT_SPEED` 0.5.
+- Needed correction: a scene test pinned the old timings and was updated. Full `verify:web` was stopped part way; only the scene tests were run.
+
+## 2026-12-23: `verify` runs `shared`'s tests without isolation
+
+- **Problem:** the owner was waiting too long on tests. The laptop is short of memory, not CPU, so few workers fit, and half of `shared`'s time was each of its 351 files importing the same modules again.
+- **Built:** `verify` passes `--no-isolate` for `shared`: 25s with 2 workers or 49s with 1, against 62s with 3 isolated ones; all 4,923 tests pass. `npm test` and CI keep isolation on, to catch a test that passes only because of another file's module state.
+- **Corrected:** the first version kept the 0.5 GB per worker estimate. Workers without isolation keep every module they load (0.73 GB seen), and 5 of them nearly used up the memory, so `shared` now counts 1 GB each. `verify` itself had hidden this by taking `shared` from its cache; running its exact command showed it.
+
+### 2026-12-23: Wheelchair pushes go through doors together (#203)
+
+- **Decision (owner):** build only the door walk now; the pusher walking back when a push ends before any steering stays in #203 for a separate session. Claude rewrote the issue first, since its text predated the 2026-10-24 decision that the pusher steers and walks behind.
+- **Done:** `followTrail` carries the pusher along the other's route through a door, `stepWalkers` holds them back while the other waits, and `IsoRoom` gives both a way out or in on the pusher's, Terrence's and a bystander's screens. At a door they came in by together, the pusher stops in front of it and Terrence a cell past, so nobody stands in the doorway.
+- **What worked:** a jsdom test that runs the real walking hook frame by frame on the real ship map and measures how far apart the two are drawn. It found three older bugs, all fixed here: people leaving by a door vanished for others instead of walking out; rounding could leave someone waiting forever at an open door; and someone wheeled out of bed never left the old room on their own screen.
+- **Needed correction:** Claude's first look at the issue missed the walk-out bug, having read the walking-out code as working. No visual check was done.
+
+### 2026-12-23: Wheelchair moves start on time, and the room view no longer knows about wheelchairs (#203)
+
+- **Problem (owner):** the pusher stood still until the move's duration was over, then the action bar flickered through the late walk; and `IsoRoom` knew what a wheel partner was.
+- **Causes:** the "walk up to what you act on" effect skipped anyone in a push; the room being left was frozen with your finished bar in it; and the overlay's nodes followed paint order, so the pair swapping order moved them in the DOM, which restarts a CSS animation.
+- **Decision:** `GameView` turns a push into a generic "follows"; `party.ts` and `walkGoals.ts` (pure) hold who goes with whom and everyone's goals, moved out of `IsoRoom`. `ActingOn.party` (`bring`, `leave`, `stay`) says what an action does to the pair.
+- **What worked:** agreeing the plan before touching code, and new tests checked to fail without their fix.
+- **Needed correction:** the first version's tests started at the room change, so they never saw the time before it, where the owner found the bug at once. No visual check was done.
+
+## 2026-12-24: Replay controls: no visible search text
+
+The owner asked for the "Looking for the next step…" text to go from the replay controls, because text coming and going there shifted the buttons. Removed on desktop and phone; the fixed-size, screen-reader-only status line still announces a search.

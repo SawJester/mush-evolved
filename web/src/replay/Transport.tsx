@@ -91,11 +91,6 @@ export function Transport(props: TransportProps) {
   );
   const day = dayAt(index, replay.position, { cyclesPerDay });
   const label = day ? t(($) => $.replay.dayCycle, { day: day.day, cycle: day.cycleOfDay }) : "";
-  const searching = props.searching && (
-    <span className="replay-searching" aria-hidden="true">
-      {t(($) => $.replay.searching)}
-    </span>
-  );
   const stepButton = (key: Exclude<TransportKey, "playPause">, glyph: string) => (
     <button type="button" className="icon-regular" aria-label={t(($) => $.replay[key])} disabled={targets[key] === null} onClick={() => go(key)}>
       <span aria-hidden="true">{glyph}</span>
@@ -108,7 +103,8 @@ export function Transport(props: TransportProps) {
   );
   return (
     <div className="replay-transport" role="group" aria-label={t(($) => $.replay.transport)} data-stale={replay.stale || undefined} data-mobile={mobile || undefined}>
-      {/* Read out only when the cycle changes: the text is the same for every step within one. */}
+      {/* Read out only when the cycle changes: the text is the same for every step within one. A search is
+          announced here only: visible text coming and going would shift the buttons. */}
       <span className="sr-only" role="status">
         {props.searching ? t(($) => $.replay.searching) : label}
       </span>
@@ -119,7 +115,6 @@ export function Transport(props: TransportProps) {
             {stepButton("stepBack", "◀")}
             {play}
             {stepButton("stepForward", "▶")}
-            {searching}
             <Perspective {...props} />
             <ChannelSelect {...props} />
             <MoreMenu {...props} />
@@ -145,7 +140,6 @@ export function Transport(props: TransportProps) {
               {replay.followedRoom !== null ? t(($) => $.replay.onlyRoom) : t(($) => $.replay.only)}
             </button>
             <ChannelSelect {...props} />
-            {searching}
             {replay.olderBuild && <OlderBuildBadge />}
           </div>
         </>

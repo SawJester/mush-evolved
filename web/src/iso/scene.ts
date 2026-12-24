@@ -27,8 +27,10 @@ export interface Occupant {
   lying?: string;
   /** Where they stand or sit in the room, from the view (you and people in your room); without one, they're spread out. */
   spot?: Spot;
-  /** Who pushes their wheelchair, from the view (you and people in your room): they steer it, and the pusher walks behind. */
-  pushedBy?: string;
+  /** Who they walk behind and go through doors with (party.ts), someone in the same room: walking somewhere, they send that one there. */
+  follows?: string;
+  /** Can't walk off on their own. */
+  rooted?: boolean;
   /** Public statuses, shown over the head (the view decides which; see statuses.ts). */
   statuses: readonly string[];
   /** The bar of the timed action they are busy with, when the view shows it, and your own action's name. */
@@ -144,6 +146,8 @@ const AMBIENT_SPEED: Readonly<Record<string, number>> = {
   tank_o2_left_front: 0.5,
   tank_o2_right_front: 0.5,
   tank_o2_right_back: 0.5,
+  com_center_left: 0.5,
+  com_center_right: 0.5,
 };
 
 /** One walk cycle: the six 32x48 frames of a crew strip, half a second in all. */

@@ -334,6 +334,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   /** Flying a patrol ship: the cockpit takes the room view. */
   const inCockpit = !observer && view.patrolShip !== null && view.patrolShip !== undefined && view.expedition?.report === undefined;
   const inRoom = observer || (you.alive && !inCockpit && !inExpeditionScreen);
+  // Someone pushing a wheelchair walks behind the person in it, who can't walk off; the room view knows no more than that.
+  const pushing = new Map(allPeople(view, observer).flatMap((p) => (p.pushedBy !== undefined ? [[p.pushedBy, p.id] as const] : [])));
   const occupant = (p: { id: string; isBot: boolean; character: CharacterId; statuses: string[]; busy?: Bar; lying?: string; spot?: Spot; pushedBy?: string }): Occupant => {
     const isSelf = !observer && p.id === you.id;
     const busy = isSelf && you.current ? { bar: you.current, label: names.action(you.current.action.type) } : p.busy && { bar: p.busy };
@@ -345,7 +347,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
       you: isSelf,
       ...((isSelf ? you.lyingIn : p.lying) && { lying: isSelf ? you.lyingIn : p.lying }),
       ...(p.spot && { spot: p.spot }),
-      ...(p.pushedBy !== undefined && { pushedBy: p.pushedBy }),
+      ...(pushing.has(p.id) && { follows: pushing.get(p.id)! }),
+      ...(p.pushedBy !== undefined && { rooted: true }),
       statuses: isSelf ? view.statuses : p.statuses,
       ...(busy && { busy }),
     };
