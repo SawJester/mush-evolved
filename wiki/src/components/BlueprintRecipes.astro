@@ -1,0 +1,56 @@
+---
+// The blueprint page's recipe table (`wikiBlueprints`, from BLUEPRINTS): what each blueprint makes, linked to its page
+// when it has one, and the items building it uses up, with counts. Sorted by the result's translated name.
+import { wikiBlueprints, wikiEquipmentUrl, wikiItemUrl } from "@mush2/shared";
+import { equipmentName, itemIcon, itemName, itemPages } from "../game.ts";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const rows = wikiBlueprints()
+  .map((b) =>
+    "item" in b.makes
+      ? { ...b, name: itemName(lang, b.makes.item), icon: itemIcon(b.makes.item), href: itemPages.includes(b.makes.item) ? wikiItemUrl(lang, b.makes.item) : undefined }
+      : { ...b, name: equipmentName(lang, b.makes.equipment), icon: undefined, href: wikiEquipmentUrl(lang, b.makes.equipment) },
+  )
+  .sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+<p>{t("wiki.blueprintsDesc")}</p>
+<table class="wiki-actions wiki-blueprints">
+  <thead>
+    <tr>
+      <th>{t("wiki.blueprintMakes")}</th>
+      <th>{t("wiki.blueprintNeeds")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((r) => (
+        <tr>
+          <td>
+            <span class="wiki-blueprint-item">
+              {r.icon && <img src={r.icon} alt="" />}
+              {r.href ? <a href={r.href}>{r.name}</a> : r.name}
+            </span>
+          </td>
+          <td>
+            <ul class="wiki-hit-effects">
+              {r.needs.map((n) => (
+                <li>
+                  <span class="wiki-blueprint-item">
+                    {itemIcon(n.type) && <img src={itemIcon(n.type)} alt="" />}
+                    {n.count > 1 && `${n.count} × `}
+                    {itemPages.includes(n.type) ? <a href={wikiItemUrl(lang, n.type)}>{itemName(lang, n.type)}</a> : itemName(lang, n.type)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

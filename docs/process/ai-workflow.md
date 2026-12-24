@@ -9558,3 +9558,15 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 
 - **Checked:** the full `verify` and the build on a clean copy of the commit, the once-flaky joke tests five more times, and the leak check (no leaks). The owner checked it in the browser. The French and Spanish still need a native speaker.
 - **Corrected:** while committing, Claude wiped other sessions' uncommitted edits to 25 files in the shared checkout. A `cd` into a temporary worktree that no longer existed failed, and the `git read-tree --reset -u` after it ran in the main checkout. The edits were rebuilt by replaying the scripts in those sessions' transcripts in a clone. Lesson: stop a script when its `cd` fails, and never run a git command that rewrites files without checking which checkout it is in.
+
+## 2026-12-23: weapon hit outcomes on the wiki
+
+Each weapon's item page gets an "On a hit" table (`WeaponHits.astro`) built from `WikiHitOutcome` in `wikiCatalog.ts`: every hit outcome's share of hits (base weights, before Gunman), Normal or Critical, its damage range after `adjustedDamageRange` (Mush range for the Natamy rifle), and its other effects as mechanical lines with the game's injury names; the attacker's per-hit self-damage shown above. Miss/fumble outcomes left out (the request said "on hit"). Unused outcome fields (`mushMultiplier`, `skillMaxDamage`) and the grenade's `destroy` (already the Consumed fact) aren't shown; a 0–0 range (the rocket's −8 critical) hides its damage line. Worked: reusing the rules' own damage-range helper so the wiki can't drift from combat.
+
+## 2026-12-23: weapon miss outcomes and Shooter chances on the wiki
+
+Follow-up to the hit table: weapon pages also get an "On a miss" table (none for the grenade, which never misses), and firearms (`gun: true`) get a Shooter column on both. Both chances come from the rules' `weaponOutcomeWeight` on the wiki probe ship, once for the skill-less player and once with `gunman` added, so the wiki follows the Gunman hook (doubles critical hits and plain misses on firearms) instead of copying its rule. `WeaponHits.astro` became `WeaponOutcomes.astro` with a `kind` prop. Needed correction: my hand-worked blaster numbers in the test (critical weights sum to 9, not 11).
+
+## 2026-12-23: blueprint recipes on the wiki
+
+The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from `wikiBlueprints()` in `wikiCatalog.ts`, read straight from `BLUEPRINTS`: each result (icon, linked to its item or equipment page) and its ingredients counted ("4 × Metal Scraps"), sorted by translated name. No draw weights shown (not asked for).
