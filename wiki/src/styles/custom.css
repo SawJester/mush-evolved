@@ -1,5 +1,81 @@
 /* Site-wide wiki styles. Starlight's own CSS sits in cascade layers, so these unlayered rules win without !important. */
 
+/* The game's look: its fonts and colours. The values are those of
+   web/src/styles/tokens.css, named here; importing that file would force the dark color-scheme on the light theme. */
+:root {
+  --sl-font: "Kanit";
+}
+h1,
+.site-title {
+  font-family: "Days One", var(--__sl-font);
+}
+:root[data-theme="dark"] {
+  --sl-color-black: #0b0b17; /* --chrome-0 */
+  --sl-color-gray-6: #17172c; /* --chrome-1 */
+  --sl-color-gray-5: #2c3e66; /* --edge */
+  --sl-color-gray-3: #8796b8; /* --muted */
+  --sl-color-gray-2: #dfe6f5; /* --text */
+  --sl-color-accent-low: #21213d; /* --chrome-2 */
+  --sl-color-accent: #3965fb; /* --chrome-line */
+  --sl-color-accent-high: #4fc3f7; /* --accent */
+  --sl-color-hairline: #2f4fc0; /* --chrome-rim */
+}
+/* The light theme: a white page with the game's terminal colours, cyan bars and navy ink (tokens.css, cut-card.css). */
+:root[data-theme="light"] {
+  --sl-color-black: #fff;
+  --sl-color-gray-7: #a6eefb; /* --terminal-header-bg */
+  --sl-color-gray-6: #a6eefb;
+  --sl-color-gray-5: #8fb9cc; /* --edge */
+  --sl-color-gray-4: #4a5a8f; /* --muted */
+  --sl-color-gray-3: #4a5a8f;
+  --sl-color-gray-2: #171b5c; /* --text */
+  --sl-color-gray-1: #171b5c;
+  --sl-color-white: #171b5c;
+  --sl-color-accent-low: #a6eefb;
+  --sl-color-accent: #0b5a9e; /* --accent */
+  --sl-color-accent-high: #171b5c;
+  --sl-color-hairline: #8fb9cc;
+}
+/* The top bar's and sidebar's edges: the game's gold outline, gold between two navy lines so it shows on both themes. */
+:root {
+  --wiki-gold: #e8c20e; /* --gold-mid */
+  --wiki-gold-edge: #05063a; /* --gold-edge */
+}
+.page > .header {
+  border-bottom: 1px solid var(--wiki-gold-edge);
+  box-shadow:
+    inset 0 -1px var(--wiki-gold),
+    inset 0 -2px var(--wiki-gold-edge);
+}
+@media (min-width: 50rem) {
+  .sidebar-pane {
+    border-inline-end: 1px solid var(--wiki-gold-edge);
+    box-shadow:
+      inset -1px 0 var(--wiki-gold),
+      inset -2px 0 var(--wiki-gold-edge);
+  }
+}
+/* Gold for the current page and for links under the pointer, as in the game's site nav. */
+[data-theme="dark"] .sidebar-content a[aria-current="page"] {
+  background: rgb(0 0 0 / 0.65);
+  color: var(--wiki-gold);
+}
+[data-theme="dark"] :is(.sidebar-content, .sl-markdown-content) a:hover {
+  color: var(--wiki-gold);
+}
+
+/* Phones and tablets have room for the site's name or the logo, not both; the French and Spanish names are longer. */
+@media (max-width: 71.99em) {
+  .site-title img {
+    display: none;
+  }
+}
+@media (max-width: 49.99em) {
+  .site-title {
+    font-size: var(--sl-text-lg);
+  }
+}
+
 /* h3 one size step down (Starlight's h4 sizes), so it doesn't look like an h2. */
 :root {
   --sl-text-h3: var(--sl-text-xl);
@@ -14,4 +90,12 @@
 .sl-markdown-content .sl-heading-wrapper.level-h2 {
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--sl-color-hairline);
+}
+
+/* The changes page's tables have long text cells: keep them readable and let the table scroll sideways on a phone. */
+.wide-tables td:nth-child(n + 3) {
+  min-width: 14rem;
+}
+.wide-tables td:nth-child(2) {
+  min-width: 8rem;
 }

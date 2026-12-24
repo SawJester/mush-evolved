@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { CAMERA_EQUIPMENT, cameraEquipmentId } from "../src/equipment.ts";
 import { hasCamera, logCovert } from "../src/log.ts";
@@ -10,7 +10,7 @@ import { installCameraIn } from "./cameras.ts";
 import { forceDismantleOdds, makeSeats, player, must, offered, testConfig } from "./support.ts";
 
 const seats = makeSeats(3);
-forceDismantleOdds(1);
+afterAll(forceDismantleOdds(1));
 const config = testConfig({ dismantle: { successChance: 1 } });
 const equipmentIn = (s: GameState, room: string) => s.equipment[room]?.filter((e) => e.type === CAMERA_EQUIPMENT) ?? [];
 const dismantleEquipment = (room: string): Action => ({ type: "dismantle", equipment: cameraEquipmentId(room) });

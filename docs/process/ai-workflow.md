@@ -9700,3 +9700,37 @@ The owner asked for the "Looking for the next step…" text to go from the repla
 
 - **What worked:** checking the branch against the issues' invariants beside a general code review. The review found that a spoil's button had lost its visible text, since the gain badge that replaces the text is never shown for a spoil. Fixed, with a test.
 - **Decision (owner):** two edge cases are accepted and recorded in `rules-design.md`: a waiting contribution's stat after a Transfer, and a one-person open session showing that its contributor is in the Nexus.
+## 2026-12-24: The changes-from-eMush doc is a wiki page
+
+- **Decision (owner):** the wiki shows `docs/rules/changes-from-emush.md`, generated at build time so there is one copy to edit. English only; fr/es show the English text with the notice.
+- **What worked:** reading the hostile NPC code before rewriting the "planned" row. It showed that vermin arrive after expeditions, which `implemented-rules.md` still denied; those stale lines are fixed too.
+- **Needed correction:** the doc had called hostile NPCs unbuilt and held an issue number; a test now refuses issue numbers in it. No visual check was done.
+
+## 2026-12-24: Cleaned up the changes-from-eMush page, with a skill to maintain it
+
+- **Decision (owner):** the page lists only significant differences that are built and live. It never mentions websites, the owner, dev-only things or unbuilt modes. Critical items, Infector (disabled), Observant, Sneaky Shower, Eleesha's vertigo and single player came out; Mycelium Spirit is now red, Premonition orange and Hopeless yellow.
+- **What worked:** checking eMush with the clean-room tool, which showed most of the critical items entry described things both games do. The rules are now in the `emush-changes` skill, and a test refuses the most likely banned words.
+- **Needed correction:** the page had listed a disabled skill, a mode that isn't released and a dev cheat as if players had them.
+
+## 2026-12-24: Flaky `items_dismantled` test traced to leaked dismantle odds
+
+- **Problem:** `statsEngineeringScience.test.ts` sometimes failed in `verify` with `illegal_action` and passed on its own. `skills.test.ts` forced every dismantle chance to 0 and never restored it; `verify` runs `shared` with `--no-isolate`, so the next file on that worker got those odds. Four other files leaked odds of 1.
+- **Fix:** the five files restore the odds with `afterAll(forceDismantleOdds(...))`, and the helper's comment no longer says isolation makes that unnecessary.
+- **What worked:** deep-freezing the shared tables to list the tests that change them, then running the two suspect files on one worker in both orders.
+- **What needed correction:** running about 18 test workers at once on a 7 GB WSL machine probably crashed it. Run big suites one at a time and let `verify` choose the worker count.
+
+## 2026-12-24: Wiki takes the game's fonts, colours and backdrop
+
+- **Decision:** quick wins only (fonts, dark palette, `bg.jpg`, logo, gold links), in `wiki/src/styles/custom.css` and `astro.config.mjs`. Panels, sidebar icons, the home page and the tab icon went to #838.
+- **What worked:** trying the theme by injecting CSS into the running wiki dev server before changing the repo, then checking the built site through `vite preview`, which sends the wiki's real CSP.
+- **What needed correction:** the logo beside the title cut the title off at 360px, and the longer French one on tablets too, so only desktop widths show the logo.
+
+## 2026-12-24: Wiki theme follow-up, and SemiBold for bold text everywhere
+
+- **Decision (owner):** no backdrop picture on the wiki; its light theme is a white page with the terminals' cyan and navy; the top bar and sidebar get the gold outline in both themes. Bold text is Kanit 600 in the game and the wiki.
+- **What worked:** declaring the 600 files for weights `600 700` in `web/src/styles/fonts.css`, so no `font-weight` rule changed. Just dropping the 700 face would have drawn bold text at 800, which the lobby's pod sticker loads.
+- **What needed correction:** Starlight has two nested `.header` elements, so the outline was drawn twice until the rule was narrowed to `.page > .header`.
+
+## 2026-12-24: Hide removed from the wiki's item pages
+
+The owner found the Hide row redundant: it was in the Details list of nearly every item page with the same price. Removed the row and `WikiItemFacts.hide`. For 22 items it was the only detail, so item pages now leave the Details section out when there is nothing in it, as equipment pages already did.

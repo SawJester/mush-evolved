@@ -3,7 +3,7 @@
 This document summarizes the **implemented** gameplay, mechanical, and UI differences between **Mush: Evolved** and **eMush**, ordered from **most meta-defining** to **quality-of-life**, as a quick reference for eMush veterans. Mechanics that work the same in both games are omitted or noted only briefly for context; features not yet built are excluded.
 
 **Impact Legend:**
-🔴 **Meta-Changing** (win conditions, deduction rules, core loop) · 🟠 **High Impact** (skills, sabotage, health, botany) · 🟡 **Medium Impact** (space, projects, ship upkeep) · 🔵 **QoL & Modes** (UI, chat, solo play)
+🔴 **Meta-Changing** (win conditions, deduction rules, core loop) · 🟠 **High Impact** (skills, sabotage, health, botany) · 🟡 **Medium Impact** (space, projects, ship upkeep) · 🔵 **QoL** (UI, chat)
 
 **Jump to:**
 [Quick Warning](#most-significant-changes-summarized) ·
@@ -13,7 +13,7 @@ This document summarizes the **implemented** gameplay, mechanical, and UI differ
 [4. Skills, Traits & Morale](#4-mush--human-skill-trait--morale-reworks) ·
 [5. Health, Diseases, Surgery & Botany](#5-health-diseases-surgery--botany) ([Diseases](#how-diseases-work)) ·
 [6. Space, Projects & Ship Upkeep](#6-space-projects-drones--merchants) ·
-[7. Chat, UI & Solo Mode](#7-communication-ui--single-player-mode)
+[7. Chat & UI](#7-communication--ui)
 
 ---
 
@@ -25,7 +25,7 @@ This document summarizes the **implemented** gameplay, mechanical, and UI differ
 > 2. **No solo Commander launches** — returning to Sol or jumping to Eden requires **all three title holders' Launch Keys** inserted at the Command terminal, and the launch resolves at the next cycle change.
 > 3. **No mechanical humanity tests** — Mush track **real morale** (they are not locked at 14) and **catch, carry, and spread diseases** with symptom logs (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
 > 4. **Research can spoil & be sabotaged** — lab progress sits in pending samples tested by **Assays** at 25/50/75/100%, and Mush can covertly contaminate samples. On the bright side, **relaying is automatically pooled**.
-> 5. **Actions take 1.5 seconds** — movement and almost all actions have a real-time cast bar (queue up to 3) with a visible overhead progress bar for public actions.
+> 5. **Actions take 2 seconds** — movement and almost all actions have a real-time cast bar (queue up to 3) with a visible overhead progress bar for public actions.
 > 6. **Hidden tells are gone** — **Body Transfer** preserves human skills, **THE List** can name converted Mush (or Chun), and **Retro-Fungal Serum** puts *any* target into a 2-cycle blind coma.
 
 ---
@@ -38,7 +38,6 @@ This document summarizes the **implemented** gameplay, mechanical, and UI differ
 > 🔴 **Eden Is Always a Human Win:** Unlike eMush (where reaching Eden with any Mush or infected cat aboard is a Mush victory), **Travel to Eden is always a human win** in Mush: Evolved, even with Mush alive. This breaks eMush's stalemate loop: the crew no longer has to pause endgame progress until every Mush is dead, and passive Mush can no longer win simply by waiting.
 >
 > - Computing at the Super Calculator works as in eMush (2 AP or 1 Computer point, 33% with the usual failure streak, 3 unhidden fragments on the Nexus floor, success public in the room, failure private), except the button shows disabled while fragments are short instead of hiding with none.
-> - No star map tree or False Eden yet.
 
 ### Three-Key Launch Lock
 
@@ -51,7 +50,9 @@ This document summarizes the **implemented** gameplay, mechanical, and UI differ
 
 | Impact | Mechanic | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🟠 | **Hostile NPCs Aboard Ship** | Creatures exist only on planetary expeditions. | Hostile creatures can board and roam the Daedalus with HP, AP, and MP like players, taking a turn at each cycle change (Move or Punch; Pacifist, Bodyguard, Elusive, Ceasefire, and guardians apply to them as to players). Targetable by Punch, Attack, and Throw Out. Planned, but not yet implemented. |
+| 🟠 | **Hostile NPCs Aboard Ship** | Creatures exist only on planetary expeditions. | **Pirates** and **vermin** can come aboard and roam the Daedalus with HP, AP and MP like players, each taking a turn at every cycle change. Pacifist, Bodyguard, Elusive, Ceasefire and guardians apply to them as to players. Players can Punch, Attack or Throw them Out, and they strike back when attacked in melee. Everyone sees how many are aboard, but not where. |
+| 🟠 | **Pirates** | None. | From **day 5**, hunter waves can include a **pirate ship** that never shoots. Unless it is shot down within **2 cycles**, **2 pirates** (10 HP each, armed) board together in a random bay: Alpha Bay, Alpha Bay 2, Bravo Bay or the Icarus Bay. NERON announces the boarding, but not the room. Pirates attack anyone in their room and pick up items when alone. Once full, they head back to a bay and leave with their loot, which can be recovered by shooting down their ship and scrapping the debris. |
+| 🟠 | **Vermin** | None. | An expedition that went through a **Forest, Swamp or Predators** sector can bring back **2 to 4 vermin** (5 HP each). They bite people (small chance of **Space Rabies**), eat food and corpses off the floor, and breed once fed. A Mush can **Spike** a vermin to make it Mush: its bites can then give humans a spore, and its babies are Mush. Only Mush players can tell which vermin are Mush. |
 
 ---
 
@@ -82,7 +83,7 @@ In eMush, vaccinating a Mush cures them and strips their human skills immediatel
 
 - **Cost:** **1 AP** on a living roommate (consumes the serum; public room log that a serum was used, private result to the vaccinator and cured target).
 - **2-cycle blind coma:** vaccinating **any** target (human or Mush, cured or not) puts them into a **2-cycle coma** with **total blindness** (room and ship-wide views are hidden until it ends).
-- **While comatose:** all actions are blocked except marking ready; active stances, queued actions, wheelchair pushes, and Icarus boarding are cleared; inactivity is reset; inventory and bed AP gain are kept.
+- **While comatose:** all actions are blocked; active stances, queued actions, wheelchair pushes, and Icarus boarding are cleared; inactivity is reset; inventory and bed AP gain are kept.
 - **Missed logs & chat:** all logs and chat messages (including system messages) written during the coma are **permanently omitted** from the patient's view.
 
 #### 🔴 THE List (Tabulator)
@@ -93,15 +94,6 @@ In eMush, THE List is Bridge equipment that prints `non-starting-Mush count − 
 - **Cost & limit:** **0 AP** with a **Tracker**, **once per game** (never again once torn).
 - **Name count:** prints **8 names minus 1 per whole day since Mush selection** (minimum 1).
 - **Guarantee:** guarantees a living **starting Mush** if any, else a living **converted Mush**, else **Chun**; filler is living crew other than Chun. Still prints if no Mush remain, stating none are left aboard.
-
-#### 🔴 Critical Items on Takeoff
-
-In eMush, humans must leave critical items behind on takeoff while Mush cannot drop them (except the hacker kit), creating a humanity test; plants/hydropots are only dropped on high inactivity. In **Mush: Evolved**:
-
-- **Mush choice:** before taking off (patrol ship, Pasiphae, or boarding the Icarus) while carrying critical items, a **Mush chooses** whether to leave them behind (identical logs to a human) or keep them; everyone still leaves the hacker kit.
-- **Plants & hydropots:** now count as **critical items**, so they are also left behind on takeoff.
-- **Logs:** each left item prints a public **"left behind"** line in the room and sends a private notice to the player in the craft.
-- **Super inactivity:** a super-inactive player drops all critical items in their room, Mush or not.
 
 #### 🔴 Pheromodem
 
@@ -120,10 +112,9 @@ Shared baseline: both games use the same four visibility tiers (Public, Secret, 
 
 | Impact | Mechanic | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🟠 | **Observant Rolls Per Holder** | One 25% roll if any Observant is in the room. | Rolls **25% independently per living Observant** in the room. |
 | 🟡 | **NPC Movement Direction** | Hidden without Tracker. | Drones, Schrödinger, and hostile NPCs **always show their movement direction** in room logs without needing Tracker. |
 | 🟡 | **Your Private Lines** | Shown in the room they happened in, with the same window as the rest of the room's history. | Kept for **16 cycles for everyone**, Tracker or not. The Room tab's **Room** and **Personal** chips show the room's lines, all your private lines from any room (each with its room's name), or both. |
-| 🟡 | **Private Do the Thing / Spend Time Together Logs** | Public room logs naming both partners. | Private: only the two partners see them. Do the Thing keeps eMush's line; Spend Time Together shows each partner "You spent time with X" (#506). |
+| 🟡 | **Private Do the Thing / Spend Time Together Logs** | Public room logs naming both partners. | Private: only the two partners see them. Do the Thing keeps eMush's line; Spend Time Together shows each partner "You spent time with X". |
 | 🟡 | **Bond and Flirt** | Flirt needs the pair bonded; Antisocial, already flirted (and same family) show it disabled. Do the Thing needs the partner to have flirted with you. | Flirt needs a **bond both ways** and is **hidden** for Antisocial and once you have flirted (no family check); it is free and timed. **Do the Thing needs a flirt both ways**, and **Spend Time Together needs a bond both ways** (shown disabled without one). Both need the two **alone in the room** (shown disabled), and both give a human 1 spore from a Mush partner. Bond and Flirt log **privately** to the actor (a plain confirmation) and the target (eMush's line, with the target as "you"). |
 
 ---
@@ -144,7 +135,7 @@ In eMush, lab research adds progress immediately with no sample spoilage or sabo
 
 | Impact | System | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🔴 | **Action Resolution & Queue** | Instant turn-based actions on click. | Almost all actions (including movement and taking items, but not terminal actions or dropping items, which are instant) take **1.5 seconds** of real time and resolve at the end of a cast bar, with a **queue of up to 3 actions**. If a modifier changes a queued action's AP cost before it resolves, it is cancelled at no cost. Roommates see a generic overhead progress bar for actions that leave a visible room log. |
+| 🔴 | **Action Resolution & Queue** | Instant turn-based actions on click. | Almost all actions (including movement and taking items, but not terminal actions or dropping items, which are instant) take **2 seconds** of real time and resolve at the end of a cast bar, with a **queue of up to 3 actions**. If a modifier changes a queued action's AP cost before it resolves, it is cancelled at no cost. Roommates see a generic overhead progress bar for actions that leave a visible room log. |
 | 🟠 | **Research & PILGRED Relaying** | Strict turn-order relay penalty (−2% per consecutive action by the same player). | **Pooled Relay Tokens:** contributions enter a pool as tokens and are **automatically arranged** for the lowest possible repeat penalty. A player is only penalized if they hold more tokens than everyone else combined + 1, and highest rolls are assigned to the highest bases so progress never drops. |
 | 🟠 | **NERON Project Relaying** | Strict turn-order relay penalty (−2% per consecutive action by the same player). | **Relay sessions in the Nexus:** contributions pool automatically among people who are **in the Nexus at the same time**. A session lasts while someone who contributed there is still there; a late partner **wins back** progress lost to the penalty. If you worked alone, leaving and returning does not clear your penalty. Contributions from an auxiliary terminal join an open session, or **wait without counting** until someone contributes in the Nexus. |
 | 🟠 | **ACTOPI (BIOS Toggle & Research)** | Off at game start; requires completing the *ACTOPI Protocol* NERON project or carrying an iTrackie 2 to see who is in each room. | Starts **off** at game start; *ACTOPI Protocol* is moved from NERON projects to an **early-game lab research** (no requirements). Completing it turns ACTOPI on and unlocks its NERON BIOS toggle so the NERON Admin can switch it off/on afterwards. |
@@ -166,7 +157,6 @@ In eMush, lab research adds progress immediately with no sample spoilage or sabo
 | 🟠 | **Nightmarish (Bad Luck Curse)** | 0 AP; gives nightmares to a sleeping player, costing sleep bonuses. | **2 AP covert** action on any living human roommate (in bed or not) applying the curse **Bad Luck** for **8–16 cycles** (recursing rerolls it): the victim's action **injury and dirt chances are multiplied by 4**, and Metal Plate / Tremor incidents always deal **maximum** damage. **Curses** are hidden from the holder (even in action odds); Mush see it on roommates as a Mush-only status, never overhead. |
 | 🟠 | **Nimble Fingers** | Grants secret camera install/remove actions only. | **0 AP instant toggle** (enter/exit Nimble mode, private status). While active, all public actions **except ship-wide bridge actions** (*Travel*, *Leave Orbit*, *Return to Sol*, *Travel to Eden*) — including movement — become **Secret**: hidden when unwitnessed and unfilmed, and shown as revealed secret lines when a living roommate or working camera sees them. |
 | 🟠 | **Doorman** | Once per day (0 AP) on a **random** working door in the room. | Lets the Mush **choose which working door** in the room to break, with **no daily limit** (**0 AP** for the first use each day, **2 AP** for subsequent uses). |
-| 🟠 | **Infector** | Has no effect. | The Mush holds **2 Spike charges**: they can spike twice in a row (even in the same cycle), and both charges return **4 cycles** after the first spike. |
 | 🟠 | **Hard-boiled** | Takes 1 off each non-critical combat hit (not expeditions), stacking with Plastenite Armor; a 1-damage hit is fully absorbed (0 damage). | Same reduction and stacking, but armor and Hard-boiled together **never reduce a hit below 1 damage**: no punch or weapon hit is fully absorbed. Plastenite Armor alone has the same 1-damage floor, including in expedition fights. |
 
 #### 🔴 Radio Pirate
@@ -177,22 +167,13 @@ In eMush, Radio Pirate costs 3 AP, breaks the target's iTrackie, and lets the Mu
 - **Silent surveillance & spoofing:** nothing breaks and nobody is told. The Mush reads every channel the target reads, **including private channels (new messages only, never history)**, and can **post as the target** anywhere the target can post; spoofed messages reach everyone **except the target**.
 - **How it ends:** lasts until the target runs **Factory reset** on their iTrackie (**1 AP**; never says whether a hack existed, while the Mush is notified the hack was lost), the Mush hacks someone else, either player dies, or the Mush uses Body Transfer.
 
-#### 🟠 Mycelium Spirit (Fairy Ring)
+#### 🔴 Mycelium Spirit (Fairy Ring)
 
 In eMush, Mycelium Spirit lets the Mush produce 1 extra spore per day while the holder is alive. In **Mush: Evolved**:
 
 - **Grow Fairy Ring:** once per game, **2 spores** (no AP) grows a **Fairy Ring** in your room, invisible to humans (visible to Mush in the room). Each ring raises the Mush's **daily spore limit by 1**.
 - **Draw spore:** once per day, **one Mush** can draw **1 spore** from it for **1 AP** (**2 AP** after Constipaspore serum), **without getting dirty**. It **counts toward the daily spore limit**, and the personal holding cap of 2 still applies.
 - **Visibility & duration:** both growing and drawing are **Secret**. Growing triggers Myco-alarms; drawing does not. The ring **never vanishes**, even if its creator dies, is cured, or loses the skill.
-
-#### 🟡 Sneaky Shower (new)
-
-eMush has nothing like it. In **Mush: Evolved**, every Mush standing next to a dormitory can **Sneaky shower** on the door to it: they walk in and shower in **one action**, for the price of the move plus the shower.
-
-- **What others see:** only the move. The origin room and the dormitory get the usual "left" and "entered" lines; the shower stays private, as any shower is.
-- **The record:** the action history (Interrogate, Chitchat) shows a plain **shower**, never the move, exactly as if they had moved and then showered.
-- **Order:** everything about entering happens first (wheelchair push, disease spread, vomiting on entry), then the shower, so the Mush always comes out clean. The shower still burns them (4 HP, none with Water Resistant).
-- **Blocked** whenever the move or the shower would be: a broken or guarded door, a broken shower, being pushed.
 
 ### Reworked Human Skills & Actions
 
@@ -209,8 +190,8 @@ eMush has nothing like it. In **Mush: Evolved**, every Mush standing next to a d
 | 🟠 | **Determined** | After a failed action, the success chance of the next try rises faster. | **0 AP** private action (once per day) granting the private **Determination** status: the next action with a chance of failure below 99% succeeds at **99%**, success or not it is used up. The faster rise after a failure is gone. |
 | 🟡 | **Commander — Issue Mission** | Order dialog with custom text and accept/refuse step. | Simplified: **1 AP** from any room (once per ship per day, Commander title only) to privately grant **+3 AP** to any active living crewmate anywhere. |
 | 🟠 | **Cold Blooded** | Gain 3 AP each time a crewmate dies. | Gain **3 AP** (up to max) when a **Mush or a hostile intruder** dies **in your room**, even when the death announcement doesn't reveal the role, so it can tip you off that someone was Mush. Human deaths give nothing. Being **hit in combat** by someone else gives a private, **stacking** buff: each stack makes your next weapon attack or punch **25% more likely** to succeed (compounded), until one succeeds and clears them all. |
-| 🟠 | **Optimist** | eMushpedia lists Optimist for Kuan Ti and Roland: daily morale loss reduced by 1. | Replaced with joke actions. **Tell joke** (**2 AP**, once per day, public room log): write a joke for a roommate, who reads it privately, gains **+1–3 morale**, and has disorders calmed for **2–4 cycles**. Listeners can **Retell joke** (**1 AP**, once per joke heard) to any roommate who hasn't heard it, spreading it until day end. |
-| 🟡 | **Premonition** | Always costs 1 morale. | Each use gives you a private **Terrible visions** stack, and each stack makes Premonition cost **1 more morale** (1, then 2, then 3...). One stack wears off at each cycle change. The stacks stay with the body in a Body Transfer. |
+| 🟠 | **Optimist** | Daily morale loss is reduced by 1. | Replaced with joke actions. **Tell joke** (**2 AP**, once per day, public room log): write a joke for a roommate, who reads it privately, gains **+1–3 morale**, and has disorders calmed for **2–4 cycles**. Listeners can **Retell joke** (**1 AP**, once per joke heard) to any roommate who hasn't heard it, spreading it until day end. |
+| 🟠 | **Premonition** | Only works on someone in your room; always costs 1 morale. | Works on **any living crewmate, anywhere on the ship or off it**. Each use gives you a private **Terrible visions** stack, and each stack makes Premonition cost **1 more morale** (1, then 2, then 3...). One stack wears off at each cycle change. The stacks stay with the body in a Body Transfer. |
 | 🟡 | **Hauler** | Not in eMush (Derek has 5 skills). | New 6th pickable skill for **Derek** (and available in random skill books): **+1 inventory slot** and **no MP penalty when carrying heavy objects**. |
 
 ### Innate Character Traits, Morale & Titles
@@ -219,9 +200,8 @@ Both games start characters with 0 skills (3 pickable + 1 book slot) and permane
 
 | Impact | Mechanic / Character | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🟠 | **Eleesha — Chronic Vertigo** | Curable disorder (psychiatrist / cure / time limit). | A **permanent, public trait** (no cure, no time limit) that **applies to a Mush Eleesha too**. Same symptom: cannot take off (patrol ship, Pasiphae, Icarus launch) or land on a planet, but can ride the Icarus as a passenger. Takeoff shows disabled with the reason instead of being hidden. |
-| 🟠 | **Hopeless (0 Morale) & Death Morale** | Named Suicidal at 0 morale (humans die at cycle change); almost any crew death costs living humans −1 morale (−3 if Chun dies). | Renamed to **Hopeless** at **0 morale** (living humans still at 0 morale when any cycle ends die of depression). Every non-traded crew death (human or Mush) costs every living player **−1 morale** (**−2** if **Chun** dies via *Mankind's Only Hope*), and a **Pregnant crewmate's death** (when not traded) adds an extra **−2 morale**. |
 | 🟠 | **Pregnancy (Do the Thing)** | Opposite-gender pairs only (neither already pregnant) roll 8% for the female partner (no extra spore or death morale penalty). | **All characters (human or Mush)** are eligible on Do the Thing: each living non-pregnant partner rolls **8% independently** to gain the permanent public **Pregnant** status. Becoming pregnant from a Mush partner inflicts **+1 extra contamination** (+2 total), and a pregnant crewmate's death (when not traded) costs every living player **−2 morale**. |
+| 🟡 | **Hopeless (0 Morale)** | Named Suicidal and shown at 1 morale or less; humans at 0 morale die at cycle change. | Renamed **Hopeless** and shown only at **0 morale**. A human dies of it only if they were already at 0 when the cycle ended and the cycle change doesn't lift them; anyone the cycle change itself takes to 0 gets **one more cycle**. |
 | 🟡 | **Title Succession** | Titles pass on death or inactivity and **revert** when a higher-priority holder returns. | Same succession lines on death or inactivity, but titles **do not revert** when an inactive holder returns. |
 | 🟡 | **Inactive Players & Beds** | Inactive players remain lying in their bed, occupying it until they return or are moved. | Going inactive (or abdicating a seat) immediately gets the player up from their bed silently, freeing it for others; on cycle change, any inactive player in a bed is forced to get up before AP refill. |
 
@@ -250,8 +230,6 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
 
 ### How Diseases Work
 
-*(**Viscous Oozing** is eMush's Rejuvenation with only its English name changed (owner, 2026-12-09); French and Spanish use eMush's Verdoiement and Verdidermis, and the code key stays `rejuvenation_disease`.)*
-
 > [!NOTE]
 > 🟠 Diseases are private statuses that **run out on their own**. Each one lasts a set number of cycles, rolled when you catch it (for example Cold, Flu, Pink Eye and Migraine 8–12; Smallpox, Rubella and Tapeworm 12–20 or 20–32; Quincke's Oedema 1–3). Injuries are separate: they last until surgery. Disorders are separate too: they last forever (see below).
 
@@ -267,7 +245,7 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
   - The Disease event (Forest, Swamp, Insects) gives one member a random disease. The report doesn't say who caught it.
   - After a lost fight, each member has a **5%** chance to catch one.
 - **Other sources:**
-  - **Viscous Oozing** and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
+  - **Viscous Oozing** (eMush's Rejuvenation, renamed in English only) and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
   - A failed surgery gives **Sepsis**.
   - The Mush skill **Bacteriophilia** (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus.
 
@@ -394,10 +372,7 @@ New NERON project (not in eMush; efficiency 6, Engineer + Designer), inspired by
 
 #### 🟡 NERON's Foodstuff Destruction
 
-In eMush, the BIOS Foodstuff destruction setting starts on **Unstable** (NERON destroys unstable, hazardous and decomposing food at each day change), and food destroyed while carried gets a private line. In **Mush: Evolved**:
-
-- **Default:** the setting starts on **Never**; the NERON Admin can raise it at the BIOS terminal.
-- **Public line:** every destroyed item gets a **public line in its room**, carried or hidden ones included, naming only the item.
+In eMush, the BIOS Foodstuff destruction setting starts on **Unstable** (NERON destroys unstable, hazardous and decomposing food at each day change). In **Mush: Evolved**, it starts on **Never**; the NERON Admin can raise it at the BIOS terminal.
 
 #### 🟡 Switching Projects Off at the BIOS
 
@@ -408,14 +383,13 @@ In eMush, only a few projects (such as Magnetic Net) have a BIOS switch. In **Mu
 
 ---
 
-## 7. Communication, UI & Single-Player Mode
+## 7. Communication & UI
 
 | Impact | Feature | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🔵 | **Single-Player Mode** | None. | **9-seat solo mode** where you are always the sole Mush against 8 AI bots (scripted or LLM-backed with your own API key), with manual cycle advancement and instant expeditions. |
 | 🔵 | **Room Positions & Focused** | Abstract room presence only (accessing a terminal grants Focused). | Adds **tile walking** and **sitting on chairs** (visible to roommates). Opening a terminal physically seats/stands you at it while Focused. |
 | 🔵 | **Rich Chat, Checklists & Channels** | Plain chat with 200-message truncation. | Supports Markdown formatting, **author-editable task checklists** (tickable on any page without rewriting message text), Discord-style threads under global chat, and 9 crew-wide feature channels (*Botany, Research, Inventory, Space Battle, Comms, PILGRED, NERON, Astrophysics, Expeditions*). History uses **50-message pages** with **no 200-message truncation**. |
 | 🔵 | **Planet & Expedition Report Sharing** | Manual copy-paste into chat. | At the Astro terminal, share a planet into the Astrophysics feature, where each planet has its own thread (also opened automatically when the ship orbits a planet nobody shared), with editable text plus **structured sector-slot icons** (true planet name and sector count are fixed; sector tags can be edited or faked). Shares automatically mark as *"no longer applicable"* when the ship jumps or leaves orbit (except the destination planet). Every finished expedition's report is published automatically, unchangeable, under its planet in the Astrophysics feature, for the whole crew to read and discuss in the planet's thread. |
 | 🔵 | **Expedition Plan** | U-turn, Traitor and Rebel actions must be used by hand while the expedition is under way. | Holders of **U-turn**, **Traitor** or **Rebel** can tick, per skill, any sector types in advance; whenever one of them is the next sector, that skill's action is used for them automatically if they have the AP. Private, free to set, kept until changed. |
-| 🔵 | **Unified Signals Tab (Comms Officer Only)** | Separate interfaces; visible at terminal. | Rebel base calls and merchant ships are combined into one **Signals** conversation UI at the Comms Center (Active/Inactive lists, live garbled-to-clear rebel transcriptions, 3-second cosmetic reply delay). **Only players with Comms Officer access** (holder, hacker, or cheat) can view the Signals tab; bystanders cannot see rebel decode progress or merchant deals. |
+| 🔵 | **Unified Signals Tab (Comms Officer Only)** | Separate interfaces; visible at terminal. | Rebel base calls and merchant ships are combined into one **Signals** conversation UI at the Comms Center (Active/Inactive lists, live garbled-to-clear rebel transcriptions, 3-second cosmetic reply delay). **Only players with Comms Officer access** (holder or hacker) can view the Signals tab; bystanders cannot see rebel decode progress or merchant deals. |
 | 🔵 | **Graveyard Channel** | No dedicated dead chat. | Dead players can read global and feature chat (and dead Mush read the Mush channel) and talk with other dead players in a dedicated **Graveyard** channel. |

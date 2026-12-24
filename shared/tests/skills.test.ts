@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { actionFailed } from "../src/modifiers.ts";
@@ -11,6 +11,8 @@ import { forceDismantleOdds, makeSeats, nextCycle, testConfig } from "./support.
 const seats = makeSeats(4, "others");
 
 const config = testConfig({ startSkills: ["creative"] });
+
+afterAll(forceDismantleOdds(0)); // the tests below set their own odds; this puts the real ones back after the file
 
 /** Everyone starts in the same room; p0 carries a camera to dismantle (3 AP). */
 function withCamera(dismantleOdds: number, creativeRefundOdds: number): GameState {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { getUp } from "../src/actions/lie_down.ts";
 import { walk } from "../src/actions/summon.ts";
 import { applyInput } from "../src/replay.ts";
@@ -6,7 +6,7 @@ import { createGame } from "../src/rules.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
 import { forceDismantleOdds, clone, makeSeats, must, mustApply, nextCycle, pickSkill, player, testConfig, noCharacterModifiers } from "./support.ts";
 
-forceDismantleOdds(1); // items and equipment have their own odds; these tests need the dismantle to succeed
+afterAll(forceDismantleOdds(1)); // items and equipment have their own odds; these tests need the dismantle to succeed
 const config = noCharacterModifiers(testConfig({ dismantle: { successChance: 1, injuryChance: 0, dirtyChance: 0 } }));
 const { cyclesLying, bonusAp, maxApMultiplier } = config.lethargy;
 
