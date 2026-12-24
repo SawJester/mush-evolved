@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { actionVisibility } from "../src/actions.ts";
 import { applyXyloph, advanceNeron, drawXyloph, loseLink, REBEL_BASES, rebelCalls, rollNeronGain, rollRebelGain, solChance, XYLOPH_ENTRIES, XYLOPH_IDS } from "../src/comms.ts";
+import { BLUEPRINTS } from "../src/blueprints.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "../src/projects.ts";
@@ -500,6 +501,30 @@ describe("communication center", () => {
       expect(blueprints).toHaveLength(cfg.xyloph.workshopBlueprints);
       for (const b of blueprints) expect(b).toMatchObject({ type: "blueprint", at, builds: expect.any(String) });
       expect(dropped("NOTHING")).toEqual([]);
+    });
+
+    it("the workshop manuals print different blueprints, none from the start draw", () => {
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = createGame(makeSeats(3), DEFAULT_CONFIG, seed);
+        const start = s.comms.startBlueprints;
+        expect(start).toHaveLength(4);
+        expect(s.items.filter((i) => i.type === "blueprint").map((i) => i.builds)).toEqual(expect.arrayContaining(["SOFA", "GRENADE", ...start]));
+        s.comms.linked = true;
+        const before = s.items.length;
+        applyXyloph(s, "WORKSHOP_MANUALS");
+        const printed = s.items.slice(before).map((i) => i.builds!);
+        expect(printed).toHaveLength(cfg.xyloph.workshopBlueprints);
+        expect(new Set(printed).size).toBe(printed.length);
+        for (const b of printed) expect(start).not.toContain(b);
+      }
+    });
+
+    it("the workshop manuals can print the fixed Sofa and Grenade, and print fewer when few are left", () => {
+      const s = ship(true);
+      s.comms.startBlueprints = Object.keys(BLUEPRINTS).filter((id) => id !== "SOFA" && id !== "GRENADE");
+      const before = s.items.length;
+      applyXyloph(s, "WORKSHOP_MANUALS");
+      expect(s.items.slice(before).map((i) => i.builds).sort()).toEqual(["GRENADE", "SOFA"]);
     });
 
     it("NERON's lost database moves the update forward 25%", () => {

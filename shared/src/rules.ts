@@ -165,8 +165,9 @@ export function createGame(
   const players: PlayerState[] = seats.map((s) => newPlayer(s, config, startCycle, mushIds.has(s.id) ? "mush" : "human"));
 
   const startRng = { rng: streamFor(seed, "start-items") };
+  const startBlueprints: string[] = [];
   const starts: Omit<ItemState, "id">[] = [
-    ...resolveStartItems(config.startItems.filter((it) => !it.atSelection), config, startRng),
+    ...resolveStartItems(config.startItems.filter((it) => !it.atSelection), config, startRng, startBlueprints),
     ...players.flatMap((p) => [...startInventory(config, p.id), ...catArrival(config, p.character, p.id)]),
   ];
   const items: ItemState[] = starts.map((it, i) => ({ id: `item-${i + 1}`, ...it }));
@@ -276,7 +277,7 @@ export function createGame(
     titleHistory: [],
     launchKeys: noLaunchKeys(),
     launched: null,
-    comms: newComms(config),
+    comms: newComms(config, startBlueprints),
     shipStats: {},
     now: 0,
   };
@@ -361,6 +362,8 @@ function resolveStartItems(
   entries: readonly GameConfig["startItems"][number][],
   config: DeepReadonly<GameConfig>,
   rng: HasRng,
+  /** Receives each blueprint picked from a `buildsWeights` table (the weighted start draw). */
+  weightedBlueprints: string[] = [],
 ): Omit<ItemState, "id">[] {
   const daedalusPool = SHIP_ROOMS.map((r) => r.id);
   const storagePool = config.snoop.rooms;
@@ -377,6 +380,7 @@ function resolveStartItems(
         })()
       : it.builds;
     if (it.type === "blueprint" && builds !== undefined) drawnBlueprints.add(builds);
+    if (it.type === "blueprint" && it.buildsWeights && builds !== undefined) weightedBlueprints.push(builds);
     const teaches = it.teachesWeights
       ? (() => {
           const choices = Object.entries(it.teachesWeights);
