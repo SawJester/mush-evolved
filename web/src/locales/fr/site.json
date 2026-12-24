@@ -12,6 +12,7 @@
     "label": "Navigation du site",
     "close": "Fermer le menu",
     "lobby": "Accueil",
+    "wiki": "Wiki",
     "version": "v{{version}}",
     "source": "GitHub"
   },

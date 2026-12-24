@@ -5,8 +5,8 @@ import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
+import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target, wikiUrl } from "@mush2/shared";
+import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
 import { isIntegerDpr } from "../hudPixels.ts";
@@ -79,7 +79,7 @@ export const InspectPanel = memo(function InspectPanel({
   /** Selects a carried item from the inventory row; without it the row is display-only. */
   onSelect?: ((target: Target) => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const names = useNames();
   const labelFor = ({ action, cost, chance }: ActionOption): ReactNode => {
     const weapon = attackWeapon(view, action);
@@ -168,12 +168,26 @@ export const InspectPanel = memo(function InspectPanel({
           <strong>{targetName}</strong>
           {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
         </span>
-        {/* Report sits right after a (human) player's name, not with the actions. */}
+        {/* A character's wiki page, right after the name; a new tab, so the game stays open. */}
+        {resolved?.kind === "player" && (
+          <Hint label={t(($) => $.inspect.wiki, { character: names.character(resolved.person.character) })}>
+            <a
+              className="inspect-head-icon"
+              href={wikiUrl(i18n.resolvedLanguage ?? "en", "characters", resolved.person.character)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t(($) => $.inspect.wiki, { character: names.character(resolved.person.character) })}
+            >
+              <img src={WIKI_ICON} alt="" />
+            </a>
+          </Hint>
+        )}
+        {/* Report sits after a (human) player's name and wiki link, not with the actions. */}
         {canReportPlayer && resolved?.kind === "player" && (
           <Hint label={t(($) => $.report.reportPlayer)}>
             <button
               type="button"
-              className="inspect-head-report"
+              className="inspect-head-icon"
               aria-label={t(($) => $.report.reportPlayer)}
               onClick={() =>
                 reportActions.reportPlayer({

@@ -9738,3 +9738,9 @@ The owner found the Hide row redundant: it was in the Details list of nearly eve
 ## 2026-12-24: Links to our own wiki allowed in chat
 
 The owner found that chat removed links to the game's own wiki: `SAFE_LINKS` (#592) never listed it. Added the production, staging and test hosts, each limited to `/wiki`. They are exact hosts, not `*.workers.dev`, since anyone can register a site there. A custom domain will need its own entry.
+
+## 2026-12-24: Wiki links in the Inspect panel and the site nav
+
+- A character's name in Inspect is followed by the bare `book.png` icon, linking to their wiki page in the UI language; the site nav has a Wiki link with the same icon. Both open a new tab, so a game or a lobby queue isn't left.
+- The owner asked whether it could overflow. Measured in a headless browser on the design kit's Inspect page (1600, 1024 and 360px wide, and a 200px header): the icon and the close button keep their size and an overlong name is cut short.
+- Needed correction: the first measuring script opened the wrong design kit page and waited out a 30 s timeout per width. Open the component's own page and set a short timeout.

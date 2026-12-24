@@ -1,4 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { wikiHomeUrl } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
@@ -8,6 +9,7 @@ import { Hint } from "../hud/IconButton.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useMobile } from "../useMobile.ts";
 import { ArtImg } from "../art/ArtImg.tsx";
+import { WIKI_ICON } from "../art/assets.ts";
 import staffIcon from "../../../Mush/www/img/icons/ui/marteau.png?url";
 import lobbyIcon from "../../../Mush/www/img/icons/ui/neron.png?url";
 import notificationsIcon from "../../../Mush/www/img/icons/ui/private.png?url";
@@ -140,14 +142,14 @@ function BuildInfo() {
 
 /**
  * A nav link's icon, before its label: a 16px Mush UI icon at the UI scale (site-nav.css), decorative since the label
- * names the page. The wiki's link, once it has one, takes `icons/ui/book.png` (owner, 2026-12-19).
+ * names the page.
  */
 function NavIcon({ src }: { src: string }) {
   return <ArtImg className="site-nav-icon" src={src} fit="center" />;
 }
 
 function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <>
       <ul className="site-nav-links">
@@ -162,6 +164,13 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
             <NavIcon src={gamesIcon} />
             {t(($) => $.games.lobbyLink)}
           </NavLink>
+        </li>
+        <li>
+          {/* A separate static site, not a route of this app, so a plain link; a new tab, like the other links out. */}
+          <a className="site-nav-link" href={wikiHomeUrl(i18n.resolvedLanguage ?? "en")} target="_blank" rel="noopener noreferrer" onClick={onNavigate}>
+            <NavIcon src={WIKI_ICON} />
+            {t(($) => $.siteNav.wiki)}
+          </a>
         </li>
         {staff && (
           <li>

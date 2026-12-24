@@ -326,6 +326,11 @@ export const BROKEN_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/broken.png", { eager: true, query: "?url", import: "default" }),
 )["broken"]!;
 
+/** A book (the original's), on every link to the wiki (owner, 2026-12-19). */
+export const WIKI_ICON = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/book.png", { eager: true, query: "?url", import: "default" }),
+)["book"]!;
+
 /** A flame (the original's), on the notice that your room is on fire. */
 export const FIRE_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/fire.png", { eager: true, query: "?url", import: "default" }),
