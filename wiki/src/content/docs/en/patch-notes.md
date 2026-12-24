@@ -3,6 +3,18 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.24
+
+- Every player now has a public profile page with their name, the date they joined and their finished games.
+- The minimap now shows where each person's iTrackie is, and one you can see was dropped gets a red X badge.
+- Corridors on the minimap are wider, so the icons of people in them are full size.
+- Pointing at a room on the ship map now shows a tooltip that lists fire, broken equipment and who is there on separate lines.
+- Pilots are now asked to confirm before an action that would leave them with too few AP to land.
+- A room whose logs were scrambled by a Defacer now visibly glitches for everyone awake in it until the cycle ends.
+- The notice left in a room whose logs were cleared by a Defacer now shows in red.
+- Someone pushing a wheelchair and the person in it now walk to doors and through them together.
+- The replay controls no longer shift when the replay looks for the next step.
+
 ## 2026.12.22
 
 - Scrolling up in a chat channel now loads older messages by itself, and a "Back to latest" button returns to the newest message and shows how many are new.
