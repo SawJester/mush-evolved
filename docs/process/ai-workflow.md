@@ -9570,3 +9570,7 @@ Follow-up to the hit table: weapon pages also get an "On a miss" table (none for
 ## 2026-12-23: blueprint recipes on the wiki
 
 The blueprint item page gets a Blueprints table (`BlueprintRecipes.astro`) from `wikiBlueprints()` in `wikiCatalog.ts`, read straight from `BLUEPRINTS`: each result (icon, linked to its item or equipment page) and its ingredients counted ("4 × Metal Scraps"), sorted by translated name. No draw weights shown (not asked for).
+## 2026-12-23: Danger level on the Defacer's notice
+
+- **Decided (owner):** the public `delogged` notice is a danger line, so it shows in red. `deface` sets `level: "danger"`, so the existing danger behavior comes with it: the red Room tab badge while unread, and an interrupting screen-reader announcement.
+- **Checked:** the full `verify`. Not looked at in a browser.
