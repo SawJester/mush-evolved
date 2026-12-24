@@ -19,6 +19,10 @@
 // The number of test workers is limited by free memory (`testWorkers.ts`); set
 // VITEST_MAX_WORKERS to choose it yourself.
 //
+// `shared`'s test files share their worker's modules (`--no-isolate`) instead of
+// importing them again for each file, which more than halves its time. `npm test`,
+// and so CI, keeps every file isolated and catches what sharing could hide.
+//
 // Only one verify runs at a time on this machine (`verifyLock.ts`): a second
 // one prints who holds the lock and waits.
 //
@@ -31,7 +35,7 @@ import { availableParallelism, freemem, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
-import { testWorkers } from "./testWorkers.ts";
+import { SHARED_MODULES_WORKER_BYTES, testWorkers, WORKER_BYTES } from "./testWorkers.ts";
 import { acquireVerifyLock } from "./verifyLock.ts";
 import {
   cachePathForRoot,
@@ -55,6 +59,9 @@ const TEST_WORKSPACES: readonly Workspace[] = webOnly ? ["web", "tools"] : WORKS
  * as passed would let a later full `verify` skip the other `tools` tests.
  */
 const WEB_TOOLS_TESTS = ["tools/tests/i18n/i18n.test.ts", "tools/tests/a11y/noTitleAttr.test.ts", "tools/tests/shipLayout/check.test.ts"];
+
+/** Extra Vitest flags per workspace. `shared` is pure code, so its test files can share one module graph per worker. */
+const WORKSPACE_FLAGS: Partial<Record<Workspace, readonly string[]>> = { shared: ["--no-isolate"] };
 
 const steps: [name: string, run: () => { ok: boolean; output: string; summary?: string; after?: string[] }][] = [
   ["typecheck", () => npm(["run", "typecheck"])],
@@ -98,9 +105,9 @@ function npm(args: string[], env: NodeJS.ProcessEnv = {}): { ok: boolean; output
 }
 
 /** `npm run test`, with as many workers as memory has room for right now (Vitest reads VITEST_MAX_WORKERS). */
-function npmTest(args: string[]): { ok: boolean; output: string } {
+function npmTest(args: string[], workerBytes = WORKER_BYTES): { ok: boolean; output: string } {
   // On Linux `freemem` is the kernel's "available" memory, so reclaimable file cache counts as free.
-  const workers = process.env.VITEST_MAX_WORKERS || String(testWorkers(availableParallelism(), freemem()));
+  const workers = process.env.VITEST_MAX_WORKERS || String(testWorkers(availableParallelism(), freemem(), workerBytes));
   return npm(["run", "test", ...args], { VITEST_MAX_WORKERS: workers });
 }
 
@@ -149,7 +156,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
 
       const reportPath = join(dir, `${ws}.json`);
       const wsFiles = plan.mode === "incremental" ? plan.files.map((f) => f.slice(ws.length + 1)) : [];
-      const run = npmTest(["-w", ws, "--", ...wsFiles, "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
+      const run = npmTest(["-w", ws, "--", ...wsFiles, ...(WORKSPACE_FLAGS[ws] ?? []), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`], WORKSPACE_FLAGS[ws] ? SHARED_MODULES_WORKER_BYTES : WORKER_BYTES);
       const report = readReport(reportPath);
       if (run.ok) {
         const merged = mergeWorkspaceResult(ws, snapshot, cache.workspaces[ws], plan, report, ROOT);
@@ -169,6 +176,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
         delete cache.workspaces[ws];
       }
       failures.push(formatted ?? `FAIL  [${ws}] (raw output):\n${run.output.trimEnd()}`);
+      if (WORKSPACE_FLAGS[ws]) failures.push(`note  [${ws}] ran without isolation: if a failing file passes on its own (npm test -w ${ws} -- <file>), another file's leftover module state broke it`);
     }
 
     saveVerifyCache(cachePath, cache);

@@ -27,8 +27,10 @@ import { useNames } from "../i18n/names.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
 import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
-import { endFacing, facingOf, gridFacing, useWalkers, type Goal } from "./useWalkers.ts";
-import { CLAIM, cellKey, nearestFree, ownCells as placeApart, sameCell, type Claim, type Kept } from "./ownCells.ts";
+import { endFacing, facingOf, gridFacing, useWalkers } from "./useWalkers.ts";
+import { CLAIM, cellKey, heldByOthers, nearestFree, ownCells as placeApart, sameCell, type Kept } from "./ownCells.ts";
+import { companionOf, followerOf, leaderOf, steer } from "./party.ts";
+import { doorWays, standingClaims, walkGoals, type DoorTrip, type Leaver } from "./walkGoals.ts";
 import type { ActingOn } from "./useActingOn.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
@@ -71,9 +73,7 @@ import {
   spreadActors,
   spreadActorsKept,
   lyingPose,
-  offFloorStep,
   standSpots,
-  stepsOnto,
   terminalSpot,
   turretOfChair,
   walkPath,
@@ -195,10 +195,6 @@ export function roomLooks(
   return looks;
 }
 
-/** The index of the last step in a doorway. */
-const lastInDoorway = (steps: readonly DoorStep[]) => steps.reduce((last, s, i) => (s.door ? i : last), -1);
-
-/** Someone who just went out of your room: by the door to `to`, or with no door to show, fading out at `cell`. */
 /** A point in the room's scene, in room pixels from its top-left corner. */
 export type ScenePoint = { x: number; y: number };
 
@@ -222,7 +218,6 @@ interface Wish {
   seat?: Seat | undefined;
 }
 
-type Leaver = { visit: number; person: Occupant; to?: RoomId; cell?: { x: number; y: number } };
 
 export function IsoRoom({
   layout,
@@ -245,7 +240,7 @@ export function IsoRoom({
   atTerminal = false,
   teleport,
   snap = false,
-  leavingTo,
+  leaving,
   onLeft,
   doorMoves,
   onMove,
@@ -319,20 +314,20 @@ export function IsoRoom({
   sentCount: number;
   /** A terminal's window is open: you stay at it (the server's `occupancy` spot, #192); once it closes, you get up. */
   atTerminal?: boolean;
-  /** The instant actions cheat is on: you jump wherever you'd walk (others still walk), except with a wheelchair, which walks for you both. */
+  /** The instant actions cheat is on: you jump wherever you'd walk (others still walk), except going about with someone (party.ts): then you both walk. */
   teleport: boolean;
   /** Everyone jumps to where they should be this render, nobody walks (a replay's jump back or across cycles). */
   snap?: boolean;
   /** You've already moved there: walk to the door to it, then `onLeft` (LeavingIsoRoom shows the next room). */
-  leavingTo: RoomId | null;
+  leaving: DoorTrip | null;
   onLeft: () => void;
   /** Where people last came in from or went out to, if just now (by player id): they walk through that door, or fade in or out where they stand. */
   doorMoves: ReadonlyMap<string, DoorMove>;
   onMove: (to: RoomId) => void;
   /**
    * You walked to a cell (sitting if it's a chair), ending turned `facing`: the server tells your roommates (spot.ts in
-   * shared) and keeps both, so a reload draws you there turned the same way. Pushing a wheelchair, the cell is where it
-   * goes and `behind` where you end up. `crowded`: no cell was free, so you share this one (#799). Absent in a read-only view (a replay): clicking the floor then walks nowhere.
+   * shared) and keeps both, so a reload draws you there turned the same way. Following someone, the cell is where they
+   * go and `behind` where you end up. `crowded`: no cell was free, so you share this one (#799). Absent in a read-only view (a replay): clicking the floor then walks nowhere.
    */
   onWalk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing, crowded?: boolean) => void) | undefined;
   /** A turret's chair was clicked: accesses that turret, as its Access button does. False if you can't: you then just sit. */
@@ -394,7 +389,7 @@ export function IsoRoom({
   // Where you've clicked to walk, drawn at once. The server hears of it too (`onWalk`) and shows it to your
   // roommates, except walks up to what a non-public action is on. It resets when you change rooms (it belongs
   // to one visit; the view's spot says where you came in). Sitting on a chair is the walk's end point plus the seat taken there.
-  // Pushing a wheelchair, `steer` is where you clicked, where the wheelchair goes, and `cell` the one you end up in behind it.
+  // Following someone, `steer` is where you clicked, where they go, and `cell` the one you end up in behind them.
   const [walk, setWalk] = useState<{ visit: number; cell: { x: number; y: number }; seat?: Seat; steer?: { x: number; y: number } } | null>(null);
   const sceneCache = useMemo(() => createSceneCache(layout), [layout]);
   // Fogged tiles' pictures from one scene to the next (#782).
@@ -456,27 +451,15 @@ export function IsoRoom({
 
   // Everyone walks to their spot (you to where you clicked). Coming into a room, you step out of the
   // doorway you came through and stand in front of it until you walk off. Cosmetic like the spots: nothing waits for it.
-  const visit = useRef<{ room: RoomId; from: RoomId | null; n: number }>({ room, from: null, n: 0 });
-  if (visit.current.room !== room) visit.current = { room, from: visit.current.room, n: visit.current.n + 1 };
+  const visit = useRef<{ room: RoomId; came: DoorTrip | null; n: number }>({ room, came: null, n: 0 });
+  if (visit.current.room !== room) visit.current = { room, came: { room: visit.current.room, with: companionOf(occupants) }, n: visit.current.n + 1 };
   const here = walk?.visit === visit.current.n ? walk : undefined;
   const me = occupants.find((o) => o.you);
-  // You can't wander the room while lying in bed or while someone pushes your wheelchair.
-  const rooted = !!me?.lying || !!me?.statuses.includes("accommodated");
-  /** Whoever `id` pushes in a wheelchair here: they steer it, and `id` walks behind (useWalkers' `Goal.behind`). */
-  const pusheeOf = (id: string | undefined) => (id === undefined ? undefined : occupants.find((o) => o.pushedBy === id));
-  const myPushee = pusheeOf(me?.id);
-  const entryCell = roomLayout && visit.current.from ? doorSpot(layout, roomLayout, visit.current.from, cells) : undefined;
-  const exitCell = roomLayout && leavingTo ? doorSpot(layout, roomLayout, leavingTo, cells) : undefined;
-  /** The way out through the door to `to`, from the cell in front of it: to the far side, or (`you`) into the doorway, where the view changes rooms. */
-  const wayOut = (to: string, you: boolean) => {
-    const out = passages(to)?.slice().reverse();
-    return out && out.slice(1, you ? lastInDoorway(out) + 1 : undefined);
-  };
-  /** The way in through the door from `from`, to the cell in front of it: from the far side, or (`you`) from the doorway you left the last room by. */
-  const wayIn = (from: string, you: boolean) => {
-    const way = passages(from);
-    return way && (you ? way.slice(lastInDoorway(way)) : way);
-  };
+  // You can't wander the room while lying in bed or while someone else takes you about.
+  const rooted = !!me?.lying || !!me?.rooted;
+  const myLeader = leaderOf(occupants, me?.id);
+  const myFollower = followerOf(occupants, me?.id);
+  const doorsHere = doorWays(passages, (to) => (roomLayout ? doorSpot(layout, roomLayout, to, cells) : undefined), prepared?.rooms ?? []);
 
   // Others who just went out: through a door, drawn walking out until they're through it; or with no door to show
   // (the view gives no direction without Tracker), drawn fading out where they stood (`cell`) for `FADE_MS`.
@@ -502,7 +485,7 @@ export function IsoRoom({
     const gone = before.occupants.flatMap((person): Leaver[] => {
       if (person.you || lastSeen.current.ids.has(person.id)) return [];
       const move = doorMoves.get(person.id);
-      if (move?.to && wayOut(move.to, false)) return [{ visit: visit.current.n, person, to: move.to }];
+      if (move?.to && doorsHere.out(move.to, false)) return [{ visit: visit.current.n, person, to: move.to }];
       const cell = walkerCells.current.get(person.id)?.cell;
       return move?.fadeOut && cell ? [{ visit: visit.current.n, person, cell }] : [];
     });
@@ -551,7 +534,6 @@ export function IsoRoom({
     const pose = tile === undefined || !roomLayout ? undefined : lyingPose(layout, roomLayout, tile);
     if (pose) beds.set(o.id, pose);
   }
-  const myExit = leavingTo ? wayOut(leavingTo, true) : undefined;
   // Where the view says someone stands: a cell of this floor, or in front of the door they came in by. A cell
   // that isn't this room's floor (an old or tampered spot) counts as no spot.
   const floorKeys = useMemo(() => new Set(cells.map((c) => `${c.x},${c.y}`)), [cells]);
@@ -572,77 +554,41 @@ export function IsoRoom({
    * into the room): a cell's remembered `facing`, or, in front of the door they came in by, the way they stepped out of it.
    */
   const facingAt = (spot: Spot | undefined) =>
-    spot?.kind === "cell" ? spot.facing && facingOf(spot.facing) : spot?.kind === "door" ? endFacing(wayIn(spot.door, false)) : undefined;
-  /** Going to `cell`: a seat off the floor (inside a turret, #192) is climbed into from the floor cell nearest it. */
-  const onto = (cell: { x: number; y: number }): Goal => {
-    const step = offFloorStep(cells, cell);
-    return step ? { cell: step, then: stepsOnto(step, cell) } : { cell };
-  };
+    spot?.kind === "cell" ? spot.facing && facingOf(spot.facing) : spot?.kind === "door" ? endFacing(doorsHere.into(spot.door, false)) : undefined;
   // Everyone who isn't in bed (or, you, on your way out) has a cell of their own (#799).
   const chairCells = useMemo(
     () => new Set((roomLayout?.tiles ?? []).filter((t) => t.kind === "entity" && layout.slices[t.slice]?.flags.includes("chair")).map(cellKey)),
     [layout, roomLayout],
   );
-  const claims = occupants.flatMap((o, i): Claim[] => {
-    if (beds.has(o.id) || (o.you && exitCell)) return [];
-    const spot = spotCell(o.spot);
-    const spotRank = o.spot?.kind === "cell" ? CLAIM.cell : o.spot?.kind === "door" ? CLAIM.door : atTerminalOf(o.spot)?.chair !== undefined ? CLAIM.chair : CLAIM.stand;
-    // Where you clicked, and where you steered the wheelchair you push, count at once, but give way to what the server
-    // says others hold. Pushed in a wheelchair, you go where your pusher steers you (your spot), not where you came in.
-    const walked = o.you ? (o.pushedBy !== undefined ? spot : undefined) ?? here?.cell : o.pushedBy !== undefined && o.pushedBy === me?.id ? here?.steer : undefined;
-    const [want, rank] =
-      walked && !(spot && sameCell(walked, spot))
-        ? [walked, CLAIM.mine]
-        : !walked && o.you && entryCell
-          ? [entryCell, CLAIM.door]
-          : spot
-            ? [spot, spotRank]
-            : [spots[i] ?? { x: 0, y: 0 }, CLAIM.none];
-    return [{ id: o.id, want, rank, you: o.you, pushes: pusheeOf(o.id)?.id }];
+  const claims = standingClaims({
+    people: occupants,
+    inBed: (id) => beds.has(id),
+    leaving,
+    came: visit.current.came,
+    walk: here,
+    doors: doorsHere,
+    spotClaim: (spot) => {
+      const cell = spotCell(spot);
+      const rank = spot?.kind === "cell" ? CLAIM.cell : spot?.kind === "door" ? CLAIM.door : atTerminalOf(spot)?.chair !== undefined ? CLAIM.chair : CLAIM.stand;
+      return cell && { cell, rank };
+    },
+    spread: (i) => spots[i],
   });
   const placed = useRef<{ visit: number; cells: ReadonlyMap<string, Kept> }>({ visit: -1, cells: new Map() });
   const standing = placeApart(claims, cells, chairCells, !snap && placed.current.visit === visit.current.n ? placed.current.cells : undefined);
   useLayoutEffect(() => {
     placed.current = { visit: visit.current.n, cells: new Map(claims.map((c) => [c.id, { want: c.want, cell: standing.get(c.id)! }])) };
   });
-  /** The cells (as keys) of everyone but `ids`. */
-  const heldByOthers = (...ids: (string | undefined)[]) => new Set([...standing].filter(([id]) => !ids.includes(id)).map(([, c]) => cellKey(c)));
-  const targets = new Map<string, Goal>(
-    occupants.map((o) => {
-      const bed = beds.get(o.id)?.cell;
-      if (bed) return [o.id, { cell: bed }];
-      // Pushing a wheelchair, you walk behind it rather than to a cell of your own (except out through a door).
-      const pushes = pusheeOf(o.id)?.id;
-      const behind = pushes !== undefined && { behind: pushes, taken: heldByOthers(o.id, pushes) };
-      const own = standing.get(o.id) ?? { x: 0, y: 0 };
-      const facing = facingAt(o.spot);
-      if (o.you) {
-        const cell = exitCell ?? own;
-        return [o.id, { ...(myExit ? { cell, then: myExit } : onto(cell)), ...(visit.current.from && { from: wayIn(visit.current.from, true) }), ...(!myExit && behind), ...(facing && { facing }) }];
-      }
-      // Someone who just came in walks in through the door they came by.
-      const from = seen && !seen.ids.has(o.id) ? doorMoves.get(o.id)?.from : undefined;
-      return [o.id, { ...onto(own), ...(from && { from: wayIn(from, false) }), ...behind, ...(facing && { facing }) }];
-    }),
-  );
-  for (const l of walkingOut) {
-    if (!l.to) {
-      if (l.cell) targets.set(l.person.id, { cell: l.cell });
-      continue;
-    }
-    const out = wayOut(l.to, false);
-    const cell = doorSpot(layout, roomLayout!, l.to, cells);
-    if (out && cell) targets.set(l.person.id, { cell, then: out });
-  }
+  const targets = walkGoals({ people: occupants, cells, beds, standing, leaving, came: visit.current.came, seen: seen?.ids, doorMoves, walkingOut, doors: doorsHere, facingAt });
   // Each animation frame while anyone walks: the camera and the walkers' pixel shifts, to the renderer and the overlay.
   const paint = useRef<((offsetOf: (id: string) => { x: number; y: number }) => void) | null>(null);
-  const { at: walkers, doors, apply: applyWalkers, offsetOf } = useWalkers(room, cells, targets, openMs, paint, teleport && !myPushee && me?.pushedBy === undefined ? me?.id : undefined, snap);
+  const { at: walkers, doors, apply: applyWalkers, offsetOf } = useWalkers(room, cells, targets, openMs, paint, teleport && !myLeader && !myFollower ? me?.id : undefined, snap);
   walkerCells.current = walkers;
   const myWalker = me && walkers.get(me.id);
   const standsAt = (w: { cell: { x: number; y: number }; moving: boolean } | undefined, c: { x: number; y: number }) => !!w && !w.moving && w.cell.x === c.x && w.cell.y === c.y;
   // Walking out: done once you stand in the doorway (straight away if there's no door to go through).
-  const exitAt = myExit?.at(-1) ?? exitCell;
-  const outside = !!leavingTo && (!exitAt || !myWalker || standsAt(myWalker, exitAt));
+  const exitAt = leaving ? (doorsHere.out(leaving.room, true)?.at(-1) ?? doorsHere.spot(leaving.room)) : undefined;
+  const outside = !!leaving && (!exitAt || !myWalker || standsAt(myWalker, exitAt));
   // Others walking out are gone once through.
   const throughKey = walkingOut
     .filter((l) => {
@@ -825,8 +771,9 @@ export function IsoRoom({
   // (an item in an inventory), stay where they are.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new request walks; the rest is read as it stands then.
   useEffect(() => {
-    // Pushing a wheelchair or pushed in one, you stay with it, unless what you do ends the push (shared `endsAccommodation`).
-    if (!actingOn || !roomLayout || !myWalker || leavingTo || ((myPushee || me?.pushedBy !== undefined) && !actingOn.endsPush)) return;
+    if (!actingOn || !roomLayout || !myWalker || leaving) return;
+    // Going about with someone, you stay with them unless what you do parts you.
+    if ((myLeader || myFollower) && actingOn.party === "stay") return;
     const { target } = actingOn;
     // Seated at a terminal (#192), what you do there keeps you in your chair: a walk would end it. With its window open
     // here, everything you do is its own; without, it may still be one sent from another tab where it is open.
@@ -850,7 +797,7 @@ export function IsoRoom({
       if (at && path && path.length > 1) wish = { cells: [path[path.length - 2]!], around: at, notOn: at };
     }
     // Opening a terminal isn't sent: the server seats you (an `occupancy` spot), and a walk would undo it.
-    if (wish?.cells.length) goTo(wish, { share: actingOn.share && !actingOn.seats, alone: true });
+    if (wish?.cells.length) goTo(wish, { share: actingOn.share && !actingOn.seats, alone: actingOn.party !== "bring" });
   }, [actingOn?.n]);
 
   // At a terminal (#192): you go to the chair the server gave you, or stand at it. Once its window is closed here (or
@@ -865,7 +812,7 @@ export function IsoRoom({
     const at = atTerminalOf(mySpot);
     if (atTerminal) mayGetUp.current = true;
     else mayGetUp.current ??= !!at;
-    if (!at || !roomLayout || leavingTo) return;
+    if (!at || !roomLayout || leaving) return;
     if (atTerminal || !mayGetUp.current) {
       lastWalk.current = null;
       setWalk({ visit: visit.current.n, cell: at.cell, ...(at.chair !== undefined && { seat: seatFor(at.chair || undefined) }) });
@@ -884,7 +831,7 @@ export function IsoRoom({
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new refusal walks; the rest is read as it stands then.
   useEffect(() => {
     const sent = lastWalk.current;
-    if (!refusedWalk || !sent || !roomLayout || leavingTo || rooted || sent.visit !== visit.current.n || !sameCell(sent.at, refusedWalk)) return;
+    if (!refusedWalk || !sent || !roomLayout || leaving || rooted || sent.visit !== visit.current.n || !sameCell(sent.at, refusedWalk)) return;
     goTo(sent.wish, { alone: sent.alone, tried: new Set([...sent.tried, cellKey(sent.at)]) });
   }, [refusedWalk?.n]);
 
@@ -1076,41 +1023,37 @@ export function IsoRoom({
     return turned && gridFacing(turned);
   };
   /**
-   * Walk where `wish` says, to a cell nobody else holds (#799); if there is none, share the one asked for. Pushing a
-   * wheelchair, steer it there instead (nobody sits): you end up in the cell before it on its way, as useWalkers draws
-   * you following it, so that one has to be free too. `alone` leaves the wheelchair (what you do ends the push).
+   * Walk where `wish` says, to a cell nobody else holds (#799); if there is none, share the one asked for. Following
+   * someone, steer them there instead (nobody sits): you end up in the cell behind them, so that one has to be free
+   * too. `alone` leaves them (what you do parts you).
    * `share`: the server hears of it. `tried`: cells it refused you already.
    */
   const goTo = (wish: Wish, { share = true, alone = false, tried = new Set<string>() }: { share?: boolean; alone?: boolean; tried?: ReadonlySet<string> } = {}) => {
     const first = wish.cells[0];
     if (!first) return;
-    const steered = alone ? undefined : myPushee;
-    const pushee = steered && walkers.get(steered.id);
-    const held = new Set([...heldByOthers(me?.id, steered?.id), ...tried, ...(wish.notOn ? [cellKey(wish.notOn)] : [])]);
-    const wayFor = (cell: { x: number; y: number }) => pushee && walkPath(cells, pushee.cell, cell);
-    const behindOn = (path: { x: number; y: number }[] | undefined) => (path && path.length > 1 ? path[path.length - 2]! : myWalker?.cell);
+    const led = !alone && myWalker ? myLeader && walkers.get(myLeader.id) : undefined;
+    const steered = (to: { x: number; y: number }) => (led && myWalker ? steer(cells, led.cell, myWalker.cell, to) : undefined);
+    const held = new Set([...heldByOthers(standing, me?.id, led && myLeader?.id), ...tried, ...(wish.notOn ? [cellKey(wish.notOn)] : [])]);
     const fits = (cell: { x: number; y: number }) => {
-      const behind = steered && behindOn(wayFor(cell));
-      return !behind || !held.has(cellKey(behind));
+      const s = steered(cell);
+      return !s || !held.has(cellKey(s.behind));
     };
     const free = wish.cells.find((c) => !held.has(cellKey(c)) && fits(c)) ?? nearestFree(cells, wish.around ?? first, held, chairCells, fits);
     const cell = free ?? first;
-    const seat = !steered && free && sameCell(cell, first) ? wish.seat : undefined;
-    const path = wayFor(cell);
-    const behind = steered && behindOn(path);
-    if (steered && !behind) return;
-    setWalk({ visit: visit.current.n, cell: behind ?? cell, ...(behind && { steer: cell }), ...(seat && { seat }) });
+    const seat = !led && free && sameCell(cell, first) ? wish.seat : undefined;
+    const way = steered(cell);
+    setWalk({ visit: visit.current.n, cell: way?.behind ?? cell, ...(way && { steer: cell }), ...(seat && { seat }) });
     lastWalk.current = share && onWalk ? { visit: visit.current.n, at: cell, wish, alone, tried } : null;
     if (!share) return;
-    const turned = steered ? (endFacing(path) ?? pushee?.facing) : undefined;
-    onWalk?.(cell, !!seat, behind, steered ? turned && gridFacing(turned) : facingAfter(cell), !free);
+    const turned = led && (endFacing(way?.path) ?? led.facing);
+    onWalk?.(cell, !!seat, way?.behind, turned ? gridFacing(turned) : facingAfter(cell), !free);
   };
   /** Walk to `cell`, sitting there on `seat`, or to the free cell nearest it. */
   const walkTo = (cell: { x: number; y: number }, seat?: Seat) => {
     if (onWalk) goTo({ cells: [cell], seat });
   };
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (leavingTo) return;
+    if (leaving) return;
     const hit = pick(e);
     if (hit?.kind === "person") onSelect({ kind: "player", id: hit.person.id });
     else if (hit?.kind === "item") onSelect({ kind: "item", id: hit.item });
@@ -1119,10 +1062,10 @@ export function IsoRoom({
     else if (hit?.kind === "equipment") onSelect({ kind: "equipment", id: hit.equipment.id });
     else if (hit?.kind === "chair") {
       // Sit down (cosmetic, like walking): you stand on the chair's cell in the sitting pose. A turret's chair accesses
-      // the turret (owner, 2026-12-22), unless you're pushing a wheelchair, which you steer there as to any other cell.
+      // the turret (owner, 2026-12-22), unless you follow someone, whom you steer there as to any other cell.
       onClear();
       if (rooted) return;
-      const turret = myPushee ? undefined : turretOfChair(roomLayout, hit.cell);
+      const turret = myLeader ? undefined : turretOfChair(roomLayout, hit.cell);
       if (!turret || !onSitAtTurret?.(turret)) walkTo(hit.cell, seatFor(hit.dir));
     } else if (hit?.kind === "locker") onOpenInventory?.();
     else if (hit?.kind === "door") onDoorTap(hit.to);
@@ -1135,7 +1078,7 @@ export function IsoRoom({
     }
   };
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (leavingTo) return;
+    if (leaving) return;
     const hit = pick(e);
     if (hit?.kind === "door" && reachable.has(hit.to)) onMove(hit.to);
   };
@@ -1182,7 +1125,7 @@ export function IsoRoom({
 
   return (
     // data-leaving marks the walk out of a room you have already left (tools wait for it to end).
-    <section className="iso-room" data-leaving={leavingTo ? "" : undefined}>
+    <section className="iso-room" data-leaving={leaving ? "" : undefined}>
       {/* The scroller clips the scene inside the frame. */}
       <div className="iso-scroll">
         <div

@@ -53,7 +53,7 @@ function view(first: Partial<Props>) {
   const r = render(<IsoRoom {...props} />);
   return { onWalk, update: (over: Partial<Props>) => r.rerender(<IsoRoom {...(props = { ...props, ...over })} />), asked: () => onWalk.mock.calls.map(([c]) => ({ x: c.x, y: c.y })) };
 }
-const act = (n: number): Props["actingOn"] => ({ target: { kind: "equipment", id: equipment }, n, share: true, endsPush: false });
+const act = (n: number): Props["actingOn"] => ({ target: { kind: "equipment", id: equipment }, n, share: true, party: "stay" });
 
 describe("walking to a cell of your own", () => {
   it("walks up to equipment on its best standing cell, or the next one when somebody is on it", () => {
@@ -124,6 +124,6 @@ describe("clicking a turret's chair", () => {
   });
 
   it("does nothing while you can't walk", () => {
-    expect(clickAround(true, { occupants: [person("me", { statuses: ["accommodated"] })] })).toEqual({ ids: new Set(), sat: false });
+    expect(clickAround(true, { occupants: [person("me", { rooted: true })] })).toEqual({ ids: new Set(), sat: false });
   });
 });
