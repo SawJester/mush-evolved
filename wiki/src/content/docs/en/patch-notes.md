@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.24.2
+
+- The wiki has a new page listing the differences between Mush: Evolved and eMush.
+
 ## 2026.12.24
 
 - Every player now has a public profile page with their name, the date they joined and their finished games.
