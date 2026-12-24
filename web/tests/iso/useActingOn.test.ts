@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { actionTarget, type Action } from "@mush2/shared";
-import { begun } from "../../src/iso/useActingOn.ts";
+import { actionTarget, type Action, type PlayerView } from "@mush2/shared";
+import { begun, useActingOn } from "../../src/iso/useActingOn.ts";
 
 const shower: Action = { type: "shower", equipment: "e1" };
 const heal: Action = { type: "heal", target: "p2" };
@@ -35,5 +37,19 @@ describe("actionTarget", () => {
     expect(actionTarget({ type: "repair", door: "BRIDGE|CORRIDOR_FRONT" })).toEqual({ kind: "door", id: "BRIDGE|CORRIDOR_FRONT" });
     expect(actionTarget({ type: "move", to: "BRIDGE" } as Action)).toBeNull();
     expect(actionTarget({ type: "ready" })).toBeNull();
+  });
+});
+
+describe("useActingOn", () => {
+  it("brings whoever you go about with on a move, leaves them for equipment, and stays with them otherwise", () => {
+    const you = { id: "p1", current: null, queue: [] } as unknown as PlayerView["you"];
+    const { result } = renderHook(() => useActingOn(you));
+    const party = (action: Action) => {
+      act(() => result.current.sent(action));
+      return result.current.actingOn?.party;
+    };
+    expect(party({ type: "move", to: "BRIDGE" } as Action)).toBe("bring");
+    expect(party({ type: "repair", equipment: "e1" } as Action)).toBe("leave");
+    expect(party({ type: "take", item: "i1" })).toBe("stay");
   });
 });

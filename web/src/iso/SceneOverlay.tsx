@@ -39,11 +39,14 @@ export function SceneOverlay({
   const { t } = useTranslation();
   const world = useRef<HTMLDivElement>(null);
   useDomFrame(world, ref);
+  // Anchors come in paint order, which changes as people walk. Moving a node restarts its CSS animations (a bar would
+  // start over), so the DOM order is fixed, by key, and the paint order is a z-index.
+  const placed = anchors.map((a, z) => ({ ...a, z })).sort((a, b) => (a.key < b.key ? -1 : 1));
   return (
     <div ref={world} className="iso-world" style={{ width, height }}>
       <div className="iso-layer iso-badges">
-        {anchors.map(({ key, x, y, width, height, person: o }) => (
-          <div key={key} className={`iso-badge-anchor${o.busy ? " busy" : ""}`} style={{ left: x, top: y, width, height }} data-walker={o.id}>
+        {placed.map(({ key, x, y, z, width, height, person: o }) => (
+          <div key={key} className={`iso-badge-anchor${o.busy ? " busy" : ""}`} style={{ left: x, top: y, width, height, zIndex: z }} data-walker={o.id}>
             {o.busy && (
               <ActionBar bar={o.busy.bar} label={o.busy.label ? t(($) => $.queue.underWay, { action: o.busy.label }) : t(($) => $.queue.busy)} />
             )}

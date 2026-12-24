@@ -14,8 +14,9 @@
 // as they come up to it, timed so it is open as they get there (they wait at it if it isn't yet),
 // and it shuts behind them once nobody is in the doorway or about to be.
 //
-// Pushing a wheelchair: the pusher's goal is `behind` the person they push, so they walk that person's trail a cell
-// back (planned together, so the two move as one), rather than heading for a cell of their own.
+// Going about together (party.ts): the follower's goal is `behind` the one they follow, so they walk that person's trail a cell
+// back (planned together, so the two move as one), rather than heading for a cell of their own. Through a door too: the
+// follower keeps that cell while the other waits for it to open.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { RoomId, SpotFacing } from "@mush2/shared";
@@ -31,7 +32,10 @@ export interface Goal {
   from?: readonly DoorStep[];
   /** Walked on from `cell` (out through a door), ending where they stop. */
   then?: readonly DoorStep[];
-  /** Follow this walker (pushing their wheelchair): walk their trail and stop a cell short of them. `cell` is only where a newcomer starts. */
+  /**
+   * Follow this walker: walk their trail and stop a cell short of them, or, with `then`, at its
+   * end. `cell` is where a newcomer with no `from` starts, and where they go if the trail has no place for them to stop.
+   */
   behind?: string;
   /** With `behind`: cells others hold (`x,y`). If the trail ends on one, they go to `cell` instead (#799). */
   taken?: ReadonlySet<string>;
@@ -97,6 +101,8 @@ export interface Motion {
   inDoor?: string;
   /** Standing at a door until it is open. */
   waiting: boolean;
+  /** The walker they follow (`Goal.behind`): held up while that one is, so as not to walk into them. */
+  behind?: string;
 }
 
 export interface Door {
@@ -160,8 +166,13 @@ export function stepWalkers(
     if (d?.state === "open") return 0;
     return d?.state === "opening" ? Math.max(0, openMs(k) - (now - d.since)) : openMs(k);
   };
-  for (const m of motions.values()) {
-    let left = step;
+  // Leaders first, so whoever follows one goes no further than they did, unless catching up.
+  const moved = new Map<Motion, number>();
+  const ordered = [...motions.values()].sort((a, b) => Number(!!a.behind) - Number(!!b.behind));
+  for (const m of ordered) {
+    const leader = m.behind === undefined ? undefined : motions.get(m.behind);
+    let left = leader?.route.length ? Math.min(step, Math.max(moved.get(leader) ?? step, Math.hypot(leader.pos.x - m.pos.x, leader.pos.y - m.pos.y) - 1)) : step;
+    let walked = 0;
     m.waiting = false;
     while (left > 0 && m.route.length) {
       const next = m.route[0]!;
@@ -169,8 +180,10 @@ export function stepWalkers(
       const dist = Math.hypot(next.x - m.pos.x, next.y - m.pos.y);
       // Into a doorway no sooner than its door is open: walk up to it, then wait.
       if (next.door && next.door !== m.inDoor) {
-        const free = dist - (CELLS_PER_SECOND * openIn(next.door)) / 1000;
-        if (free <= 0) {
+        const wait = openIn(next.door);
+        const free = dist - (CELLS_PER_SECOND * wait) / 1000;
+        // Once it's open, never: rounding can leave them no distance to go.
+        if (wait > 0 && free <= 0) {
           m.waiting = true;
           break;
         }
@@ -181,11 +194,14 @@ export function stepWalkers(
         m.inDoor = next.door;
         m.route.shift();
         left -= dist;
+        walked += dist;
       } else {
         m.pos = { x: m.pos.x + ((next.x - m.pos.x) * left) / dist, y: m.pos.y + ((next.y - m.pos.y) * left) / dist };
+        walked += left;
         left = 0;
       }
     }
+    moved.set(m, walked);
     if (m.route.length) walking = true;
   }
   // Again after the steps: a door shuts behind whoever just stepped out of it, even if they stop
@@ -197,28 +213,40 @@ export function stepWalkers(
 /**
  * Sends `m` along `leader`'s trail, from where the leader is now to where they stop, ending a cell short of them (or
  * jumps there, with `jump`). Someone who already stands there, or can't get to the leader on foot, stays put. If that
- * would leave them on a cell in `goal.taken`, they go to `goal.cell` instead.
+ * would leave them on a cell in `goal.taken`, or in the doorway the leader came in by, they go to `goal.cell` instead.
+ * With `goal.then` (out through a door), they follow the trail to its end rather than a cell short of the leader's.
+ * Someone off the floor (in a doorway) first finishes their way onto it. False if there is no trail to follow.
  */
-export function followTrail(cells: readonly Cell[], m: Motion, leader: Motion, jump = false, goal?: Pick<Goal, "cell" | "taken">): void {
-  /** Off to `goal.cell` on their own, if they'd stop at `stop` and someone holds it. */
-  const stepAside = (stop: Cell) => {
-    const way = goal?.taken?.has(key(stop)) ? walkPath(cells, cellOf(m.pos), goal.cell) : undefined;
-    if (!way) return false;
-    if (jump) m.pos = { x: goal!.cell.x, y: goal!.cell.y };
-    m.route = jump ? [] : way.slice(1);
+export function followTrail(cells: readonly Cell[], m: Motion, leader: Motion, jump = false, goal?: Pick<Goal, "cell" | "taken" | "then">): boolean {
+  const floor = new Set(cells.map(key));
+  const onFloor = (c: Cell) => floor.has(key(cellOf(c)));
+  const lead = onFloor(m.pos) ? [] : m.route.slice(0, m.route.findIndex(onFloor) + 1);
+  const start = lead.at(-1) ?? cellOf(m.pos);
+  // Coming in behind the leader, their trail is joined where it passes the floor first stepped on.
+  const joins = lead.length ? leader.route.findIndex((p) => same(p, start)) : -1;
+  const path = joins < 0 ? walkPath(cells, start, cellOf(leader.pos)) : [];
+  if (!path) return false;
+  const full: DoorStep[] = [...lead, ...path.slice(1), ...leader.route.slice(joins + 1)];
+  const was = m.route.at(-1) ?? m.pos;
+  const out = goal?.then?.at(-1);
+  if (out) {
+    const i = full.findIndex((p) => same(p, out));
+    if (i < 0 || jump) return false;
+    if (!same(out, was)) m.route = full.slice(0, i + 1);
     return true;
-  };
-  const at = cellOf(leader.pos);
-  const path = walkPath(cells, cellOf(m.pos), at);
-  if (!path) return;
-  const full = [...path.slice(1), ...leader.route.filter((p) => !p.door)];
+  }
   const end = full.at(-2);
-  if (stepAside(end ?? m.route.at(-1) ?? m.pos)) return;
-  if (!end || same(end, m.route.at(-1) ?? m.pos)) return;
+  const stop = end ?? was, leaderStop = leader.route.at(-1) ?? leader.pos;
+  const inTheWay = onFloor(leaderStop) && (!onFloor(stop) || (lead.length > 0 && same(stop, leaderStop)));
+  const aside = goal && (inTheWay || goal.taken?.has(key(stop))) ? walkPath(cells, start, goal.cell) : undefined;
+  if (!aside && (!end || same(end, was))) return true;
+  const route = aside ? [...lead, ...aside.slice(1)] : full.slice(0, -1);
   if (jump) {
-    m.pos = { x: end.x, y: end.y };
+    const to = aside ? goal!.cell : end!;
+    m.pos = { x: to.x, y: to.y };
     m.route = [];
-  } else m.route = full.slice(0, -1);
+  } else m.route = route;
+  return true;
 }
 
 /**
@@ -241,12 +269,15 @@ export function useWalkers(
 ) {
   const jumps = (id: string) => snap || id === teleport;
   const motions = useRef(new Map<string, Motion>());
+  // Those who dropped out of `targets` last: someone who left the room is asked for again a render later, to walk out from there.
+  const dropped = useRef(new Map<string, Motion>());
   const doors = useRef(new Map<string, Door>());
   const motionRoom = useRef(room);
   // Whether the people there when you came into this room have been taken in; later newcomers are arrivals.
   const seeded = useRef(false);
   if (motionRoom.current !== room) {
     motions.current = new Map();
+    dropped.current = new Map();
     doors.current = new Map();
     motionRoom.current = room;
     seeded.current = false;
@@ -256,9 +287,10 @@ export function useWalkers(
   const openFor = useRef(openMs);
   openFor.current = openMs;
 
+  const leaving = (id: string, goal: Goal) => (goal.then && !goal.from ? dropped.current.get(id) : undefined);
   const at = new Map<string, Walker>();
   for (const [id, goal] of targets) {
-    const m = motions.current.get(id);
+    const m = motions.current.get(id) ?? leaving(id, goal);
     const start = (!jumps(id) && goal.from?.[0]) || goal.cell;
     at.set(id, m ? { cell: cellOf(m.pos), facing: m.facing, moving: m.route.length > 0 && !m.waiting, arriving: m.arriving } : { cell: { x: start.x, y: start.y }, facing: goal.facing ?? STANDING, moving: false, arriving: false });
   }
@@ -310,7 +342,12 @@ export function useWalkers(
   // New targets: plan each walker's route there, in steps along the grid.
   // biome-ignore lint/correctness/useExhaustiveDependencies: targetsKey stands in for targets.
   useEffect(() => {
-    for (const id of motions.current.keys()) if (!targets.has(id)) motions.current.delete(id);
+    for (const [id, goal] of targets) {
+      const m = motions.current.has(id) ? undefined : leaving(id, goal);
+      if (m) motions.current.set(id, m);
+    }
+    dropped.current = new Map([...motions.current].filter(([id]) => !targets.has(id)));
+    for (const id of dropped.current.keys()) motions.current.delete(id);
     const arrivals = seeded.current && !snap;
     if (targets.size) seeded.current = true;
     const walkable = new Set(cells.map(key));
@@ -319,10 +356,9 @@ export function useWalkers(
     for (const [id, goal] of ordered) {
       const m = motions.current.get(id);
       const leader = m && goal.behind !== undefined ? motions.current.get(goal.behind) : undefined;
-      if (m && leader) {
-        followTrail(cells, m, leader, jumps(id), goal);
-        continue;
-      }
+      if (m) m.behind = goal.behind;
+      // Unable to follow out through a door, they go there on their own.
+      if (m && leader && (followTrail(cells, m, leader, jumps(id), goal) || !goal.then)) continue;
       const dest = destination(goal);
       if (!m) {
         // In through a door: from the doorway (or beyond it) to the cell in front of it, then on.
@@ -331,7 +367,9 @@ export function useWalkers(
         const inside = from?.at(-1);
         const route = from && inside ? [...from.slice(1), ...(walkPath(cells, inside, goal.cell)?.slice(1) ?? []), ...(goal.then ?? [])] : [];
         // Appearing with nowhere to come in from, they are already where they're going (on a chair off the floor, say).
-        const motion: Motion = { pos: start ? { x: start.x, y: start.y } : dest, route, facing: goal.facing ?? STANDING, arriving: arrivals && !start, inDoor: start?.door, waiting: false };
+        const motion: Motion = { pos: start ? { x: start.x, y: start.y } : dest, route, facing: goal.facing ?? STANDING, arriving: arrivals && !start, inDoor: start?.door, waiting: false, behind: goal.behind };
+        const ahead = from && goal.behind !== undefined ? motions.current.get(goal.behind) : undefined;
+        if (ahead) followTrail(cells, motion, ahead, false, goal);
         motions.current.set(id, motion);
         // Starting in a doorway, the door is already open (they came through it from the room you left).
         if (start?.door) doors.current.set(start.door, { state: "open", since: 0 });

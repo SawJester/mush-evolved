@@ -33,9 +33,14 @@ export interface Claim {
   rank: (typeof CLAIM)[keyof typeof CLAIM];
   /** This is you: at a door, those who were there before you go first. */
   you?: boolean;
-  /** Who they push in a wheelchair: they stand next to them. */
-  pushes?: string | undefined;
+  /** Who they walk behind (party.ts): they stand next to them. */
+  follows?: string | undefined;
+  /** Someone walks behind them: at a door they came in by together, they go on past it and the follower stops there. */
+  leads?: boolean;
 }
+
+/** The cells (as keys) of everyone in `standing` but `ids`. */
+export const heldByOthers = (standing: ReadonlyMap<string, Cell>, ...ids: (string | undefined)[]) => new Set([...standing].filter(([id]) => !ids.includes(id)).map(([, c]) => cellKey(c)));
 
 /** What someone wanted and got at the last placement. */
 export interface Kept {
@@ -86,8 +91,8 @@ export function ownCells(claims: readonly Claim[], cells: readonly Cell[], chair
     const k = c.rank > CLAIM.cell ? kept.get(c.id) : undefined;
     return k && sameCell(k.want, c.want) ? k.cell : undefined;
   };
-  // Equal claims: whoever had the cell already, then (at a door) the others before you, then by id, the same on every screen.
-  const late = (c: Claim) => (before(c) ? 0 : c.you && c.rank === CLAIM.door ? 2 : 1);
+  // Equal claims: whoever had the cell already, then (at a door) the others before you and a follower before who they follow, then by id, the same on every screen.
+  const late = (c: Claim) => (before(c) ? 0 : c.rank !== CLAIM.door ? 1 : c.leads ? 3 : c.you ? 2 : 1);
   const ordered = [...claims].sort((a, b) => a.rank - b.rank || late(a) - late(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const got = new Map<string, Cell>();
   const held = new Set<string>();
@@ -105,11 +110,11 @@ export function ownCells(claims: readonly Claim[], cells: readonly Cell[], chair
     const was = before(c);
     give(c.id, was && !held.has(cellKey(was)) ? was : (nearestFree(cells, c.want, held, chairs) ?? c.want));
   }
-  // A pusher stands next to the wheelchair, wherever it was put.
+  // A follower stands next to who they follow, wherever that one was put.
   for (const c of ordered) {
-    const pushed = c.pushes === undefined ? undefined : got.get(c.pushes);
-    if (!pushed || adjacent(got.get(c.id)!, pushed)) continue;
-    const beside = nearestFree(cells, pushed, held, chairs);
+    const leader = c.follows === undefined ? undefined : got.get(c.follows);
+    if (!leader || adjacent(got.get(c.id)!, leader)) continue;
+    const beside = nearestFree(cells, leader, held, chairs);
     if (beside) give(c.id, beside);
   }
   return got;

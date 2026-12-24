@@ -9581,3 +9581,11 @@ The projects tip is now an ordinary entry in `shared/src/tips.ts` (Claude Code, 
 - **Done:** `followTrail` carries the pusher along the other's route through a door, `stepWalkers` holds them back while the other waits, and `IsoRoom` gives both a way out or in on the pusher's, Terrence's and a bystander's screens. At a door they came in by together, the pusher stops in front of it and Terrence a cell past, so nobody stands in the doorway.
 - **What worked:** a jsdom test that runs the real walking hook frame by frame on the real ship map and measures how far apart the two are drawn. It found three older bugs, all fixed here: people leaving by a door vanished for others instead of walking out; rounding could leave someone waiting forever at an open door; and someone wheeled out of bed never left the old room on their own screen.
 - **Needed correction:** Claude's first look at the issue missed the walk-out bug, having read the walking-out code as working. No visual check was done.
+
+### 2026-12-23: Wheelchair moves start on time, and the room view no longer knows about wheelchairs (#203)
+
+- **Problem (owner):** the pusher stood still until the move's duration was over, then the action bar flickered through the late walk; and `IsoRoom` knew what a wheel partner was.
+- **Causes:** the "walk up to what you act on" effect skipped anyone in a push; the room being left was frozen with your finished bar in it; and the overlay's nodes followed paint order, so the pair swapping order moved them in the DOM, which restarts a CSS animation.
+- **Decision:** `GameView` turns a push into a generic "follows"; `party.ts` and `walkGoals.ts` (pure) hold who goes with whom and everyone's goals, moved out of `IsoRoom`. `ActingOn.party` (`bring`, `leave`, `stay`) says what an action does to the pair.
+- **What worked:** agreeing the plan before touching code, and new tests checked to fail without their fix.
+- **Needed correction:** the first version's tests started at the room change, so they never saw the time before it, where the owner found the bug at once. No visual check was done.

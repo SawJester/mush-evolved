@@ -55,9 +55,16 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   gives. The DOM overlay (`useDomFrame.ts`) shifts the `data-walker` elements found at their last
   commit, not a fresh query. With the instant actions cheat on,
   you teleport instead (`teleport`: your walks jump, and leaving a room switches at once); others still walk.
-  Pushing a wheelchair, your clicks steer it (`walkTo`: its spot is the cell, yours the cell before it on its way), and the
-  pusher's goal is `behind` it: they walk its trail a cell back (`followTrail`), on every client. Acting walks either of
-  them only for an action that ends the push (`ActingOn.endsPush`); moves still walk the pusher to the door alone.
+- Going about together (`party.ts`, pure; #203): someone who `follows` another (`Occupant.follows`) walks a cell behind them everywhere.
+  Only `GameView` knows why: its occupant mapping makes whoever pushes a wheelchair follow the person in it, who is `rooted` (can't walk off).
+  Keep wheelchairs out of `iso/`. Your clicks steer whoever you follow (`goTo`, `steer`: theirs is the cell, yours the one before it on
+  the way), and your goal is `behind` them, along their trail (`followTrail`), on every client. `ActingOn.party` says what an action does to the
+  two of you: a move is `bring` (both walk to the door as it starts), one that ends the push is `leave` (you walk alone), anything else `stay`.
+  Through a door the leader goes first and the follower a cell behind, on the way out (`leaving.with`, only someone who really moved
+  with you), on the way in (`visit.came.with`) and as others see it; the follower waits while the leader waits for the door (`Motion.behind`).
+- Who heads where is `walkGoals.ts` (pure): `standingClaims` (each person's claim to a cell), `walkGoals` (their goals, with the ways in and
+  out through doors) and `doorWays`. `IsoRoom` only gives them the view's people, your clicks and who just came or went.
+- The overlay's badges and bars keep a fixed DOM order (by key), with the paint order as `z-index`: moving a node restarts its CSS animation.
 - Acting walks you there (`useActingOn.ts`): when an action on equipment, a person, or a body on the
   floor begins, you walk to the equipment's standing spot or the cell before the person or body; a
   move walks you to the door (a move takes `durationMs` like any action, and the room changes at its end).
@@ -75,7 +82,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   nowhere; a click on the floor afterwards still overrides.
 - Leaving a room (`LeavingRoom.tsx`): when the view's room changes before you've gone through the
   door, the room view keeps showing the room you left, as last seen and with clicks ignored, until
-  you stand in its doorway (`IsoRoom`'s `leavingTo`/`onLeft`); then it switches to the new room with
+  you stand in its doorway (`IsoRoom`'s `leaving`/`onLeft`); then it switches to the new room with
   you in the same doorway, seen from the other side.
 - Going through doors: nobody pops in or out at a door. `doorPassage` (`placement.ts`) is the walk
   from the floor in front of a door on one side, through its doorway (the drawn door's two cells,
