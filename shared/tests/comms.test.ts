@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { actionVisibility } from "../src/actions.ts";
-import { applyXyloph, advanceNeron, drawXyloph, loseLink, REBEL_BASES, rebelCalls, rollNeronGain, rollRebelGain, solChance, XYLOPH_ENTRIES, XYLOPH_IDS } from "../src/comms.ts";
-import { BLUEPRINTS } from "../src/blueprints.ts";
+import { applyXyloph, advanceNeron, drawXyloph, loseLink, REBEL_BASES, rebelCalls, rollNeronGain, rollRebelGain, solChance, workshopBlueprints, XYLOPH_ENTRIES, XYLOPH_IDS } from "../src/comms.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { START_BLUEPRINT_WEIGHTS } from "../src/config/shipSetup.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
@@ -519,9 +519,19 @@ describe("communication center", () => {
       }
     });
 
+    it("the workshop manuals draw by the start table's weights", () => {
+      // Excluding all but Echo sounder (8) and Support drone (1), a single print is the sounder about 8 times in 9.
+      const s = ship(true);
+      s.comms.startBlueprints = Object.keys(START_BLUEPRINT_WEIGHTS).filter((id) => id !== "ECHO_SOUNDER" && id !== "SUPPORT_DRONE");
+      const firsts = Array.from({ length: 900 }, () => workshopBlueprints(s, 1)[0]);
+      const sounders = firsts.filter((b) => b === "ECHO_SOUNDER").length;
+      expect(sounders).toBeGreaterThan(740);
+      expect(sounders).toBeLessThan(860);
+    });
+
     it("the workshop manuals can print the fixed Sofa and Grenade, and print fewer when few are left", () => {
       const s = ship(true);
-      s.comms.startBlueprints = Object.keys(BLUEPRINTS).filter((id) => id !== "SOFA" && id !== "GRENADE");
+      s.comms.startBlueprints = Object.keys(START_BLUEPRINT_WEIGHTS).filter((id) => id !== "SOFA" && id !== "GRENADE");
       const before = s.items.length;
       applyXyloph(s, "WORKSHOP_MANUALS");
       expect(s.items.slice(before).map((i) => i.builds).sort()).toEqual(["GRENADE", "SOFA"]);

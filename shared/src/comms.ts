@@ -9,14 +9,14 @@
 // message comes through and the signal is `reached`.
 
 import { gainMorale } from "./adjustStats.ts";
-import { BLUEPRINTS } from "./blueprints.ts";
 import { neronAnnounce } from "./chat.ts";
 import { grantGlory } from "./glory.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
 import { availableProjects, projectActive } from "./projects.ts";
 import { completeProject } from "./projectEffects.ts";
-import { roll, rollInt } from "./rng.ts";
+import { roll, rollInt, rollWeighted } from "./rng.ts";
+import { START_BLUEPRINT_WEIGHTS } from "./config/shipSetup.ts";
 import { addSignal, loseSignal, officerSays, type Signal, signalsView, say } from "./signals.ts";
 import { hasSkill, rollBookSkill } from "./skills.ts";
 import { recordStat } from "./stats.ts";
@@ -283,13 +283,14 @@ function randomOf<T>(state: GameState, list: readonly T[]): T {
 }
 
 /**
- * The workshop manuals' blueprints (owner, 2026-12-23): `count` different ones, none the start draw picked
+ * The workshop manuals' blueprints (owner, 2026-12-23 and 2026-12-24): `count` different ones, drawn by the start
+ * draw's weights (`START_BLUEPRINT_WEIGHTS`, as the Nerox machine), none the start draw picked
  * (`comms.startBlueprints`). Fewer come out if fewer than `count` are left to pick from.
  */
 export function workshopBlueprints(state: GameState, count: number): string[] {
-  const pool = Object.keys(BLUEPRINTS).filter((id) => !state.comms.startBlueprints.includes(id));
+  const pool = Object.entries(START_BLUEPRINT_WEIGHTS).filter(([id]) => !state.comms.startBlueprints.includes(id));
   const picked: string[] = [];
-  while (picked.length < count && pool.length > 0) picked.push(pool.splice(rollInt(state, pool.length), 1)[0]!);
+  while (picked.length < count && pool.length > 0) picked.push(pool.splice(rollWeighted(state, pool.map(([, w]) => w)), 1)[0]![0]);
   return picked;
 }
 
