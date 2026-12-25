@@ -17,6 +17,7 @@ import { parseStarfieldSetting, setStarfieldSetting, STARFIELD_SETTINGS, useEffe
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { resetDoublePressCount, setSinglePress, useDoublePressesDone, useSinglePress } from "../pressMode.ts";
 import { setDamageFlash, useDamageFlashPref } from "../fx/prefs.ts";
+import { setOverheadNames, useOverheadNames } from "../overheadNames.ts";
 import { resetTips, setTipsOn, useTipPrefs } from "../tips.ts";
 import { parseUiScale, setUiScale, UI_SCALES, useUiScale } from "../uiScale.ts";
 import "./settings.css";
@@ -86,6 +87,7 @@ export function SettingsDialog({
   const tips = useTipPrefs();
   const singlePress = useSinglePress();
   const damageFlash = useDamageFlashPref();
+  const overheadNames = useOverheadNames();
   const pressesDone = useDoublePressesDone();
   const allOn = CHEATS.every((c) => activeCheats.includes(c));
   return (
@@ -183,6 +185,11 @@ export function SettingsDialog({
           ) : starfield === "auto" ? (
             <p className="sub settings-note">{t(($) => $.settings.starfield.autoUsing, { level: t(($) => $.settings.starfield[effectiveStarfield]) })}</p>
           ) : null}
+        </div>
+        <div className="settings-row">
+          <label>
+            <input type="checkbox" checked={overheadNames} onChange={(e) => setOverheadNames(e.target.checked)} /> {t(($) => $.settings.overheadNames.label)}
+          </label>
         </div>
         {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
         <div className="settings-row">

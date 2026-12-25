@@ -25,7 +25,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   when the context is back) and a StrictMode or hot-reload remount (one canvas, one context at a
   time). Effect
   precedence (which wins when hovered and selected) is decided in `describeScene`, not in CSS.
-  Badges, action bars and speech bubbles stay DOM whatever the renderer (`SceneOverlay.tsx`, in its
+  Names, badges, action bars and speech bubbles stay DOM whatever the renderer (`SceneOverlay.tsx`, in its
   own world above the scene, moved by the same frames). Keep renderer-specific code out of
   `scene.ts`, the placement modules and `IsoRoom.tsx`.
 - Camera: the panel is `overflow: hidden` and follows your character by moving an inner `.iso-world`

@@ -230,6 +230,9 @@
     "singlePress": {
       "label": "Agir d'un seul appui"
     },
+    "overheadNames": {
+      "label": "Afficher les noms au-dessus des personnages"
+    },
     "damageFlash": {
       "label": "Flash de dégâts"
     },

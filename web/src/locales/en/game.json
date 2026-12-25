@@ -223,6 +223,9 @@
     "singlePress": {
       "label": "Act on a single press"
     },
+    "overheadNames": {
+      "label": "Show names above characters"
+    },
     "damageFlash": {
       "label": "Damage flash"
     },

@@ -9849,3 +9849,7 @@ Third follow-up: the Xyloph texts and the "double"/"half"/"tripled"/"twice" skil
 ## 2026-12-24: Dismantling asks to confirm
 
 The owner asked for a warning that dismantling is irreversible, like the one before moving the ship. `DismantleDialog.tsx` is built on `ConfirmPanel`; `GameView`'s `act` holds every dismantle until the answer, so all buttons that dismantle are covered in one place. It is client-only: no rule changed. It asks again after a failed attempt.
+
+## 2026-12-25: Names over characters in the room view (#819)
+
+The owner decided: given names only, on by default with a setting to turn them off, and the name goes under the overhead status icons. Built as DOM in `SceneOverlay.tsx`, so names follow walks, zoom and panning like the badges; the setting is per device (`overheadNames.ts`, Appearance tab). The assistant's choices: the name sits nearest the head and stays there, with the action bar, status icons and speech bubbles above it (a `--name-height` CSS variable lifts them), and the text is 10px because people on neighbouring cells are only 8px apart vertically. No visual check was run.
