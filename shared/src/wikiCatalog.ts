@@ -5,6 +5,7 @@
 // drug and alien fruit effects, hybrid draws, a book's skill or a document's text never appear (wikiCatalog.test.ts
 // checks that two seeds give the same catalog).
 
+import { baseConsume } from "./consumeEffects.ts";
 import { ACTIONS, type ActionCost, type ActionType } from "./actions.ts";
 import { adjustedDamageRange } from "./actions/attack.ts";
 import { BLUEPRINTS, type Blueprint } from "./blueprints.ts";
@@ -361,11 +362,12 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
   const group = wikiItemGroup(type);
   const entries = group === "drug" ? DRUG_ACTIONS : group === "alien_fruit" ? ALIEN_FRUIT_ACTIONS : group === "hybrid" ? HYBRID_ACTIONS : (ITEM_ACTIONS[type] ?? []);
   const weapon = config.weapons.types[type];
+  const consume = t.drug ? null : baseConsume(config, type);
   const canTake = t.canTake !== false;
   return {
     actions: priced(config, probe, entries, seed),
     // A drug's real effects are drawn per ship; its table entry is only a placeholder.
-    ...(t.consume && !t.drug ? { consume: { ap: t.consume.ap, mp: t.consume.mp ?? 0, satiety: t.consume.satiety, morale: t.consume.morale ?? 0, hp: t.consume.hp ?? 0 } } : {}),
+    ...(consume ? { consume } : {}),
     perishable: t.perishable === true,
     heavy: t.heavy === true,
     ...(t.cook ? { cook: { into: t.cook.into, chefOnly: t.cook.chefOnly === true } } : {}),

@@ -9835,3 +9835,13 @@ The owner noticed that `statusesView` named each stacking status by hand. Cold B
 
 - **What:** the owner asked whether the old `upgradeTo<N>` steps could be deleted. They still make old replays in R2 readable, so they stay; they moved unchanged from `shared/src/normalizeState.ts` to `shared/src/upgradeSteps.ts`. `STATE_VERSION`, `MIN_STATE_VERSION` and `upgrade` stay where the deploy guard reads them.
 - **Found:** `normalizeFrame` doesn't check `MIN_STATE_VERSION`, and unstamped frames are read as that version. Raising it or deleting steps needs a check there first, or old replays could show wrong data.
+
+## 2026-12-24: Myco-alarm yield moved to config
+
+The owner asked for `MYCO_ALARM_YIELD` to be a config field. It is now `config.research.mycoAlarmYield` (still 3), read by the research completion and the research description. No behavior change.
+
+Follow-up the same day: `STEROIDS_YIELD` and `NCC_LENS_YIELD` moved too (`config.research.steroidsYield`, `nccLensYield`; still 4 and 2). Correction from the owner: don't pin these values in tests, so the tests derive all three yields from config.
+
+Second follow-up: the steroids' MP is `config.research.steroidsMp` (still 8), applied in `baseConsume` (consumeEffects.ts), which the consume action, the effect badges and the wiki share. The `mycoAlarmsBuilt` log line takes its `count` from the yield; entries logged before this have no count, so the plain key stays as a number-free fallback. An audit found the same hard-typed numbers in the Xyloph texts (`SCHOOL_MANUALS`, `WORKSHOP_MANUALS`).
+
+Third follow-up: the Xyloph texts and the "double"/"half"/"tripled"/"twice" skill texts (Engineer, Gunman, Gunner, Infantryman, IT Expert, Radio Expert, Lethargy, Saboteur, Infectious Agent) read their numbers from config. Gunman's two factors were hard-coded in the modifier and are now `config.gunman.critWeightFactor` and `plainMissWeightFactor` (both 2). `skillText.test.ts` missed these because it looked only for digits; it now shares effectText's number-word patterns.

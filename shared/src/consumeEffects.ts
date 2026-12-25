@@ -7,10 +7,10 @@
 import { rationApBonus } from "./comms.ts";
 import type { DrugEffect } from "./drugs.ts";
 import type { FruitEffect } from "./fruits.ts";
-import { hybridParents, type ItemTypeId } from "./itemIds.ts";
+import { hybridParents, STEROIDS_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
-import type { GameState } from "./types.ts";
+import type { DeepReadonly, GameConfig, GameState } from "./types.ts";
 
 export type ConsumeStat = "ap" | "mp" | "satiety" | "morale" | "hp";
 
@@ -38,22 +38,29 @@ function shipBonuses(state: Readonly<GameState>): ShipBonuses {
   };
 }
 
-function withBonuses(type: ItemTypeId, bonuses: ShipBonuses): ShipWideConsume | null {
+/** What `type` gives before any bonus: the item table's `consume`, with the steroids' MP from config. Null if it isn't consumable. */
+export function baseConsume(config: DeepReadonly<GameConfig>, type: ItemTypeId): ShipWideConsume | null {
   const consume = ITEM_TYPES[type]?.consume;
   if (!consume) return null;
-  const ration = type === "uncooked_ration" || type === "cooked_ration";
   return {
-    ap: consume.ap + (ration ? bonuses.rationAp : 0) + (type === "coffee" ? bonuses.coffeeAp : 0),
-    mp: consume.mp ?? 0,
+    ap: consume.ap,
+    mp: type === STEROIDS_ITEM ? config.research.steroidsMp : (consume.mp ?? 0),
     satiety: consume.satiety,
     morale: consume.morale ?? 0,
     hp: consume.hp ?? 0,
   };
 }
 
+function withBonuses(config: DeepReadonly<GameConfig>, type: ItemTypeId, bonuses: ShipBonuses): ShipWideConsume | null {
+  const base = baseConsume(config, type);
+  if (!base) return null;
+  const ration = type === "uncooked_ration" || type === "cooked_ration";
+  return { ...base, ap: base.ap + (ration ? bonuses.rationAp : 0) + (type === "coffee" ? bonuses.coffeeAp : 0) };
+}
+
 /** `type`'s base `consume` plus the ship-wide bonuses, before drugs, fruits and anything personal; null if it isn't consumable. */
 export function shipWideConsume(state: Readonly<GameState>, type: ItemTypeId): ShipWideConsume | null {
-  return withBonuses(type, shipBonuses(state));
+  return withBonuses(state.config, type, shipBonuses(state));
 }
 
 function deltasOf(
@@ -104,7 +111,7 @@ export function consumeEffectsView(
   const bonuses = shipBonuses(state);
   const out: Partial<Record<ItemTypeId, StatDeltas>> = {};
   const add = (type: ItemTypeId) => {
-    const base = withBonuses(type, bonuses);
+    const base = withBonuses(state.config, type, bonuses);
     if (base) out[type] = deltasOf(base, drugs?.[type], fruits?.[type]);
   };
   for (const type of LISTED_TYPES) add(type);

@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { ACTIONS, type ActionTag } from "../src/actions.ts";
-import { MYCO_ALARM_YIELD } from "../src/mycoalarm.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerId } from "../src/types.ts";
 import { forceDismantleOdds, makeSeats, must, stockLab, setProgress, testConfig } from "./support.ts";
@@ -85,7 +84,7 @@ describe("myco alarm", () => {
     expect(room("p2")).toBe(1);
   });
 
-  it("is built three at a time on the lab floor when the research completes", () => {
+  it("is built on the lab floor when the research completes", () => {
     const s = ship();
     s.players.forEach((p) => {
       p.room = "LABORATORY";
@@ -93,7 +92,8 @@ describe("myco alarm", () => {
     setProgress(s, { research: "MYCO_ALARM" }, 99);
     stockLab(s, "LABORATORY", "MYCO_ALARM");
     const done = must(applyAction(s, "p2", { type: "research", equipment: "LABORATORY:RESEARCH_LAB", research: "MYCO_ALARM" }));
-    expect(alarmsIn(done, "LABORATORY")).toHaveLength(MYCO_ALARM_YIELD);
+    expect(alarmsIn(done, "LABORATORY")).toHaveLength(config.research.mycoAlarmYield);
+    expect(done.log.find((e) => e.key === "mycoAlarmsBuilt")?.params).toEqual({ count: config.research.mycoAlarmYield });
     const partial = ship();
     partial.players.forEach((p) => {
       p.room = "LABORATORY";

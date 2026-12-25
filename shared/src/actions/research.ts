@@ -6,7 +6,7 @@ import { logPrivate, logPublic } from "../log.ts";
 import { hasMushDied } from "../death.ts";
 import { resetDrugDispenser } from "../drugs.ts";
 import { equipmentHere } from "../equipment.ts";
-import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_YIELD } from "../itemTypes.ts";
+import { ITEM_TYPES } from "../itemTypes.ts";
 import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, PHEROMODEM_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { removeItem, spawnInRoom } from "../items.ts";
 import { xylophFound } from "../comms.ts";
@@ -157,7 +157,7 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
   }
   if (research === "MYCO_ALARM") {
     dropMycoAlarms(state, room);
-    logPublic(state, room, "mycoAlarmsBuilt");
+    logPublic(state, room, "mycoAlarmsBuilt", { count: state.config.research.mycoAlarmYield });
   }
   // #518 (owner, 2026-11-28): completing it leaves the Pheromodem on the lab floor (query_pheromodem.ts).
   if (research === "PHEROMODEM") {
@@ -172,12 +172,12 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
     spawnInRoom(state, room, ANTI_MUSH_SERUM_ITEM);
     logPublic(state, room, "serumBuilt");
   }
-  // Owner, 2026-11-01: completing it spawns 4 anabolic steroids on the lab floor (no extra log line).
+  // Owner, 2026-11-01: completing it spawns `research.steroidsYield` anabolic steroids on the lab floor (no extra log line).
   // Owner, 2026-11-20: completing it leaves one Spore Sucker on the lab floor (no extra log line).
   if (research === "SPORE_EXTRACTOR") spawnInRoom(state, room, SPORE_SUCKER_ITEM);
-  // Owner, 2026-11-24: completing NCC_LENS spawns 2 pairs of NCC lenses on the lab floor (no extra log line).
-  if (research === "STEROIDS") spawnInRoom(state, room, STEROIDS_ITEM, STEROIDS_YIELD);
-  if (research === "NCC_LENS") spawnInRoom(state, room, NCC_LENS_ITEM, NCC_LENS_YIELD);
+  // Owner, 2026-11-24: completing NCC_LENS spawns `research.nccLensYield` pairs of NCC lenses on the lab floor (no extra log line).
+  if (research === "STEROIDS") spawnInRoom(state, room, STEROIDS_ITEM, state.config.research.steroidsYield);
+  if (research === "NCC_LENS") spawnInRoom(state, room, NCC_LENS_ITEM, state.config.research.nccLensYield);
   // Owner, 2026-11-24: completing MUSHICIDE_SOAP spawns 1 Super Soap on the lab floor and converts any remaining soaps on the ship into Super Soap (no extra log line).
   if (research === "MUSHICIDE_SOAP") {
     for (const item of state.items) {

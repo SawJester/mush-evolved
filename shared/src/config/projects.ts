@@ -13,7 +13,7 @@ export const PROJECTS_CONFIG = {
   // Decided 2026-10-16: working on a research costs 2 AP. Owner, 2026-10-26: its progress follows the original's relay formula.
   // Owner, 2026-11-24: per-research base efficiency (1–18, mirrored from eMush) overrides `progress.rate` via `researchProgressConfig`.
   // Owner, 2026-10-31 (docs/plans/archive/research-sabotage.md): assays at the quarter marks, Contaminate costs 1 AP; base spoil chance raised from 5% to 12% (owner, 2026-11-25).
-  research: { cost: { ap: 2 }, progress: { rate: 6, mod: 10, skillBoost: 4, relayPenalty: 2 }, dirtyChance: 0.15, assayMarks: [25, 50, 75, 100], spoilChance: 0.12, contaminate: { cost: { ap: 1 } }, guaranaExtraAp: 1 },
+  research: { cost: { ap: 2 }, progress: { rate: 6, mod: 10, skillBoost: 4, relayPenalty: 2 }, dirtyChance: 0.15, assayMarks: [25, 50, 75, 100], spoilChance: 0.12, contaminate: { cost: { ap: 1 } }, guaranaExtraAp: 1, mycoAlarmYield: 3, steroidsYield: 4, steroidsMp: 8, nccLensYield: 2 },
   // Decided 2026-10-18: NERON projects work like research (2 AP; owner, 2026-10-26: the same relay formula).
   // Owner, 2026-11-14: 3 randomly drawn projects offered at a time, rolling progress directly with a relay streak (no tokens).
   // Owner, 2026-11-23: per-project base efficiency (1–18, mirrored from eMush) overrides `progress.rate` via `projectProgressConfig`.

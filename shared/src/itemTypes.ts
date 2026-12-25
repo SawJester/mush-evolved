@@ -63,9 +63,6 @@ export interface ItemType {
   notImplemented?: boolean;
 }
 
-export const STEROIDS_YIELD = 4;
-export const STEROIDS_MP = 8;
-export const NCC_LENS_YIELD = 2;
 /** Ship oxygen one capsule holds: what taking one costs the tank and returning it gives back. */
 export const OXYGEN_PER_CAPSULE = 1;
 
@@ -130,7 +127,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Owner, 2026-11-20: the Spore Sucker; the completed SPORE_EXTRACTOR research yields one. Reusable (actions/remove_spore.ts). Named after its icon.
   [SPORE_SUCKER_ITEM]: {},
   // Owner, 2026-11-01: the completed STEROIDS research yields 4; single use, +8 MP, resets starvation.
-  [STEROIDS_ITEM]: { consume: { ap: 0, mp: STEROIDS_MP, satiety: 0 }, canBreak: true, isDestroyedWhenBroken: true },
+  // Its MP is `config.research.steroidsMp`, added by `baseConsume` (consumeEffects.ts).
+  [STEROIDS_ITEM]: { consume: { ap: 0, satiety: 0 }, canBreak: true, isDestroyedWhenBroken: true },
   // Decided 2026-10-17: rings in its room when a Mush acts there (mycoalarm.ts). Dismantles for one scrap metal.
   myco_alarm: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBreakOnCycleChange: true, canBeSabotaged: true, repairChance: 0.25 },
   // #518 (owner, 2026-11-28): the PHEROMODEM research's yield (actions/query_pheromodem.ts). Critical; breaks (never

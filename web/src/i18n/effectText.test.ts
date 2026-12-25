@@ -5,19 +5,13 @@ import { describe, expect, it } from "vitest";
 import en from "../locales/en/game.json";
 import es from "../locales/es/game.json";
 import fr from "../locales/fr/game.json";
+import { NUMBER_WORDS } from "./numberWords.testing.ts";
 
 const LOCALES = { en, fr, es } as const;
 
 /** The groups that describe what something does. Names, flavour text and log lines elsewhere may hold numbers. */
 const DESCRIPTIONS =
   /^(status\.desc(Other|Cycles)?|projects\.desc|research\.desc|(item|equipment|action)Descriptions|itemAttr|inspect\.fruitBuff(s|Tips)|titles\.effects|stat\.(info|satietyInfo)|comms\.rebels|resources\.sporesInfo|glory\.paths|tips)\./;
-
-/** Numbers as words, for the ones a rule could change ("one" and its translations are mostly articles). */
-const NUMBER_WORDS = {
-  en: /\b(two|three|four|five|six|seven|eight|nine|ten|half|halved|twice|doubles?d?|triples?d?|quarter|third)\b/gi,
-  fr: /(?<!\p{L})(deux|trois|quatre|cinq|six|sept|huit|dix|moitié|double[rs]?|doublée?s?|triple[rs]?|triplée?s?|quart|tiers)(?!\p{L})/giu,
-  es: /(?<!\p{L})(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|mitad|doble|duplica\p{L}*|triplica\p{L}*|cuarto|tercio)(?!\p{L})/giu,
-} as const;
 
 /** Numbers that are no balance value, with why. */
 const LITERAL: Readonly<Record<string, readonly string[]>> = {

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import en from "../locales/en/game.json";
 import es from "../locales/es/game.json";
 import fr from "../locales/fr/game.json";
+import { NUMBER_WORDS } from "./numberWords.testing.ts";
 
 const LOCALES = { en, fr, es } as const;
 const ALL_SKILLS: readonly string[] = [...SKILLS, ...MUSH_SKILLS, "mankind_only_hope"];
@@ -13,7 +14,7 @@ const LITERAL: Readonly<Record<string, readonly string[]>> = { abnegation: ["0"]
 
 const placeholders = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]!);
 
-describe.each(Object.entries(LOCALES))("skill effect text (%s)", (_lang, locale) => {
+describe.each(Object.entries(LOCALES))("skill effect text (%s)", (lang, locale) => {
   const effects = locale.skills.effects as Record<string, string>;
 
   it.each(ALL_SKILLS)("%s fills every placeholder and uses every value", (skill) => {
@@ -24,8 +25,9 @@ describe.each(Object.entries(LOCALES))("skill effect text (%s)", (_lang, locale)
   });
 
   it.each(ALL_SKILLS.filter((s) => skillStatus(s) !== "none"))("%s types no number by hand", (skill) => {
-    const typed = (effects[skill] ?? "").replace(/\{\{\s*\w+\s*\}\}/g, "").match(/\d+/g) ?? [];
-    expect(typed.filter((n) => !(LITERAL[skill] ?? []).includes(n))).toEqual([]);
+    const bare = (effects[skill] ?? "").replace(/\{\{\s*\w+\s*\}\}/g, "");
+    const typed = [...(bare.match(/\d+/g) ?? []), ...(bare.match(NUMBER_WORDS[lang as keyof typeof NUMBER_WORDS]) ?? [])];
+    expect(typed.filter((n) => !(LITERAL[skill] ?? []).includes(n.toLowerCase()))).toEqual([]);
   });
 
   it("has the NERON project line in every plural form it needs", () => {

@@ -691,6 +691,8 @@ export interface GameConfig {
   gunman: {
     capPoints: number; // Most Shoot points (`resources.shoot`) a player can hold (owner, 2026-10-25; the original skill's IncrMaxPA(SHOOT, 4)).
     pointsPerDay: number; // Shoot points the `gunman` skill grants at the start of each day (owner, 2026-10-25; the original +2). One makes a turret shot free.
+    critWeightFactor: number; // Multiplies the weight of a firearm's critical hits among its hit outcomes (2).
+    plainMissWeightFactor: number; // Multiplies the weight of a firearm's misses that aren't fumbles, so fumbles come up less (2).
   };
   astrophysicist: {
     scanApDiscount: number; // AP the `astrophysician` skill takes off the Scan for planets action (owner, 2026-10-27; the original 1).
@@ -811,6 +813,10 @@ export interface GameConfig {
     spoilChance: number;
     contaminate: { cost: { ap: number } }; // Saboteur's Contaminate (owner, 2026-10-31: Sabotage's 1 AP).
     guaranaExtraAp: number; // Extra AP coffee gives humans once GUARANA_CAPUCCINO completes (1).
+    mycoAlarmYield: number; // Myco-alarms placed in the lab's room when MYCO_ALARM completes (3).
+    steroidsYield: number; // Anabolic steroids placed in the lab's room when STEROIDS completes (4).
+    steroidsMp: number; // MP a human gains from consuming one anabolic steroid (8).
+    nccLensYield: number; // Pairs of NCC lenses placed in the lab's room when NCC_LENS completes (2).
   };
   project: {
     offerCount: number; // Projects offered at NERON's core at a time (owner, 2026-11-14: 3).

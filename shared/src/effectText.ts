@@ -7,12 +7,11 @@
 //
 // A chance or a factor is given as its whole percentage; the string adds the `%`. A list reads as "1 and 5".
 
-import { ITEM_TYPES, NCC_LENS_YIELD, OXYGEN_PER_CAPSULE, STEROIDS_MP, STEROIDS_YIELD } from "./itemTypes.ts";
+import { ITEM_TYPES, OXYGEN_PER_CAPSULE } from "./itemTypes.ts";
 import { PRESELECTION } from "./config.ts";
 import { PLAYLIST_OFFSETS } from "./jukebox.ts";
 import { MAX_ROLLED_CHANCE } from "./modifiers.ts";
 import { STATUS_NUMBERS as N } from "./modifiers/status/numbers.ts";
-import { MYCO_ALARM_YIELD } from "./mycoalarm.ts";
 import { PILGRED_GLORY_STEP } from "./pilgred.ts";
 import { RESEARCH_GLORY, type ResearchId } from "./research.ts";
 import { factorPct, pct } from "./textNumbers.ts";
@@ -167,17 +166,17 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
   },
   "research.desc": {
     DRUG_DISPENSER: drugCycles,
-    STEROIDS: () => ({ steroids: STEROIDS_YIELD, mp: STEROIDS_MP }),
+    STEROIDS: (c) => ({ steroids: c.research.steroidsYield, mp: c.research.steroidsMp }),
     FUNGUS_SCRAMBLER: (c) => ({ chance: pct(c.hunters.meridonScramblerChance) }),
     CONSTIPASPORE_SERUM: (c) => ({ ap: c.spores.constipasporeExtraAp }),
-    MYCO_ALARM: () => ({ alarms: MYCO_ALARM_YIELD }),
+    MYCO_ALARM: (c) => ({ alarms: c.research.mycoAlarmYield }),
     SPORE_EXTRACTOR: sporeSucker,
     MYCO_DIALECT: researchGlory("MYCO_DIALECT"),
     MUSH_BREEDING_SYSTEM: researchGlory("MUSH_BREEDING_SYSTEM"),
     MUSH_BREEDS: researchGlory("MUSH_BREEDS"),
     MUSH_PREDATOR: researchGlory("MUSH_PREDATOR"),
     HEALING_OINTMANT: (c) => ({ hp: c.heal.effect.ointmentBonusHp }),
-    NCC_LENS: () => ({ lenses: NCC_LENS_YIELD }),
+    NCC_LENS: (c) => ({ lenses: c.research.nccLensYield }),
     GUARANA_CAPUCCINO: (c) => ({ ap: c.research.guaranaExtraAp }),
     MUSHOPHAGE_BACTERIA: (c) => ({ capacity: c.infection.capacity + c.infection.mushophageBonus, baseCapacity: c.infection.capacity }),
     ANTISPORE_GAZ: (c) => ({ spores: c.spores.antisporeReduction }),
@@ -299,6 +298,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
   "resources.sporesInfo": { spend: (c) => ({ spikeSpores: c.spike.cost.spores }) },
   "titles.effects": { commander: (c) => ({ ap: c.commanderMission.apGranted }) },
   "glory.paths": { PILGRED_MOTHER: () => ({ step: PILGRED_GLORY_STEP }) },
+  "comms.xyloph": {
+    SCHOOL_MANUALS: (c) => ({ books: c.comms.xyloph.schoolBooks }),
+    WORKSHOP_MANUALS: (c) => ({ blueprints: c.comms.xyloph.workshopBlueprints }),
+  },
   "comms.rebels.SIRIUS": { effect: (c) => ({ ap: c.comms.rebel.siriusRationAp }) },
   "comms.rebels.CENTAURI": { effect: (c) => ({ strength: c.expedition.centauri.bonus }) },
   "comms.rebels.KALADAAN": { effect: (c) => ({ morale: c.comms.rebel.kaladaanMorale }) },

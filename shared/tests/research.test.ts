@@ -4,7 +4,7 @@ import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
-import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_MP, STEROIDS_YIELD } from "../src/itemTypes.ts";
+import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { NCC_LENS_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../src/itemIds.ts";
 import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_EFFICIENCY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, RESEARCH_STATUS, researchEfficiency } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
@@ -407,7 +407,7 @@ describe("research", () => {
     expect(rifles[0]!.charges).toBeGreaterThan(0);
   });
 
-  it("completing STEROIDS spawns 4 anabolic steroids on the laboratory floor and marks status full", () => {
+  it("completing STEROIDS spawns anabolic steroids on the laboratory floor and marks status full", () => {
     expect(RESEARCH_STATUS.STEROIDS).toBe("full");
     expect(RESEARCH_STATUS.CONSTIPASPORE_SERUM).toBe("full");
     const s = game();
@@ -415,11 +415,11 @@ describe("research", () => {
     s.rng = CLEAN;
     const done = mustApply(s, "p0", work("STEROIDS"));
     const floorSteroids = done.items.filter((i) => i.type === STEROIDS_ITEM && i.at.kind === "room" && i.at.id === "LABORATORY");
-    expect(floorSteroids).toHaveLength(STEROIDS_YIELD);
+    expect(floorSteroids).toHaveLength(done.config.research.steroidsYield);
   });
 
-  it("completing NCC_LENS spawns 2 pairs of NCC lenses on the lab floor, marks status full, and boosts shooting accuracy", () => {
-    expect([DEFAULT_CONFIG.nccLens.spaceAccuracyFactor, DEFAULT_CONFIG.nccLens.crewAccuracyFactor, NCC_LENS_YIELD]).toEqual([1.1, 1.33, 2]);
+  it("completing NCC_LENS spawns NCC lenses on the lab floor, marks status full, and boosts shooting accuracy", () => {
+    expect([DEFAULT_CONFIG.nccLens.spaceAccuracyFactor, DEFAULT_CONFIG.nccLens.crewAccuracyFactor]).toEqual([1.1, 1.33]);
     expect(RESEARCH_STATUS.NCC_LENS).toBe("full");
     expect(ITEM_TYPES[NCC_LENS_ITEM]).toEqual({ modifier: { stacks: false } });
 
@@ -428,7 +428,7 @@ describe("research", () => {
     setProgress(s, { research: "NCC_LENS" }, RESEARCH_COMPLETE - 1);
     s.rng = CLEAN;
     const done = mustApply(s, "p0", work("NCC_LENS"));
-    expect(done.items.filter((i) => i.type === NCC_LENS_ITEM && i.at.kind === "room" && i.at.id === "LABORATORY")).toHaveLength(NCC_LENS_YIELD);
+    expect(done.items.filter((i) => i.type === NCC_LENS_ITEM && i.at.kind === "room" && i.at.id === "LABORATORY")).toHaveLength(done.config.research.nccLensYield);
     expect(done.items.some((i) => i.type === "body_cat")).toBe(true);
 
     // Turret and patrol ship shots: x1.1 when carried; gun attack: x1.33 when carried; melee and floor lenses: no change; carrying two applies once.
@@ -487,7 +487,7 @@ describe("research", () => {
     expect(done.equipment.SICK_BAY!.filter((e) => e.type === "DRUG_DISP")).toEqual([{ id: "SICK_BAY:DRUG_DISP", type: "DRUG_DISP" }]);
   });
 
-  it("consuming steroids gives humans 8 MP, 0 satiety, resets starvation timer, and does nothing for Mush", () => {
+  it("consuming steroids gives humans their configured MP, 0 satiety, resets starvation timer, and does nothing for Mush", () => {
     const s = game();
     s.items.push({ id: "steroid-1", type: STEROIDS_ITEM, at: { kind: "player", id: "p0" } });
     s.players[0]!.mp = 2;
@@ -496,7 +496,7 @@ describe("research", () => {
     s.cycle = 5;
 
     const consumedState = mustApply(s, "p0", { type: "consume", item: "steroid-1" });
-    expect(consumedState.players[0]!.mp).toBe(2 + STEROIDS_MP);
+    expect(consumedState.players[0]!.mp).toBe(2 + s.config.research.steroidsMp);
     expect(consumedState.players[0]!.satiety).toBe(0);
     expect(consumedState.players[0]!.satietyZeroSince).toBe(5);
     expect(consumedState.items.some((i) => i.id === "steroid-1")).toBe(false);

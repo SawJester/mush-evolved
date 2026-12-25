@@ -14,7 +14,7 @@ export const SKILLS_CONFIG = {
   maintenanceAgent: { pointsPerDay: { eng: 1, garden: 1, cook: 1 } },
   // Owner, 2026-10-25 (the original skills.json): Gunman +2 Shoot points a day (max 4); Gunner doubles turret odds and damage;
   // Persistent's streak grows by x1.5 a miss instead of x1.25; Space Tactics shrinks 50% of waves by 33%; Polymath +2 channels, +1 Computer point a day, +2 cap.
-  gunman: { capPoints: 4, pointsPerDay: 2 },
+  gunman: { capPoints: 4, pointsPerDay: 2, critWeightFactor: 2, plainMissWeightFactor: 2 },
   // Owner, 2026-10-27: Paranoid gives 1 extra Camera item when picked (the original gives 2).
   paranoid: { cameras: 1 },
   // Owner, 2026-11-14 (eMushpedia Observateur, upstream eMush): Search costs Observant 1 AP less; each Observant present has a 25% chance to reveal a covert action.
