@@ -1,4 +1,4 @@
-// Shared visibility projection for `buildSeatView` (`rules.ts`) and `roomViewFor` (`replayView.ts`) (#752).
+// Shared visibility projection for `buildSeatView` (`view.ts`) and `roomViewFor` (`replayView.ts`) (#752).
 // Internal to `shared/src` (not re-exported from `index.ts`): `viewFor` stays the only place hidden information is
 // stripped for live players, and callers build a `Sight` describing what their viewer may see.
 
