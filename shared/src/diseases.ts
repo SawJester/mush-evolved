@@ -1,7 +1,7 @@
 import { roll, rollFloat, rollInt } from "./rng.ts";
 import type { CurseId } from "./curses.ts";
 import { diseaseRecovery, skillPicked } from "./modifiers.ts";
-import { addStatus, hasTimedStatus, removeStatus, setStatusCycles, type StatusId } from "./statuses.ts";
+import { addStatus, hasTimedStatus, removeStack, removeStatus, setStatusCycles, type StatusId } from "./statuses.ts";
 import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts";
 import { grantGloryToMind } from "./glory.ts";
 import { updateMaxValues } from "./adjustStats.ts";
@@ -237,10 +237,7 @@ export function statusCycleChange(next: GameState): void {
       if (Object.keys(player.diseaseImmunity).length === 0) delete player.diseaseImmunity;
     }
     // Premonition's Terrible visions wear off one stack a cycle (owner, 2026-12-20), skill or not: they stay on the body.
-    if (player.terribleVisions !== undefined) {
-      if (player.terribleVisions <= 1) delete player.terribleVisions;
-      else player.terribleVisions -= 1;
-    }
+    removeStack(player, "terrible_visions");
     if (player.calmedDisorders) {
       let changed = false;
       for (const [name, left] of Object.entries(player.calmedDisorders)) {

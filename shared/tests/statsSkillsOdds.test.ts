@@ -153,7 +153,7 @@ describe("Independent (unconcerned)", () => {
       });
       player(s, "p2").room = player(s, "p1").room;
       player(s, "p1").skills.push(...skills);
-      if (stacks > 0) player(s, "p1").independentStacks = stacks;
+      if (stacks > 0) player(s, "p1").statusStacks["independent"] = stacks;
       s.rng = rng;
       return must(applyAction(s, "p1", { type: "punch", target: "p2" }));
     };
@@ -165,7 +165,7 @@ describe("Independent (unconcerned)", () => {
     // 1 stack, roll in [0.5, 0.6): counts Independent and clears stacks.
     const solo = punchAt(seedIn(0.51, 0.59), ["unconcerned"], 1);
     expect(player(solo, "p1").stats.skill_unconcerned_successes_gained).toBe(1);
-    expect(player(solo, "p1").independentStacks).toBeUndefined();
+    expect(player(solo, "p1").statusStacks["independent"]).toBeUndefined();
 
     // 1 stack, roll < 0.5: would have succeeded anyway.
     const anyway = punchAt(seedIn(0.0, 0.49), ["unconcerned"], 1);

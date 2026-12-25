@@ -96,6 +96,7 @@ function handFilled() {
     determinedToday: true,
     accommodationOffers: [{ by: b.id, until: 500 }],
     statusCycles: { cold_disease: 3, immune: 2, treat_disease: 4, energize: 2, perception: 3 },
+    statusStacks: { independent: 2 },
     calmedDisorders: { depression_disorder: 2 },
     pendingDiseases: [{ id: "cold_disease", atCycle: 14 }],
     diseaseImmunity: { flu_disease: 15 },
@@ -747,6 +748,23 @@ describe("upgrade", () => {
     const game: Record<string, unknown> = { log: [{ id: 1, seq: 0, cycle: 5, key: "crewWakes", visibleTo: "all" }, kept] };
     upgrade({ game, overrides: {} }, 127);
     expect(game).toEqual({ startCycle: 5, log: [kept] });
+  });
+
+  it("before 129: moves each stacking status's own field into `statusStacks`", () => {
+    const raw = stored(fresh().game) as Record<string, unknown>;
+    const [p0, p1, p2] = raw.players as Array<Record<string, unknown>>;
+    for (const p of raw.players as Array<Record<string, unknown>>) delete p.statusStacks;
+    Object.assign(p0!, { statuses: ["dirty", "cold_blooded"], coldBloodStacks: 3, independentStacks: 2, terribleVisions: 1 });
+    Object.assign(p1!, { statuses: ["cold_blooded"] }); // from before its stacks were counted
+    p2!.statuses = [];
+
+    upgrade({ game: raw, overrides: {} }, 128);
+    const [n0, n1, n2] = normalizeGame(raw, {}).players;
+    expect(n0!.statusStacks).toEqual({ cold_blooded: 3, independent: 2, terrible_visions: 1 });
+    expect(n0!.statuses).toEqual(["dirty"]);
+    expect([n1!.statusStacks, n1!.statuses]).toEqual([{ cold_blooded: 1 }, []]);
+    expect(n2!.statusStacks).toEqual({});
+    for (const oldKey of ["coldBloodStacks", "independentStacks", "terribleVisions"]) expect(oldKey in p0!).toBe(false);
   });
 });
 

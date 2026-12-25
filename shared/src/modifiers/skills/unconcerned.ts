@@ -1,12 +1,13 @@
 import type { Modifier } from "../../modifiers.ts";
 import { hasSkill } from "../../skills.ts";
+import { addStack, clearStacks, stacksOf } from "../../statuses.ts";
 import type { GameState, PlayerState, RoomId } from "../../types.ts";
 
-/** The private status an Independent holder shows while they have stacks (derived from `independentStacks`, statuses.ts). */
+/** The private status an Independent holder shows while they have stacks (`PlayerState.statusStacks`, statuses.ts). */
 export const INDEPENDENT = "independent";
 
 // Independent (skill id `unconcerned`, Raluca; owner, 2026-12-11). A cycle change the holder reaches without having been
-// in the same room as another living player since the last one gives a stack (`PlayerState.independentStacks`, shown
+// in the same room as another living player since the last one gives a stack (`PlayerState.statusStacks`, shown
 // as a count on the private `independent` status). Each stack multiplies the success chance of the holder's next action
 // with a chance below 100% by `independent.successFactor`, compounded (capped at 99% like every chance). The first such
 // action that succeeds ends every stack; a failure keeps them. Being in a room with another living player (anyone
@@ -14,28 +15,23 @@ export const INDEPENDENT = "independent";
 // `PlayerState.metThisCycle` remembers an encounter until the cycle change.
 export const unconcerned: Modifier = {
   skillStats: { oddsSuccess: "skill_unconcerned_successes_gained" },
-  actionSucessRate: (chance, { state, actor }) => chance * state.config.independent.successFactor ** independentStacks(actor),
+  actionSucessRate: (chance, { state, actor }) => chance * state.config.independent.successFactor ** stacksOf(actor, INDEPENDENT),
   onPick(next, player) {
     if (hasCompany(next, player)) meet(player);
   },
   onCycle(next, player) {
-    if (!player.metThisCycle && !hasCompany(next, player)) player.independentStacks = independentStacks(player) + 1;
+    if (!player.metThisCycle && !hasCompany(next, player)) addStack(player, INDEPENDENT);
     delete player.metThisCycle;
     if (hasCompany(next, player)) meet(player);
   },
 };
-
-/** The holder's stacks: 0 when they have none. */
-export function independentStacks(player: Readonly<PlayerState>): number {
-  return player.independentStacks ?? 0;
-}
 
 const hasCompany = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean =>
   state.players.some((o) => o.id !== p.id && o.alive && o.room === p.room);
 
 function meet(player: PlayerState): void {
   player.metThisCycle = true;
-  delete player.independentStacks;
+  clearStacks(player, INDEPENDENT);
 }
 
 /**
@@ -51,5 +47,5 @@ export function independentMeet(state: GameState, room: RoomId): void {
 
 /** An action with a chance below 100% by `player` succeeded: every Independent stack is used up. */
 export function independentSucceeded(player: PlayerState): void {
-  delete player.independentStacks;
+  clearStacks(player, INDEPENDENT);
 }

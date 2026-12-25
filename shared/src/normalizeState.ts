@@ -104,7 +104,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 128;
+export const STATE_VERSION = 129;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -472,8 +472,42 @@ const upgradeTo128: UpgradeStep = {
   },
 };
 
+/**
+ * Before 129, each stacking status had its own field, and `cold_blooded` was also stored in `statuses` (with no count
+ * if it was older than its stacks: 1). Now `statusStacks` holds them all, and the statuses are derived from it.
+ */
+const upgradeTo129: UpgradeStep = {
+  to: 129,
+  paths: [
+    "game.players[].coldBloodStacks",
+    "game.players[].independentStacks",
+    "game.players[].terribleVisions",
+    "game.players[].statuses",
+    "game.players[].statusStacks",
+  ],
+  run: (game) => {
+    const players = Array.isArray(game.players) ? (game.players as Array<Record<string, unknown>>) : [];
+    for (const p of players) {
+      const statusStacks: Record<string, number> = {};
+      const move = (id: string, count: unknown) => {
+        if (typeof count === "number" && count > 0) statusStacks[id] = count;
+      };
+      if (Array.isArray(p.statuses) && p.statuses.includes("cold_blooded")) {
+        move("cold_blooded", p.coldBloodStacks === undefined ? 1 : p.coldBloodStacks);
+        p.statuses = p.statuses.filter((id) => id !== "cold_blooded");
+      }
+      move("independent", p.independentStacks);
+      move("terrible_visions", p.terribleVisions);
+      delete p.coldBloodStacks;
+      delete p.independentStacks;
+      delete p.terribleVisions;
+      p.statusStacks = statusStacks;
+    }
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with
@@ -848,9 +882,6 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     maxAp: need(raw, "maxAp", t),
     lyingIn: raw.lyingIn,
     lyingSince: raw.lyingSince,
-    coldBloodStacks: raw.coldBloodStacks,
-    independentStacks: raw.independentStacks,
-    terribleVisions: raw.terribleVisions,
     metThisCycle: raw.metThisCycle,
     boardedIcarus: raw.boardedIcarus,
     keepsCritical: raw.keepsCritical,
@@ -906,6 +937,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     satietyZeroSince: need(raw, "satietyZeroSince", t),
     statuses: copy(need(raw, "statuses", t)),
     statusCycles: dict(need(raw, "statusCycles", t)),
+    statusStacks: dict(need(raw, "statusStacks", t)),
     calmedDisorders: opt(raw.calmedDisorders, dict),
     missedLogs: opt(raw.missedLogs, clone),
     pendingDiseases: opt(raw.pendingDiseases, (list) => list.map(normalizePendingDisease)),

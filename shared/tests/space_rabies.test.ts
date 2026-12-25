@@ -146,7 +146,7 @@ describe("Space Rabies", () => {
     player(s, "p1").skills = ["cold_blood"];
     rabiesBite(s, player(s, "p0"));
     expect(player(s, "p1").modifiers).toContain("lying_down");
-    expect(player(s, "p1").statuses).toContain(COLD_BLOODED);
+    expect(player(s, "p1").statusStacks[COLD_BLOODED]).toBe(1);
   });
 
   it("Escape lowers the odds of a bite landing", () => {

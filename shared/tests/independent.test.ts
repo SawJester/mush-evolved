@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { killPlayer } from "../src/death.ts";
-import { INDEPENDENT, independentStacks } from "../src/modifiers/skills/unconcerned.ts";
+import { INDEPENDENT } from "../src/modifiers/skills/unconcerned.ts";
+import { stacksOf } from "../src/statuses.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { makeSeats, must, nextCycle, noCharacterModifiers, option, pickSkill, player, testConfig, withoutDrugs } from "./support.ts";
@@ -24,7 +25,7 @@ function ship(): GameState {
   return s;
 }
 
-const stacks = (s: GameState) => independentStacks(player(s, "p0"));
+const stacks = (s: GameState) => stacksOf(player(s, "p0"), INDEPENDENT);
 const repairChance = (s: GameState) => option(s, "p0", repair)!.chance!;
 const fixed = (s: GameState) => !s.equipment.SICK_BAY!.find((e) => e.id === "SICK_BAY:SHOWER")!.broken;
 
@@ -54,21 +55,20 @@ describe("Independent (unconcerned)", () => {
     expect(stacks(s2)).toBe(2);
     expect(repairChance(s2)).toBeCloseTo(Math.min(0.99, odds * 1.25 ** 2));
     expect(viewFor(s2, "p0").statuses).toContain(INDEPENDENT);
-    expect(viewFor(s2, "p0").you.independentStacks).toBe(2);
+    expect(viewFor(s2, "p0").statusCounts[INDEPENDENT]).toEqual({ kind: "stacks", count: 2 });
   });
 
   it("is private: nobody else sees the status or the stacks", () => {
     const s = nextCycle(nextCycle(ship()));
     for (const viewer of ["p1", "p2"]) {
       const text = JSON.stringify(viewFor(s, viewer));
-      expect(text).not.toContain("independentStacks");
       expect(text).not.toContain(INDEPENDENT);
     }
   });
 
   it("someone else gains nothing without the skill", () => {
     const s = nextCycle(ship());
-    expect(independentStacks(player(s, "p1"))).toBe(0);
+    expect(stacksOf(player(s, "p1"), INDEPENDENT)).toBe(0);
   });
 
   it("someone entering the room ends every stack, and blocks the next one even after they leave", () => {

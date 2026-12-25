@@ -245,6 +245,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     satietyZeroSince: cycle,
     statuses: [],
     statusCycles: {},
+    statusStacks: {},
     spores: 0,
     glory: emptyGlory(),
     stats: {},

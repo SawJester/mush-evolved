@@ -9826,3 +9826,7 @@ Third step of the same refactor. The fields that are empty for the dead (room co
 ## 2026-12-24: Drugs no longer reset hunger
 
 Asked whether drugs reset hunger: they did, because `consume` reset `satietyZeroSince` after any consumable, even one with 0 satiety. The first fix (only satiety > 0 resets) also stopped steroids from resetting it, which went against an owner decision from 2026-11-01. `verify` caught that through the steroid research test, and the owner chose to exempt only drugs. Worked: checking the rules docs when a test that wasn't touched failed, instead of editing the test. Needed correction: the first proposal didn't search for decided rules on the other 0-satiety consumable.
+
+## 2026-12-24: One `statusStacks` map for stacking statuses
+
+The owner noticed that `statusesView` named each stacking status by hand. Cold Blooded, Independent and Terrible visions each had their own field on `PlayerState`; they now share `statusStacks`, next to `statusCycles`, with helpers in `statuses.ts`, and the view and `statusesOf` read the map. When stacks come and go stays in each skill's own module. `cold_blooded` is no longer stored in `statuses` too, so it can't disagree with its count. `STATE_VERSION` 129 moves the old fields. The raw map isn't sent: the three old fields used to reach their owner beside `statusCounts`, and no client code read them.

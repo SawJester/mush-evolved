@@ -13,12 +13,9 @@ import { relayView } from "./relayView.ts";
 import { carriesITrackie, itemsIn, seesItem } from "./items.ts";
 import { capBreakdown, channelLimit, inventorySlots, movementRules, withItemsFrozen } from "./modifiers.ts";
 import { contaminationSeenBy } from "./infection.ts";
-import { curseStatusesSeenBy, isComatose, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
+import { curseStatusesSeenBy, isComatose, showsStatusCountdown, stacksOf, statusesOf, type StatusId } from "./statuses.ts";
 import { withoutCurses } from "./curses.ts";
 import { hasSkill } from "./skills.ts";
-import { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
-import { INDEPENDENT } from "./modifiers/skills/unconcerned.ts";
-import { TERRIBLE_VISIONS } from "./actions/premonition.ts";
 import { publicConfigView } from "./config.ts";
 import { chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
 import { mentionsView } from "./mentions.ts";
@@ -220,6 +217,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     pendingDiseases: _pendingDiseases,
     diseaseImmunity: _diseaseImmunity,
     statusCycles: _statusCycles,
+    statusStacks: _statusStacks,
     calmedDisorders: _calmedDisorders,
     missedLogs: _missedLogs,
     privateLogSeq: _privateLogSeq,
@@ -254,14 +252,11 @@ function statusesView(state: GameState, you: PlayerState, listSize: number | nul
   const statuses = listSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"];
   const statusCounts: PlayerView["statusCounts"] = {};
   for (const id of statuses) {
-    if (showsStatusCountdown(id)) {
-      const left = you.statusCycles[id];
-      if (left !== undefined && left > 0) statusCounts[id] = { kind: "cycles", count: left };
-    }
+    const cycles = showsStatusCountdown(id) ? (you.statusCycles[id] ?? 0) : 0;
+    const stacks = stacksOf(you, id);
+    if (cycles > 0) statusCounts[id] = { kind: "cycles", count: cycles };
+    else if (stacks > 0) statusCounts[id] = { kind: "stacks", count: stacks };
   }
-  if (statuses.includes(COLD_BLOODED)) statusCounts[COLD_BLOODED] = { kind: "stacks", count: you.coldBloodStacks ?? 1 };
-  if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) statusCounts[INDEPENDENT] = { kind: "stacks", count: you.independentStacks };
-  if (statuses.includes(TERRIBLE_VISIONS) && you.terribleVisions !== undefined) statusCounts[TERRIBLE_VISIONS] = { kind: "stacks", count: you.terribleVisions };
   if (listSize !== null) statusCounts["the_list"] = { kind: "stacks", count: listSize };
   const calmedStatuses: StatusId[] = you.calmedDisorders
     ? Object.keys(you.calmedDisorders).filter((id) => statuses.includes(id) && (you.calmedDisorders![id] ?? 0) > 0)

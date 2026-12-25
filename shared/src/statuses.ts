@@ -80,7 +80,7 @@ const FIXED_STATUS_META = {
   cold_blooded: { polarity: "buff", public: false, overhead: true },
   // Owner, 2026-12-11: Independent's stacks (`unconcerned`); private to its holder.
   independent: { polarity: "buff", public: false, overhead: true },
-  // Owner, 2026-12-20: Premonition's Terrible visions stacks (`PlayerState.terribleVisions`); private to its holder.
+  // Owner, 2026-12-20: Premonition's Terrible visions stacks (`PlayerState.statusStacks`); private to its holder.
   terrible_visions: { polarity: "debuff", public: false, overhead: true },
   // Owner, 2026-12-16: a Tracker's THE List size (theList.ts `trackerListSize`, count in `you.listSize`); private, never overhead.
   the_list: { polarity: "neutral", public: false, overhead: false },
@@ -152,6 +152,28 @@ export function grantTimedBuff(p: PlayerState, id: StatusId, cycles: number): vo
 export function setStatusCycles(p: PlayerState, id: StatusId, cycles: number): void {
   if (cycles > 0) p.statusCycles[id] = cycles;
   else delete p.statusCycles[id];
+}
+
+/** `p`'s stacks of stacking status `id`: 0 without it. The status shows while this is above 0 (`statusesOf`). */
+export function stacksOf(p: Readonly<Pick<PlayerState, "statusStacks">>, id: StatusId): number {
+  return p.statusStacks[id] ?? 0;
+}
+
+/** Adds one stack of `id`. Mutates a state that the caller already cloned. */
+export function addStack(p: PlayerState, id: StatusId): void {
+  p.statusStacks[id] = stacksOf(p, id) + 1;
+}
+
+/** Takes one stack of `id` away, if there is one; the status goes with the last. Mutates a state that the caller already cloned. */
+export function removeStack(p: PlayerState, id: StatusId): void {
+  const left = stacksOf(p, id) - 1;
+  if (left > 0) p.statusStacks[id] = left;
+  else delete p.statusStacks[id];
+}
+
+/** Ends every stack of `id`. Mutates a state that the caller already cloned. */
+export function clearStacks(p: PlayerState, id: StatusId): void {
+  delete p.statusStacks[id];
 }
 
 /**
@@ -273,10 +295,8 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(hasTimedStatus(p, "energize") ? ["energize"] : []),
     ...(hasTimedStatus(p, "perception") ? ["perception"] : []),
     ...(isComatose(p) ? ["coma"] : []),
-    // Independent's stacks (modifiers/skills/unconcerned.ts).
-    ...((p.independentStacks ?? 0) > 0 ? ["independent"] : []),
-    // Premonition's stacks (actions/premonition.ts).
-    ...((p.terribleVisions ?? 0) > 0 ? ["terrible_visions"] : []),
+    // Stacking statuses: Cold Blooded, Independent, Terrible visions.
+    ...Object.keys(p.statusStacks).filter((id) => stacksOf(p, id) > 0),
     // Expo Plans with at least one sector, for a skill still held (expoPlan.ts).
     ...expoPlanStatuses(p),
   ];

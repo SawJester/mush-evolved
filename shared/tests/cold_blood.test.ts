@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { killPlayer } from "../src/death.ts";
 import { damageHostile, INTRUDER, spawnHostile } from "../src/hostiles.ts";
-import { COLD_BLOODED, coldBloodStacks } from "../src/modifiers/skills/cold_blood.ts";
+import { COLD_BLOODED } from "../src/modifiers/skills/cold_blood.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import { stacksOf } from "../src/statuses.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
 import { makeSeats, must, noCharacterModifiers, option, pickSkill, player, testConfig, withoutDrugs } from "./support.ts";
 
@@ -22,10 +23,9 @@ function ship(config = base): GameState {
 
 /** Gives p0 `n` stacks of the buff directly. */
 const stack = (s: GameState, n: number) => {
-  player(s, "p0").statuses.push(COLD_BLOODED);
-  player(s, "p0").coldBloodStacks = n;
+  player(s, "p0").statusStacks[COLD_BLOODED] = n;
 };
-const buffed = (s: GameState, id: PlayerId = "p0") => player(s, id).statuses.includes(COLD_BLOODED);
+const stacks = (s: GameState, id: PlayerId = "p0") => stacksOf(player(s, id), COLD_BLOODED);
 const knifeChance = (s: GameState) => option(s, "p0", { type: "attack", weapon: "k", target: "p1" })!.chance!;
 const punchChance = (s: GameState) => option(s, "p0", { type: "punch", target: "p1" })!.chance!;
 
@@ -72,18 +72,18 @@ describe("Cold Blooded", () => {
   describe("the combat buff", () => {
     it("a hit from someone else gives it, privately; a non-holder gets nothing", () => {
       const s = must(applyAction(ship(testConfig({ ...sure, characterModifiers: {} })), "p1", { type: "punch", target: "p0" }));
-      expect(buffed(s)).toBe(true);
-      expect(viewFor(s, "p0").you.statuses).toContain(COLD_BLOODED);
+      expect(stacks(s)).toBe(1);
+      expect(viewFor(s, "p0").statuses).toContain(COLD_BLOODED);
       expect(JSON.stringify(viewFor(s, "p1"))).not.toContain(COLD_BLOODED);
-      expect(buffed(must(applyAction(s, "p0", { type: "punch", target: "p2" })), "p2")).toBe(false);
+      expect(stacks(must(applyAction(s, "p0", { type: "punch", target: "p2" })), "p2")).toBe(0);
     });
 
     it("each hit adds a stack, shown to the holder only", () => {
       let s = ship(testConfig({ ...sure, characterModifiers: {} }));
       for (const id of ["p1", "p2"]) s = must(applyAction(s, id, { type: "punch", target: "p0" }));
-      expect(coldBloodStacks(player(s, "p0"))).toBe(2);
-      expect(viewFor(s, "p0").you.coldBloodStacks).toBe(2);
-      expect(JSON.stringify(viewFor(s, "p1"))).not.toContain("coldBloodStacks");
+      expect(stacks(s)).toBe(2);
+      expect(viewFor(s, "p0").statusCounts[COLD_BLOODED]).toEqual({ kind: "stacks", count: 2 });
+      expect(JSON.stringify(viewFor(s, "p1"))).not.toContain(COLD_BLOODED);
     });
 
     it("multiplies the next attack's or punch's success chance once per stack, compounded", () => {
@@ -99,12 +99,12 @@ describe("Cold Blooded", () => {
       const missCfg = { ...base, punch: { ...base.punch, successChance: 0 } };
       const missed = ship(missCfg);
       stack(missed, 2);
-      expect(coldBloodStacks(player(must(applyAction(missed, "p0", { type: "punch", target: "p1" })), "p0"))).toBe(2);
+      expect(stacks(must(applyAction(missed, "p0", { type: "punch", target: "p1" })))).toBe(2);
 
       const hit = ship(testConfig({ ...sure, characterModifiers: {} }));
       stack(hit, 3);
       const next = must(applyAction(hit, "p0", { type: "punch", target: "p1" }));
-      expect([buffed(next), player(next, "p0").coldBloodStacks]).toEqual([false, undefined]);
+      expect(player(next, "p0").statusStacks).toEqual({});
     });
 
     it("a hostile's punch gives it too, after a success has spent it", () => {
@@ -115,7 +115,7 @@ describe("Cold Blooded", () => {
       // p0's sure punch spends both stacks; the intruder's sure counter-punch gives one back.
       const next = must(applyAction(s, "p0", { type: "punch", target: intruder.id }));
       expect(next.log.some((e) => e.key === "hostilePunched")).toBe(true);
-      expect(coldBloodStacks(player(next, "p0"))).toBe(1);
+      expect(stacks(next)).toBe(1);
     });
   });
 });

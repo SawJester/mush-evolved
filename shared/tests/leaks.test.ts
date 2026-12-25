@@ -86,6 +86,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
       energize: num(`energizeCycles-${p.id}`, own),
       perception: num(`perceptionCycles-${p.id}`, own),
     };
+    p.statusStacks = { independent: num(`statusStacks-${p.id}`, own) };
     p.calmedDisorders = { depression_disorder: num(`calmedDisorderCycles-${p.id}`, []) };
     p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];

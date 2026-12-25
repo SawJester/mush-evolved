@@ -277,6 +277,7 @@ export type YouView = Omit<
   | "pendingDiseases"
   | "diseaseImmunity"
   | "statusCycles"
+  | "statusStacks"
   | "calmedDisorders"
   | "missedLogs"
   | "privateLogSeq"

@@ -275,13 +275,13 @@ describe("Premonition", () => {
       for (let n = 0; n < 4; n++) {
         const before = player(s, "p0").morale;
         s = mustApply(s, "p0", premonition("p1"));
-        expect([before - player(s, "p0").morale, player(s, "p0").terribleVisions]).toEqual([cost + perStack * n, n + 1]);
+        expect([before - player(s, "p0").morale, player(s, "p0").statusStacks["terrible_visions"]]).toEqual([cost + perStack * n, n + 1]);
       }
     });
 
     it("is refused, leaving state unchanged, when morale can't cover the stacks", () => {
       const s = ship("premonition");
-      player(s, "p0").terribleVisions = 2;
+      player(s, "p0").statusStacks["terrible_visions"] = 2;
       player(s, "p0").morale = cost + 2 * perStack - 1;
       const before = JSON.stringify(s);
       expect(offered(s, "p0").some((a) => a.type === "premonition")).toBe(false);
@@ -293,11 +293,11 @@ describe("Premonition", () => {
 
     it("loses one stack at each cycle change, and the status goes with the last", () => {
       let s = ship("premonition");
-      player(s, "p0").terribleVisions = 2;
+      player(s, "p0").statusStacks["terrible_visions"] = 2;
       s = nextCycle(s);
-      expect(player(s, "p0").terribleVisions).toBe(1);
+      expect(player(s, "p0").statusStacks["terrible_visions"]).toBe(1);
       s = nextCycle(s);
-      expect(player(s, "p0").terribleVisions).toBeUndefined();
+      expect(player(s, "p0").statusStacks["terrible_visions"]).toBeUndefined();
       expect(viewFor(s, "p0").statuses).not.toContain("terrible_visions");
     });
 
@@ -309,17 +309,16 @@ describe("Premonition", () => {
       for (const id of ["p1", "p2", "p3"]) {
         const text = JSON.stringify(viewFor(s, id));
         expect(text).not.toContain("terrible_visions");
-        expect(text).not.toContain("terribleVisions");
       }
     });
 
     it("stays with the body in a Transfer, and wears off there without the skill", () => {
       let s = ship("premonition");
-      player(s, "p0").terribleVisions = 2;
+      player(s, "p0").statusStacks["terrible_visions"] = 2;
       swapMinds(s, player(s, "p0"), player(s, "p1"));
-      expect([player(s, "p0").terribleVisions, player(s, "p1").terribleVisions]).toEqual([2, undefined]);
+      expect([player(s, "p0").statusStacks["terrible_visions"], player(s, "p1").statusStacks["terrible_visions"]]).toEqual([2, undefined]);
       s = nextCycle(s);
-      expect(player(s, "p0").terribleVisions).toBe(1);
+      expect(player(s, "p0").statusStacks["terrible_visions"]).toBe(1);
     });
   });
 });

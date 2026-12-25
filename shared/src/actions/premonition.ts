@@ -3,11 +3,12 @@ import { gainMorale } from "../adjustStats.ts";
 import { revealHistory } from "../history.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
+import { addStack, stacksOf } from "../statuses.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PremonitionActionData = { type: "premonition"; subject: string };
 
-/** The private status shown while a body has Terrible visions stacks (`PlayerState.terribleVisions`, statuses.ts). */
+/** The private status shown while a body has Terrible visions stacks (`PlayerState.statusStacks`, statuses.ts). */
 export const TERRIBLE_VISIONS = "terrible_visions";
 
 /**
@@ -15,7 +16,7 @@ export const TERRIBLE_VISIONS = "terrible_visions";
  * visions stack. Each use adds a stack; one wears off at each cycle change (`statusCycleChange`, diseases.ts). No cap.
  */
 export function premonitionCost(state: Readonly<GameState>, player: Readonly<PlayerState>): number {
-  return state.config.premonition.moraleCost + state.config.premonition.moralePerStack * (player.terribleVisions ?? 0);
+  return state.config.premonition.moraleCost + state.config.premonition.moralePerStack * stacksOf(player, TERRIBLE_VISIONS);
 }
 
 /**
@@ -51,7 +52,7 @@ export class PremonitionAction extends Action<PremonitionActionData> {
   override apply(state: GameState, player: PlayerState, target: PremonitionActionData): void {
     const subject = state.players.find((o) => o.id === target.subject)!; // checked, so it exists
     gainMorale(state, player, -premonitionCost(state, player));
-    player.terribleVisions = (player.terribleVisions ?? 0) + 1;
+    addStack(player, TERRIBLE_VISIONS);
     recordStat(state, player, "skill_premonition_actions_revealed", revealHistory(state, player, subject, 1));
   }
 }

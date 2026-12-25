@@ -155,16 +155,6 @@ export interface PlayerState extends Seat {
   lyingIn?: string;
   /** The cycle the player lay down in, while lying down (Lethargy counts from it). Never sent. */
   lyingSince?: number;
-  /** Cold Blooded's stacks while the `cold_blooded` status is on (modifiers/skills/cold_blood.ts). Yours only. */
-  coldBloodStacks?: number;
-  /** Independent's stacks, one per cycle spent alone (modifiers/skills/unconcerned.ts); the `independent` status while above 0. Yours only. */
-  independentStacks?: number;
-  /**
-   * Terrible visions: one stack per Premonition use, each making the next cost 1 more morale; one wears off at each
-   * cycle change (actions/premonition.ts). The `terrible_visions` status while above 0. Stays with the body in a
-   * Transfer. Yours only.
-   */
-  terribleVisions?: number;
   /** An Independent holder has shared a room with another living player since the last cycle change (unconcerned.ts). Yours only. */
   metThisCycle?: true;
   /**
@@ -318,6 +308,13 @@ export interface PlayerState extends Seat {
   statuses: string[];
   /** Remaining cycles on every timed status effect (buffs, coma, timed injuries, diseases, curses). Decremented each cycle change and removed at 0 (#732). Never sent raw; `viewFor` projects fixed-duration counts into `statusCounts`. */
   statusCycles: Partial<Record<StatusId, number>>;
+  /**
+   * Stacks of each stacking status, which shows while above 0 (statuses.ts `stacksOf`, `addStack`): `cold_blooded`
+   * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts) and `terrible_visions`
+   * (actions/premonition.ts). When stacks come and go is each one's own rule. Stay with the body in a Transfer. Never
+   * sent raw; `viewFor` projects them into `statusCounts`.
+   */
+  statusStacks: Partial<Record<StatusId, number>>;
   /** Disorders calmed by Comfort, Tell joke, or Addiction's drug: cycles left before each acts again. Never sent raw; `viewFor` projects calmed ids into `calmedStatuses`. */
   calmedDisorders?: Partial<Record<StatusId, number>>;
   /** Log entry ids written while this body was comatose (#489): permanently hidden even after waking (`log.ts`). Stays with the body on Transfer; never sent. */
