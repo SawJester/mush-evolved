@@ -9952,3 +9952,10 @@ Follow-up (owner): denser gas, one cloud per two floor cells (at most 120) at 0.
 What worked: `GameView` needed almost nothing, as the replay's observer mode already hid everything about "you". The layout check (#851) took the new screens with a small change, so both sizes were measured without screenshots.
 
 What needed care: the server drops whatever a spectator sends before its session is checked, so a chat page asked for on `open` would have stayed on "Loading…"; the client now waits for the feed's first message. Spectators also never got the server's build, so a tab left open across a deploy wouldn't have offered a reload; they now do. The French and Spanish text is a draft.
+## 2026-12-25: Wiki room pages with a clickable map (#850)
+
+Every room of the Daedalus has a wiki page, reached from a clickable map drawn from the minimap's own plan data. The owner settled the open question: room pages do say that the Plasma shield and the Hydroponics center start the game broken. The owner also asked for the minimap's look, so the map keeps its dark card and gold frame on the light theme too.
+
+What worked: the map is static SVG and CSS, so the wiki's CSP needed no new hash. A test compares the facts with the ships of two seeds, so nothing random can slip onto a page.
+
+What needed care: SVG has no z-index, so a room's name was first drawn under the doors; the links are now clear shapes painted last. The issue expected every item to have a page, but the Mad Kube has none (no effect yet), so it is named without a link. The French and Spanish text is a draft.

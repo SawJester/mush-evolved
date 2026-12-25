@@ -40,6 +40,7 @@ export * from "./effectText.ts";
 export * from "./wiki.ts";
 export * from "./wikiCatalog.ts";
 export * from "./wikiDiseases.ts";
+export * from "./wikiRooms.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";
 export * from "./accounts.ts";

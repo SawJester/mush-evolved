@@ -142,5 +142,12 @@
   "wiki.upgradesTo": "Getting it again turns it into:",
   "wiki.upgradedFrom": "Getting one of these again turns it into this one:",
   "wiki.cancels": "Getting it removes:",
-  "wiki.cancelledBy": "Getting one of these removes it:"
+  "wiki.cancelledBy": "Getting one of these removes it:",
+  "wiki.rooms": "Rooms",
+  "wiki.allRooms": "All rooms",
+  "wiki.location": "Location",
+  "wiki.doorsTo": "Doors to",
+  "wiki.startEquipment": "Equipment at the start",
+  "wiki.startItems": "Items at the start",
+  "wiki.startsBroken": "starts the game broken"
 }

@@ -59,6 +59,22 @@ export function runsPath(runs: CellRun[]): string {
 /** Path for single cells, such as a door's. */
 export const cellsPath = (cells: [number, number][]) => runsPath(cells.map(([x, y]) => [x, y, 1]));
 
+/** Path along the outer edge of a room's cells, to stroke as its outline (`runsPath` would stroke every row). */
+export function outlinePath(runs: CellRun[]): string {
+  const cells = runs.flatMap(([x, y, n]) => Array.from({ length: n }, (_, i) => [x + i, y] as const));
+  const inside = new Set(cells.map(([x, y]) => `${x},${y}`));
+  return cells
+    .map(([x, y]) =>
+      [
+        inside.has(`${x},${y - 1}`) ? "" : `M${x} ${y}h1`,
+        inside.has(`${x},${y + 1}`) ? "" : `M${x} ${y + 1}h1`,
+        inside.has(`${x - 1},${y}`) ? "" : `M${x} ${y}v1`,
+        inside.has(`${x + 1},${y}`) ? "" : `M${x + 1} ${y}v1`,
+      ].join(""),
+    )
+    .join("");
+}
+
 /**
  * Where to draw `count` square icons in a room so that none touches or crosses
  * a wall. The icons are as big as `maxSize` (in cells) unless the room is too

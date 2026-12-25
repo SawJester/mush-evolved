@@ -14,7 +14,7 @@ export const WIKI_LANGUAGES: readonly LobbyLanguage[] = LOBBY_LANGUAGES;
 export const WIKI_DEFAULT_LANGUAGE: LobbyLanguage = "en";
 
 /** The kinds of game thing with one page per ID. The folder of the same name under each language holds them. */
-export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases"] as const;
+export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms"] as const;
 export type WikiSection = (typeof WIKI_SECTIONS)[number];
 
 /** IDs are used as URL path segments as they are: lower-case letters, digits, `_` and `-`. */
@@ -96,4 +96,19 @@ export function wikiEquipmentSlug(type: string): string {
 /** An equipment type's wiki page, e.g. `/wiki/en/equipment/astro_module/`. */
 export function wikiEquipmentUrl(lang: string, type: string): string {
   return wikiUrl(lang, "equipment", wikiEquipmentSlug(type));
+}
+
+/** A room's page slug (#850): its id lower-cased, like an equipment type's (`SICK_BAY` → `sick_bay`). */
+export function wikiRoomSlug(room: string): string {
+  return room.toLowerCase();
+}
+
+/** A room's wiki page, e.g. `/wiki/en/rooms/sick_bay/`. Only the Daedalus' own rooms have one (`WIKI_ROOMS`). */
+export function wikiRoomUrl(lang: string, room: string): string {
+  return wikiUrl(lang, "rooms", wikiRoomSlug(room));
+}
+
+/** The Rooms page: the clickable map of the ship and the list of its rooms. */
+export function wikiRoomsUrl(lang: string): string {
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/rooms/`;
 }

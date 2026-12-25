@@ -153,5 +153,12 @@
   "wiki.upgradesTo": "La recevoir de nouveau la transforme en :",
   "wiki.upgradedFrom": "Recevoir de nouveau l'une de celles-ci la transforme en celle-ci :",
   "wiki.cancels": "La recevoir retire :",
-  "wiki.cancelledBy": "Recevoir l'une de celles-ci la retire :"
+  "wiki.cancelledBy": "Recevoir l'une de celles-ci la retire :",
+  "wiki.rooms": "Pièces",
+  "wiki.allRooms": "Toutes les pièces",
+  "wiki.location": "Emplacement",
+  "wiki.doorsTo": "Portes vers",
+  "wiki.startEquipment": "Équipements au départ",
+  "wiki.startItems": "Objets au départ",
+  "wiki.startsBroken": "en panne au début de la partie"
 }

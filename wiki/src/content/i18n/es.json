@@ -153,5 +153,12 @@
   "wiki.upgradesTo": "Recibirla de nuevo la convierte en:",
   "wiki.upgradedFrom": "Recibir de nuevo una de estas la convierte en esta:",
   "wiki.cancels": "Recibirla elimina:",
-  "wiki.cancelledBy": "Recibir una de estas la elimina:"
+  "wiki.cancelledBy": "Recibir una de estas la elimina:",
+  "wiki.rooms": "Salas",
+  "wiki.allRooms": "Todas las salas",
+  "wiki.location": "Ubicación",
+  "wiki.doorsTo": "Puertas a",
+  "wiki.startEquipment": "Equipamiento al principio",
+  "wiki.startItems": "Objetos al principio",
+  "wiki.startsBroken": "con avería al empezar la partida"
 }

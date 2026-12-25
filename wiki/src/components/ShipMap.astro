@@ -1,0 +1,51 @@
+---
+// The whole Daedalus as a clickable map (#850), looking like the game's minimap (web/src/scene/ShipPlanMap.tsx,
+// web/src/styles/minimap.css): the same plan data and colours, drawn at build time as static SVG with no client script.
+// `here` is the page's own room, in purple. The rooms and doors are drawn first and the links last, as clear shapes over
+// everything, so a room's name (shown while it is hovered or focused, CSS only) is never covered by another room or a door.
+import planJson from "@mush2/assets/derived/ship-plan.json";
+import { wikiRoomUrl, type ShipPlan } from "@mush2/shared";
+import { cellsPath, outlinePath, runsPath } from "../../../web/src/scene/plan.ts";
+import { gameText, roomName } from "../game.ts";
+
+interface Props {
+  lang: string;
+  here?: string;
+}
+const { lang, here } = Astro.props;
+const plan = planJson as ShipPlan;
+
+/** Where a room's name goes: above it (below for a room at the top), growing towards the middle so it stays on the map. */
+const rooms = plan.rooms.map(({ id, runs }) => {
+  const x0 = Math.min(...runs.map(([x]) => x));
+  const x1 = Math.max(...runs.map(([x, , n]) => x + n));
+  const y0 = Math.min(...runs.map(([, y]) => y));
+  const y1 = Math.max(...runs.map(([, y]) => y + 1));
+  const middle = (x0 + x1) / 2;
+  const side = middle < plan.width / 3 ? "start" : middle > (plan.width * 2) / 3 ? "end" : "middle";
+  const above = y0 >= 8;
+  return {
+    id,
+    fill: runsPath(runs),
+    outline: outlinePath(runs),
+    label: { x: side === "start" ? x0 : side === "end" ? x1 : middle, y: above ? y0 - 1.5 : y1 + 1.5, side, above },
+  };
+});
+---
+
+<nav class="wiki-map not-content" aria-label={gameText(lang, "minimap.title")}>
+  <svg viewBox={`0 0 ${plan.width} ${plan.height}`}>
+    <path class="wiki-map-walls" d={runsPath(plan.walls)}></path>
+    {rooms.map((r) => <path class:list={["wiki-map-floor", { here: r.id === here }]} d={r.fill} />)}
+    {plan.doors.map((d) => <path class:list={["wiki-map-door", { here: here !== undefined && (d.rooms as string[]).includes(here) }]} d={cellsPath(d.cells)} />)}
+    {rooms.map((r) => (
+      <a href={wikiRoomUrl(lang, r.id)} aria-label={roomName(lang, r.id)} aria-current={r.id === here ? "page" : undefined}>
+        <path class="wiki-map-hit" d={r.fill} />
+        <path class="wiki-map-outline" d={r.outline} />
+        <text class:list={["wiki-map-name", `at-${r.label.side}`, { below: !r.label.above }]} x={r.label.x} y={r.label.y}>
+          {roomName(lang, r.id)}
+        </text>
+      </a>
+    ))}
+  </svg>
+</nav>
