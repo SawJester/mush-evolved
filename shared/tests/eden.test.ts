@@ -153,7 +153,7 @@ describe("Travel to Eden", () => {
     expect([r.phase, r.winner, r.launched]).toEqual(["playing", null, { destination: "eden", by: "p0" }]);
     expect(player(r, "p0").ap).toBe(ap - s.config.pilgred.edenCost.ap);
     expect(r.chat.at(-1)).toMatchObject({ channel: "announcements", system: { key: "returnedToEden", params: { name: player(s, "p0").character } } });
-    expect(r.log.at(-1)).not.toHaveProperty("room");
+    expect(r.log).toEqual(s.log); // announced ship-wide only
     const ended = nextCycle(r);
     expect([ended.phase, ended.winner, ended.ending]).toEqual(["ended", "humans", "eden"]);
   });

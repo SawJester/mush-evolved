@@ -181,6 +181,7 @@ export function createGame(
     merchantRng: streamFor(seed, "merchants"),
     jukeboxSeed: streamFor(seed, "jukebox"),
     cycle: startCycle,
+    startCycle,
     phase: "playing",
     preselection: preselection !== null,
     // A multiplayer ship gets the lineup its lobby drew and showed before anyone picked (lineup.ts); a game created
@@ -199,9 +200,9 @@ export function createGame(
     fruits: {},
     hybrids: {},
     drugDispenser: { list: [], used: false },
-    log: [{ id: 1, seq: 0, cycle: startCycle, key: "crewWakes", visibleTo: "all" }],
-    nextLogId: 2,
-    logSeq: { ship: 1 },
+    log: [],
+    nextLogId: 1,
+    logSeq: {},
     chat: [],
     nextChatId: 1,
     chatSeq: {},
@@ -1186,6 +1187,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       : state.log.filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow)).map((e) => publicLogLine(e, you)),
     logSeen: you.logSeen,
     logWindows: { room: logWindow, private: privateLogWindow(state) },
+    startCycle: blind ? 0 : state.startCycle,
     chat: state.chat.filter((m) => inReadableBounds(readable.get(m.channel), m.seq) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
     chatCounts: Object.fromEntries(
       channels.flatMap((c) => {

@@ -70,7 +70,7 @@ describe("the room log window", () => {
     const s = ship();
     logPublic(at(s, 2), undefined, "shipWide");
     at(s, 40);
-    expect(keys(s, "p1")).toEqual(expect.arrayContaining(["crewWakes", "shipWide"]));
+    expect(keys(s, "p1")).toEqual(expect.arrayContaining(["shipWide"]));
   });
 
   it("is 16 cycles for a Tracker who picked the skill", () => {
@@ -97,7 +97,7 @@ describe("the room log window", () => {
     logPrivate(s, "p1", "mine");
     logPublic(s, undefined, "shipWide");
     player(s, "p1").alive = false;
-    expect(keys(s, "p1")).toEqual(["crewWakes", "shipWide"]);
+    expect(keys(s, "p1")).toEqual(["shipWide"]);
   });
 
   it("applies to the replay's seat view too", () => {
@@ -119,7 +119,7 @@ describe("pruning the log", () => {
     const left = s.log.map((e) => e.key);
     expect(left).not.toContain("old");
     expect(left).not.toContain("mineOld");
-    expect(left).toEqual(expect.arrayContaining(["crewWakes", "kept", "shipWide"]));
+    expect(left).toEqual(expect.arrayContaining(["kept", "shipWide"]));
   });
 });
 

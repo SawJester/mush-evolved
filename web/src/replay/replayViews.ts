@@ -81,10 +81,10 @@ function readEntry<T extends object>(cache: WeakMap<T, T>, raw: T, normalize: (r
   return read;
 }
 
-/** Streams as recorded, in this build's shape (like `readFrame` for a frame). */
+/** Streams as recorded, in this build's shape (like `readFrame` for a frame), without the launch line older games wrote. */
 function readStreams(streams: Streams): Streams {
   return {
-    log: streams.log.map((e) => readEntry(readLog, e, normalizeLogEntry)),
+    log: streams.log.filter((e) => e.key !== "crewWakes").map((e) => readEntry(readLog, e, normalizeLogEntry)),
     chat: streams.chat.map((m) => readEntry(readChat, m, normalizeChatMessage)),
   };
 }

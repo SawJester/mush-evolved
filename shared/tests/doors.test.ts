@@ -459,7 +459,7 @@ describe("doors broken at ship creation (owner, 2026-12-09)", () => {
       for (const id of broken) expect(isDoor(s, id)).toBe(true);
       expect(connected(s)).toBe(true);
       expect(s.reports).toEqual([]);
-      expect(s.log.map((e) => e.key)).toEqual(["crewWakes"]);
+      expect(s.log).toEqual([]);
     }
   });
 

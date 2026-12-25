@@ -245,14 +245,14 @@ describe("Room log modes (#578)", () => {
   it("draws each history's start under its cycle's divider, even with no lines in that cycle", () => {
     // Cycle 10 of 8-cycle days is day 2 cycle 2: rooms keep cycles 3 to 10, private lines all ten.
     renderRoom({ ...modesView(10), logWindows: { room: 8, private: 16 } });
-    expect(dividerTexts()).toEqual(["c1", "Start of private history", "c3", "Start of room history", "c2"]);
+    expect(dividerTexts()).toEqual(["c1", "Start of game history", "c3", "Start of room history", "c2"]);
     cleanup();
     renderRoom({ ...modesView(20), logWindows: { room: 16, private: 16 } });
-    expect(dividerTexts()).toEqual(["c5", "Start of history", "c4"]);
+    expect(dividerTexts()).toEqual(["c1", "Start of game history", "c5", "Start of history", "c4"]);
   });
 
   it("shares the cycle divider with a history that starts on a cycle with lines", () => {
     renderRoom({ ...modesView(1), logWindows: { room: 8, private: 16 } });
-    expect(dividerTexts()).toEqual(["c1", "Start of history"]);
+    expect(dividerTexts()).toEqual(["c1", "Start of game history"]);
   });
 });

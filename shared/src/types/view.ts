@@ -438,6 +438,8 @@ export interface PlayerView {
    * private lines (16 for everyone). The Room tab draws a divider where each history starts. Your own info only.
    */
   logWindows: { room: number; private: number };
+  /** The cycle the ship launched in: where the game's history starts. The same for everyone, 0 in a coma (as `cycle`). */
+  startCycle: number;
   /**
    * Messages in `readChannels`: each one's open page and the page before it (#355). Older pages come by request. No
    * `id` (`ChatLine`).

@@ -195,7 +195,7 @@ const RoomChatRow = memo(
     jsonEqual(a.message, b.message),
 );
 
-/** A window divider (#578): a thin line where the room history, your private history, or both start. */
+/** A window divider (#578): a thin line where the game's, the room's or your private history starts. */
 function WindowDividerRow({ divider }: { divider: WindowDivider }) {
   const { t } = useTranslation();
   return <li className="window-divider">{t(($) => $.itrackie.logWindow[divider.kind])}</li>;
@@ -265,7 +265,7 @@ export const RoomLog = memo(function RoomLog({
   active?: boolean;
   view: Pick<
     PlayerView,
-    "log" | "logWindows" | "cycle" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config"
+    "log" | "logWindows" | "startCycle" | "cycle" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config"
   >;
   /** Unread verbal room chat, counted on the Room chip. */
   roomChatUnread?: number | undefined;
@@ -362,7 +362,7 @@ export const RoomLog = memo(function RoomLog({
   useRoomChatJump(channel, readable, view.you.alive, liveStartPage, oldestShown, viewLivePages, setLoadedFrom, mode === "mine", feedRef);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
   const chipCounts = unreadByChip(view, logState);
-  const dividers = (observer ? [] : windowDividers(view.cycle, view.logWindows, mode)).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));
+  const dividers = (observer ? [] : windowDividers(view.cycle, view.startCycle, view.logWindows, mode)).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));
   // Each cycle's divider is drawn once, before its first row or above a window divider starting in it (even when that
   // cycle has no rows), so the start of each history reads "Day X · Cycle Y" then "Start of … history".
   let drawnCycle: number | undefined;
@@ -411,7 +411,10 @@ export const RoomLog = memo(function RoomLog({
             </button>
           )}
           {rows.length === 0 && unsent === 0 ? (
-            <p className="sub">{t(($) => $.itrackie.roomEmpty)}</p>
+            <>
+              {dividers.length > 0 && <ol className="feed">{dividersAt(0)}</ol>}
+              <p className="sub">{t(($) => $.itrackie.roomEmpty)}</p>
+            </>
           ) : (
             // The feed is one tab stop; arrow keys move between lines (feedKeys.ts), as in chat.
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard-navigable feed, as chat's (Thread.tsx).
@@ -463,6 +466,7 @@ export const RoomLog = memo(function RoomLog({
   a.onToggle === b.onToggle &&
   a.view.log === b.view.log &&
   a.view.logWindows === b.view.logWindows &&
+  a.view.startCycle === b.view.startCycle &&
   a.view.cycle === b.view.cycle &&
   a.view.chat === b.view.chat &&
   a.view.chatCounts === b.view.chatCounts &&

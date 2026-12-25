@@ -68,6 +68,8 @@ export interface TitleTenure {
  */
 export interface GameCore {
   cycle: number;
+  /** The cycle of day 1 the ship launched in (#24). Public: the Room tab marks the start of the game's history there. */
+  startCycle: number;
   phase: "playing" | "ended";
   /** True from launch until Mush are chosen (preselection.ts): nobody is Mush yet and players may still join. */
   preselection: boolean;

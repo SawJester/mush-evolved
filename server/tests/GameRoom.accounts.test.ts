@@ -1436,6 +1436,7 @@ describe("leave / takeover concurrency and seat release (#611)", () => {
     // Populate every kind of per-seat state: chatRead, logRead, notes, standingCheck, postGame (account:p0 already set on join).
     await send(room, ann, { type: "chat", channel: CHAT_CHANNELS[0], text: "hi" });
     await send(room, ann, { type: "chatRead", read: { [CHAT_CHANNELS[0]]: 1 } });
+    inner.game.logSeq = { ...inner.game.logSeq, ship: 1 };
     await send(room, ann, { type: "logRead", read: { [`r:${inner.game.players[0]!.room}`]: 1, ship: 1 } });
     await send(room, ann, { type: "note", tab: 0, text: "secret" });
     expect(await room.checkStanding(ids[0]!)).toBe("flagged");

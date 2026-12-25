@@ -1566,6 +1566,7 @@
       "both": "Les deux"
     },
     "logWindow": {
+      "game": "Début de l'historique de la partie",
       "room": "Début de l'historique de la salle",
       "private": "Début de l'historique privé",
       "all": "Début de l'historique"
@@ -2098,7 +2099,6 @@
     "sticklerBlockedDirty": "Votre méticulosité vous empêche de vous salir.",
     "glovesBlockedInjury": "Ça ne devait pas se passer comme cela. Grâce à vos gants de protection, vous avez évité la catastrophe...",
     "becameDetermined": "Détermination activée : votre prochaine action pouvant échouer a {{chance}} % de chances de réussir.",
-    "crewWakes": "L'équipage se réveille à bord du vaisseau.",
     "oxygenOut": "L'oxygène est épuisé. Annonce informative mineure : oxygène insuffisant pour la survie de tous.",
     "cycleBegins": "Nouveau cycle : {{cycle}}.",
     "dayBegins": "Jour {{day}}. Un jour de plus à lutter...",

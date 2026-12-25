@@ -436,6 +436,7 @@ export function roomViewFor(
       log,
       logSeen: 0,
       logWindows: { room: roomWindow, private: privateLogWindow(state) },
+      startCycle: state.startCycle,
       chatChannels: [],
       ...chatPart,
       finalTrackers: finalTrackersView(state),

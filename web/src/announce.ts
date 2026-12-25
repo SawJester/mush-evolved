@@ -177,7 +177,7 @@ export interface Fresh {
 
 /** What `view` holds that `seen` has not covered. `seen` null means the first view: nothing is announced for history. */
 export function freshIn(seen: Seen | null, view: PlayerView): Fresh {
-  const latestCycle = view.log.reduce((n, e) => Math.max(n, e.cycle), 0);
+  const latestCycle = view.log.reduce((n, e) => Math.max(n, e.cycle), view.startCycle);
   const next: Seen = { body: view.you.id, log: view.logSeen, chat: arrivedIn(view), cycle: Math.max(seen?.cycle ?? 0, latestCycle) };
   if (!seen || seen.body !== view.you.id) return { log: [], chat: [], cycle: undefined, seen: next };
   const here = view.you.room;

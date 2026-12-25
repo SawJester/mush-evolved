@@ -52,7 +52,6 @@ describe("rebuildGame", () => {
     const { record } = play(300, 5);
     const launched = { ...setup, launchedAt: 1234 };
     const rebuilt = rebuildGame(launched, record);
-    expect(rebuilt.log[0]!.at).toBe(1234);
     expect(rebuilt.chat[0]!.at).toBe(1234);
     const firstChat = record.find((r) => r.input.type === "chat")!;
     expect(rebuilt.chat.find((m) => m.from !== null)!.at).toBe(firstChat.at);

@@ -5,9 +5,15 @@ import { batchText, freshIn, isUrgent, unreadToAnnounce } from "../src/announce.
 const entry = (over: Partial<LogLine>): LogLine => ({ cycle: 1, key: "x", visibleTo: "all", ...over });
 const msg = (seq: number, over: Partial<ChatLine> = {}): ChatLine => ({ seq, cycle: 1, channel: "global", from: "p2", isBot: false, text: "hi", ...over });
 const view = (log: LogLine[], chat: ChatLine[], room = "A", logSeen = log.length, id = "p1"): PlayerView =>
-  ({ log, logSeen, chat, chatCounts: chat.length ? { global: chat.length } : {}, readChannels: ["global"], you: { id, room } }) as unknown as PlayerView;
+  ({ log, logSeen, startCycle: 1, chat, chatCounts: chat.length ? { global: chat.length } : {}, readChannels: ["global"], you: { id, room } }) as unknown as PlayerView;
 
 describe("freshIn", () => {
+  it("takes no new cycle from the first line of a ship launched mid-day", () => {
+    const launched = { ...view([], []), startCycle: 5 } as PlayerView;
+    const { seen } = freshIn(null, launched);
+    expect(freshIn(seen, { ...launched, log: [entry({ cycle: 5 })], logSeen: 1 }).cycle).toBeUndefined();
+  });
+
   it("announces nothing for the history of the first view", () => {
     const f = freshIn(null, view([entry({})], [msg(0)]));
     expect(f.log).toEqual([]);

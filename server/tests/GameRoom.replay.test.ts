@@ -502,6 +502,7 @@ describe("GameRoom room log read state (#513)", () => {
 
   it("Leave ship deletes the seat's state", async () => {
     const { room, storage } = await newRoom(3, new FakeStorage(), CHEATS);
+    gameOf(room).logSeq = { ship: 1 };
     const a = connect(room, "tok0");
     await send(room, a, { type: "logRead", read: { ship: 1 } });
     expect(storage.data.has("logRead:p0")).toBe(true);

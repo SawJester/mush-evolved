@@ -1568,6 +1568,7 @@
       "both": "Ambos"
     },
     "logWindow": {
+      "game": "Inicio del historial de la partida",
       "room": "Inicio del historial de la sala",
       "private": "Inicio del historial privado",
       "all": "Inicio del historial"
@@ -2098,7 +2099,6 @@
     "sticklerBlockedDirty": "Tu meticulosidad te impide ensuciarte.",
     "glovesBlockedInjury": "No debía salir así. Gracias a tus guantes de protección, has evitado la catástrofe...",
     "becameDetermined": "Determinación activada: tu próxima acción que pueda fallar tiene un {{chance}} % de probabilidad de éxito.",
-    "crewWakes": "La tripulación despierta a bordo de la nave.",
     "oxygenOut": "El oxígeno se ha agotado. Anuncio informativo menor: oxígeno insuficiente para la supervivencia de todos.",
     "cycleBegins": "Nuevo ciclo: {{cycle}}.",
     "dayBegins": "Día {{day}}. Un día más de lucha...",

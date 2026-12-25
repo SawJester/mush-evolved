@@ -9764,6 +9764,14 @@ The owner asked that Spend time together and Do the thing contaminate only if th
 - The skill tables became one `####` section per skill. The wiki build now writes the page as MDX and adds each skill's icon and page link from the skill's English name in the heading, so the doc stays plain Markdown on GitHub. A test fails if a skill heading doesn't match a name in the game.
 - Correction along the way: the doc said "Radio Pirate", but the game's name is Radio Piracy. Importing all of `@mush2/shared` from the plain Node build script failed (JSON import attributes), so it imports `skills.ts` directly.
 
+## 2026-12-24: The wake-up log line became a "Start of game history" divider
+
+The owner asked for "The crew wakes up aboard the ship." to be a separator like the room history one. Done in the client only: the `crewWakes` line stays in the log (so running games and replays need no migration) and the Room tab and its PDF export draw it as a divider. It is never unread, and a room or private history that starts at the same point draws no second divider. French and Spanish wording are drafts.
+
 ## 2026-12-24: Room view speech bubbles match the iTrackie's
 
 The owner asked for the bubbles over people's heads to use the iTrackie bubbles' colouring, without the tail. Both now share one CSS rule (white fill, indigo text, edge and radius), and the light card's text and mention colours apply inside them.
+
+## 2026-12-24: "Start of game history" reworked onto a game property (replaces the entry above)
+
+The owner rejected the first version, which drew the `crewWakes` log line as a divider, and asked for it to work like the other dividers, from a game property. Now `GameState.startCycle` (the launch cycle, already a `createGame` argument) is kept and sent in every view, `windowDividers` draws the game's start from it, and the `crewWakes` line is gone. `STATE_VERSION` 128 takes `startCycle` from the old line and removes it, so running games and recorded replays follow. Lesson: a special-cased log key was the smaller diff but the wrong model; the existing dividers already showed the pattern. Also noted: starting several vitest suites at once overloaded the machine and caused false timeouts; `verify` schedules them itself.

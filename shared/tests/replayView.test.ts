@@ -175,7 +175,9 @@ describe("lineStep", () => {
 
   it("is one before the chunk for a line the launch state already holds, and null for one never written", () => {
     const { chunk, frames } = loaded[0]!;
-    expect(lineStep(frames, "log", game.launch.log[0]!.id, chunk.info.firstInput)).toBe(-1);
+    const held: LogEntry = { id: 0, seq: 0, cycle: 1, key: "held", visibleTo: "all" };
+    const withLine = [{ ...frames[0]!, base: { ...game.launch, log: [held] } }, ...frames.slice(1)];
+    expect(lineStep(withLine, "log", held.id, chunk.info.firstInput)).toBe(-1);
     expect(lineStep(frames, "log", 1e9, chunk.info.firstInput)).toBeNull();
   });
 });

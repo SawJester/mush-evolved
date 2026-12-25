@@ -741,6 +741,13 @@ describe("upgrade", () => {
       expect(oldKey in (raw.players as Array<Record<string, unknown>>)[0]!).toBe(false);
     }
   });
+
+  it("before 128: takes `startCycle` from the wake-up line and drops the line, keeping the rest of the log", () => {
+    const kept = { id: 2, seq: 1, cycle: 6, key: "shipWide", visibleTo: "all" };
+    const game: Record<string, unknown> = { log: [{ id: 1, seq: 0, cycle: 5, key: "crewWakes", visibleTo: "all" }, kept] };
+    upgrade({ game, overrides: {} }, 127);
+    expect(game).toEqual({ startCycle: 5, log: [kept] });
+  });
 });
 
 describe("normalizeFrame (#384)", () => {

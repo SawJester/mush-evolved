@@ -104,7 +104,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 127;
+export const STATE_VERSION = 128;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -456,8 +456,24 @@ const upgradeTo127: UpgradeStep = {
   },
 };
 
+/**
+ * Before 128, the log's first line was `crewWakes`, written at launch. It is gone: `startCycle` now says where the
+ * game's history starts, and the client draws a divider there (owner, 2026-12-24).
+ */
+const upgradeTo128: UpgradeStep = {
+  to: 128,
+  paths: ["game.log", "game.startCycle"],
+  ids: ["LOG_EVENTS.crewWakes"],
+  run: (game) => {
+    const log = Array.isArray(game.log) ? (game.log as Array<{ key?: unknown; cycle?: unknown }>) : [];
+    const first = log.find((e) => e.key === "crewWakes");
+    game.startCycle = typeof first?.cycle === "number" ? first.cycle : 1;
+    if (first) game.log = log.filter((e) => e !== first);
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with
@@ -1550,6 +1566,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
   const projects = dict(need(raw, "projects", t));
   return stripUndefined<GameCore>({
     cycle: need(raw, "cycle", t),
+    startCycle: need(raw, "startCycle", t),
     phase: need(raw, "phase", t),
     preselection: need(raw, "preselection", t),
     // A game stored before alternate characters (owner, 2026-12-03) offers the base lineup: none was rolled in.

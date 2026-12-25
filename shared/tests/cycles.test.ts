@@ -79,13 +79,14 @@ describe("launching mid-day", () => {
   it("starts on the clock's cycle of day 1, and day 2 begins after the last cycle", () => {
     let s = ship(5);
     expect(viewFor(s, "p0")).toMatchObject({ day: 1, cycleOfDay: 5 });
-    expect(s.log[0]).toMatchObject({ cycle: 5, key: "crewWakes" });
+    expect(s.log).toEqual([]);
+    expect(viewFor(s, "p0").startCycle).toBe(5);
     const morale = player(s, "p0").morale;
     for (let i = 0; i < 3; i++) s = nextCycle(s);
     expect(viewFor(s, "p0")).toMatchObject({ day: 1, cycleOfDay: 8 });
     expect(player(s, "p0").morale).toBe(morale);
     s = nextCycle(s);
-    expect(viewFor(s, "p0")).toMatchObject({ day: 2, cycleOfDay: 1 });
+    expect(viewFor(s, "p0")).toMatchObject({ day: 2, cycleOfDay: 1, startCycle: 5 });
     expect(player(s, "p0").morale).toBeLessThan(morale);
   });
 

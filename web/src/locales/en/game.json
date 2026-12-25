@@ -1528,6 +1528,7 @@
       "both": "Both"
     },
     "logWindow": {
+      "game": "Start of game history",
       "room": "Start of room history",
       "private": "Start of private history",
       "all": "Start of history"
@@ -2041,7 +2042,6 @@
     "sticklerBlockedDirty": "Your meticulous nature prevents you from getting dirty.",
     "glovesBlockedInjury": "That wasn't supposed to go like that. Thanks to your protective gloves, you avoided disaster...",
     "becameDetermined": "Determination active: your next action with a chance of failure has a {{chance}}% chance to succeed.",
-    "crewWakes": "The crew wakes up aboard the ship.",
     "oxygenOut": "The oxygen has run out. Minor informational announcement: insufficient oxygen for everyone's survival.",
     "cycleBegins": "New cycle: {{cycle}}.",
     "dayBegins": "Day {{day}}. One more day of struggle...",

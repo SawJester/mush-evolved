@@ -560,6 +560,7 @@ export const ITrackie = memo(function ITrackie({
     v.log === w.log &&
     v.logSeen === w.logSeen &&
     v.logWindows === w.logWindows &&
+    v.startCycle === w.startCycle &&
     v.chat === w.chat &&
     v.chatCounts === w.chatCounts &&
     v.chatUnheard === w.chatUnheard &&

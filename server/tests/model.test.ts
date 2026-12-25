@@ -84,7 +84,7 @@ describe("buildPrompt", () => {
       ...view,
       you: { ...view.you, skills: ["first_aid"] },
       inventory: [{ id: "i1", type: "super_talky" } as PlayerView["inventory"][number]],
-      log: [{ id: 1, cycle: 1, key: "crewWakes", room: "SICK_BAY", visibleTo: "all" } as PlayerView["log"][number]],
+      log: [{ id: 1, cycle: 1, key: "cycleBegins", room: "SICK_BAY", visibleTo: "all" } as PlayerView["log"][number]],
     };
     const build = (language: "en" | "fr") =>
       buildPrompt(withThings, { goals: [goal("r", "Rest in BEDROOM_A")], reserve: 2, tasks: ["heal"], language }).map((t) => t.content).join("\n");
@@ -92,7 +92,7 @@ describe("buildPrompt", () => {
     expect(en).toContain(`In room ${roomName("en", view.you.room)}.`);
     expect(en).toContain("You carry: iTrackie.");
     expect(en).toContain("Your skills: Nurse.");
-    expect(en).toContain("[cycle 1, Medlab] crewWakes");
+    expect(en).toContain("[cycle 1, Medlab] cycleBegins");
     expect(en).toContain("1. Rest in Alpha Dorm");
     expect(en).toContain("both of you in Medlab");
     for (const id of Object.keys(view.rooms)) expect(en, id).not.toMatch(new RegExp(`\\b${id}\\b`));

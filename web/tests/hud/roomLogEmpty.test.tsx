@@ -32,5 +32,6 @@ describe("ITrackie room log empty state", () => {
     const caption = screen.getByText("No events yet.");
     expect(caption.tagName).toBe("P");
     expect(caption.className).toBe("sub");
+    expect(screen.getByText("Start of game history").className).toBe("window-divider");
   });
 });

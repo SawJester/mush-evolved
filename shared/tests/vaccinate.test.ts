@@ -289,6 +289,7 @@ describe("RFS coma (#489)", () => {
     expect(view.humanTankFull).toBe(false);
     expect(view.launched).toBeNull();
     expect(view.cycle).toBe(0);
+    expect(view.startCycle).toBe(0);
     expect(view.day).toBe(0);
     expect(view.cycleOfDay).toBe(0);
     expect(view.privateChannels).toEqual([]);

@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, SHIP_ROOMS } from "../src/config.ts";
 import { deepFreeze } from "../src/helpers.ts";
 import { convert, cure } from "../src/infection.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { logCovert, logPrivate, logSecret } from "../src/log.ts";
+import { logCovert, logPrivate, logPublic, logSecret } from "../src/log.ts";
 import { swapMinds } from "../src/mind.ts";
 import { apGain, mpGain, moveCost, movementRules, MODIFIERS } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
@@ -256,8 +256,10 @@ describe("room log", () => {
   });
 
   it("always shows ship-wide entries", () => {
-    const state = mustApply(newGame(), "p0", move("CORRIDOR_A"));
-    expect(texts(state, "p0")).toContain("crewWakes");
+    const start = newGame();
+    logPublic(start, undefined, "shipWide");
+    const state = mustApply(start, "p0", move("CORRIDOR_A"));
+    expect(texts(state, "p0")).toContain("shipWide");
   });
 
   it("never shows private entries to anyone else", () => {

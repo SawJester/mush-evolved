@@ -29,6 +29,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   jukeboxSeed: { reach: "never", test: "leaks.test.ts", note: "Seeds each cycle's jukebox song (#477); it would tell every song to come. Only this cycle's song (to those in its room) and Check playlist's next 3 (privately) go out." },
   lostAnalysis: { reach: "never", test: "leaks.test.ts", note: "Finola's lost analysis (#394): its stream and the rows rolled at selection. Only a printed copy (`ItemState.document`) is ever seen." },
   cycle: { reach: "public", test: "rules.test.ts" },
+  startCycle: { reach: "public", test: "cycles.test.ts", note: "The launch cycle, the same for everyone; 0 in a coma (vaccinate.test.ts)." },
   phase: { reach: "public", test: "rules.test.ts" },
   preselection: { reach: "public", test: "preselection.test.ts" },
   lineup: { reach: "public", test: "lineup.test.ts" },
