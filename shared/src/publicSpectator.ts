@@ -11,7 +11,9 @@
 import { chatPageOf } from "./chat.ts";
 import { daedalusRooms } from "./fire.ts";
 import type { FullView } from "./fullView.ts";
+import { isInactive } from "./inactivity.ts";
 import { replayChatPage, replayRoomChatAccess, roomViewFor } from "./replayView.ts";
+import { isComatose } from "./statuses.ts";
 import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerView, RoomId } from "./types.ts";
 
 /** How long the camera stays on a room before it may move, in game time (ms). */
@@ -23,14 +25,16 @@ export interface SpectatorCamera {
   since: number;
 }
 
-/** Fewer living people than this in a room, and it is never shown (owner, 2026-12-25). */
+/** Fewer people than this in a room (`peopleIn`), and it is never shown (owner, 2026-12-25). */
 const MIN_PEOPLE = 2;
 
-const peopleIn = (state: Readonly<Pick<GameState, "players">>, room: RoomId): number => state.players.filter((p) => p.alive && p.room === room).length;
+/** How many people the camera counts in `room`: the living, without the comatose and the inactive (owner, 2026-12-25). */
+const peopleIn = (state: Readonly<Pick<GameState, "players">>, room: RoomId): number =>
+  state.players.filter((p) => p.alive && p.room === room && !isComatose(p) && !isInactive(p)).length;
 
 /**
  * The camera at `state`, given where it was (`previous`; null when it had no room): the room of the ship with the most
- * living people, or null when no room has two. Crafts, planets and space aren't rooms of the ship.
+ * people (`peopleIn`), or null when no room has two. Crafts, planets and space aren't rooms of the ship.
  *
  * It moves only to a room with strictly more people than its own, and stays at least `CAMERA_STAY_MS`, but leaves at
  * once when its own room drops below two. When it picks between tied rooms, the one with more messages in `chatAhead`
@@ -57,12 +61,12 @@ export function busiestRoom(
   return settled ? previous : null;
 }
 
-/** Whether spectators may be shown `room` at all: the game is running, and the room isn't empty or down to one person. */
+/** Whether spectators may be shown `room` at all: the game is running, and `busiestRoom` could pick the room. */
 const canShow = (full: Readonly<FullView>, room: RoomId): boolean => full.phase === "playing" && peopleIn(full, room) >= MIN_PEOPLE;
 
 /**
  * The view every spectator of the ship gets with the camera on `room`. Null once the game has ended (its end screen
- * names accounts and roles; the replay takes over), and for a room with fewer than two living people, which
+ * names accounts and roles; the replay takes over), and for a room with fewer than two people (`peopleIn`), which
  * `busiestRoom` never picks: a secret action's busy bar there would have no witness. With no room to show,
  * spectators get no view at all, only that there is none (#845). Log line and chat message ids are left out as in
  * `viewFor`: a gap in them would show that something hidden was written.

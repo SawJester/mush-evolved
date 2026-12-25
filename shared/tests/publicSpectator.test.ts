@@ -45,6 +45,17 @@ describe("busiestRoom", () => {
     expect(busiestRoom(ship(HERE, HERE, lostPlace("p2"), spacePlace("p3")), null, {})?.room).toBe(HERE);
   });
 
+  it("doesn't count the comatose or the inactive", () => {
+    const s = ship(HERE, HERE, ELSEWHERE, ELSEWHERE, ELSEWHERE);
+    player(s, "p2").statusCycles.coma = 3;
+    player(s, "p3").inactivity = "inactive";
+    expect(busiestRoom(s, null, {})?.room).toBe(HERE);
+    player(s, "p0").inactivity = "super_inactive";
+    expect(busiestRoom(s, null, {})).toBeNull();
+    expect(publicSpectatorView(full(s), HERE)).toBeNull();
+    expect(publicSpectatorView(full(s), ELSEWHERE)).toBeNull();
+  });
+
   it("breaks a tie by the room chat still to come, but never ahead of more people", () => {
     expect(busiestRoom(ship(first, first, second, second), null, { [first]: 1, [second]: 2 })?.room).toBe(second);
     expect(busiestRoom(ship(first, first, first, second, second), null, { [second]: 9 })?.room).toBe(first);

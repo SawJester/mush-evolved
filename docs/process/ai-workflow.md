@@ -9871,3 +9871,5 @@ Built to the issue's invariants, with one change from its sketch: instead of put
 ## 2026-12-25: The spectator camera never shows a lone player (#844)
 
 The owner changed the camera rule after the first version was committed: a room with one living person is never shown (with no room of two, there is just nothing to watch), the camera leaves at once when its room drops to one, and a pick between tied rooms goes to the one with more room chat still to come. Only per-room counts cross from the present into the delayed camera, never messages. The assistant's choice: the view and chat pages refuse a one-person room themselves, not only the camera, which made the earlier rule hiding a lone player's secret busy bar unnecessary, so it was removed. The leak check found no leak, and one open question: a comatose roommate counts as the second person (and, in the rules, as a witness).
+
+Follow-up the same day, answering the leak check's question: the owner decided that comatose and inactive players don't count for the spectator camera at all, neither toward the two people a room needs nor in which room is busiest.
