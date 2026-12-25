@@ -9786,3 +9786,9 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 - **What:** `shared/src/view.ts` (`viewFor` and everything only it uses) and `shared/src/actionOptions.ts` (legal and disabled actions, which the view needs) split from `rules.ts`, which re-exports their public names so no caller changed. `rules.ts` went from 1,349 to about 750 lines.
 - **How:** a throwaway script cut the blocks and kept only the imports each file uses; a line diff against the old file showed nothing but imports, headers and one added `export`.
 - **Found, not fixed:** `rules.ts` and `preselection.ts` already imported each other before this. The move adds no cycle (the same 136 modules are in one before and after), and breaking that one would not be a pure move.
+
+## 2026-12-24: Tighter speech bubbles, and a sending icon that can't stretch them
+
+- **What:** in `web/src/styles/chat.css`, `.entry-bubble` lost its 2px gap between name row and body (shared report cards keep theirs), and the sending icon's height is capped at one line (`1lh`) instead of using `zoom`.
+- **Also:** bubbles stretch to the height of the sprite beside them (`align-self: stretch`; the entry grid top-aligns its items).
+- **Not checked:** checks passed, but nobody looked at it in a browser in this session.

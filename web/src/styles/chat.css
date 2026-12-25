@@ -547,14 +547,16 @@
 .entry-wide-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 .entry-bubble {
   grid-area: bubble;
+  /* At least as tall as the sprite beside it (the entry's grid top-aligns its items). */
+  align-self: stretch;
 }
 .entry-wide-card {
   grid-area: card;
+  gap: 2px;
 }
 /* A shared report's title and stamp centre in the card, like the report under them. The two outer columns are equal,
    so the "⋯" menu at the right doesn't push the title off centre. */
@@ -616,7 +618,9 @@
    its "⋯" (Retry, Edit) always showing. */
 .outbox-sending {
   align-self: center;
-  zoom: var(--ui-art-1-up);
+  /* The art's 14px height times the UI scale, but never taller than the name's line, so it can't stretch the bubble. */
+  width: auto;
+  height: min(14px * var(--ui-art-1-up), 1lh);
   animation: outbox-sending 1.2s ease-in-out infinite alternate;
 }
 @keyframes outbox-sending {
