@@ -9792,3 +9792,9 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 - **What:** in `web/src/styles/chat.css`, `.entry-bubble` lost its 2px gap between name row and body (shared report cards keep theirs), and the sending icon's height is capped at one line (`1lh`) instead of using `zoom`.
 - **Also:** bubbles stretch to the height of the sprite beside them (`align-self: stretch`; the entry grid top-aligns its items).
 - **Not checked:** checks passed, but nobody looked at it in a browser in this session.
+
+## 2026-12-24: Game init moved out of rules.ts (#839)
+
+- **What:** `shared/src/gameInit.ts` holds `createGame`, `newPlayer`, `startInventory`, `spawnSelectionItems`, `grantCarePoints` and their private helpers. `rules.ts` re-exports the public names, so only `preselection.ts` changed its import, which breaks the `rules.ts`/`preselection.ts` cycle. `rules.ts` is now about 430 lines.
+- **How:** a throwaway script cut the blocks and filtered the imports. The old and new code gave the same states for 60 seeds, with and without pre-selection, at launch and up to 9 cycles later.
+- **Seed salt:** the `test:seeds` mock on `rules.ts` didn't need to change, as every caller takes `createGame` from there. A test that imports it from `gameInit.ts` directly would not be salted.
