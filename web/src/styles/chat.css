@@ -527,16 +527,21 @@
 .entry-speech > .entry-marker {
   justify-content: flex-end;
 }
+/* The bubble look, shared with the speech bubbles over heads in the room view (iso.css), which have no tail. */
 .entry-bubble,
-.entry-wide-card {
+.entry-wide-card,
+.speech-bubble {
   --bubble-edge: rgb(23 27 92 / 0.45);
   --bubble-bg: #fff;
-  position: relative;
-  padding: var(--space-1) var(--space-2);
   background: var(--bubble-bg);
   color: #171b5c;
   border: 1px solid var(--bubble-edge);
   border-radius: 8px;
+}
+.entry-bubble,
+.entry-wide-card {
+  position: relative;
+  padding: var(--space-1) var(--space-2);
 }
 .entry-bubble,
 .entry-wide-card {

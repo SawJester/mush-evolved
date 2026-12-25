@@ -190,7 +190,8 @@
   }
 }
 
-/* Speech bubbles over a head (useSpeechBubbles): global chat, oldest on top, newest nearest the head. */
+/* Speech bubbles over a head (useSpeechBubbles): global chat, oldest on top, newest nearest the head. Their colours,
+   edge and radius are the iTrackie's bubbles' (chat.css), their text tokens the light card's (cut-card.css). */
 .speech-bubbles {
   position: absolute;
   left: 50%;
@@ -212,11 +213,6 @@
   padding: 2px 6px;
   font-size: 11px;
   line-height: 14px;
-  /* The bottom-nav card look: panel rim and radius over the darkened panel fill. */
-  color: var(--text);
-  background: color-mix(in srgb, var(--panel-fill) 55%, black);
-  border: 1px solid var(--panel-rim);
-  border-radius: var(--panel-radius);
   overflow-wrap: anywhere;
   /* Pops in, then fades over its last 0.8s; --bubble-ms (set in IsoRoom) is how long it lives. */
   animation:

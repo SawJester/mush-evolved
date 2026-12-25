@@ -52,7 +52,7 @@
   --pick-hover-bg: rgb(255 255 255 / 0.08);
   --pick-on-bg: var(--chrome-2);
   --pick-on-edge: var(--highlight);
-  /* Chat mentions (#637): dark-panel look (speech bubbles, notes preview). Redefined in cut-card.css for the light card. */
+  /* Chat mentions (#637): dark-panel look (notes preview). Redefined in cut-card.css for the light card and speech bubbles. */
   --mention-bg: rgb(79 195 247 / 0.22);
   --mention-text: #8ee0ff;
   --mention-self-bg: rgb(245 197 66 / 0.24);

@@ -9763,3 +9763,7 @@ The owner asked that Spend time together and Do the thing contaminate only if th
 
 - The skill tables became one `####` section per skill. The wiki build now writes the page as MDX and adds each skill's icon and page link from the skill's English name in the heading, so the doc stays plain Markdown on GitHub. A test fails if a skill heading doesn't match a name in the game.
 - Correction along the way: the doc said "Radio Pirate", but the game's name is Radio Piracy. Importing all of `@mush2/shared` from the plain Node build script failed (JSON import attributes), so it imports `skills.ts` directly.
+
+## 2026-12-24: Room view speech bubbles match the iTrackie's
+
+The owner asked for the bubbles over people's heads to use the iTrackie bubbles' colouring, without the tail. Both now share one CSS rule (white fill, indigo text, edge and radius), and the light card's text and mention colours apply inside them.
