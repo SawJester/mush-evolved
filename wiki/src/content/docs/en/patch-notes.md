@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.24.4
+
+- Misc UI updates
+
 ## 2026.12.24.3
 
 - NERON project contributions made by people together in the Nexus now count as one shared session, so taking turns is no longer needed to avoid the repeat penalty.
