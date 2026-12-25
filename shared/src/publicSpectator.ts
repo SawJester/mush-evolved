@@ -3,15 +3,16 @@
 // 2026-12-25). A dead Mush watching a teammate is spectatorView.ts.
 //
 // Everything here takes the DELAYED full view, four cycles old (#845), and decides from it alone: which room, which
-// channels, which messages and which ticks. Never pass it the live state. This is the only door from a running game to
-// the replay's room camera (replayView.ts), which Biome keeps out of `server/src`; all-seeing is fixed off.
+// channels, which messages and which ticks. Never pass it the live state. The one thing newer than the delayed state is
+// a count of room chat messages per room, which breaks the camera's ties (owner, 2026-12-25). This is the only door
+// from a running game to the replay's room camera (replayView.ts), which Biome keeps out of `server/src`; all-seeing is
+// fixed off.
 
-import { actionItemType, actionVisibility } from "./actions.ts";
 import { chatPageOf } from "./chat.ts";
 import { daedalusRooms } from "./fire.ts";
-import { stateOfFull, type FullView } from "./fullView.ts";
+import type { FullView } from "./fullView.ts";
 import { replayChatPage, replayRoomChatAccess, roomViewFor } from "./replayView.ts";
-import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerId, PlayerView, RoomId } from "./types.ts";
+import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerView, RoomId } from "./types.ts";
 
 /** How long the camera stays on a room before it may move, in game time (ms). */
 export const CAMERA_STAY_MS = 60_000;
@@ -22,66 +23,68 @@ export interface SpectatorCamera {
   since: number;
 }
 
-/**
- * The camera at `state`, given where it was (`previous`; null when it has no room yet): the room of the ship with the
- * most living people. It moves only to a room with strictly more people than its own, and stays at least
- * `CAMERA_STAY_MS`. Ties go to the first room in ship order. Crafts, planets and space aren't rooms of the ship.
- * Returns `previous` itself when the camera stays.
- */
-export function busiestRoom(state: Readonly<Pick<GameState, "config" | "players" | "now">>, previous: Readonly<SpectatorCamera> | null): SpectatorCamera {
-  if (previous && state.now - previous.since < CAMERA_STAY_MS) return previous;
-  const people = (room: RoomId) => state.players.filter((p) => p.alive && p.room === room).length;
-  const rooms = daedalusRooms(state as GameState);
-  let best = previous?.room ?? rooms[0]!;
-  let most = people(best);
-  for (const room of rooms) {
-    const count = people(room);
-    if (count > most) [best, most] = [room, count];
-  }
-  return previous?.room === best ? previous : { room: best, since: state.now };
-}
+/** Fewer living people than this in a room, and it is never shown (owner, 2026-12-25). */
+const MIN_PEOPLE = 2;
+
+const peopleIn = (state: Readonly<Pick<GameState, "players">>, room: RoomId): number => state.players.filter((p) => p.alive && p.room === room).length;
 
 /**
- * The view every spectator of the ship gets with the camera on `room`, or null once the game has ended (its end screen
- * names accounts and roles; the replay takes over). Log line and chat message ids are left out as in `viewFor`: a gap
- * in them would show that something hidden was written.
+ * The camera at `state`, given where it was (`previous`; null when it had no room): the room of the ship with the most
+ * living people, or null when no room has two. Crafts, planets and space aren't rooms of the ship.
+ *
+ * It moves only to a room with strictly more people than its own, and stays at least `CAMERA_STAY_MS`, but leaves at
+ * once when its own room drops below two. When it picks between tied rooms, the one with more messages in `chatAhead`
+ * wins, then the first in ship order. `chatAhead` is how many room chat messages each room gets between the delayed
+ * state and the present (absent is 0): counts only, never the messages. Returns `previous` itself when the camera stays.
+ */
+export function busiestRoom(
+  state: Readonly<Pick<GameState, "config" | "players" | "now">>,
+  previous: Readonly<SpectatorCamera> | null,
+  chatAhead: Readonly<Partial<Record<RoomId, number>>>,
+): SpectatorCamera | null {
+  const current = previous ? peopleIn(state, previous.room) : 0;
+  const settled = previous !== null && current >= MIN_PEOPLE;
+  if (settled && state.now - previous.since < CAMERA_STAY_MS) return previous;
+  const atLeast = settled ? current + 1 : MIN_PEOPLE;
+  let best: { room: RoomId; people: number; chat: number } | null = null;
+  for (const room of daedalusRooms(state as GameState)) {
+    const people = peopleIn(state, room);
+    if (people < atLeast) continue;
+    const chat = chatAhead[room] ?? 0;
+    if (!best || people > best.people || (people === best.people && chat > best.chat)) best = { room, people, chat };
+  }
+  if (best) return { room: best.room, since: state.now };
+  return settled ? previous : null;
+}
+
+/** Whether spectators may be shown `room` at all: the game is running, and the room isn't empty or down to one person. */
+const canShow = (full: Readonly<FullView>, room: RoomId): boolean => full.phase === "playing" && peopleIn(full, room) >= MIN_PEOPLE;
+
+/**
+ * The view every spectator of the ship gets with the camera on `room`. Null once the game has ended (its end screen
+ * names accounts and roles; the replay takes over), and for a room with fewer than two living people, which
+ * `busiestRoom` never picks: a secret action's busy bar there would have no witness. With no room to show,
+ * spectators get no view at all, only that there is none (#845). Log line and chat message ids are left out as in
+ * `viewFor`: a gap in them would show that something hidden was written.
  */
 export function publicSpectatorView(full: Readonly<FullView>, room: RoomId): PlayerView | null {
-  if (full.phase !== "playing") return null;
+  if (!canShow(full, room)) return null;
   const { view } = roomViewFor(full, room, false);
-  const unseen = unwitnessedBusy(stateOfFull(full), room);
   return {
     ...view,
-    players: view.players.map((p) => {
-      if (p.id !== unseen) return p;
-      const { busy: _busy, ...rest } = p;
-      return rest;
-    }),
     log: view.log.map(({ id: _id, ...line }) => line),
     chat: view.chat.map(({ id: _id, ...line }) => line),
   };
 }
 
 /**
- * Who is alone in `room` and busy with a secret or covert action, if anyone. A person standing there would see the bar,
- * but would also be a witness; the spectator isn't one, so the bar would show an action nobody aboard knows of.
- */
-function unwitnessedBusy(state: Readonly<GameState>, room: RoomId): PlayerId | undefined {
-  const here = state.players.filter((p) => p.alive && p.room === room);
-  const [actor] = here;
-  // An Outcast's secret actions are public room history anyway (anathema.ts).
-  if (here.length !== 1 || !actor?.current || actor.outcastBy !== undefined) return undefined;
-  const { action } = actor.current;
-  return actionVisibility(action.type, actor, actionItemType(state.items, action)) === "public" ? undefined : actor.id;
-}
-
-/**
  * Where page `page` of `channel` is for a spectator with the camera on `room` (as `chatPageSource` for a seat): in the
  * delayed view, in storage, or null when they may not have it (a channel they can't see now, a page not begun at the
- * delayed state, or an ended game). One null for every refusal. Read storage only after this says "stored".
+ * delayed state, or a room or game `publicSpectatorView` refuses). One null for every refusal. Read storage only after
+ * this says "stored".
  */
 export function publicSpectatorPageSource(full: Readonly<FullView>, room: RoomId, channel: ChannelId, page: number): "state" | "stored" | null {
-  if (full.phase !== "playing" || !Number.isSafeInteger(page) || page < 0) return null;
+  if (!canShow(full, room) || !Number.isSafeInteger(page) || page < 0) return null;
   const access = replayRoomChatAccess(full, room, false);
   if (access === "all" || !("channels" in access) || !access.channels.has(channel)) return null;
   const count = full.chatSeq[channel] ?? 0;

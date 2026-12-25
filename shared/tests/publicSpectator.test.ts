@@ -5,7 +5,7 @@ import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { ICARUS_CRAFT, lostPlace, spacePlace } from "../src/patrol.ts";
 import { busiestRoom, CAMERA_STAY_MS, publicSpectatorPage, publicSpectatorPageSource, publicSpectatorView } from "../src/publicSpectator.ts";
 import { createGame, viewFor } from "../src/rules.ts";
-import type { Action, ChannelId, ChatMessage, GameState } from "../src/types.ts";
+import type { ChannelId, ChatMessage, GameState } from "../src/types.ts";
 import { endGame } from "../src/victory.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
 
@@ -26,40 +26,49 @@ describe("busiestRoom", () => {
   const [first, second] = [HERE, ELSEWHERE].sort((a, b) => order.indexOf(a) - order.indexOf(b)) as [string, string];
 
   it("picks the room with the most living people, and the first in ship order on a tie", () => {
-    expect(busiestRoom(ship(first, second, second), null).room).toBe(second);
-    expect(busiestRoom(ship(second, first), null).room).toBe(first);
+    expect(busiestRoom(ship(first, first, second, second, second), null, {})?.room).toBe(second);
+    expect(busiestRoom(ship(second, second, first, first), null, {})?.room).toBe(first);
+  });
+
+  it("never picks a room with one person, and has no room when none has two", () => {
+    expect(busiestRoom(ship(first, second), null, { [first]: 5 })).toBeNull();
+    expect(busiestRoom(ship(first, second, second), null, { [first]: 5 })?.room).toBe(second);
+    expect(busiestRoom(ship(ICARUS_CRAFT, ICARUS_CRAFT), null, {})).toBeNull();
   });
 
   it("doesn't count the dead or anyone off the ship", () => {
-    const s = ship(HERE, ELSEWHERE, ELSEWHERE);
-    player(s, "p1").alive = false;
+    const s = ship(HERE, HERE, ELSEWHERE, ELSEWHERE, ELSEWHERE);
     player(s, "p2").alive = false;
-    expect(busiestRoom(s, null).room).toBe(HERE);
-    expect(busiestRoom(ship(HERE, ICARUS_CRAFT, ICARUS_CRAFT), null).room).toBe(HERE);
-    expect(busiestRoom(ship(HERE, "PATROL_SHIP_A_0", "PATROL_SHIP_A_0"), null).room).toBe(HERE);
-    expect(busiestRoom(ship(HERE, lostPlace("p1"), spacePlace("p2")), null).room).toBe(HERE);
+    player(s, "p3").alive = false;
+    expect(busiestRoom(s, null, {})?.room).toBe(HERE);
+    for (const away of [ICARUS_CRAFT, "PATROL_SHIP_A_0"]) expect(busiestRoom(ship(HERE, HERE, away, away, away), null, {})?.room, away).toBe(HERE);
+    expect(busiestRoom(ship(HERE, HERE, lostPlace("p2"), spacePlace("p3")), null, {})?.room).toBe(HERE);
   });
 
-  it("stays on a tie, and moves for strictly more people", () => {
+  it("breaks a tie by the room chat still to come, but never ahead of more people", () => {
+    expect(busiestRoom(ship(first, first, second, second), null, { [first]: 1, [second]: 2 })?.room).toBe(second);
+    expect(busiestRoom(ship(first, first, first, second, second), null, { [second]: 9 })?.room).toBe(first);
+  });
+
+  it("stays on a tie, even with more chat elsewhere, and moves for strictly more people", () => {
     const at = { room: second, since: 0 };
-    const tie = { ...ship(first, second), now: CAMERA_STAY_MS };
-    expect(busiestRoom(tie, at)).toBe(at);
-    const more = { ...ship(first, first, second), now: CAMERA_STAY_MS };
-    expect(busiestRoom(more, at)).toEqual({ room: first, since: CAMERA_STAY_MS });
+    const tie = { ...ship(first, first, second, second), now: CAMERA_STAY_MS };
+    expect(busiestRoom(tie, at, { [first]: 9 })).toBe(at);
+    const more = { ...ship(first, first, first, second, second), now: CAMERA_STAY_MS };
+    expect(busiestRoom(more, at, {})).toEqual({ room: first, since: CAMERA_STAY_MS });
   });
 
   it("moves at most once a minute of game time", () => {
     const at = { room: second, since: 1000 };
-    const s = ship(first, first, second);
-    expect(busiestRoom({ ...s, now: 1000 + CAMERA_STAY_MS - 1 }, at)).toBe(at);
-    expect(busiestRoom({ ...s, now: 1000 + CAMERA_STAY_MS }, at).room).toBe(first);
+    const s = ship(first, first, first, second, second);
+    expect(busiestRoom({ ...s, now: 1000 + CAMERA_STAY_MS - 1 }, at, {})).toBe(at);
+    expect(busiestRoom({ ...s, now: 1000 + CAMERA_STAY_MS }, at, {})?.room).toBe(first);
   });
 
-  it("stays where it is when nobody is aboard", () => {
-    const s = { ...ship(ICARUS_CRAFT, ICARUS_CRAFT), now: CAMERA_STAY_MS };
-    const at = { room: ELSEWHERE, since: 0 };
-    expect(busiestRoom(s, at)).toBe(at);
-    expect(order).toContain(busiestRoom(s, null).room);
+  it("leaves a room that drops to one person at once, for another or for none", () => {
+    const at = { room: second, since: 1000 };
+    expect(busiestRoom({ ...ship(first, first, second), now: 1001 }, at, {})).toEqual({ room: first, since: 1001 });
+    expect(busiestRoom({ ...ship(first, second), now: 1001 }, at, {})).toBeNull();
   });
 });
 
@@ -95,25 +104,23 @@ describe("publicSpectatorView", () => {
     expect(on.unidentified).toEqual([]);
   });
 
-  describe("busy bars", () => {
-    const busy = (s: GameState, action: Action) => {
-      player(s, "p0").current = { action, since: 1, until: 2, adjustment: { ap: 0, mp: 0 } };
-      return publicSpectatorView(full(s), HERE)!.players.find((p) => p.id === "p0")!.busy;
-    };
-    const secret: Action = { type: "sabotage", equipment: "x" };
-    const open: Action = { type: "repair", equipment: "x" };
+  it("shows the busy bar of a secret action, which someone else in the room can see too", () => {
+    const s = ship(HERE, HERE);
+    player(s, "p0").current = { action: { type: "sabotage", equipment: "x" }, since: 1, until: 2, adjustment: { ap: 0, mp: 0 } };
+    expect(publicSpectatorView(full(s), HERE)!.players.find((p) => p.id === "p0")!.busy).toEqual({ since: 1, until: 2 });
+  });
 
-    it("hides a secret action nobody is there to witness", () => {
-      expect(busy(ship(HERE, ELSEWHERE), secret)).toBeUndefined();
-      const deadWitness = ship(HERE, HERE);
-      player(deadWitness, "p1").alive = false;
-      expect(busy(deadWitness, secret)).toBeUndefined();
-    });
-
-    it("shows a witnessed secret action, and a public one always", () => {
-      expect(busy(ship(HERE, HERE), secret)).toEqual({ since: 1, until: 2 });
-      expect(busy(ship(HERE, ELSEWHERE), open)).toEqual({ since: 1, until: 2 });
-    });
+  it("is null for a room with fewer than two living people, and so are its chat pages", () => {
+    const s = ship(HERE, HERE, ELSEWHERE);
+    s.chat = [{ id: 1, seq: 0, cycle: 1, channel: "global", from: "p1", isBot: false, text: "x" }];
+    s.chatSeq = { global: 1 };
+    s.nextChatId = 2;
+    expect(publicSpectatorPage(full(s), HERE, "global", 0)).toHaveLength(1);
+    expect(publicSpectatorView(full(s), ELSEWHERE)).toBeNull();
+    expect(publicSpectatorPage(full(s), ELSEWHERE, "global", 0)).toBeNull();
+    player(s, "p1").alive = false;
+    expect(publicSpectatorView(full(s), HERE)).toBeNull();
+    expect(publicSpectatorPage(full(s), HERE, "global", 0)).toBeNull();
   });
 
   it("is null once the game has ended, whose view names accounts and roles", () => {
