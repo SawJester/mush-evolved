@@ -10,9 +10,11 @@ describe("UI scale preference", () => {
 });
 
 describe("Auto UI scale", () => {
-  it("scales by the smaller side against 1360x675, snapped down and capped at 150%", () => {
+  it("picks the largest step whose minimum window fits, capped at 150%", () => {
     expect(autoStep(1366, 768)).toBe("100"); // laptop
-    expect(autoStep(1600, 800)).toBe("112.5");
+    expect(autoStep(1536, 800)).toBe("125"); // 1920x1200 laptop at 125% Windows scaling
+    expect(autoStep(1536, 770)).toBe("112.5"); // the same with a taller toolbar
+    expect(autoStep(1500, 900)).toBe("100"); // tall but narrow: width decides
     expect(autoStep(1920, 950)).toBe("125"); // 1080p at 100% Windows scaling
     expect(autoStep(2048, 1018)).toBe("150"); // 1440p at 125% Windows scaling
     expect(autoStep(2048, 1000)).toBe("125"); // a taller toolbar
