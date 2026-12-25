@@ -1,0 +1,143 @@
+---
+// A disease's, disorder's or injury's page, generated at build time from `shared` for every language: the game's
+// name, icon, kind and effect lines, then the facts fixed for every game (`wikiDiseaseFacts`): how long it lasts, how a
+// disease spreads, where it can come from, the weapons that cause an injury and the injuries it upgrades from or to,
+// then any hand-written prose. Every number comes from the rules.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiItemUrl, wikiUrl } from "@mush2/shared";
+import { statusIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { actionName, diseaseEffects, diseaseFacts, diseaseName, diseasePages, gameText, itemIcon, itemName, percent, skillName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => diseasePages.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const t = (key: string, values?: Record<string, unknown>) => Astro.locals.t(key as never, values as never) as string;
+const facts = diseaseFacts(id);
+const effects = diseaseEffects(lang, id);
+
+const details: string[] = [];
+if (facts.duration) {
+  const { min, max } = facts.duration;
+  details.push(min === max ? t("wiki.lastsExactly", { count: min }) : t("wiki.lasts", { min, max }));
+} else {
+  details.push(t("wiki.noWearOff"));
+}
+if (facts.immunityCycles) details.push(t("wiki.immunity", { count: facts.immunityCycles }));
+if (facts.kind === "disease") details.push(t("wiki.mushCarrier"));
+if (facts.sanityBelow !== undefined) details.push(t("wiki.sanityBelow", { count: facts.sanityBelow }));
+
+const spread: string[] = [];
+if (facts.spread?.touch) spread.push(t("wiki.spreadTouch", { dtt: actionName(lang, "dtt"), stt: actionName(lang, "stt") }));
+if (facts.spread?.encounter !== undefined) spread.push(t("wiki.spreadEncounter", { percent: percent(lang, facts.spread.encounter) }));
+if (facts.spread?.cycle !== undefined) spread.push(t("wiki.spreadCycle", { percent: percent(lang, facts.spread.cycle) }));
+
+const sourceText: Record<string, () => string> = {
+  incident: () => t("wiki.source.incident"),
+  expedition_event: () => t("wiki.source.expedition_event"),
+  expedition_fight: () => t("wiki.source.expedition_fight", { percent: percent(lang, DEFAULT_CONFIG.expedition.combatDiseaseChance) }),
+  bacteriophilia: () => t("wiki.source.bacteriophilia", { action: actionName(lang, "give_disease"), skill: skillName(lang, "bacterial_contact") }),
+  alien_fruit: () => t("wiki.source.alien_fruit"),
+  failed_surgery: () => t("wiki.source.failed_surgery", { action: actionName(lang, "surgery") }),
+  spoiled_food: () => t("wiki.source.spoiled_food"),
+};
+const hasSources = facts.sources.length > 0 || facts.weapons.length > 0;
+
+const related: { label: string; ids: string[] }[] = [
+  { label: t("wiki.upgradesTo"), ids: facts.upgradesTo ? [facts.upgradesTo] : [] },
+  { label: t("wiki.upgradedFrom"), ids: facts.upgradedFrom },
+  { label: t("wiki.cancels"), ids: facts.cancels },
+  { label: t("wiki.cancelledBy"), ids: facts.cancelledBy },
+].filter((r) => r.ids.length > 0);
+
+const headings = [
+  { depth: 2, slug: "details", text: t("wiki.facts") },
+  ...(spread.length > 0 ? [{ depth: 2, slug: "spread", text: t("wiki.spread") }] : []),
+  ...(hasSources ? [{ depth: 2, slug: "sources", text: t("wiki.sources") }] : []),
+  ...(related.length > 0 ? [{ depth: 2, slug: "related", text: t("wiki.relatedInjuries") }] : []),
+];
+---
+
+<StarlightPage frontmatter={{ title: diseaseName(lang, id) }} headings={headings}>
+  <div class="wiki-card">
+    <img class="wiki-skill-icon" src={statusIcon(id)} alt="" />
+    <p>{gameText(lang, `tag.${facts.kind}`)}</p>
+  </div>
+
+  {
+    effects.length > 0 && (
+      <ul>
+        {effects.map((line) => (
+          <li>
+            <RichText text={line} lang={lang} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <h2 id="details">{t("wiki.facts")}</h2>
+  <ul>{details.map((line) => <li>{line}</li>)}</ul>
+
+  {
+    spread.length > 0 && (
+      <>
+        <h2 id="spread">{t("wiki.spread")}</h2>
+        <ul>{spread.map((line) => <li>{line}</li>)}</ul>
+      </>
+    )
+  }
+
+  {
+    hasSources && (
+      <>
+        <h2 id="sources">{t("wiki.sources")}</h2>
+        <ul>
+          {facts.sources.map((source) => (
+            <li>{source === "alien_fruit" ? <a href={wikiUrl(lang, "items", "alien_fruit")}>{sourceText[source]!()}</a> : sourceText[source]!()}</li>
+          ))}
+        </ul>
+        {facts.weapons.length > 0 && (
+          <>
+            <p>{t("wiki.weapons")}</p>
+            <ul class="wiki-list">
+              {facts.weapons.map((type) => (
+                <li>
+                  {itemIcon(type) && <img src={itemIcon(type)} alt="" />}
+                  <a href={wikiItemUrl(lang, type)}>{itemName(lang, type)}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </>
+    )
+  }
+
+  {
+    related.length > 0 && (
+      <>
+        <h2 id="related">{t("wiki.relatedInjuries")}</h2>
+        {related.map(({ label, ids }) => (
+          <>
+            <p>{label}</p>
+            <ul class="wiki-list">
+              {ids.map((other) => (
+                <li>
+                  <img src={statusIcon(other)} alt="" />
+                  <a href={wikiUrl(lang, "diseases", other)}>{diseaseName(lang, other)}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
+      </>
+    )
+  }
+
+  <Prose lang={lang} section="diseases" id={id} />
+</StarlightPage>

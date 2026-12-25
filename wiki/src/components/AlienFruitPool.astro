@@ -3,7 +3,7 @@
 // at launch, with its score, and how the score bounds a species and sets its grow time (`wikiAlienFruitPool`). A hybrid
 // draws from the same effects, inherited from its parents, with its own score range and a grow-time cap. Only the pool
 // is shown: which species or hybrid drew what is decided per ship and never appears. Names are the game's own strings.
-import { DEFAULT_CONFIG, wikiAlienFruitPool } from "@mush2/shared";
+import { DEFAULT_CONFIG, wikiAlienFruitPool, wikiUrl } from "@mush2/shared";
 import { gameText, percent } from "../game.ts";
 import RichText from "./RichText.astro";
 
@@ -85,7 +85,7 @@ const keep = percent(lang, pool.hybrid.keepChance);
       {
         pool.diseases.map((d) => (
           <tr>
-            <td>{gameText(lang, `status.${d.id}`) ?? d.id}</td>
+            <td><a href={wikiUrl(lang, "diseases", d.id)}>{gameText(lang, `status.${d.id}`) ?? d.id}</a></td>
             <td>{d.score[0] === d.score[1] ? signed(d.score[0]) : t("wiki.scoreRange", { min: signed(d.score[0]), max: signed(d.score[1]) })}</td>
           </tr>
         ))

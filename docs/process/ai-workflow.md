@@ -9775,3 +9775,9 @@ The owner asked for the bubbles over people's heads to use the iTrackie bubbles'
 ## 2026-12-24: "Start of game history" reworked onto a game property (replaces the entry above)
 
 The owner rejected the first version, which drew the `crewWakes` log line as a divider, and asked for it to work like the other dividers, from a game property. Now `GameState.startCycle` (the launch cycle, already a `createGame` argument) is kept and sent in every view, `windowDividers` draws the game's start from it, and the `crewWakes` line is gone. `STATE_VERSION` 128 takes `startCycle` from the old line and removes it, so running games and recorded replays follow. Lesson: a special-cased log key was the smaller diff but the wrong model; the existing dividers already showed the pattern. Also noted: starting several vitest suites at once overloaded the machine and caused false timeouts; `verify` schedules them itself.
+
+## 2026-12-24: Wiki disease pages
+
+- Added a `diseases` wiki section: one generated page per disease, disorder and injury (63 per language), from `wikiDiseaseFacts` (`shared/src/wikiDiseases.ts`), with the game's own names, icons and effect text, and facts read from the config (duration, contagion, sources from the config pools, weapons that cause an injury, injury upgrades and cancels). Linked the alien and hybrid fruit disease tables and the weapon hit/miss injuries to these pages.
+- What worked: reusing the skill and item page pattern (shared facts function, tested in shared, rendered by an Astro route) kept every fact derived, not typed.
+- Needed care: sources are scattered (some diseases come from another disease's own effect), so the page lists only the config pools plus failed surgery and spoiled food, and never claims the list is complete. The running `astro dev` had to be restarted to pick up the new i18n schema keys. The first `verify` run was piped through `tail`, which hid the failing tests' names; the second saved the full output.
