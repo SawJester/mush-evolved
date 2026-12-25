@@ -42,6 +42,7 @@ import { CELLS_PER_SECOND } from "../useWalkers.ts";
 import { ESP, espPulse, FLASH, filterKey, flashAmount, GLITCH, glitchAt, glitchPatch, glitchStill, lookOf, selectionPulse } from "./effects.ts";
 import { cutawayFilter, EspFilters, FlashFilter, GlitchFilter, lookFilter } from "./filters.ts";
 import { RoomFire } from "./fire.ts";
+import { RoomGas } from "./gas.ts";
 import { RoomSmoke } from "./smoke.ts";
 import { sceneDrawn } from "../../sceneDrawn.ts";
 import { timed } from "../../perfMarks.ts";
@@ -321,6 +322,7 @@ export class PixiRenderer {
   private readonly outlines = new Container();
   private readonly fire = new RoomFire();
   private readonly smoke = new RoomSmoke();
+  private readonly gas = new RoomGas();
   private readonly drawn = new Map<string, Drawn>();
   private groundOrder: Drawn[] = [];
   private order: Drawn[] = [];
@@ -459,8 +461,10 @@ export class PixiRenderer {
       if (this.destroyed) return;
       const fireTextures = Array.from({ length: 6 }, (_, i) => frameTexture(base, `fx_fire_${i}`, 5 + i * 3, 0, 3, 3));
       this.fire.setTextures(fireTextures);
-      this.smoke.setTexture(frameTexture(base, "fx_smoke", 240, 48, 16, 16));
-      if (this.fire.active || this.smoke.active) this.requestRender();
+      const puff = frameTexture(base, "fx_smoke", 240, 48, 16, 16);
+      this.smoke.setTexture(puff);
+      this.gas.setTexture(puff);
+      if (this.fire.active || this.smoke.active || this.gas.active) this.requestRender();
     });
     const layer = (texture: Texture, size: number, parallax: number, rate: number): SkyLayer => ({
       sprite: new TilingSprite({ texture, width: this.app.screen.width, height: this.app.screen.height }),
@@ -641,6 +645,8 @@ export class PixiRenderer {
     else this.fire.unsetFire();
     if (scene.smoke.length) this.smoke.setSmoke(scene.room, scene.smoke);
     else this.smoke.unsetSmoke();
+    if (scene.gas) this.gas.setGas(scene.room, scene.gas);
+    else this.gas.unsetGas();
     this.arrange(this.sprites, this.withParticles(scene, sprites));
     for (const [key, d] of this.drawn) {
       if (seen.has(key)) continue;
@@ -703,11 +709,11 @@ export class PixiRenderer {
   }
 
   /**
-   * The sprites layer's children: its sprites, with each fire or smoke layer placed at its spot in the
-   * paint order. Indices in `scene.fire` and `scene.smoke` count every scene sprite, floors included.
+   * The sprites layer's children: its sprites, with each fire, smoke or gas layer placed at its spot in the
+   * paint order. Indices in `scene.fire`, `scene.smoke` and `scene.gas` count every scene sprite, floors included.
    */
   private withParticles(scene: Scene, sprites: readonly Drawn[]): Container[] {
-    if (!scene.fire.length && !scene.smoke.length) return sprites.flatMap(withFocus);
+    if (!scene.fire.length && !scene.smoke.length && !scene.gas) return sprites.flatMap(withFocus);
     // The index among the non-floor sprites of each scene sprite position.
     const upTo = new Int32Array(scene.sprites.length + 1);
     scene.sprites.forEach((s, i) => {
@@ -723,6 +729,7 @@ export class PixiRenderer {
     };
     for (const c of scene.fire) addLayer(c.at, this.fire.layerFor(c.cell));
     for (const s of scene.smoke) addLayer(s.at, this.smoke.layerFor(s.key));
+    for (const c of scene.gas?.cells ?? []) addLayer(c.at, this.gas.layerFor(c.cell));
     const out: Container[] = [];
     sprites.forEach((d, i) => {
       out.push(...(before.get(i) ?? []), ...withFocus(d));
@@ -968,6 +975,7 @@ export class PixiRenderer {
     for (const g of this.glitches) g.filter.destroy();
     this.fire.destroy();
     this.smoke.destroy();
+    this.gas.destroy();
   }
 
   /** A color token from styles/tokens.css, as the page has it. */
@@ -1319,6 +1327,8 @@ export class PixiRenderer {
       this.smoke.update(dt, this.reducedMotion.matches);
       this.worldDirty = true;
     }
+    // Gas goes by the time since it started, not by steps.
+    if (this.gas.update(now, this.reducedMotion.matches)) this.worldDirty = true;
     if (!streams && !particles) this.lastTick = 0;
     const pulse = this.pulsing && !this.reducedMotion.matches;
     if (this.esp) {
@@ -1338,7 +1348,7 @@ export class PixiRenderer {
       if (skyMoved || this.dirty) this.placeSky();
       this.renderNow(this.worldDirty, now);
     }
-    const worldNeedsRaf = playing || pulse || selecting || bobs || particles || fades || flashes;
+    const worldNeedsRaf = playing || pulse || selecting || bobs || particles || this.gas.active || fades || flashes;
     if (worldNeedsRaf) {
       this.raf = requestAnimationFrame(this.tick);
     } else if (streams || this.dirty) {

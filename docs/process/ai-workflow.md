@@ -9937,3 +9937,11 @@ What needed correction: a new test caught the entry being added again and then r
 A new development cheat, `unlimitedAbilities`, clears a player's once-per-game and once-per-day skill marks (Transfer, Mass Mushification, Ceasefire and the rest of `ABILITY_USES` in `cheats.ts`) after each action, so no action needed a change. The assistant's choice: daily skills are included; ship-wide limits (spores per day) and limits that aren't skills are not. AP and spore costs still apply, as other cheats cover those.
 
 What needed care: a Transfer moves the player and their cheats to another body, so cheats are now also applied to the body the player ends up in, not just the one that acted.
+
+## 2026-12-25: Gas clouds for Mass Mushification
+
+Mass Mushification now fills every living player's own room with turning green clouds: 1.5 s in, 8 s held, 2 s out (the owner asked for the look and the 8 seconds; the fade lengths, the cloud count and the opacity are the assistant's choice). The server sends nothing new: the client starts it from the log line each player already gets. Fire's paint-order slots were reused, but not its particles, which are 3 px sparks; a cloud is a clump of the original's smoke puffs tinted with the disease icon's greens, so no art was made.
+
+What needed care: the gas goes by the log line's time, so a reload or a walk into another room continues it. A test caught clouds jumping to their starting angle on the first frame. Checked with unit tests and an offline picture of the clouds, not in the running game.
+
+Follow-up (owner): denser gas, one cloud per two floor cells (at most 120) at 0.18 opacity a puff, instead of 0.3 per cell (at most 48) at 0.3. One per cell was considered: affordable by estimate, but about six clouds deep everywhere, so an even fog.

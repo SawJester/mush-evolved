@@ -115,6 +115,15 @@ describe("describeScene", () => {
     ]);
   });
 
+  it("places gas clouds like fire, with when the gas started, and has none otherwise", () => {
+    const g = placed({ key: "t0", kind: "ground", order: 0 });
+    const table = placed({ key: "t1", kind: "entity", order: 1 });
+    expect(scene([g, table]).gas).toBeNull();
+    const s = scene([g, table], { gas: { start: 500, slots: [{ cell: { x: 0, y: 0 }, order: 1 }] } });
+    expect(s.gas).toEqual({ start: 500, cells: [{ cell: { x: 0, y: 0 }, x: 100, y: 58, at: 1 }] });
+    expect(s.fire).toEqual([]);
+  });
+
   it("fogs other rooms, lifting a selected or hovered reachable room", () => {
     const tile = placed({ room: NEXT });
     expect(only(scene([tile])).effect).toBe("fogged");

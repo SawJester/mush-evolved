@@ -152,6 +152,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   room's order (`SlotCell.scene`), as its own fire. Your room burns at the full rate; the neighbours share at most
   one large room's worth (`emitterBudget`, `NEIGHBOR_EMITTERS`), so many fires at whole-ship fog stay cheap.
   The slots cost up to about 2.6 ms per re-placement (the engine room, 382 cells), only while burning.
+- Mass Mushification gas (`gas.ts`, pure; `pixi/gas.ts`): `useGas` (`fx/`) reads the log line every living player gets, by its time, so
+  a reload or a room change picks it up. It fades in (1.5 s), holds 8 s and fades out (2 s) in your own room only. `gasCells` picks half the floor cells (12 to 120),
+  which share `placeWithSlots` with the fire (`Scene.gas`); each has one cloud of tinted `FX_SMOKE` puffs turning in
+  place, still with reduced motion.
 - Defaced room (#827): while `PlayerView.roomDefaced`, `describeScene` marks this room's tiles, doors and equipment
   `glitch` (`GLITCH_ROLES`), never people, bodies, drones or a neighbour's sprites. The Pixi renderer tears a patch of a few
   sprites at a time in short bursts, on three clocks with their own pace and phase (`GLITCH.clocks` in `pixi/effects.ts`, the numbers to

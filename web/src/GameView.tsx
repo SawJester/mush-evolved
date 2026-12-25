@@ -69,6 +69,7 @@ import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
+import { useGas } from "./fx/useGas.ts";
 import { allPeople } from "./viewPeople.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
@@ -375,6 +376,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
   const flashes = useDamageFlashes(view, snapWalks, observer);
+  // A Mass Mushification fills your room with gas for a few seconds.
+  const gas = useGas(view.log, clock, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
@@ -712,6 +715,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 layout={layout}
                 room={you.room}
                 onFire={view.roomOnFire}
+                gas={gas}
                 defaced={view.roomDefaced}
                 titleId={roomTitleId}
                 occupants={allPeople(view, observer)

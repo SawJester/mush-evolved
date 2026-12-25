@@ -25,6 +25,7 @@ import { CORPSE_ITEM, EQUIPMENT_TYPES, SUPPORT_DRONE_ITEM, doorOtherRoom, placed
 import type { Bubble } from "../scene/useSpeechBubbles.ts";
 import { useNames } from "../i18n/names.ts";
 import { LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
+import { gasCells } from "./gas.ts";
 import { roomAppearance } from "./roomAppearance.ts";
 import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
@@ -204,6 +205,7 @@ export function IsoRoom({
   turn,
   flashes,
   onFire,
+  gas = null,
   defaced,
   titleId,
 }: {
@@ -242,6 +244,8 @@ export function IsoRoom({
   selectedDoor: RoomId | null;
   /** Whether the room is currently on fire (PlayerView.roomOnFire). */
   onFire?: boolean;
+  /** When a Mass Mushification's gas started, by `performance.now()` (`useGas`), while it lasts. */
+  gas?: number | null;
   /** Whether the room is defaced this cycle (PlayerView.roomDefaced): its floor, walls, doors and equipment glitch. */
   defaced?: boolean;
   /** The id of the room's name, on the location plate over the room view (GameView): it labels the scene. */
@@ -570,8 +574,8 @@ export function IsoRoom({
   // whichever is in front covers the other. Display only: where people stand isn't game state.
   const nearbyKey = JSON.stringify(Object.entries(nearby).map(([r, os]) => [r, os?.map((o) => o.id)]));
   // biome-ignore lint/correctness/useExhaustiveDependencies: occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, walkersKey, flownKey and leavers stand in for occupants, corpses, drones, hostiles, nearby, walkers, flown ships and those walking out: positions only change when who or what is where changes.
-  const { scene, sprites, spriteKeys, neighborSprites, neighbors, box, ownCells, fireSlots } = useMemo(() => {
-    if (!roomLayout || !prepared) return { scene: [], sprites: [], spriteKeys: new Set<string>(), neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined };
+  const { scene, sprites, spriteKeys, neighborSprites, neighbors, box, ownCells, fireSlots, gasSlots } = useMemo(() => {
+    if (!roomLayout || !prepared) return { scene: [], sprites: [], spriteKeys: new Set<string>(), neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined, gasSlots: undefined };
     const flown = new Set(flownKey.split(","));
     const actors = [
       ...drawnPeople.map((o, i) => ({
@@ -595,13 +599,16 @@ export function IsoRoom({
     });
     const floorCells = new Set(roomLayout.tiles.filter((t) => t.kind === "ground").map((t) => `${t.x},${t.y}`));
     // A room on fire burns all over its floor, each cell at its own place in the paint order.
-    const burning: SlotCell[] = onFire ? [...floorCells].map((c) => c.split(",").map(Number)).map(([x, y]) => ({ x: x!, y: y! })) : [];
+    const floor: SlotCell[] = onFire || gas !== null ? [...floorCells].map((c) => c.split(",").map(Number)).map(([x, y]) => ({ x: x!, y: y! })) : [];
+    const burning: SlotCell[] = onFire ? [...floor] : [];
     // So does a neighbour with a reported fire, on its own floor (its scene is its index after this room).
     prepared.rooms.forEach(({ room: n, dx, dy }, i) => {
       if (!burningNeighbors?.has(n.id as RoomId)) return;
       for (const t of n.tiles) if (t.kind === "ground") burning.push({ x: t.x + dx, y: t.y + dy, scene: i + 1, room: n.id });
     });
-    const placed = placeWithSlots(prepared.scene, [actors, ...neighbors.map((n) => n.actors)], burning);
+    // Gas hangs over some of this room's floor, its clouds' slots after the fire's.
+    const clouds = gas !== null ? gasCells(floor, Math.round(gas)) : [];
+    const placed = placeWithSlots(prepared.scene, [actors, ...neighbors.map((n) => n.actors)], [...burning, ...clouds]);
     const scene = placed.sprites
       .filter((s) => !(s.room === room ? hidden.here : hidden.elsewhere).has(s.slice))
       .filter((s) => s.room !== room || !flown.has(s.key))
@@ -622,8 +629,8 @@ export function IsoRoom({
     }
     // For looking up whether a drawn sprite is this room's (`anchors`) without scanning `sprites` each time (#196).
     const spriteKeys = new Set(sprites.map((s) => s.key));
-    return { scene, sprites, spriteKeys, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots : undefined };
-  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hidden, flownKey, leavers, onFire, burningNeighbors]);
+    return { scene, sprites, spriteKeys, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots.slice(0, burning.length) : undefined, gasSlots: clouds.length ? placed.slots.slice(burning.length) : undefined };
+  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hidden, flownKey, leavers, onFire, burningNeighbors, gas]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
   // The camera keeps you centred, even near a room's edges (the neighbours fill the space around it,
@@ -811,11 +818,12 @@ export function IsoRoom({
         planet,
         turn,
         fireSlots,
+        gas: gas !== null && gasSlots ? { start: gas, slots: gasSlots } : null,
         flashes,
         defaced,
         kept,
       })),
-    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes, defaced, kept],
+    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, gas, gasSlots, flashes, defaced, kept],
   );
   // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {

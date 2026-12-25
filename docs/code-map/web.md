@@ -50,6 +50,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 ## fx/
 
 - `fx/` (#708): the red damage flash. `damageFlash.ts` (pure): `damagedBy(log, view)` maps new public combat lines in your room to actor ids (player id, or `npc:` + `hostileId`, which hostile log params carry since #708), using the weapon outcomes in `DEFAULT_CONFIG.weapons.types`; `addFlashes` merges hits within `FLASH_GAP_MS`; `flashStep` wraps `announce.ts` `freshIn` and emits nothing on the first view, a new body, a room change or a replay snap. `useDamageFlashes.ts`: per-actor flash counts (raise-only) for `GameView`, passed through `IsoRoom` to `SceneSprite.flash`; the Pixi side is `FlashFilter` (`iso/pixi/filters.ts`) and `flashAmount` (`iso/pixi/effects.ts`, 0 with reduced motion). `prefs.ts`: the "Damage flash" setting (`mush2.damageFlash`, on by default).
+- `useGas.ts`: when the gas of a Mass Mushification started, from the log line's time, for `GameView` to pass through `IsoRoom` to `Scene.gas`; timing and cloud cells in `iso/gas.ts`, drawn by `RoomGas` (`iso/pixi/gas.ts`).
 
 ## hud/
 
