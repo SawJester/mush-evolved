@@ -9802,3 +9802,7 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 ### 2026-12-24: Terrence's standing pose in chat
 
 The 2026-12-21 fix reached only the iso view. Every other full-body crew sprite already used `standingSprite` (cast sheet) except the chat avatar (`CrewAvatar`), which drew the walk strip's first frame. `hasKeyedStrip` became `standsOnStrip`, which also reads `STANDS_FROM_CAST`, so the room view and chat now follow the same list.
+
+## 2026-12-24: NERON project effects out of `actionCost`
+
+The owner noticed that `actionCost` in `modifiers.ts` hardcoded individual NERON projects. Their effects on action costs, success rates and injury rates now live in a table, `shared/src/modifiers/projects.ts`, run once per action after the players' hooks. They stay out of `MODIFIERS` because a project has no holder, and running them per player would apply them several times. No rule changed. Left as they were: projects read by other functions (Trail Reducer, Quantum Sensors, XXL bay doors) and the broken antenna surcharge, which is not a project.

@@ -128,7 +128,7 @@ export type ProjectStatus = "full" | "partial" | "none";
 export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>> = {
   // Every attack on the Daedalus (damageShip) is reduced by 1 before the shield, floor 0 (owner, 2026-11-14; ship.ts).
   ARMOUR_CORRIDOR: "full",
-  // Patrol ship, Pasiphae, and Icarus takeoff cost 1 AP less (owner, 2026-11-14; modifiers.ts `actionCost`).
+  // Patrol ship, Pasiphae, and Icarus takeoff cost 1 AP less (owner, 2026-11-14; modifiers/projects.ts).
   PATROL_SHIP_LAUNCHER: "full",
   // Patrol ship and Pasiphae takeoff and landing manoeuvres are always clean (owner, 2026-11-15; modifiers.ts `cleanManoeuvreChance`).
   BAY_DOOR_XXL: "full",
@@ -138,7 +138,7 @@ export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>>
   PATROLSHIP_BLASTER_GUN: "full",
   // Turrets recharge twice as fast each cycle (owner, 2026-11-14; hunters.ts).
   TURRET_EXTRA_FIRERATE: "full",
-  // Turret and patrol ship shots gain x1.25 hit chance for everyone (owner, 2026-11-14; modifiers.ts `actionSuccessRate`).
+  // Turret and patrol ship shots gain x1.25 hit chance for everyone (owner, 2026-11-14; modifiers/projects.ts).
   NERON_TARGETING_ASSIST: "full",
   // The shield absorbs 67% of a hit instead of 33% (owner, 2026-10-24; ship.ts).
   PLASMA_SHIELD: "full",
@@ -152,7 +152,7 @@ export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>>
   NOISE_REDUCER: "full",
   // Each analysis reveals 1 extra sector (owner, 2026-11-01; modifiers.ts `analysisSectors`).
   QUANTUM_SENSORS: "full",
-  // Scan for planets costs 1 AP less (owner, 2026-11-01; modifiers.ts `actionCost`).
+  // Scan for planets costs 1 AP less (owner, 2026-11-01; modifiers/projects.ts).
   CHIPSET_ACCELERATION: "full",
   // Completing it puts an output tube and two input tubes in the Nexus (owner, 2026-11-04; projectEffects.ts); the Fruit Mover tubes themselves are tube_transfer.
   FOOD_RETAILER: "full",
@@ -194,7 +194,7 @@ export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>>
   ICARUS_LAVATORY: "full",
   // Each cycle has a 20% chance to prevent all oxygen loss (burn and broken tank leaks), announced globally (owner, 2026-11-15; ship.ts, breakage.ts).
   OXY_MORE: "full",
-  // Halves the random injury chance on every action (50% reduction) (owner, 2026-11-15; modifiers.ts `actionInjuryRate`).
+  // Halves the random injury chance on every action (50% reduction) (owner, 2026-11-15; modifiers/projects.ts).
   FLOOR_HEATING: "full",
   // Non-Mush showers roll independently (25% each) for +1 HP, +1 morale, and +2 MP, each capped at max (owner, 2026-11-15; actions/shower.ts).
   THALASSO: "full",
@@ -202,7 +202,7 @@ export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>>
   DISMANTLING: "full",
   // Completing it spawns one item from each pool across the storage rooms in shuffled order (owner, 2026-11-16; projectEffects.ts).
   TRASH_LOAD: "full",
-  // Connection to Sol attempts and diplomacy trades cost 1 AP less; decoding a rebel base discards the lower of the two rolls (owner, 2026-11-16; modifiers.ts `actionCost`, comms.ts `rollRebelGain`).
+  // Connection to Sol attempts and diplomacy trades cost 1 AP less; decoding a rebel base discards the lower of the two rolls (owner, 2026-11-16; modifiers/projects.ts, comms.ts `rollRebelGain`).
   RADAR_TRANS_VOID: "full",
   // Completing it spawns the Nerox machine in Rear Alpha Storage; on even days, anyone can print 1 random start-of-ship blueprint per day for 0 AP (owner, 2026-11-29; inspired by Mush: Respored).
   NEROX: "full",

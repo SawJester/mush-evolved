@@ -25,6 +25,7 @@ import type { SkillStatId } from "./statIds.ts";
 import { recordStat } from "./stats.ts";
 import { TRAIT_MODIFIERS } from "./modifiers/traits/index.ts";
 import { wheelchairHelpers } from "./modifiers/traits/wheelchair.ts";
+import { activeProjectModifiers } from "./modifiers/projects.ts";
 import { STATUS_MODIFIERS } from "./modifiers/status/index.ts";
 import { activeBuffIds } from "./modifiers/status/buffs/index.ts";
 import { clampedChange } from "./adjustStats.ts";
@@ -482,7 +483,8 @@ function roomHolders(state: Readonly<GameState>, room: string): readonly Readonl
 
 /**
  * What an action costs once modifiers have had their say: `base` (the action's own `getCost`) through the actor's
- * `actionCost` hooks in list order, then the `roomActionCost` hooks of everyone in the actor's room in seat order.
+ * `actionCost` hooks in list order, then the `roomActionCost` hooks of everyone in the actor's room in seat order,
+ * then the active NERON projects' (modifiers/projects.ts) and a broken Stellar antenna's surcharge.
  * `Action.cost` is the only caller.
  */
 export function actionCost(base: ActionCost, ctx: CostContext, registry: ModifierRegistry = MODIFIERS): ActionCost {
@@ -492,16 +494,8 @@ export function actionCost(base: ActionCost, ctx: CostContext, registry: Modifie
     if (hook) cost = hook(cost, ctx);
   }
   cost = roomActionCost(cost, { ...ctx, room: ctx.actor.room }, registry);
-  if (ctx.action.type === "scan_planet" && projectActive(ctx.state, "CHIPSET_ACCELERATION")) {
-    cost.ap -= ctx.state.config.project.chipsetAcceleration.scanApDiscount;
-  }
-  // Spatial wave radar (owner, 2026-11-16): connection to Sol attempts and diplomacy trades cost 1 AP less.
-  if ((ctx.action.type === "contact_sol" || ctx.action.type === "close_deal") && projectActive(ctx.state, "RADAR_TRANS_VOID")) {
-    cost.ap -= ctx.state.config.project.radarTransVoid.apDiscount;
-  }
-  // Takeoff thruster (owner, 2026-11-14): patrol ship, Pasiphae, and Icarus takeoff cost 1 AP less.
-  if ((ctx.action.type === "takeoff" || ctx.action.type === "icarus_takeoff") && projectActive(ctx.state, "PATROL_SHIP_LAUNCHER")) {
-    cost.ap -= ctx.state.config.project.patrolShipLauncher.takeoffApDiscount;
+  for (const project of activeProjectModifiers(ctx.state)) {
+    if (project.actionCost) cost = project.actionCost(cost, ctx);
   }
   // A broken Stellar antenna makes the four Comms terminal actions cost more (owner, 2026-11-08); other actions at the terminal don't.
   if (COMMS_ACTIONS.includes(ctx.action.type) && isBrokenIn(ctx.state, "MOTOR_ROOM", "MOTOR_ROOM:STELLAR_ANTENNA")) {
@@ -533,9 +527,8 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   }
   // Whoever the action is aimed at gets a say too (Escape).
   chance = targetedSuccessRate(chance, { ...ctx, room: ctx.actor.room }, registry);
-  // Heuristic targeting (owner, 2026-11-14): x1.25 aim on turret and patrol ship shots for everyone on the crew.
-  if ((ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") && projectActive(ctx.state, "NERON_TARGETING_ASSIST")) {
-    chance *= ctx.state.config.project.neronTargetingAssist.accuracyFactor;
+  for (const project of activeProjectModifiers(ctx.state)) {
+    if (project.actionSucessRate) chance = project.actionSucessRate(chance, ctx);
   }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
@@ -553,9 +546,8 @@ export function actionInjuryRate(base: number, ctx: CostContext, registry: Modif
     const hook = registry[id]?.actionInjuryRate;
     if (hook) chance = hook(chance, ctx);
   }
-  // Floor heating (owner, 2026-11-15): halves the random injury chance on every action (50% reduction).
-  if (projectActive(ctx.state, "FLOOR_HEATING")) {
-    chance *= ctx.state.config.project.floorHeating.injuryFactor;
+  for (const project of activeProjectModifiers(ctx.state)) {
+    if (project.actionInjuryRate) chance = project.actionInjuryRate(chance, ctx);
   }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
