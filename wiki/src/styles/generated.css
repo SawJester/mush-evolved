@@ -289,3 +289,41 @@
   margin: 0;
   image-rendering: pixelated;
 }
+/* The diseases overview's sources table: scrolls sideways on a narrow screen, one ticked box per source. */
+.wiki-table-scroll {
+  overflow-x: auto;
+}
+.wiki-sources th,
+.wiki-sources td {
+  text-align: center;
+  vertical-align: middle;
+}
+.wiki-sources thead th {
+  font-size: var(--sl-text-xs);
+}
+.wiki-sources th[scope="row"],
+.wiki-sources .wiki-sources-group {
+  text-align: start;
+}
+.wiki-sources .wiki-sources-group {
+  font-weight: 700;
+}
+.wiki-sources-name {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  white-space: nowrap;
+}
+.wiki-sources-name img {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  image-rendering: pixelated;
+}
+.wiki-sources input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--sl-color-accent);
+  opacity: 1;
+}

@@ -1,0 +1,80 @@
+---
+// The disorders overview page, for every language: how disorders are gained (sanity) and calmed, then a table of every
+// disorder with the sanity it can only be gained below. Every number comes from the rules (`DEFAULT_CONFIG`,
+// `wikiDiseaseFacts`).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiUrl } from "@mush2/shared";
+import { statusIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import { actionName, diseaseFacts, diseaseName, diseasePages, skillName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = (key: string, values?: Record<string, unknown>) => Astro.locals.t(key as never, values as never) as string;
+const cfg = DEFAULT_CONFIG;
+const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
+
+const ids = diseasePages
+  .filter((id) => diseaseFacts(id).kind === "disorder")
+  .sort((a, b) => diseaseName(lang, a).localeCompare(diseaseName(lang, b), lang));
+const { start, deathLoss, witnessLoss, killLoss, killChanceFactor, lowMorale } = cfg.sanity;
+
+const headings = [
+  { depth: 2, slug: "caught", text: t("wiki.acquireHeadingDisorder") },
+  { depth: 2, slug: "treat", text: t("wiki.treatHeading") },
+  { depth: 2, slug: "table", text: t("wiki.disorders") },
+];
+---
+
+<StarlightPage frontmatter={{ title: t("wiki.disorders") }} headings={headings}>
+  <p>{t("wiki.overviewIntro.disorder")}</p>
+
+  <h2 id="caught">{t("wiki.acquireHeadingDisorder")}</h2>
+  <p>{t("wiki.acquireDisorder", { start, death: deathLoss, witness: witnessLoss, kill: killLoss })}</p>
+  <p>{t("wiki.disorderRolls")}</p>
+  <ul>
+    <li>{t("wiki.disorderWitness")}</li>
+    <li>{t("wiki.disorderKill", { factor: killChanceFactor })}</li>
+    <li>{t("wiki.disorderMorale", { morale: lowMorale })}</li>
+  </ul>
+  <p>{t("wiki.disorderMush")}</p>
+
+  <h2 id="treat">{t("wiki.treatHeading")}</h2>
+  <p>{t("wiki.treatDisorderNone")}</p>
+  <ul>
+    <li>{t("wiki.treatComfort", { action: actionName(lang, "comfort"), skill: skillName(lang, "shrink"), min: cfg.comfort.disorderPauseCycles.min, max: cfg.comfort.disorderPauseCycles.max })}</li>
+    <li>{t("wiki.treatJoke", { action: actionName(lang, "tell_joke"), skill: skillName(lang, "optimistic"), min: cfg.tellJoke.disorderPauseCycles.min, max: cfg.tellJoke.disorderPauseCycles.max })}</li>
+    <li set:html={t("wiki.treatAddiction", { disorder: link(wikiUrl(lang, "diseases", "sud_disorder"), diseaseName(lang, "sud_disorder")), count: cfg.sud.drugPauseCycles, interpolation: { escapeValue: false } })} />
+  </ul>
+
+  <h2 id="table">{t("wiki.disorders")}</h2>
+  <p>{t("wiki.disorderTableDesc")}</p>
+  <div class="wiki-table-scroll">
+    <table class="wiki-sources">
+      <thead>
+        <tr>
+          <th scope="col">{t("wiki.col.name")}</th>
+          <th scope="col">{t("wiki.col.threshold")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          ids.map((id) => (
+            <tr>
+              <th scope="row">
+                <span class="wiki-sources-name">
+                  <img src={statusIcon(id)} alt="" />
+                  <a href={wikiUrl(lang, "diseases", id)}>{diseaseName(lang, id)}</a>
+                </span>
+              </th>
+              <td>{diseaseFacts(id).sanityBelow ?? "—"}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</StarlightPage>

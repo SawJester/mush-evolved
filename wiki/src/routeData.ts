@@ -2,7 +2,7 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { wikiLanguage, wikiPlantsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { wikiDiseasesUrl, wikiLanguage, wikiPlantsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
 import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, skillName, skills } from "./game.ts";
 
 type Entry = { id: string; label: string };
@@ -30,14 +30,20 @@ export const onRequest = defineRouteMiddleware((context) => {
   const plants = wikiPlantsUrl(lang);
   items.entries.push({ type: "link", label: t("wiki.plants"), href: plants, isCurrent: path === plants, badge: undefined, attrs: {} });
   if (path === plants) items.collapsed = false;
+  // Each kind's overview page, first in its group, which it opens.
+  const diseaseGroups = DISEASE_GROUPS.map(({ kind, label }) => {
+    const g = group(t(label), "diseases", diseasePages.filter((id) => diseaseFacts(id).kind === kind).map((id) => ({ id, label: diseaseName(lang, id) })));
+    const overview = wikiDiseasesUrl(lang, kind);
+    g.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: overview, isCurrent: path === overview, badge: undefined, attrs: {} });
+    if (path === overview) g.collapsed = false;
+    return g;
+  });
   route.sidebar.push(
     group(gameText(lang, "emotes.picker.categories.characters")!, "characters", characters.map((c) => ({ id: c.id, label: c.name }))),
     group(gameText(lang, "lobby.characterSkills")!, "skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
-    ...DISEASE_GROUPS.map(({ kind, label }) =>
-      group(t(label), "diseases", diseasePages.filter((id) => diseaseFacts(id).kind === kind).map((id) => ({ id, label: diseaseName(lang, id) }))),
-    ),
+    ...diseaseGroups,
   );
 });

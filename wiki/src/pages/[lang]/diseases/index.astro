@@ -1,0 +1,52 @@
+---
+// The diseases overview page, for every language: how diseases are caught and treated, then a table of every disease
+// with a ticked box for each source it can come from. Disorders and injuries have their own overviews (disorders.astro,
+// injuries.astro). Every number and every tick comes from the rules (`DEFAULT_CONFIG`, `wikiDiseaseFacts`).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiItemUrl, wikiUrl, wikiLanguage } from "@mush2/shared";
+import { STATUS_NUMBERS } from "@mush2/shared/src/modifiers/status/numbers.ts";
+import "../../../styles/generated.css";
+import DiseaseSourcesTable from "../../../components/DiseaseSourcesTable.astro";
+import { actionName, diseaseFacts, diseaseName, diseasePages, itemName, skillName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = (key: string, values?: Record<string, unknown>) => Astro.locals.t(key as never, values as never) as string;
+const cfg = DEFAULT_CONFIG;
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang), { type: "conjunction" }).format(names);
+const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
+const raw = { interpolation: { escapeValue: false } };
+
+const ids = diseasePages.filter((id) => diseaseFacts(id).kind === "disease");
+const drugLore = list(["biologist", "medic", "first_aid"].map((s) => skillName(lang, s)));
+const oil = { action: actionName(lang, "ultraheal"), item: link(wikiItemUrl(lang, "alien_oil"), itemName(lang, "alien_oil")), ...raw };
+
+const headings = [
+  { depth: 2, slug: "caught", text: t("wiki.acquireHeading") },
+  { depth: 2, slug: "treat", text: t("wiki.treatHeading") },
+  { depth: 2, slug: "table", text: t("wiki.tableHeading") },
+];
+---
+
+<StarlightPage frontmatter={{ title: t("wiki.diseases") }} headings={headings}>
+  <p>{t("wiki.overviewIntro.disease")}</p>
+
+  <h2 id="caught">{t("wiki.acquireHeading")}</h2>
+  <p>{t("wiki.acquireDisease")}</p>
+
+  <h2 id="treat">{t("wiki.treatHeading")}</h2>
+  <ul>
+    <li>{t("wiki.treatWearOff", { count: cfg.diseases.cureImmunityCycles })}</li>
+    <li set:html={t("wiki.treatDrug", { drug: link(wikiUrl(lang, "items", "drug"), t("wiki.group.drug")), skills: drugLore, ...raw })} />
+    <li set:html={t("wiki.treatFruit", { buff: diseaseName(lang, "treat_disease"), fruit: link(wikiUrl(lang, "items", "alien_fruit"), t("wiki.group.alien_fruit")), count: STATUS_NUMBERS.treat_disease.extraCycles, ...raw })} />
+    <li set:html={t("wiki.treatOil", oil)} />
+    <li set:html={t("wiki.treatHeal", { heal: actionName(lang, "heal"), bandage: link(wikiItemUrl(lang, "bandage"), itemName(lang, "bandage")), ...raw })} />
+  </ul>
+
+  <h2 id="table">{t("wiki.tableHeading")}</h2>
+  <DiseaseSourcesTable lang={lang} ids={ids} />
+  <p>{t("wiki.otherSources.disease")}</p>
+</StarlightPage>
