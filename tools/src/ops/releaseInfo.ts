@@ -231,3 +231,13 @@ export function readLive(env: DeployEnv): Live | { problem: string } {
   const view = versionId ? wranglerJson(env, ["versions", "view", versionId]) : undefined;
   return parseLive(status, view);
 }
+
+/**
+ * The editor command, made to block until the file is closed: VS Code and its forks return at once without --wait,
+ * so the notes would be read back unedited and the file deleted under the open tab.
+ */
+export function waitingEditor(editor: string): string {
+  const program = editor.trim().split(/\s+/)[0]?.split("/").pop() ?? "";
+  if (!["code", "code-insiders", "codium", "cursor"].includes(program)) return editor;
+  return /\s(--wait|-w)(\s|$)/.test(editor) ? editor : `${editor} --wait`;
+}

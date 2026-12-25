@@ -37,6 +37,7 @@ import {
   stateVersionChanges,
   stateVersionsIn,
   versionApprovalLine,
+  waitingEditor,
 } from "./releaseInfo.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
@@ -115,7 +116,7 @@ function editNotes(tag: string, body: string): string | undefined {
   const file = join(dir, `${tag}.md`);
   try {
     writeFileSync(file, `${body}\n`, "utf8");
-    const editor = process.env.VISUAL || process.env.EDITOR || "nano";
+    const editor = waitingEditor(process.env.VISUAL || process.env.EDITOR || "nano");
     // Through a shell so an editor with arguments ("code --wait") works; the path goes in by env, not quoting.
     const r = spawnSync(`${editor} "$RELEASE_NOTES_FILE"`, {
       shell: true,

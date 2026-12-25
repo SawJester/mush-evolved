@@ -21,6 +21,7 @@ import {
   stateVersionChanges,
   stateVersionsIn,
   versionApprovalLine,
+  waitingEditor,
 } from "../../src/ops/releaseInfo.ts";
 
 describe("release tags (#702)", () => {
@@ -230,5 +231,16 @@ describe("game-version changes at release", () => {
     expect(approvedVersionChange(message, "staging")).toEqual({ state: 125, min: 114 });
     expect(approvedVersionChange(message, "production")).toBeUndefined();
     expect(approvedVersionChange("2026.12.21", "staging")).toBeUndefined();
+  });
+});
+
+describe("waitingEditor", () => {
+  it("adds --wait to VS Code, which otherwise returns before the notes are edited", () => {
+    expect(waitingEditor("code")).toBe("code --wait");
+    expect(waitingEditor("/usr/bin/code -n")).toBe("/usr/bin/code -n --wait");
+  });
+
+  it("leaves a command that already waits, and other editors, alone", () => {
+    for (const editor of ["code --wait", "code -w", "nano", "vim"]) expect(waitingEditor(editor)).toBe(editor);
   });
 });

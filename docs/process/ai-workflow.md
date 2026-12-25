@@ -9966,3 +9966,7 @@ What worked: the map is static SVG and CSS, so the wiki's CSP needed no new hash
 What needed care: SVG has no z-index, so a room's name was first drawn under the doors; the links are now clear shapes painted last. The issue expected every item to have a page, but the Mad Kube has none (no effect yet), so it is named without a link. The French and Spanish text is a draft.
 
 Follow-up (owner): only the Mush are marked. After seeing it built, the owner dropped the human icon, so in all-seeing a name without an icon is a human.
+
+## 2026-12-25: Release notes edits lost with `EDITOR=code`
+
+`npm run release` opened the notes in VS Code, which returned at once without `--wait`, so the script read the notes back unedited and deleted the file under the open tab. `waitingEditor` (`tools/src/ops/releaseInfo.ts`) now adds `--wait` for VS Code and its forks. Found from the script and `$EDITOR`; no correction needed.
