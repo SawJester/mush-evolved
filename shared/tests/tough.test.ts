@@ -26,7 +26,7 @@ function ship(config: GameConfig, seed: number, tough: boolean, armored = false)
 const lost = (s: GameState, id: PlayerId) => base.startHp - player(s, id).hp;
 const punch = { type: "punch", target: "p1" } as const;
 const stab = { type: "attack", weapon: "w", target: "p1" } as const;
-const punchCfg = (crit: number): GameConfig => testConfig({ punch: { successChance: 1, crit: { chance: crit } } });
+const punchCfg = (crit: number): GameConfig => testConfig({ punch: { successChance: 1, crit: { chance: crit }, nose: { chance: 0 } } });
 const knifeCfg = (outcome: Omit<WeaponOutcome, "weight">): GameConfig =>
   testConfig({ weapons: { types: { knife: { accuracy: 1, hitOutcomes: [{ ...outcome, weight: 1 }] } } } });
 

@@ -114,13 +114,12 @@ export interface WeaponInjuryEffect {
 export interface WeaponOutcomeEffects {
   damageDelta?: number;
   maxDamageDelta?: number;
-  skillMaxDamage?: boolean;
   instantKill?: "target" | "attacker"; // "target" does nothing for an area weapon, which has none.
   mushMultiplier?: number;
   apLoss?: { who: "target" | "attacker"; amount: number };
   injuries?: WeaponInjuryEffect[];
   weaponEffect?: "drop" | "break" | "destroy";
-  breakRandomItems?: number;
+  breakRandomItems?: number; // Things broken in the room: floor items and equipment from one pool (`breakRandomThings`).
   splashDamage?: { amount: number; chance?: number }; // To every other living person and every hostile in the room (not a hostile attacker), the target included.
 }
 
@@ -564,7 +563,9 @@ export interface GameConfig {
       sturdyBonusDamage: number; // Extra punch damage from the sturdy skill (confirmed 2026-10-16).
       wrestlerBonusDamage: number; // Extra punch damage from the wrestler skill, not stacking with sturdy (owner, 2026-11-26).
     };
-    crit: { chance: number; damage: [number, number] }; // A landing punch is critical with this chance and then rolls this range instead (owner, 2026-10-24, eMushpedia: 5 of 25 hit weight, 2 to 3; the wiki's broken-nose injury waits for #238).
+    crit: { chance: number; damage: [number, number] }; // A landing punch is critical with this chance and then rolls this range instead (owner, 2026-10-24, eMushpedia: 5 of 25 hit weight, 2 to 3).
+    nose: { chance: number; injuryChance: number }; // A landing punch is instead a nose critical with this chance: plain damage, then a broken nose at `injuryChance` (owner, 2026-12-25, eMushpedia: 5 of 25 hit weight, 10%).
+    fumbleChance: number; // Chance a missed punch is a fumble: its own log line, no effect (owner, 2026-12-25, eMushpedia: 10 of 40 miss weight).
     successChance: number; // Chance a punch lands, 0 to 1 (confirmed 2026-10-15: it misses 40% of the time).
     inactiveTargetSuccessChance: number; // The same on an inactive target (owner, 2026-10-31, eMush: 90%).
     dirtyChance: number; // Chance of getting the dirty status after punching (confirmed 2026-10-13).
@@ -1182,7 +1183,7 @@ export interface GameConfig {
   // Weapons (owner, 2026-10-22, from the English wiki). Using one is the `attack` action.
   weapons: {
     cost: { ap: number }; // AP spent per use, any weapon (the original's SHOOT and ATTACK: 1).
-    types: Partial<Record<ItemTypeId | "bare_hands", WeaponStats>>; // By item type, plus `bare_hands` (unarmed, not wired to an action yet).
+    types: Partial<Record<ItemTypeId, WeaponStats>>; // By item type.
     gunRechargePerCycle: number; // Charges each working gun regains at every cycle change, up to its `charges` (owner, 2026-12-04).
   };
   creative: {

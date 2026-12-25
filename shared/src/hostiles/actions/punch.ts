@@ -1,7 +1,8 @@
 // Punch, a hostile NPC's action (owner, 2026-11-23): the same as a player's Punch (actions/punch.ts) with the hostile
 // as the puncher. `punch.cost.ap`, a living person in its room, lands at `punch.successChance`
 // (`inactiveTargetSuccessChance` on an inactive target); a hit removes `punch.effect.damage` HP, or `punch.crit.damage`
-// at `punch.crit.chance`, which goes through Plastenite Armor and Hard-boiled. Tagged aggressive and melee like a
+// at `punch.crit.chance`, which goes through Plastenite Armor and Hard-boiled. The nose critical and the fumble are
+// a player's too (punchRoll.ts). Tagged aggressive and melee like a
 // player's, so a Ceasefire stops it and Pacifist, Bodyguard and Elusive weigh on it (hostile.ts). Every outcome is
 // public room history.
 
@@ -12,7 +13,7 @@ import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
 import { isInactive } from "../../inactivity.ts";
 import { combatDamage } from "../../modifiers.ts";
 import { logPublic } from "../../log.ts";
-import { roll, rollFloat } from "../../rng.ts";
+import { maybeBreakNose, rollPunch, rollPunchFumble } from "../../punchRoll.ts";
 import type { GameState, PlayerState } from "../../types.ts";
 import { hostileWho, type HostileState } from "../hostile.ts";
 
@@ -44,18 +45,18 @@ class PunchAction extends HostileAction<PunchHostileData> {
 
   override apply(state: GameState, self: HostileState, data: PunchHostileData): void {
     const victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
-    const crit = rollFloat(state) < state.config.punch.crit.chance;
-    const hit = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
-    const dealt = crit ? hit : combatDamage(state, victim, hit, "hit");
-    const key = crit ? "hostilePunchCrit" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
+    const { kind, critical, amount: hit } = rollPunch(state);
+    const dealt = critical ? hit : combatDamage(state, victim, hit, "hit");
+    const key = kind === "crit" ? "hostilePunchCrit" : kind === "nose" ? "hostilePunchNose" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
     logPublic(state, self.room, key, { ...hostileWho(self), target: victim.character });
     damage(state, victim, dealt, "assassinated");
     coldBloodHit(victim, dealt);
+    if (kind === "nose") maybeBreakNose(state, victim);
   }
 
   override fail(state: GameState, self: HostileState, data: PunchHostileData): void {
     const victim = state.players.find((p) => p.id === data.target)!;
-    logPublic(state, self.room, "hostilePunchMissed", { ...hostileWho(self), target: victim.character });
+    logPublic(state, self.room, rollPunchFumble(state) ? "hostilePunchFumbled" : "hostilePunchMissed", { ...hostileWho(self), target: victim.character });
   }
 }
 

@@ -9883,3 +9883,11 @@ Found by the leak check for #844: the full view rightly leaves out the jukebox's
 `IsoRoom` no longer names any project, research or machine to decide what scenery looks like. `web/src/iso/roomAppearance.ts` has two tables, tiles drawn as another slice and tiles not drawn, and one function that reads them; it replaces a function with 16 positional booleans and three separate filters. The plan was written and reviewed in one session and built in the next from the plan file alone.
 
 What worked: before the old code was deleted, a throwaway test compared old and new over all 65,536 flag combinations, plus every mix of the hidden scenery, machine and camera cases, with no mismatch. Planning found that two rules that look alike must stay different: the Super Calculator's look trusts the room's own equipment, while the broken patrol ship stays hidden if the Dynarcade is in either list, or dismantling it would bring the wreck back. Both are now tests. `npm run perf` was the same before and after, within noise.
+
+## 2026-12-25: Broken noses, punch fumbles and explosions that break equipment (#238)
+
+Most of #238 had already been built in November; checking the code against the issue left punch injuries, equipment breakage and Core Peace. The owner chose to build the first two and defer Core Peace.
+
+- **Owner's decisions:** punches get the wiki's second critical (20% of hits, plain damage through armor, 10% broken nose) and its fumbles (25% of misses, a log line only), hostiles' punches too; an explosion's count is shared between the room's items and its equipment, drawn evenly; NERON doesn't announce it; the Invertebrate Shell follows the grenade.
+- **How:** `punchRoll.ts` holds the rolls both kinds of punch share, `breakRandomThings` (`breakage.ts`) the breakage. The log lines reuse the original's bare-hands texts, already translated; the unused `bare_hands` weapon entry (added 2026-11-16, never wired) was then deleted at the owner's suggestion.
+- **What needed correction:** the extra rolls moved a seeded random game onto an Expo Plan that changed nothing, which the replay activity measurement expected to see. The unchanged code failed the same way on another seed, so the measurement now skips a plan that changes nothing. Eleven older tests turned off the only critical there was and now turn off the nose critical too.

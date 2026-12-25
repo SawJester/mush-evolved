@@ -71,6 +71,11 @@ function expectedSeats(input: Input, pre: GameState, post: GameState): PlayerId[
   if (EXCLUDED_INPUTS.has(input.type)) return [];
   if (input.type === "action") {
     if (input.action.type === "ready") return [];
+    if (input.action.type === "expo_plan") {
+      // Setting the plan you already have (a random game's candidates do) changes nothing, so no frame can show it.
+      const plans = (s: GameState) => JSON.stringify(s.players.find((p) => p.id === input.by)?.expoPlans);
+      if (plans(pre) === plans(post)) return "unattributable";
+    }
     const mind = pre.players.find((p) => p.id === input.by)?.mind ?? input.by;
     return [mind];
   }

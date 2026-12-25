@@ -106,7 +106,7 @@
   "wiki.hit.injury.attacker": "Atacante: {{injury}}",
   "wiki.hit.injury.splash": "Todos los demás en la sala: {{injury}}",
   "wiki.hit.ifCharged": "(solo si está cargado)",
-  "wiki.hit.breakItems": "Objetos rotos al azar en la sala: {{count}}",
+  "wiki.hit.breakItems": "Objetos o equipos rotos al azar en la sala: {{count}}",
   "wiki.hit.selfDamage": "En cada acierto, el atacante pierde {{range}} :hp:.",
   "wiki.randomInjury": "herida al azar",
   "wiki.onMiss": "Al fallar",

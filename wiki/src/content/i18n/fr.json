@@ -106,7 +106,7 @@
   "wiki.hit.injury.attacker": "Attaquant : {{injury}}",
   "wiki.hit.injury.splash": "Tous les autres dans la pièce : {{injury}}",
   "wiki.hit.ifCharged": "(seulement si chargé)",
-  "wiki.hit.breakItems": "Objets cassés au hasard dans la pièce : {{count}}",
+  "wiki.hit.breakItems": "Objets ou équipements cassés au hasard dans la pièce : {{count}}",
   "wiki.hit.selfDamage": "À chaque touche, l'attaquant perd {{range}} :hp:.",
   "wiki.randomInjury": "blessure au hasard",
   "wiki.onMiss": "En cas d'échec",

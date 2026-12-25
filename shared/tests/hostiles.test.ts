@@ -24,7 +24,7 @@ function ship(overrides: DeepPartial<GameConfig> = {}): { s: GameState; id: stri
 
 const hostile = (s: GameState, id: string) => s.hostiles.find((h) => h.id === id);
 const logKeys = (s: GameState) => s.log.map((e) => e.key);
-const sure = { punch: { successChance: 1, crit: { chance: 0 } } } as const;
+const sure = { punch: { successChance: 1, crit: { chance: 0 }, nose: { chance: 0 } } } as const;
 
 describe("hostile NPCs", () => {
   it("pins the intruder's placeholder numbers", () => {
@@ -111,8 +111,16 @@ describe("hostile NPCs", () => {
     expect(logKeys(next)).not.toContain("hostileLeft");
   });
 
+  it("can break a player's nose or fumble, as a player's punch (#238)", () => {
+    const nosed = nextCycle(ship({ punch: { successChance: 1, crit: { chance: 0 }, nose: { chance: 1, injuryChance: 1 } } }).s);
+    expect(logKeys(nosed)).toContain("hostilePunchNose");
+    expect(nosed.players.filter((p) => p.statuses.includes("broken_nose_injury"))).toHaveLength(1);
+    const fumbled = nextCycle(ship({ punch: { successChance: 0, fumbleChance: 1 } }).s);
+    expect(logKeys(fumbled)).toContain("hostilePunchFumbled");
+  });
+
   it("logs a miss, and doesn't punch through a Ceasefire (it moves instead)", () => {
-    const missed = nextCycle(ship({ punch: { successChance: 0 } }).s);
+    const missed = nextCycle(ship({ punch: { successChance: 0, fumbleChance: 0 } }).s);
     expect(logKeys(missed)).toContain("hostilePunchMissed");
     const { s } = ship(sure);
     s.ceasefires[ROOM] = 3;
@@ -260,7 +268,7 @@ describe("hostile NPCs", () => {
     });
 
     it("after a punch that misses too", () => {
-      const { s, id } = ship({ punch: { successChance: 0 } });
+      const { s, id } = ship({ punch: { successChance: 0, fumbleChance: 0 } });
       const next = mustApply(s, "p0", { type: "punch", target: id });
       expect(logKeys(next)).toContain("punchMissedHostile");
       expect(counters(next).map((e) => e.key)).toEqual(["hostilePunchMissed"]);

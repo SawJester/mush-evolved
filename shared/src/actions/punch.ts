@@ -5,7 +5,7 @@ import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hosti
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, punchDamage } from "../modifiers.ts";
-import { roll, rollFloat } from "../rng.ts";
+import { maybeBreakNose, rollPunch, rollPunchFumble } from "../punchRoll.ts";
 import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -31,8 +31,9 @@ function recordPunchSkillStats(state: GameState, player: PlayerState, base: numb
 
 /**
  * Punch (issue 29, confirmed 2026-10-15): 1 AP, a living person in your room (never yourself), misses
- * `punchMissOdds` of the time. A hit removes a uniform roll in `punch.effect.damage` (1 to 2), or in `punch.crit.damage` (2 to 3) with `punch.crit.chance`, folded through `punchDamage`, in HP (0 HP kills; see death.ts). Both outcomes
- * are public room history. A hostile NPC in the room (hostiles.ts) can be punched too, with the same odds and damage;
+ * `punchMissOdds` of the time. A hit removes a uniform roll in `punch.effect.damage` (1 to 2), or in `punch.crit.damage` (2 to 3) with `punch.crit.chance`, folded through `punchDamage`, in HP (0 HP kills; see death.ts). With `punch.nose.chance` it is
+ * a nose critical instead: plain damage and a chance to break a player's nose. A quarter of misses are fumbles (`punch.fumbleChance`), with their own line only (punchRoll.ts). Every outcome
+ * is public room history; the injury itself is private. A hostile NPC in the room (hostiles.ts) can be punched too, with the same odds and damage;
  * it has no armor. Hit or miss, it may answer (`hostileAttacked`: the intruder punches back).
  */
 export class PunchAction extends Action<PunchActionData> {
@@ -66,36 +67,38 @@ export class PunchAction extends Action<PunchActionData> {
     recordStat(state, player, "punches_thrown");
     recordStat(state, player, "punches_landed");
     coldBloodAttacked(player);
-    const crit = rollFloat(state) < state.config.punch.crit.chance;
-    const amount = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
+    const { kind, critical, amount } = rollPunch(state);
     const hit = punchDamage(state, player, amount);
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
-      logPublic(state, player.room, crit ? "punchCritHostile" : "punchedHostile", { name: player.character, ...hostileWho(hostile) });
-      recordPunchSkillStats(state, player, amount, (h) => Math.min(hostile.hp, Math.max(0, crit ? h : hostileCombatDamage(state, hostile, h))));
-      damageHostile(state, hostile, crit ? hit : hostileCombatDamage(state, hostile, hit), player); // its Plastenite Armor, but not on a crit
+      logPublic(state, player.room, critical ? "punchCritHostile" : "punchedHostile", { name: player.character, ...hostileWho(hostile) });
+      recordPunchSkillStats(state, player, amount, (h) => Math.min(hostile.hp, Math.max(0, critical ? h : hostileCombatDamage(state, hostile, h))));
+      damageHostile(state, hostile, critical ? hit : hostileCombatDamage(state, hostile, hit), player); // its Plastenite Armor, but not on a crit
       hostileAttacked(state, hostile.id, player, true);
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
-    const dealt = crit ? hit : combatDamage(state, victim, hit, "hit"); // neither Plastenite Armor nor Hard-boiled stops a crit
-    const key = crit ? "punchCrit" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
+    const dealt = critical ? hit : combatDamage(state, victim, hit, "hit"); // neither Plastenite Armor nor Hard-boiled stops a crit
+    const key = kind === "crit" ? "punchCrit" : kind === "nose" ? "punchNose" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
     logPublic(state, player.room, key, { name: player.character, target: victim.character });
-    recordPunchSkillStats(state, player, amount, (h) => Math.min(victim.hp, Math.max(0, crit ? h : combatDamage(state, victim, h, "hit"))));
+    recordPunchSkillStats(state, player, amount, (h) => Math.min(victim.hp, Math.max(0, critical ? h : combatDamage(state, victim, h, "hit"))));
     damage(state, victim, dealt, "assassinated", player);
     coldBloodHit(victim, dealt);
+    if (kind === "nose") maybeBreakNose(state, victim);
   }
 
   override fail(state: GameState, player: PlayerState, target: PunchActionData): void {
     recordStat(state, player, "punches_thrown");
+    const fumble = rollPunchFumble(state);
+    if (fumble) recordStat(state, player, "critical_failures");
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
-      logPublic(state, player.room, "punchMissedHostile", { name: player.character, ...hostileWho(hostile) });
+      logPublic(state, player.room, fumble ? "punchFumbledHostile" : "punchMissedHostile", { name: player.character, ...hostileWho(hostile) });
       hostileAttacked(state, hostile.id, player, true);
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!;
-    logPublic(state, player.room, "punchMissed", { name: player.character, target: victim.character });
+    logPublic(state, player.room, fumble ? "punchFumbled" : "punchMissed", { name: player.character, target: victim.character });
   }
 
   override dirtChance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: PunchActionData): number {

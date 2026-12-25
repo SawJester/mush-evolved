@@ -40,7 +40,7 @@ describe("Combat, Hostiles, Security & Persecutor stats (v2)", () => {
     expect(sMiss.shipStats.punches_thrown).toBe(1);
 
     // Hit Mush, hit human, hit hostile
-    let s = ship({ punch: { successChance: 1, crit: { chance: 0, damage: [2, 3] }, effect: { damage: [2, 2] } } });
+    let s = ship({ punch: { successChance: 1, crit: { chance: 0, damage: [2, 3] }, nose: { chance: 0 }, effect: { damage: [2, 2] } } });
     player(s, "p1").room = "lab";
     player(s, "p0").room = "lab";
     player(s, "p2").room = "lab";

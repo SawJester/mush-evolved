@@ -98,7 +98,7 @@
   "wiki.hit.injury.attacker": "Attacker: {{injury}}",
   "wiki.hit.injury.splash": "Everyone else in the room: {{injury}}",
   "wiki.hit.ifCharged": "(only if charged)",
-  "wiki.hit.breakItems": "Random items broken in the room: {{count}}",
+  "wiki.hit.breakItems": "Random items or equipment broken in the room: {{count}}",
   "wiki.hit.selfDamage": "On every hit, the attacker loses {{range}} :hp:.",
   "wiki.randomInjury": "random injury",
   "wiki.onMiss": "On a miss",

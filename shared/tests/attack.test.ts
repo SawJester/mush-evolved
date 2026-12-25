@@ -52,7 +52,6 @@ describe("weapon stats", () => {
     expect([W.missile_launcher!.area, W.missile_launcher!.selfDamage]).toEqual([undefined, [1, 4]]);
     expect([W.grenade!.area, W.grenade!.selfDamage, W.grenade!.consumed]).toEqual([true, [0, 3], true]);
     expect([W.knife!.dirtyChance, W.blaster!.dirtyChance, base.weapons.cost.ap]).toEqual([0.25, 0, 1]);
-    expect([W.bare_hands!.damage, W.bare_hands!.accuracy, W.bare_hands!.melee, W.bare_hands!.repairChance]).toEqual([[1, 2], 0.6, true, null]);
   });
 
   it("populates hitOutcomes and missOutcomes with eMush weights and structured effects", () => {
@@ -67,7 +66,6 @@ describe("weapon stats", () => {
     expect(totals("machine_gun")).toEqual([90, 79]);
     expect(totals("missile_launcher")).toEqual([53, 12]);
     expect(totals("grenade")).toEqual([50, 1]);
-    expect(totals("bare_hands")).toEqual([25, 40]);
 
     for (const stats of Object.values(W)) {
       expect(stats.hitOutcomes.length).toBeGreaterThan(0);
@@ -89,7 +87,6 @@ describe("weapon stats", () => {
       breakRandomItems: 4,
       injuries: [{ who: "splash", injury: "random", chance: 1, count: 2 }],
     });
-    expect(W.bare_hands!.hitOutcomes[0]!.effects?.skillMaxDamage).toBe(true);
   });
 
   it("dismantle: knife and blaster at 50%, the other weapons at the usual odds; never the grenade", () => {
@@ -459,6 +456,49 @@ describe("combat outcomes", () => {
     expect(player(r, "p3").statuses.some((st) => base.diseases.allInjuries.includes(st))).toBe(false);
   });
 
+  describe("breakRandomItems breaks items and equipment from one pool, silently (#238)", () => {
+    const blow = (count: number, items: number, equipment: number, seed = 0) => {
+      const cfg = tuned("grenade", { accuracy: 1, hitOutcomes: [{ weight: 1, log: "GRENADE_SUCCESSFUL_THROW_SPLASH_DAMAGE_ALL", effects: { weaponEffect: "destroy", breakRandomItems: count } }] });
+      const s = ship("grenade", cfg);
+      s.rng += seed;
+      s.items = s.items.filter((i) => i.at.kind !== "room" || i.at.id !== "SICK_BAY");
+      for (let i = 0; i < items; i++) s.items.push({ id: `k${i}`, type: "knife", at: { kind: "room", id: "SICK_BAY" } });
+      s.equipment.SICK_BAY = Array.from({ length: equipment }, (_, i) => ({ id: `e${i}`, type: "SHOWER" }));
+      s.equipment.SICK_BAY.push({ id: "solid", type: "BED" });
+      const next = must(applyAction(s, "p0", blast));
+      return {
+        s,
+        next,
+        items: next.items.filter((i) => i.id.startsWith("k") && i.broken).length,
+        equipment: next.equipment.SICK_BAY!.filter((e) => e.broken).map((e) => e.id),
+      };
+    };
+
+    it("breaks `count` things in total, items and equipment alike", () => {
+      let items = 0;
+      let equipment = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const r = blow(2, 3, 3, seed);
+        expect(r.items + r.equipment.length).toBe(2);
+        items += r.items;
+        equipment += r.equipment.length;
+      }
+      expect(items).toBeGreaterThan(20);
+      expect(equipment).toBeGreaterThan(20);
+    });
+
+    it("breaks everything breakable when the count is higher, and never unbreakable equipment", () => {
+      const r = blow(10, 1, 2);
+      expect([r.items, r.equipment]).toEqual([1, ["e0", "e1"]]);
+    });
+
+    it("is not announced, and leaves other rooms alone", () => {
+      const r = blow(10, 1, 2);
+      expect(r.next.chat).toEqual(r.s.chat);
+      for (const [room, list] of Object.entries(r.next.equipment)) if (room !== "SICK_BAY") expect(list).toEqual(r.s.equipment[room]);
+    });
+  });
+
   it("applies miss weaponEffect (drop/break), apLoss, self-injury, and backfire instantKill", () => {
     const dropCfg = tuned("blaster", {
       accuracy: 0,
@@ -595,7 +635,6 @@ describe("weapon injury pools", () => {
       machine_gun: "bullet",
       missile_launcher: "explosive",
       grenade: "explosive",
-      bare_hands: undefined,
     });
   });
 

@@ -210,7 +210,7 @@ describe("vermin", () => {
   });
 
   it("bites back at a melee attacker", () => {
-    const { s, id } = ship({ ...sureBite(), punch: { successChance: 1, crit: { chance: 0 }, effect: { damage: [1, 1] } } });
+    const { s, id } = ship({ ...sureBite(), punch: { successChance: 1, crit: { chance: 0 }, nose: { chance: 0 }, effect: { damage: [1, 1] } } });
     const next = mustApply(s, "p0", { type: "punch", target: id });
     expect(next.log.map((e) => e.key)).toContain("hostileBit");
   });

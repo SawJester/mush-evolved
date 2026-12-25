@@ -58,7 +58,7 @@ describe("extra damage", () => {
 
   it("credits Solid and Wrestler each the punch damage it added; a Wrestler's Solid adds nothing", () => {
     const punch = (skills: string[], hp = 14) => {
-      let s = ship({ punch: { successChance: 1, effect: { damage: [1, 1] }, crit: { chance: 0 }, dirtyChance: 0 } });
+      let s = ship({ punch: { successChance: 1, effect: { damage: [1, 1] }, crit: { chance: 0 }, nose: { chance: 0 }, dirtyChance: 0 } });
       player(s, "p2").room = player(s, "p1").room;
       player(s, "p2").hp = hp;
       player(s, "p1").skills.push(...skills);
@@ -302,7 +302,7 @@ describe("expeditions", () => {
 
 describe("per mind", () => {
   it("follows the mind on Transfer, and never reaches the ship-wide ledger", () => {
-    let s = ship({ punch: { successChance: 1, effect: { damage: [1, 1] }, crit: { chance: 0 }, dirtyChance: 0 } });
+    let s = ship({ punch: { successChance: 1, effect: { damage: [1, 1] }, crit: { chance: 0 }, nose: { chance: 0 }, dirtyChance: 0 } });
     player(s, "p2").room = player(s, "p1").room;
     player(s, "p1").skills.push("sturdy");
     s = mustApply(s, "p1", { type: "punch", target: "p2" });

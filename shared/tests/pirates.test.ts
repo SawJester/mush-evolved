@@ -17,7 +17,7 @@ const NAMES = ["Steven", "Bob", "Jack", "Butch", "Xor", "G", "Arthur", "Argos", 
 
 /** Every weapon always hits, with only its plain outcome (no crits, no fumbles). */
 const plainHits: DeepPartial<GameConfig> = {
-  punch: { successChance: 1, crit: { chance: 0 } },
+  punch: { successChance: 1, crit: { chance: 0 }, nose: { chance: 0 } },
   weapons: {
     types: Object.fromEntries(
       Object.entries(base.weapons.types).map(([type, w]) => [type, { accuracy: 1, hitOutcomes: [{ ...w.hitOutcomes[0]!, critical: undefined, effects: undefined }] }]),
@@ -365,7 +365,7 @@ describe("pirates", () => {
 
   describe("its gear works for it as for a player", () => {
     it("Plastenite Armor takes damage off a punch, but not a crit", () => {
-      const fixed = { punch: { successChance: 1, effect: { damage: [3, 3] }, crit: { chance: 0, damage: [3, 3] } } } as DeepPartial<GameConfig>;
+      const fixed = { punch: { successChance: 1, effect: { damage: [3, 3] }, crit: { chance: 0, damage: [3, 3] }, nose: { chance: 0 } } } as DeepPartial<GameConfig>;
       const { s, id } = ship(fixed);
       arm(s, id, "plastenite_armor");
       const start = pirate(s, id)!.hp;
