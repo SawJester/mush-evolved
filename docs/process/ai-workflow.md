@@ -9798,3 +9798,7 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 - **What:** `shared/src/gameInit.ts` holds `createGame`, `newPlayer`, `startInventory`, `spawnSelectionItems`, `grantCarePoints` and their private helpers. `rules.ts` re-exports the public names, so only `preselection.ts` changed its import, which breaks the `rules.ts`/`preselection.ts` cycle. `rules.ts` is now about 430 lines.
 - **How:** a throwaway script cut the blocks and filtered the imports. The old and new code gave the same states for 60 seeds, with and without pre-selection, at launch and up to 9 cycles later.
 - **Seed salt:** the `test:seeds` mock on `rules.ts` didn't need to change, as every caller takes `createGame` from there. A test that imports it from `gameInit.ts` directly would not be salted.
+
+### 2026-12-24: Terrence's standing pose in chat
+
+The 2026-12-21 fix reached only the iso view. Every other full-body crew sprite already used `standingSprite` (cast sheet) except the chat avatar (`CrewAvatar`), which drew the walk strip's first frame. `hasKeyedStrip` became `standsOnStrip`, which also reads `STANDS_FROM_CAST`, so the room view and chat now follow the same list.
