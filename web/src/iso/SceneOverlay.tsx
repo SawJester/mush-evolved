@@ -10,6 +10,8 @@ import { StatusBadges } from "../scene/StatusBadges.tsx";
 import { BUBBLE_MS, type Bubble } from "../scene/useSpeechBubbles.ts";
 import { Markdown } from "../hud/Markdown.tsx";
 import { useOverheadNames } from "../overheadNames.ts";
+import { roleKey, useReplayHud } from "../hud/replayHud.tsx";
+import { MUSH_ICON } from "../art/assets.ts";
 import type { FrameTarget, Occupant } from "./scene.ts";
 import { useDomFrame } from "./useDomFrame.ts";
 
@@ -39,6 +41,8 @@ export function SceneOverlay({
 }) {
   const { t } = useTranslation();
   const showNames = useOverheadNames();
+  // Only an all-seeing replay has this; null in a live game (#824). Humans get no icon (owner, 2026-12-25).
+  const seats = useReplayHud()?.reveal?.seats;
   const world = useRef<HTMLDivElement>(null);
   useDomFrame(world, ref);
   // Anchors come in paint order, which changes as people walk. Moving a node restarts its CSS animations (a bar would
@@ -47,27 +51,34 @@ export function SceneOverlay({
   return (
     <div ref={world} className="iso-world" style={{ width, height }}>
       <div className="iso-layer iso-badges">
-        {placed.map(({ key, x, y, z, width, height, person: o }) => (
-          <div key={key} className={`iso-badge-anchor${showNames && o.character ? " named" : ""}${o.busy ? " busy" : ""}`} style={{ left: x, top: y, width, height, zIndex: z }} data-walker={o.id}>
-            {/* Hidden from screen readers: who is in the room is already listed in the panels. */}
-            {showNames && o.character && (
-              <div className="overhead-name" aria-hidden="true">{characterGivenName(o.character)}</div>
-            )}
-            {o.busy && (
-              <ActionBar bar={o.busy.bar} label={o.busy.label ? t(($) => $.queue.underWay, { action: o.busy.label }) : t(($) => $.queue.busy)} />
-            )}
-            <StatusBadges statuses={o.statuses} />
-            {bubbles.get(o.id) && (
-              <div className={`speech-bubbles${overheadStatuses(o.statuses).length ? " raised" : ""}`}>
-                {bubbles.get(o.id)!.map((b) => (
-                  <div key={b.id} className="speech-bubble" style={{ "--bubble-ms": `${BUBBLE_MS}ms` } as CSSProperties}>
-                    <Markdown text={b.text} links={false} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+        {placed.map(({ key, x, y, z, width, height, person: o }) => {
+          const seat = showNames && o.character ? seats?.[o.id] : undefined;
+          const mush = seat !== undefined && roleKey(seat) !== "human";
+          return (
+            <div key={key} className={`iso-badge-anchor${showNames && o.character ? " named" : ""}${mush ? " with-role" : ""}${o.busy ? " busy" : ""}`} style={{ left: x, top: y, width, height, zIndex: z }} data-walker={o.id}>
+              {/* Hidden from screen readers: who is in the room, and their role in all-seeing, is already listed in the panels. */}
+              {showNames && o.character && (
+                <div className="overhead-name" aria-hidden="true">
+                  {mush && <img className="overhead-role" src={MUSH_ICON} alt="" />}
+                  {characterGivenName(o.character)}
+                </div>
+              )}
+              {o.busy && (
+                <ActionBar bar={o.busy.bar} label={o.busy.label ? t(($) => $.queue.underWay, { action: o.busy.label }) : t(($) => $.queue.busy)} />
+              )}
+              <StatusBadges statuses={o.statuses} />
+              {bubbles.get(o.id) && (
+                <div className={`speech-bubbles${overheadStatuses(o.statuses).length ? " raised" : ""}`}>
+                  {bubbles.get(o.id)!.map((b) => (
+                    <div key={b.id} className="speech-bubble" style={{ "--bubble-ms": `${BUBBLE_MS}ms` } as CSSProperties}>
+                      <Markdown text={b.text} links={false} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
