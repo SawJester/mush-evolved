@@ -9884,6 +9884,16 @@ Found by the leak check for #844: the full view rightly leaves out the jukebox's
 
 What worked: before the old code was deleted, a throwaway test compared old and new over all 65,536 flag combinations, plus every mix of the hidden scenery, machine and camera cases, with no mismatch. Planning found that two rules that look alike must stay different: the Super Calculator's look trusts the room's own equipment, while the broken patrol ship stays hidden if the Dynarcade is in either list, or dismantling it would bring the wreck back. Both are now tests. `npm run perf` was the same before and after, within noise.
 
+## 2026-12-25: The delayed spectator feed (#845)
+
+Spectators connect to a ship's room with `?spectate=1` and get #844's public view as it was four cycles ago, replayed from the room's own record (`server/src/spectatorFeed.ts`). The record already held everything needed: each input's time and its change to the full view.
+
+The assistant's choices, worth a look: at most 50 spectators per ship and 8 per address; the feed closes when the game really ends, not when the delayed picture reaches the end; the camera's one-minute stay runs on the delayed clock, so it can move on when nothing new was recorded; each socket counts its own view numbers, since a shared count would show that someone was already watching. A socket without a seat looked dangerous at first: with a state object that lacks a token, `live()` would compare `undefined` with `undefined` and let it through, so spectators get no state at all and `GameRoom.send` refuses them.
+
+What needed correction: `wrangler types` without the local secrets file drops the secrets from the generated types, so that file was edited by hand.
+
+The leak check found nothing newer than four cycles and no seat message reaching a spectator, but two gaps, both fixed: spectators were kept by connection id, which a client picks itself, so sockets sharing one id slipped past the caps; and an account with a living character aboard could watch its own ship, against the recorded rule (accounts without a seat, and the dead). A second account still gets around the last one.
+
 ## 2026-12-25: Broken noses, punch fumbles and explosions that break equipment (#238)
 
 Most of #238 had already been built in November; checking the code against the issue left punch injuries, equipment breakage and Core Peace. The owner chose to build the first two and defer Core Peace.
@@ -9891,6 +9901,12 @@ Most of #238 had already been built in November; checking the code against the i
 - **Owner's decisions:** punches get the wiki's second critical (20% of hits, plain damage through armor, 10% broken nose) and its fumbles (25% of misses, a log line only), hostiles' punches too; an explosion's count is shared between the room's items and its equipment, drawn evenly; NERON doesn't announce it; the Invertebrate Shell follows the grenade.
 - **How:** `punchRoll.ts` holds the rolls both kinds of punch share, `breakRandomThings` (`breakage.ts`) the breakage. The log lines reuse the original's bare-hands texts, already translated; the unused `bare_hands` weapon entry (added 2026-11-16, never wired) was then deleted at the owner's suggestion.
 - **What needed correction:** the extra rolls moved a seeded random game onto an Expo Plan that changed nothing, which the replay activity measurement expected to see. The unchanged code failed the same way on another seed, so the measurement now skips a plan that changes nothing. Eleven older tests turned off the only critical there was and now turn off the nose critical too.
+
+## 2026-12-25: Review fixes to the spectator feed (#845)
+
+A review of the uncommitted feed (by hand, plus the `code-review` and `leak-check` skills) found two gaps in who can watch. The living-character check ran only on connect, so an account could start watching during pre-selection, join, and keep watching: `join` now closes that account's spectator sockets. A site-banned account could watch in production, against `docs/plans/moderation.md`: it is now refused on connect (a socket already open when the ban is issued stays open). Also fixed: late updates when the whole delay is under a minute (dev only), and a closing spectator clearing the view state of a player with the same connection id. Critical punches now count in `critical_successes`, as punch fumbles already did in `critical_failures`.
+
+What needed correction: the first review pass called the site ban an open question; the rule was already written down, in a plan rather than in the rules docs.
 
 ## 2026-12-25: Scripted layout check (#851)
 

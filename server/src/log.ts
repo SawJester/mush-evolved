@@ -42,6 +42,8 @@ export const LOG_EVENTS = [
   "chat_router_failed",
   "chat_export_missing",
   "chat_page_missing",
+  "spectator_feed_failed",
+  "spectator_login_failed",
   "bot_channel_failed",
   "bot_private_unreachable",
   "bot_chat_refused",

@@ -212,6 +212,13 @@ describe("nose criticals and fumbles (#238)", () => {
     expect(player(next, "p0").stats.critical_failures).toBe(1);
   });
 
+  it("counts both kinds of critical in the stats, and no plain hit", () => {
+    const punchOf = (crit: number, nose: number) => ({ ...base, punch: { ...base.punch, successChance: 1, crit: { ...base.punch.crit, chance: crit }, nose: { ...base.punch.nose, chance: nose } } });
+    expect(player(hit(ship(punchOf(1, 0))), "p0").stats.critical_successes).toBe(1);
+    expect(player(hit(ship(punchOf(0, 1))), "p0").stats.critical_successes).toBe(1);
+    expect(player(hit(ship(punchOf(0, 0))), "p0").stats.critical_successes ?? 0).toBe(0);
+  });
+
   it("splits hits into about 60% plain, 20% critical and 20% nose, and misses into about 25% fumbles", () => {
     const count: Record<string, number> = {};
     const N = 400;

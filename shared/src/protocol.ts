@@ -105,7 +105,9 @@ export type BotPause = "unavailable" | "key" | "budget";
 export const MODEL_PROVIDERS = ["openrouter"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
-// Game room ("game-room" party). The seat token goes in the connection URL (?token=).
+// Game room ("game-room" party). The seat token goes in the connection URL (?token=). With `?spectate=1` instead, the
+// connection is a spectator's (#845, server/src/spectatorFeed.ts): no seat, the ship's public room view four cycles
+// late, and only a ping, `resync` and `chatPage` are accepted (anything else is `spectator_read_only`).
 export type GameClientMessage =
   | { type: "action"; action: Action }
   // Cancels your queued actions and the one under way (queue.ts).
@@ -308,8 +310,25 @@ export type GameServerMessage =
   // A roommate holds the cell you asked to walk to (#799): the cell as you sent it, so the client can tell which walk
   // was refused and pick another cell. Nothing is shown.
   | { type: "walkRefused"; x: number; y: number }
+  // To a spectator only (#845), on connect and when `status` changes. A full `view` follows "watching"; with any other
+  // status there is no view, and one shown before is over. `delayMs` is how far behind the present the feed is.
+  | { type: "spectator"; status: SpectatorStatus; delayMs: number }
   | BuildMessage
   | { type: "error"; message: string };
+
+/**
+ * What a spectator (#845) has to watch: `too_young` until the ship is `SPECTATOR_DELAY_CYCLES` cycles old, `no_room`
+ * while no room has two people the camera counts (publicSpectator.ts `busiestRoom`).
+ */
+export type SpectatorStatus = "watching" | "too_young" | "no_room";
+
+/**
+ * Why a spectator's socket is closed (the close reason with `SPECTATE_CLOSE`): `ended` points to the game's replay,
+ * `stopped` is a ship that isn't running with nothing to point to (staff retired it, or there is none to watch), `full`
+ * the ship's spectator cap, `aboard` the account plays a living character on this ship (also sent when it joins while
+ * watching), `site_banned` a site ban, `unavailable` a failure, worth trying again.
+ */
+export type SpectateRefusal = "sign_in_required" | "site_banned" | "aboard" | "ended" | "stopped" | "full" | "unavailable";
 
 /**
  * A liveness ping (#587): exactly this string, nothing else (no `reqId`, no spaces), answered by exactly `PONG_FRAME`,
@@ -327,6 +346,8 @@ export const TOO_MANY_SOCKETS_CLOSE = 4029;
  * not acknowledged yet. The close reason is the `StandingRefusal`; the client goes back to the lobby, whose Resume says why.
  */
 export const STANDING_CLOSE = 4003;
+/** Close code for a spectator's socket (#845); the close reason is a `SpectateRefusal`. */
+export const SPECTATE_CLOSE = 4004;
 /**
  * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the

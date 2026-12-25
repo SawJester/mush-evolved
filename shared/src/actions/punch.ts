@@ -68,6 +68,7 @@ export class PunchAction extends Action<PunchActionData> {
     recordStat(state, player, "punches_landed");
     coldBloodAttacked(player);
     const { kind, critical, amount } = rollPunch(state);
+    if (critical) recordStat(state, player, "critical_successes");
     const hit = punchDamage(state, player, amount);
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {

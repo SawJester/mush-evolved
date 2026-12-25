@@ -16,6 +16,9 @@ import { replayChatPage, replayRoomChatAccess, roomViewFor } from "./replayView.
 import { isComatose } from "./statuses.ts";
 import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerView, RoomId } from "./types.ts";
 
+/** How far behind the present spectators are, in the ship's own cycle lengths (owner, 2026-12-25, #845). */
+export const SPECTATOR_DELAY_CYCLES = 4;
+
 /** How long the camera stays on a room before it may move, in game time (ms). */
 export const CAMERA_STAY_MS = 60_000;
 
