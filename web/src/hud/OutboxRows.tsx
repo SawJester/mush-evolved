@@ -11,6 +11,7 @@ import { useChatOutbox, useOutbox, type OutboxFailure, type OutboxItem } from ".
 import commIcon from "../../../Mush/www/img/icons/ui/comm.png?url";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
+import { continuesEntry, type EntryPart } from "./continuesEntry.ts";
 import { CrewAvatar, FeedEntry } from "./FeedEntry.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
@@ -20,15 +21,30 @@ export const SENDING_AFTER_MS = 300;
 
 /**
  * `channel`'s unsent messages as feed rows. `characterOf` names who a message is from: you, or your Radio Piracy
- * target when it was posted as them.
+ * target when it was posted as them. `after` is the chat message drawn right above them: one from the same speaker is
+ * continued (#818), as it will be once sent, so the row doesn't change shape on its ack.
  */
-export function OutboxRows({ channel, characterOf }: { channel: ChannelId; characterOf: (as: PlayerId | undefined) => CharacterId | undefined }) {
+export function OutboxRows({
+  channel,
+  after,
+  me,
+  cycle,
+  characterOf,
+}: {
+  channel: ChannelId;
+  after: EntryPart | undefined;
+  me: PlayerId;
+  cycle: number;
+  characterOf: (as: PlayerId | undefined) => CharacterId | undefined;
+}) {
   const items = useOutbox(channel);
+  const part = (item: OutboxItem): EntryPart => ({ from: item.as ?? me, cycle, at: item.at });
   return (
     <>
-      {items.map((item) => (
-        <OutboxRow key={item.id} item={item} character={characterOf(item.as)} />
-      ))}
+      {items.map((item, i) => {
+        const above = items[i - 1];
+        return <OutboxRow key={item.id} item={item} character={characterOf(item.as)} continued={continuesEntry(above ? part(above) : after, part(item))} />;
+      })}
     </>
   );
 }
@@ -36,7 +52,7 @@ export function OutboxRows({ channel, characterOf }: { channel: ChannelId; chara
 /** How many unsent messages `channel` has to show. */
 export const useOutboxCount = (channel: ChannelId): number => useOutbox(channel).length;
 
-function OutboxRow({ item, character }: { item: OutboxItem; character: CharacterId | undefined }) {
+function OutboxRow({ item, character, continued }: { item: OutboxItem; character: CharacterId | undefined; continued: boolean }) {
   const { t } = useTranslation();
   const names = useNames();
   const outbox = useChatOutbox();
@@ -54,6 +70,7 @@ function OutboxRow({ item, character }: { item: OutboxItem; character: Character
       at={undefined}
       stamp={sending ? <img className="outbox-sending" src={commIcon} width={16} height={14} alt={t(($) => $.itrackie.outbox.sending)} /> : undefined}
       layout="speech"
+      continued={continued}
       className={failed ? "entry-outbox entry-failed" : "entry-outbox entry-pending"}
       tools={failed ? <MessageMenu onRetry={() => outbox?.retry(item.id)} onEdit={drafts ? edit : undefined} /> : undefined}
     >

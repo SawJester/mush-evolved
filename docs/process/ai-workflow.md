@@ -9853,3 +9853,9 @@ The owner asked for a warning that dismantling is irreversible, like the one bef
 ## 2026-12-25: Names over characters in the room view (#819)
 
 The owner decided: given names only, on by default with a setting to turn them off, and the name goes under the overhead status icons. Built as DOM in `SceneOverlay.tsx`, so names follow walks, zoom and panning like the badges; the setting is per device (`overheadNames.ts`, Appearance tab). The assistant's choices: the name sits nearest the head and stays there, with the action bar, status icons and speech bubbles above it (a `--name-height` CSS variable lifts them), and the text is 10px because people on neighbouring cells are only 8px apart vertically. No visual check was run.
+
+## 2026-12-25: Consecutive chat messages merge (#818)
+
+The owner asked for #818 with Discord's hidden times: the first message of a merged entry always shows its time, the others only on hover (or keyboard focus, or a tap, since touch can't hover). Each message stays its own row, so menus, reads, jumps and arrow keys needed no change; `continuesEntry.ts` decides from the shown fields only, so a Radio Piracy spoof can't be told apart and a missed (unheard) message doesn't show as a break. The assistant's choices: a new entry starts after 7 minutes, measured from the message above; the Room tab merges too, with a log line in between breaking an entry; unsent messages merge as they will once sent. No visual check was run.
+
+Correction from the owner: the first bubble of a merged entry stretched to the sprite's height even when the messages under it could fill it. The sprite now floats beside the merged rows. Bubble positions were measured in headless Chromium at three art scales.

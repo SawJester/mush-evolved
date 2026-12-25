@@ -588,6 +588,84 @@
   transform: rotate(45deg);
   pointer-events: none;
 }
+/* A message that continues the entry above (#818): its bubble is joined under that one's, a thin line between the two,
+   with no sprite, name or tail. Its time sits in the sprite's column and shows while the message is hovered or focused;
+   a tap focuses the row, so touch screens can show it too. The one above gives up its bottom edge, padding and line. */
+.feed > li.entry:has(+ li.entry-continued) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.feed > li.entry:has(+ li.entry-continued) > .entry-bubble {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.feed > li.entry.entry-continued {
+  position: relative;
+  padding-top: 0;
+}
+/* The merged messages share the sprite's height: it floats beside them, so the first bubble is only as tall as its text
+   and the ones under it use the rest. Whatever comes after the entry clears the float, so it starts below the sprite. */
+.feed > li.entry:is(.entry-continued, :has(+ li.entry-continued)) {
+  display: block;
+}
+.feed > li:not(.entry-continued),
+.feed::after {
+  clear: both;
+}
+.feed::after {
+  content: "";
+  display: block;
+}
+.feed > li.entry:has(+ li.entry-continued):not(.entry-continued) > .entry-marker {
+  float: left;
+  width: calc(38px * var(--ui-art-1-up));
+  margin-bottom: var(--space-1);
+}
+.entry:is(.entry-continued, :has(+ li.entry-continued)) > .entry-bubble {
+  margin-left: calc(38px * var(--ui-art-1-up) + var(--space-2));
+}
+.entry-continued > .entry-bubble {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-2);
+  border-top-color: rgb(23 27 92 / 0.15);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.entry-continued > .entry-bubble::after {
+  content: none;
+}
+.entry-continued > .entry-bubble > .entry-body {
+  flex: 1;
+}
+/* Taller than a line of text: the overhang goes into the bubble's padding, so a one-line message stays one line tall. */
+.entry-continued .message-menu-button {
+  margin-block: calc((1lh - 1.5rem) / 2);
+}
+.feed > li.entry-continued > .entry-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(38px * var(--ui-art-1-up));
+  justify-content: center;
+  /* Level with the message's first line. */
+  padding-top: var(--space-1);
+  white-space: nowrap;
+}
+.entry-continued > .entry-marker > .recency {
+  font-size: 0.7rem;
+  line-height: 1.6;
+  /* Readable where the sprite reaches down beside this message. */
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--terminal-bg);
+  opacity: 0;
+}
+.entry-continued:is(:hover, :focus-within) > .entry-marker > .recency,
+.entry-continued > .entry-marker > .recency[data-popup-open] {
+  opacity: 1;
+}
 /* The sender's name, then the recency caption; any small buttons (the message menu) sit at the right. */
 .entry-name {
   display: flex;

@@ -5,7 +5,8 @@
 //   badge for secret/covert actions) with the recency caption beside it on the left,
 //   and the body beside it.
 // - Speech (`layout="speech"`, a line a character spoke): the sprite on the left, then a speech bubble holding the
-//   name row and the body, its tail pointing at the sprite.
+//   name row and the body, its tail pointing at the sprite. A `continued` one (#818) is joined under the bubble above:
+//   no sprite or name, and its recency caption is in the left column, shown on hover, focus or a tap.
 // - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; a card the row's full width
 //   holding the name (the report's title) and recency caption, centred, and the body under them.
 
@@ -27,6 +28,7 @@ export function FeedEntry({
   seq,
   pos,
   unread = false,
+  continued = false,
   children,
 }: {
   /** Not drawn in the wide layout. */
@@ -55,11 +57,14 @@ export function FeedEntry({
   pos?: string | undefined;
   /** Shows the unread icon (#513). It is hidden from screen readers: the counts and unread bar say what is new. */
   unread?: boolean;
+  /** Speech only: continues the entry above, from the same speaker (`continuesEntry`). The name is still read out. */
+  continued?: boolean;
   children: ReactNode;
 }) {
   const wide = layout === "wide";
   const speech = layout === "speech" && name !== undefined;
-  const head = name !== undefined && (
+  const joined = speech && continued;
+  const head = !joined && name !== undefined && (
     <div className="entry-head">
       <span className="entry-name">
         {name}
@@ -71,7 +76,7 @@ export function FeedEntry({
   const body = <div className="entry-body">{children}</div>;
   return (
     <li
-      className={["entry", wide ? "entry-wide" : speech ? "entry-speech" : name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
+      className={["entry", wide ? "entry-wide" : speech ? "entry-speech" : name === undefined && "entry-inline", joined && "entry-continued", unread && "unread", className].filter(Boolean).join(" ")}
       data-seq={seq}
       data-pos={pos}
       tabIndex={seq === undefined && pos === undefined ? undefined : -1}
@@ -79,14 +84,16 @@ export function FeedEntry({
       {unread && <img className="entry-unread" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />}
       {!wide && (
         <div className="entry-marker">
-          {marker}
-          {name === undefined && <RecencyStamp at={at} />}
+          {!joined && marker}
+          {joined ? (stamp ?? <RecencyStamp at={at} />) : name === undefined && <RecencyStamp at={at} />}
         </div>
       )}
       {speech || wide ? (
         <div className={speech ? "entry-bubble" : "entry-wide-card"}>
+          {joined && <span className="sr-only">{name}</span>}
           {head}
           {body}
+          {joined && tools}
         </div>
       ) : (
         <>

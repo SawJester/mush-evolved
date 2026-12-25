@@ -110,7 +110,7 @@ describe("Mentions UI (#637)", () => {
 
     // UnreadChip is red with sr-only mention text.
     expect(container.querySelector(".unread-chip.alert")).not.toBeNull();
-    expect(container.querySelector(".sr-only")?.textContent).toContain("includes mention");
+    expect(container.querySelector(".unread-chip + .sr-only")?.textContent).toContain("includes mention");
 
     // Reading ONLY the newest mention (seq 2) leaves the older mention (seq 1) red.
     act(() => store.markSeqs("global", [2], view.chatCounts.global ?? 0));
