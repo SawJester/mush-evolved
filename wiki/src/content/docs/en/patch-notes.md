@@ -3,6 +3,11 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.24.5
+
+- Taking a drug no longer cures or delays hunger.
+- The wiki now has a page for each disease, disorder and injury.
+
 ## 2026.12.24.4
 
 - Misc UI updates
