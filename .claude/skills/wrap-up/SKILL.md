@@ -17,7 +17,8 @@ npm run verify         # typecheck, lint and all tests, quiet unless something f
 npm run build          # if web/ changed
 ```
 
-- UI, CSS, asset, or renderer change: do not run the `play` skill unless the user asked; just say a visual check was skipped. If they did ask, look at **both** the desktop and the phone screenshots. Mobile is first-class (CLAUDE.md rule 7). If the change touches the chat input or full-height layout, say the on-screen keyboard still needs a real-phone check.
+- UI, CSS, or layout change: `npm run layout-check -- <affected screens>` (all of them if unsure). Fix what it finds; a deliberate problem goes in `EXCEPTIONS` in `tools/src/layoutCheck/screens.ts` with its reason. Add a screen there if the change is on one it doesn't open.
+- UI, CSS, asset, or renderer change: do not run the `play` skill unless the user asked; just say screenshots were not looked at. If they did ask, look at **both** the desktop and the phone screenshots. Mobile is first-class (CLAUDE.md rule 7). If the change touches the chat input or full-height layout, say the on-screen keyboard still needs a real-phone check.
 - Rules, views, protocol, server, or bot change: run the `leak-check` skill, unless it already ran on these changes (see above).
 - `ship-layout` inputs changed: `npm run ship-layout` (a test fails if the derived file is stale).
 - `wrangler.jsonc` or Durable Object exports changed: `npm run types -w server`.

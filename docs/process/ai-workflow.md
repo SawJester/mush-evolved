@@ -9891,3 +9891,15 @@ Most of #238 had already been built in November; checking the code against the i
 - **Owner's decisions:** punches get the wiki's second critical (20% of hits, plain damage through armor, 10% broken nose) and its fumbles (25% of misses, a log line only), hostiles' punches too; an explosion's count is shared between the room's items and its equipment, drawn evenly; NERON doesn't announce it; the Invertebrate Shell follows the grenade.
 - **How:** `punchRoll.ts` holds the rolls both kinds of punch share, `breakRandomThings` (`breakage.ts`) the breakage. The log lines reuse the original's bare-hands texts, already translated; the unused `bare_hands` weapon entry (added 2026-11-16, never wired) was then deleted at the owner's suggestion.
 - **What needed correction:** the extra rolls moved a seeded random game onto an Expo Plan that changed nothing, which the replay activity measurement expected to see. The unchanged code failed the same way on another seed, so the measurement now skips a plan that changes nothing. Eleven older tests turned off the only critical there was and now turn off the nose critical too.
+
+## 2026-12-25: Scripted layout check (#851)
+
+`npm run layout-check` opens 18 screens at a phone and a desktop size from a fixed made-up game and measures them, so layout bugs are caught without a model looking at screenshots. No dev server, no new dependency.
+
+What worked: running it on the real client early. The first run flagged item badges, the new messages bar and wrapped links in the credits; the first two are deliberate and listed as exceptions with a reason, the third was a measuring mistake (a link's box is taller than its line). No real layout bug turned up.
+
+What needed correction: the first version used Vite's dev server and took almost two minutes, as each page made about 1,700 requests; a bundle built on the spot brought the full run to about 40 seconds. That bundle was at first a development build, because another Vite call had set `NODE_ENV`. Names over heads were flagged in only some runs until the check waited for the room's art.
+
+Found on the way: `hudPixels.test.ts` fails at desktop 150% (an inventory icon at 2.54 device pixels per art pixel), with or without this change.
+
+The owner then asked for that failure to be fixed. The Inspect panel's carried row shrank its tiles to any size that fit, past the snapping of #697; at a fractional scale they now shrink in whole device pixels per art pixel, so at 150% they are smaller (67px instead of 85px). `web/CLAUDE.md` still said opening a terminal takes one press; it now follows the owner's 2026-12-02 decision, as the code did.

@@ -53,6 +53,10 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
   const itemTileCompact = int ? "3.25rem" : `${fmt((50 * Math.max(1, Math.floor((52 / 50) * safeZoom * safeDpr + 1e-3))) / safeDpr)}px`;
   const itemTilePhone = int ? "3.5rem" : `${fmt((50 * snapDevicePixels((56 / 50) * safeZoom * safeDpr)) / safeDpr)}px`;
 
+  // What a tile squeezed below its full size shrinks by (the Inspect panel's carried row): one device pixel per art pixel.
+  // At integer DPR it fills its column, as before (CSS round() needs a step above 0).
+  const itemTileStep = int ? "0.01px" : `${fmt(50 / safeDpr)}px`;
+
   // Phone nameplate bust (16x16 art in a 40px box): 40px at integer DPR, snapped down to a whole multiple of 16 dpx otherwise.
   const avatarPhone = int ? "40px" : `${fmt((16 * Math.max(1, Math.floor(2.5 * safeDpr + 1e-3))) / safeDpr)}px`;
 
@@ -75,6 +79,7 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
     "--item-tile": itemTile,
     "--item-tile-compact": itemTileCompact,
     "--item-tile-phone": itemTilePhone,
+    "--item-tile-step": itemTileStep,
     "--avatar-phone": avatarPhone,
     "--minimap-cell-phone": minimapCellPhone,
     "--minimap-cell-phone-expanded": minimapCellPhoneExpanded,

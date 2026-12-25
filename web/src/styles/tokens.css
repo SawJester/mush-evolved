@@ -109,6 +109,7 @@
   --item-tile: 4.75rem;
   --item-tile-compact: 3.25rem;
   --item-tile-phone: 3.5rem;
+  --item-tile-step: 0.01px;
   --avatar-phone: 40px;
   --minimap-cell-phone: 1.5px;
   --minimap-cell-phone-expanded: 4px;

@@ -22,6 +22,7 @@ describe("hudPixels", () => {
       expect(vars["--item-tile"]).toBe("4.75rem");
       expect(vars["--item-tile-compact"]).toBe("3.25rem");
       expect(vars["--item-tile-phone"]).toBe("3.5rem");
+      expect(vars["--item-tile-step"]).toBe("0.01px");
       expect(vars["--avatar-phone"]).toBe("40px");
       expect(vars["--minimap-cell-phone"]).toBe("1.5px");
       expect(vars["--minimap-cell-phone-expanded"]).toBe("4px");
@@ -58,7 +59,7 @@ describe("hudPixels", () => {
         }
 
         // Item tiles (50x50 art) land on a whole multiple of 50 device pixels.
-        for (const key of ["--item-tile", "--item-tile-compact", "--item-tile-phone"] as const) {
+        for (const key of ["--item-tile", "--item-tile-compact", "--item-tile-phone", "--item-tile-step"] as const) {
           const cssPx = Number.parseFloat(vars[key]!);
           const devicePxPerArtPx = (cssPx * dpr) / 50;
           expect(devicePxPerArtPx).toBeGreaterThanOrEqual(1 - 1e-4);
