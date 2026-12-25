@@ -95,8 +95,8 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     gainMorale(state, player, morale);
     if (player.role === "human") {
       player.satiety += satiety;
-      // Only food (satiety above 0) restarts the empty-stomach count; a drug or steroids at 0 satiety leaves hunger alone.
-      if (satiety > 0) player.satietyZeroSince = null;
+      // Any consumable restarts the hunger count (steroids too, owner 2026-11-01) except a drug (owner, 2026-12-24).
+      if (!ITEM_TYPES[item.type]!.drug) player.satietyZeroSince = player.satiety === 0 ? state.cycle : null;
     }
     applyDrug(state, player, item.type);
     applyFruit(state, player, item.type);
