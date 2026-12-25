@@ -27,6 +27,8 @@ description: "Player-facing changes in each release of Mush: Evolved."
 - The notice left in a room whose logs were cleared by a Defacer now shows in red.
 - Someone pushing a wheelchair and the person in it now walk to doors and through them together.
 - The replay controls no longer shift when the replay looks for the next step.
+- Xyloph's workshop manuals now print three different blueprints, never one from the ship's random starting draw.
+- The wiki now has tables of alien and hybrid fruit effects, weapon hit and miss outcomes, and blueprint recipes.
 
 ## 2026.12.22
 
@@ -89,6 +91,10 @@ description: "Player-facing changes in each release of Mush: Evolved."
 
 - After an update, a game tab left open reloads itself instead of showing a blank screen.
 - A run of failed attempts now raises an action's success chance to at most 99%, never a guaranteed success. The game wrongly allowed the failure streak to increase a success rate to 100%.
+
+### Wiki
+
+- The wiki now has pages for items, equipment and plants.
 
 ## 2026.12.20.2
 
@@ -168,9 +174,20 @@ description: "Player-facing changes in each release of Mush: Evolved."
 - Green Thumb no longer gives hydropots. Instead, plants in the same room as a Green Thumb produce oxygen outside the Hydroponic Garden, and sick plants there have a 10% chance per Green Thumb to recover at each cycle change. Grafts by a Green Thumb still start at 25% of their growth time.
 - The ship starts with 4 empty hydropots in the storages instead of 2.
 
+## 2026.12.15
+
+- Each player can now take only one drug per cycle.
+- The Drug distiller now resets on cycles 1 and 5 instead of 1 and 4.
+- The wiki's character pages now show each character's personal information and resume.
+
 ## 2026.12.13
 
 - During pre-selection, from day 3 cycle 2, players inactive for a whole cycle are removed from the ship and their character is left for the next player to take over.
+
+## 2026.12.12
+
+- Added the Independent skill. Each cycle change you reach without having shared a room with another living player multiplies the success chance of your next action that can fail by 1.25. The bonus stacks, is used up by a success, and is lost when you meet someone.
+- The famine alert now also counts Mush with empty stomachs.
 
 ## 2026-11-27 to 2026-12-10
 
