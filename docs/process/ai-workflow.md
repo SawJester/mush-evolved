@@ -9877,3 +9877,9 @@ Follow-up the same day, answering the leak check's question: the owner decided t
 ## 2026-12-25: Replays and spectators show the jukebox's real song
 
 Found by the leak check for #844: the full view rightly leaves out the jukebox's seed, but the view code still drew a song without it, so replays and the spectator view usually named the wrong one, and a replayed seat's Listen action could be shown wrongly too. The full view now keeps only whose song plays this cycle, not the seed. Frames recorded earlier show no song rather than a wrong one. The existing "a replay equals `viewFor`" test missed it because its random games never build the jukebox.
+
+## 2026-12-25: All scenery rules in one pure module (#849, step 2 of #842)
+
+`IsoRoom` no longer names any project, research or machine to decide what scenery looks like. `web/src/iso/roomAppearance.ts` has two tables, tiles drawn as another slice and tiles not drawn, and one function that reads them; it replaces a function with 16 positional booleans and three separate filters. The plan was written and reviewed in one session and built in the next from the plan file alone.
+
+What worked: before the old code was deleted, a throwaway test compared old and new over all 65,536 flag combinations, plus every mix of the hidden scenery, machine and camera cases, with no mismatch. Planning found that two rules that look alike must stay different: the Super Calculator's look trusts the room's own equipment, while the broken patrol ship stays hidden if the Dynarcade is in either list, or dismantling it would bring the wreck back. Both are now tests. `npm run perf` was the same before and after, within noise.

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoomId, ShipArt, ShipLayout, SliceInfo } from "@mush2/shared";
 import { shipArt } from "./shipArt.ts";
-import { roomLooks } from "../../src/iso/IsoRoom.tsx";
 import type { PlacedSprite } from "../../src/iso/placement.ts";
 import { animFrame, animStep, describeScene, doorAnim, doorOpenMs, frameAt, imageOf, PACE_SPEED, shipPace, type Occupant, type SceneInput } from "../../src/iso/scene.ts";
 import { HUMAN_TANK_FULL_SLICE } from "../../src/iso/shipLayout.ts";
@@ -322,7 +321,7 @@ describe("describeScene", () => {
   });
 });
 
-describe("roomLooks and ambient animations", () => {
+describe("looks and ambient animations", () => {
   const realArt = shipArt();
   const realLayout = {
     ...realArt,
@@ -340,73 +339,35 @@ describe("roomLooks and ambient animations", () => {
       }),
     );
 
-  it("maps project-driven scenery looks with auxiliary terminals off until AUXILIARY_TERMINAL", () => {
-    const base = roomLooks(false);
-    expect(base.has("auxiliary_terminal_neron")).toBe(false);
-    expect(base.has("bay_window")).toBe(false);
-    expect(base.has("plasma_shield")).toBe(false);
-    expect(base.has("bay_alpha_platform")).toBe(false);
-    expect(base.has("bay_beta_platform")).toBe(false);
-    expect(base.has("spaceship")).toBe(false);
-    expect(base.has("coffee")).toBe(false);
-    expect(base.has("garden")).toBe(false);
-
-    const auxOnly = roomLooks(false, false, false, true, false, false, false, false, false, false, false, true);
-    expect(auxOnly.get("auxiliary_terminal_neron")).toBe("auxiliary_terminal_neron_upgrade_b");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, false, true).get("auxiliary_terminal_neron")).toBe("auxiliary_terminal_neron_upgrade_a");
-
-    const upgraded = roomLooks(true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true);
-    expect(upgraded.get("auxiliary_terminal_neron")).toBe("auxiliary_terminal_neron_upgrade_b");
-    expect(upgraded.get("bay_window")).toBe("bay_window_upgrade");
-    expect(upgraded.get("plasma_shield")).toBe("plasma_shield_upgrade");
-    expect(upgraded.get("bay_alpha_platform")).toBe("bay_alpha_platform_upgrade");
-    expect(upgraded.get("bay_beta_platform")).toBe("bay_beta_platform_upgrade");
-    expect(upgraded.get("spaceship")).toBe("spaceship_upgrade_ab");
-    expect(roomLooks(false, false, false, false, false, false, false, true, false).get("spaceship")).toBe("spaceship_upgrade_a");
-    expect(roomLooks(false, false, false, false, false, false, false, false, true).get("spaceship")).toBe("spaceship_upgrade_b");
-    expect(upgraded.get("coffee")).toBe("coffee_upgrade_ab");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, true, false).get("coffee")).toBe("coffee_upgrade_a");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, true).get("coffee")).toBe("coffee_upgrade_b");
-    expect(upgraded.get("garden")).toBe("garden_upgrade_ab");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, false, false, true, false).get("garden")).toBe("garden_upgrade_b");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, false, false, false, true).get("garden")).toBe("garden_upgrade_a");
-    expect(upgraded.get("icarus")).toBe("icarus_upgrade_ab");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false).get("icarus")).toBe("icarus_upgrade_a");
-    expect(roomLooks(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true).get("icarus")).toBe("icarus_upgrade_b");
-    expect(upgraded.get("core_pilgred")).toBe("core_pilgred_upgrade");
-    expect(upgraded.get("human_tank")).toBe("human_tank_full");
-    expect(upgraded.get("server")).toBe("server_active");
-  });
-
   it("animates the planets hologram, bay lights, bay doors, plasma shield coils, and NERON auxiliary terminals", () => {
     expect(realScene("planets").anim).toMatchObject({ frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], frameMs: Array(10).fill(3 * tick), loops: "forever" });
     expect(realScene("bay_light").anim).toMatchObject({ frames: [0, 1, 2, 3, 4, 5], frameMs: Array(6).fill((2 * tick) / 0.7), loops: "forever" });
 
-    const baseBayDoor = realScene("bay_window", roomLooks(false));
+    const baseBayDoor = realScene("bay_window");
     expect(baseBayDoor.image.frame.sy).toBe(realLayout.slices.bay_window!.y);
     expect(baseBayDoor.anim).toMatchObject({ frames: Array.from({ length: 16 }, (_, i) => i), frameMs: Array(16).fill((2 * tick) / 0.7), loops: "forever" });
 
-    const xxlBayDoor = realScene("bay_window", roomLooks(false, false, false, false, true, false));
+    const xxlBayDoor = realScene("bay_window", new Map([["bay_window", "bay_window_upgrade"]]));
     expect(xxlBayDoor.image.frame.sy).toBe(realLayout.slices.bay_window_upgrade!.y);
     expect(xxlBayDoor.anim).toMatchObject({ frames: Array.from({ length: 16 }, (_, i) => i), frameMs: Array(16).fill((2 * tick) / 0.7), loops: "forever" });
 
-    expect(realScene("plasma_shield", roomLooks(false)).anim).toBeUndefined();
-    const shieldUp = realScene("plasma_shield", roomLooks(false, false, false, false, false, true));
+    expect(realScene("plasma_shield").anim).toBeUndefined();
+    const shieldUp = realScene("plasma_shield", new Map([["plasma_shield", "plasma_shield_upgrade"]]));
     expect(shieldUp.anim).toMatchObject({
       frames: [0, 1, 2, 3, 4, 5, 6],
       frameMs: [33, 3, 2, 1, 1, 1, 2].map((t) => t * tick),
       loops: "forever",
     });
 
-    const neronOff = realScene("auxiliary_terminal_neron", roomLooks(false));
+    const neronOff = realScene("auxiliary_terminal_neron");
     expect(neronOff.image.frame.sy).toBe(realLayout.slices.auxiliary_terminal_neron!.y);
     expect(neronOff.anim).toBeUndefined();
 
-    const neronA = realScene("auxiliary_terminal_neron", roomLooks(false, false, false, false, false, false, false, false, false, false, false, true));
+    const neronA = realScene("auxiliary_terminal_neron", new Map([["auxiliary_terminal_neron", "auxiliary_terminal_neron_upgrade_a"]]));
     expect(neronA.image.frame.sy).toBe(realLayout.slices.auxiliary_terminal_neron_upgrade_a!.y);
     expect(neronA.anim).toMatchObject({ frames: [0, 1, 2, 3, 4, 5, 6, 7], frameMs: Array(8).fill(4 * tick), loops: "forever" });
 
-    const neronB = realScene("auxiliary_terminal_neron", roomLooks(false, false, false, true, false, false, false, false, false, false, false, true));
+    const neronB = realScene("auxiliary_terminal_neron", new Map([["auxiliary_terminal_neron", "auxiliary_terminal_neron_upgrade_b"]]));
     expect(neronB.image.frame.sy).toBe(realLayout.slices.auxiliary_terminal_neron_upgrade_b!.y);
     expect(neronB.anim).toMatchObject({ frames: [0, 1, 2, 3, 4, 5, 6, 7], frameMs: Array(8).fill(4 * tick), loops: "forever" });
   });
@@ -425,13 +386,13 @@ describe("roomLooks and ambient animations", () => {
     expect(ms("rotational_reactor")).toEqual(Array(8).fill((2 * tick) / 1.4));
     expect(ms("emergency_reactor")).toEqual(Array(8).fill((2 * tick) / 1.4));
     expect(ms("bay_light")).toEqual(Array(6).fill((2 * tick) / 0.7));
-    expect(ms("bay_window", roomLooks(false))).toEqual(Array(16).fill((2 * tick) / 0.7));
-    expect(ms("bay_window", roomLooks(false, false, false, false, true, false))).toEqual(Array(16).fill((2 * tick) / 0.7));
+    expect(ms("bay_window")).toEqual(Array(16).fill((2 * tick) / 0.7));
+    expect(ms("bay_window", new Map([["bay_window", "bay_window_upgrade"]]))).toEqual(Array(16).fill((2 * tick) / 0.7));
     expect(ms("tank_fuel_right_front")).toEqual(Array(6).fill(8 * tick));
     expect(ms("tank_fuel_left_back")).toEqual(Array(6).fill(8 * tick));
     expect(ms("surgery_console")).toEqual(Array(8).fill(6 * tick));
     expect(ms("human_tank")).toEqual(Array(9).fill(6 * tick));
-    expect(ms("human_tank", roomLooks(false, true))).toEqual(Array(9).fill(6 * tick));
+    expect(ms("human_tank", new Map([["human_tank", "human_tank_full"]]))).toEqual(Array(9).fill(6 * tick));
     expect(ms("pilot_astro_left")).toEqual(Array(8).fill(8.5 * tick));
     expect(ms("tank_o2_left_front")).toEqual(Array(6).fill(8 * tick));
     expect(ms("tank_o2_right_front")).toEqual(Array(6).fill(8 * tick));

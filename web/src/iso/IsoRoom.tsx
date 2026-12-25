@@ -21,10 +21,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
-import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, presumedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
+import { CORPSE_ITEM, EQUIPMENT_TYPES, SUPPORT_DRONE_ITEM, doorOtherRoom, placedEquipment, presumedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
 import type { Bubble } from "../scene/useSpeechBubbles.ts";
 import { useNames } from "../i18n/names.ts";
-import { CAMERA_SLICES, LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
+import { LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
+import { roomAppearance } from "./roomAppearance.ts";
 import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
 import { endFacing, facingOf, gridFacing, useWalkers } from "./useWalkers.ts";
@@ -130,69 +131,6 @@ export function seatFor(dir: string | undefined): Seat {
 export function chairAt(layout: ShipLayout, room: RoomLayout | undefined, cell: { x: number; y: number }): string | undefined {
   const t = room?.tiles.find((t) => t.kind === "entity" && t.x === cell.x && t.y === cell.y && layout.slices[t.slice]?.flags.includes("chair"));
   return t ? layout.slices[t.slice]?.dir ?? "" : undefined;
-}
-
-/** Scenery the ship art draws that only exists once a NERON project is complete, by slice id. */
-const PROJECT_SCENERY: Readonly<Record<string, string>> = {
-  auto_watering: "AUTO_WATERING",
-  auto_watering_2: "AUTO_WATERING",
-  auto_watering_2_bay: "AUTO_WATERING",
-  auto_return_icarus: "AUTO_RETURN_ICARUS",
-  auto_return_icarus2: "AUTO_RETURN_ICARUS",
-  magnetic_net: "MAGNETIC_NET",
-  magnetic_net_2: "MAGNETIC_NET",
-};
-
-/** Slices left out of the scene because their project isn't complete yet (`PROJECT_SCENERY`). */
-export function unbuiltScenery(projects: Readonly<Record<string, number>> | undefined): Set<string> {
-  return new Set(Object.entries(PROJECT_SCENERY).filter(([, id]) => (projects?.[id] ?? 0) < PROJECT_COMPLETE).map(([slice]) => slice));
-}
-
-/** Scenery swaps (`looks`) from completed ship projects, researches, and stateful equipment. */
-export function roomLooks(
-  pilgredRepaired: boolean,
-  humanTankFull?: boolean,
-  superCalcBuilt?: boolean,
-  neronThread?: boolean,
-  bayDoorXxl?: boolean,
-  plasmaShield?: boolean,
-  takeoffThruster?: boolean,
-  extraAmmo?: boolean,
-  blasterGun?: boolean,
-  fissionCoffee?: boolean,
-  guaranaCoffee?: boolean,
-  auxiliaryTerminal?: boolean,
-  heatLamp?: boolean,
-  hydroponicIncubator?: boolean,
-  icarusAntigrav?: boolean,
-  icarusLargerBay?: boolean,
-): ReadonlyMap<string, string> {
-  const looks = new Map<string, string>();
-  if (auxiliaryTerminal) {
-    looks.set("auxiliary_terminal_neron", neronThread ? "auxiliary_terminal_neron_upgrade_b" : "auxiliary_terminal_neron_upgrade_a");
-  }
-  if (pilgredRepaired) looks.set("core_pilgred", "core_pilgred_upgrade");
-  if (humanTankFull) looks.set("human_tank", "human_tank_full");
-  if (superCalcBuilt) looks.set("server", "server_active");
-  if (bayDoorXxl) looks.set("bay_window", "bay_window_upgrade");
-  if (plasmaShield) looks.set("plasma_shield", "plasma_shield_upgrade");
-  if (takeoffThruster) {
-    looks.set("bay_alpha_platform", "bay_alpha_platform_upgrade");
-    looks.set("bay_beta_platform", "bay_beta_platform_upgrade");
-  }
-  if (extraAmmo && blasterGun) looks.set("spaceship", "spaceship_upgrade_ab");
-  else if (extraAmmo) looks.set("spaceship", "spaceship_upgrade_a");
-  else if (blasterGun) looks.set("spaceship", "spaceship_upgrade_b");
-  if (fissionCoffee && guaranaCoffee) looks.set("coffee", "coffee_upgrade_ab");
-  else if (fissionCoffee) looks.set("coffee", "coffee_upgrade_a");
-  else if (guaranaCoffee) looks.set("coffee", "coffee_upgrade_b");
-  if (hydroponicIncubator && heatLamp) looks.set("garden", "garden_upgrade_ab");
-  else if (hydroponicIncubator) looks.set("garden", "garden_upgrade_a");
-  else if (heatLamp) looks.set("garden", "garden_upgrade_b");
-  if (icarusAntigrav && icarusLargerBay) looks.set("icarus", "icarus_upgrade_ab");
-  else if (icarusAntigrav) looks.set("icarus", "icarus_upgrade_a");
-  else if (icarusLargerBay) looks.set("icarus", "icarus_upgrade_b");
-  return looks;
 }
 
 /** A point in the room's scene, in room pixels from its top-left corner. */
@@ -376,9 +314,6 @@ export function IsoRoom({
     const r = layout.rooms.find((r) => r.id === room);
     return r && roomAsBuilt(r, equipment);
   }, [layout, room, builtKey]);
-  // The layout has a camera tile in every room. It is drawn only here, and only once a camera is installed
-  // (other rooms' cameras are hidden information, so they are never drawn).
-  const hasCamera = equipment.some((e) => e.type === CAMERA_EQUIPMENT);
   const occupantKey = occupants.map((o) => `${o.id}${o.lying ?? ""}`).join(",");
   const corpseKey = corpses.map((c) => c.id).join(",");
   const droneKey = drones.map((d) => d.id).join(",");
@@ -524,10 +459,15 @@ export function IsoRoom({
   const equipmentByKey = useMemo(() => equipmentByTileKey(roomLayout, equipment), [roomLayout, equipment]);
   // A patrol ship in flight isn't drawn in its bay (owner, 2026-10-24); the view marks its interface out.
   const flownKey = [...equipmentByKey].filter(([, e]) => e.out).map(([key]) => key).join(",");
-  // Once CALL_OF_DIRTY completes, the Dynarcade replaces the broken patrol ship in Alpha Bay 2.
-  const dynarcadeDone = [...equipment, ...presumed].some((e) => e.type === DYNARCADE_EQUIPMENT);
-  // Sprinklers, the Icarus return gear and the magnetic net aren't drawn until their projects complete.
-  const unbuiltKey = [...unbuiltScenery(projects)].join(",");
+  // What the scenery looks like and what isn't drawn (roomAppearance.ts). Keyed by content, looks and hidden slices apart:
+  // a project's progress ticking rebuilds nothing, and a new look doesn't re-place the scene.
+  const appearance = roomAppearance({ room: roomLayout, equipment, presumed, projects, research, pilgredRepaired, humanTankFull });
+  const looksKey = [...appearance.looks].join(";");
+  const hiddenKey = `${[...appearance.hidden].join(",")};${[...appearance.hiddenElsewhere].join(",")}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: looksKey stands in for the looks.
+  const looks = useMemo(() => appearance.looks, [looksKey]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hiddenKey stands in for both sets.
+  const hidden = useMemo(() => ({ here: appearance.hidden, elsewhere: appearance.hiddenElsewhere }), [hiddenKey]);
   const tileOf = new Map([...equipmentByKey].map(([key, e]) => [e.id, Number(key.slice(1))]));
   for (const o of occupants) {
     const tile = o.lying ? tileOf.get(o.lying) : undefined;
@@ -662,11 +602,8 @@ export function IsoRoom({
       for (const t of n.tiles) if (t.kind === "ground") burning.push({ x: t.x + dx, y: t.y + dy, scene: i + 1, room: n.id });
     });
     const placed = placeWithSlots(prepared.scene, [actors, ...neighbors.map((n) => n.actors)], burning);
-    const unbuilt = new Set(unbuiltKey.split(","));
     const scene = placed.sprites
-      .filter((s) => !unbuilt.has(s.slice))
-      .filter((s) => !CAMERA_SLICES.has(s.slice) || (hasCamera && s.room === room))
-      .filter((s) => !(dynarcadeDone && s.slice === "spaceship_broken"))
+      .filter((s) => !(s.room === room ? hidden.here : hidden.elsewhere).has(s.slice))
       .filter((s) => s.room !== room || !flown.has(s.key))
       // A walker facing right is drawn mirrored; hit-testing mirrors with it.
       .map((s) => {
@@ -686,7 +623,7 @@ export function IsoRoom({
     // For looking up whether a drawn sprite is this room's (`anchors`) without scanning `sprites` each time (#196).
     const spriteKeys = new Set(sprites.map((s) => s.key));
     return { scene, sprites, spriteKeys, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots : undefined };
-  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hasCamera, dynarcadeDone, unbuiltKey, flownKey, leavers, onFire, burningNeighbors]);
+  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hidden, flownKey, leavers, onFire, burningNeighbors]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
   // The camera keeps you centred, even near a room's edges (the neighbours fill the space around it,
@@ -837,26 +774,6 @@ export function IsoRoom({
 
   const ringOf = new Map(neighbors.map((n) => [n.id as string, n.ring]));
   const byId = new Map([...drawnPeople, ...neighbors.flatMap((n) => n.people)].map((o) => [o.id, o]));
-  // The server's look: from the room's own equipment where you can see it, otherwise as presumed.
-  const serverHere = !!roomLayout?.tiles.some((t) => t.slice === "server" || t.slice === "server_active");
-  const superCalcBuilt = (serverHere ? equipment : presumed).some((e) => e.type === SUPER_CALC_EQUIPMENT);
-  const auxiliaryTerminal = (projects?.AUXILIARY_TERMINAL ?? 0) >= PROJECT_COMPLETE;
-  const neronThread = (projects?.NERON_PROJECT_THREAD ?? 0) >= PROJECT_COMPLETE;
-  const bayDoorXxl = (projects?.BAY_DOOR_XXL ?? 0) >= PROJECT_COMPLETE;
-  const plasmaShield = (projects?.PLASMA_SHIELD ?? 0) >= PROJECT_COMPLETE;
-  const takeoffThruster = (projects?.PATROL_SHIP_LAUNCHER ?? 0) >= PROJECT_COMPLETE;
-  const extraAmmo = (projects?.PATROLSHIP_EXTRA_AMMO ?? 0) >= PROJECT_COMPLETE;
-  const blasterGun = (projects?.PATROLSHIP_BLASTER_GUN ?? 0) >= PROJECT_COMPLETE;
-  const fissionCoffee = (projects?.FISSION_COFFEE_ROASTER ?? 0) >= PROJECT_COMPLETE;
-  const guaranaCoffee = (research?.GUARANA_CAPUCCINO ?? 0) >= RESEARCH_COMPLETE;
-  const heatLamp = (projects?.HEAT_LAMP ?? 0) >= PROJECT_COMPLETE;
-  const hydroponicIncubator = (projects?.HYDROPONIC_INCUBATOR ?? 0) >= PROJECT_COMPLETE;
-  const icarusAntigrav = (projects?.ICARUS_ANTIGRAV_PROPELLER ?? 0) >= PROJECT_COMPLETE;
-  const icarusLargerBay = (projects?.ICARUS_LARGER_BAY ?? 0) >= PROJECT_COMPLETE;
-  const looks = useMemo(
-    () => roomLooks(pilgredRepaired, humanTankFull, superCalcBuilt, neronThread, bayDoorXxl, plasmaShield, takeoffThruster, extraAmmo, blasterGun, fissionCoffee, guaranaCoffee, auxiliaryTerminal, heatLamp, hydroponicIncubator, icarusAntigrav, icarusLargerBay),
-    [pilgredRepaired, humanTankFull, superCalcBuilt, neronThread, bayDoorXxl, plasmaShield, takeoffThruster, extraAmmo, blasterGun, fissionCoffee, guaranaCoffee, auxiliaryTerminal, heatLamp, hydroponicIncubator, icarusAntigrav, icarusLargerBay],
-  );
   const imageInput = { layout, room, people: byId, walkers, seats, fading, corpses, drones, hostiles, looks };
 
   // Load every image this room hit-tests against, so masks are ready by the first click.
