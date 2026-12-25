@@ -6,7 +6,7 @@ import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { dropMycoAlarms } from "../src/mycoalarm.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
-import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import { applyAction, createGame, viewFor, setCheat } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { clone, must, offered, player, testConfig } from "./support.ts";
 import { makeSeats } from "./support.ts";
@@ -77,6 +77,13 @@ describe("Transfer (Mush skill)", () => {
     expect(r.items.find((i) => i.id === "wrench-1")?.at).toEqual({ kind: "player", id: "p1" });
     // The old Mush body is now a human at satiety 0, counting toward hunger from now.
     expect([oldBody.satiety, oldBody.satietyZeroSince]).toEqual([0, r.cycle]);
+  });
+
+  it("can be used again at once from the new body with the unlimitedAbilities cheat", () => {
+    const r = swapped(must(setCheat(ship(), "p0", "unlimitedAbilities", true)));
+    expect(player(r, "p1").cheats).toEqual(["unlimitedAbilities"]);
+    player(r, "p3").room = player(r, "p1").room;
+    expect(applyAction(r, "p1", transfer("p3")).ok).toBe(true);
   });
 
   it("can be used once per game, by the mind that used it", () => {

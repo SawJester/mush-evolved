@@ -9931,3 +9931,9 @@ What needed correction: the fake server kept sockets in a set, and a spectator t
 Open dialogs, and screens inside them with their own Back button, put a step on one shared stack in `hud/backButton.ts` that comes before #847's panel steps; there is still one `popstate` handler and one extra history entry. The shared frames register themselves (`FramedDialog` presses its own ×, so each caller's close rules apply), and four that use neither frame register directly: rename, the phone's emote sheet, the chat export page and `TerminalDialog`. The assistant's choices: the top dialog is the one drawn on top, not the last opened, since an announcement can arrive under a confirmation; and back shuts the inventory over a terminal before the terminal, as Escape does.
 
 What needed correction: a new test caught the entry being added again and then removed after a dialog closed, because Base UI keeps a closing popup mounted for a moment. The frame's step now ends when the dialog closes, not when it unmounts. Tested in jsdom, not on a phone: Chrome may skip an entry added without a tap, which now also matters for two backs in a row through stacked dialogs and for a dialog that must be acknowledged.
+
+## 2026-12-25: Unlimited ability uses cheat
+
+A new development cheat, `unlimitedAbilities`, clears a player's once-per-game and once-per-day skill marks (Transfer, Mass Mushification, Ceasefire and the rest of `ABILITY_USES` in `cheats.ts`) after each action, so no action needed a change. The assistant's choice: daily skills are included; ship-wide limits (spores per day) and limits that aren't skills are not. AP and spore costs still apply, as other cheats cover those.
+
+What needed care: a Transfer moves the player and their cheats to another body, so cheats are now also applied to the body the player ends up in, not just the one that acted.
