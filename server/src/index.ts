@@ -5,6 +5,7 @@ import { handleAdmin } from "./adminRoutes.ts";
 import { handleAuth } from "./auth.ts";
 import type { ResolveReportInput } from "./GameRoom.ts";
 import { gameStoreFor } from "./gameStore.ts";
+import { withoutClientId } from "./connectionId.ts";
 import { crossOriginUpgrade } from "./origin.ts";
 import { notificationStoreFor } from "./notificationStore.ts";
 import { reportStoreFor } from "./reportStore.ts";
@@ -84,7 +85,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     revokeSeats,
   });
   if (auth) return auth;
-  return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
+  return (await routePartykitRequest(request, env, { onBeforeConnect: withoutClientId })) ?? new Response("Not found", { status: 404 });
 }
 
 export default {

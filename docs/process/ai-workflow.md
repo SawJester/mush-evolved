@@ -9903,3 +9903,9 @@ What needed correction: the first version used Vite's dev server and took almost
 Found on the way: `hudPixels.test.ts` fails at desktop 150% (an inventory icon at 2.54 device pixels per art pixel), with or without this change.
 
 The owner then asked for that failure to be fixed. The Inspect panel's carried row shrank its tiles to any size that fit, past the snapping of #697; at a fractional scale they now shrink in whole device pixels per art pixel, so at 150% they are smaller (67px instead of 85px). `web/CLAUDE.md` still said opening a terminal takes one press; it now follows the owner's 2026-12-02 decision, as the code did.
+
+## 2026-12-25: Server-chosen connection ids
+
+A second review of the spectator feed found an older flaw behind it: partyserver keeps a room's sockets in a map keyed by `_pk`, an id the client sends, so a socket opened with a player's id replaced that player's and they got no more pushed views. The Worker now drops `_pk` from every upgrade (`server/src/connectionId.ts`), so partyserver picks a random id; this covers players, spectators and the lobby in one place, instead of a separate socket list in each room. The owner accepted that logging out doesn't close a spectator socket that is already open.
+
+What needed correction: the fake server kept sockets in a set, and a spectator test added the player's socket back by hand, so the tests claimed shared ids were safe when they weren't. The fake now keys sockets by id, as the real one does.

@@ -111,9 +111,23 @@ export class FakeConnection<S = unknown> {
   }
 }
 
+/** A room's sockets by id, as partyserver keeps them: one with the id of another replaces it, and either closing removes the entry. */
+class FakeConnections {
+  private byId = new Map<string, FakeConnection<never>>();
+  add(conn: FakeConnection<never>): void {
+    this.byId.set(conn.id, conn);
+  }
+  delete(conn: FakeConnection<never>): void {
+    this.byId.delete(conn.id);
+  }
+  [Symbol.iterator](): Iterator<FakeConnection<never>> {
+    return this.byId.values();
+  }
+}
+
 /** Mimics the parts of partyserver's `Server` that our rooms use. */
 export class FakeServer {
-  connections = new Set<FakeConnection<never>>();
+  connections = new FakeConnections();
   /** The room's name (its id), which partyserver sets from the URL or `getServerByName`. */
   name = "test-room";
   ctx: { storage: FakeStorage; abort: (reason?: string) => void };
