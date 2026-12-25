@@ -2737,6 +2737,12 @@
     "back": "Retour",
     "confirm": "Le faire quand même"
   },
+  "dismantleConfirm": {
+    "title": "Démonter ?",
+    "message": "Attention : le démontage est irréversible. Ceci sera définitivement détruit : {{target}}.",
+    "confirm": "Démonter",
+    "back": "Retour"
+  },
   "criticalItems": {
     "message": "Les objets critiques doivent rester à bord du Daedalus. Vous portez : {{items}}.",
     "leave": "Les laisser et décoller",

@@ -30,6 +30,7 @@ import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
 import { Acknowledgements } from "./hud/Acknowledgements.tsx";
+import { DismantleDialog, type Dismantle } from "./hud/DismantleDialog.tsx";
 import { LandingWarningDialog } from "./hud/LandingWarningDialog.tsx";
 import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
@@ -271,6 +272,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // Acting shows its result in the iTrackie's Room log tab; the phone's bottom nav stays where it is.
   // A launch while carrying critical items waits for the launch dialog's choice (#517).
   const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
+  // Dismantling can't be undone, so it waits for a confirmation.
+  const [pendingDismantle, setPendingDismantle] = useState<Dismantle | null>(null);
   // An action that would leave a pilot short of the AP to land waits for the landing warning's answer first (#832).
   const landingGate = useLandingGate(view);
   /** Does an action; a free-text dialog's action returns its answer to come (FORM_ACTIONS). */
@@ -278,10 +281,14 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     if (readOnly || watching) return;
     return landingGate.hold(action, () => launchStable(action)) ?? launch(action);
   };
-  /** Past the landing warning: asks about critical items if it must, then sends. */
+  /** Past the landing warning: asks about critical items or a dismantling if it must, then sends. */
   const launch = (action: Action): Submitted => {
     if (needsLaunchChoice(action, view.inventory)) {
       setPendingLaunch(action);
+      return;
+    }
+    if (action.type === "dismantle") {
+      setPendingDismantle(action);
       return;
     }
     return perform(action);
@@ -293,6 +300,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     // Offline, nothing goes out and nothing plays (no walk-up, no terminal); a dialog keeps its draft.
     if (form ? !gameTransport.isOpen() : !online()) return Promise.resolve(OFFLINE);
     setPendingLaunch(null);
+    setPendingDismantle(null);
     const msg = { type: "action", action } as const;
     const submitted = form ? requestReliably(gameTransport, msg, { resend: false }) : actionSends.send(msg);
     landingGate.track(action, submitted);
@@ -492,6 +500,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const openPostGameStable = useStable(openPostGame);
   const closeTerminal = useCallback(() => setTerminalId(null), []);
   const cancelLaunch = useCallback(() => setPendingLaunch(null), []);
+  const cancelDismantle = useCallback(() => setPendingDismantle(null), []);
   const openResults = useCallback(() => setEndClosed(false), []);
   const recenterStable = useCallback(() => setPan(null), []);
   const readyStable = useCallback(() => {
@@ -594,6 +603,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
         />
       )}
       {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={performStable} onCancel={cancelLaunch} />}
+      {!observer && pendingDismantle && <DismantleDialog action={pendingDismantle} view={view} onSend={performStable} onCancel={cancelDismantle} />}
       {!observer && <LandingWarningDialog warning={landingGate.held?.warning ?? null} onAnswer={landingGate.answer} />}
       {!observer && !readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar

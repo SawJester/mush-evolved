@@ -2601,6 +2601,12 @@
     "back": "Go back",
     "confirm": "Do it anyway"
   },
+  "dismantleConfirm": {
+    "title": "Dismantle this?",
+    "message": "Warning: dismantling is irreversible. This will be permanently destroyed: {{target}}.",
+    "confirm": "Dismantle",
+    "back": "Back"
+  },
   "criticalItems": {
     "message": "Critical items must stay aboard the Daedalus. You're carrying: {{items}}.",
     "leave": "Leave them behind and launch",

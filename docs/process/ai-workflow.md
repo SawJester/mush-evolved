@@ -9845,3 +9845,7 @@ Follow-up the same day: `STEROIDS_YIELD` and `NCC_LENS_YIELD` moved too (`config
 Second follow-up: the steroids' MP is `config.research.steroidsMp` (still 8), applied in `baseConsume` (consumeEffects.ts), which the consume action, the effect badges and the wiki share. The `mycoAlarmsBuilt` log line takes its `count` from the yield; entries logged before this have no count, so the plain key stays as a number-free fallback. An audit found the same hard-typed numbers in the Xyloph texts (`SCHOOL_MANUALS`, `WORKSHOP_MANUALS`).
 
 Third follow-up: the Xyloph texts and the "double"/"half"/"tripled"/"twice" skill texts (Engineer, Gunman, Gunner, Infantryman, IT Expert, Radio Expert, Lethargy, Saboteur, Infectious Agent) read their numbers from config. Gunman's two factors were hard-coded in the modifier and are now `config.gunman.critWeightFactor` and `plainMissWeightFactor` (both 2). `skillText.test.ts` missed these because it looked only for digits; it now shares effectText's number-word patterns.
+
+## 2026-12-24: Dismantling asks to confirm
+
+The owner asked for a warning that dismantling is irreversible, like the one before moving the ship. `DismantleDialog.tsx` is built on `ConfirmPanel`; `GameView`'s `act` holds every dismantle until the answer, so all buttons that dismantle are covered in one place. It is client-only: no rule changed. It asks again after a failed attempt.
