@@ -6,7 +6,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type FieldRule, GAME_STATE_FIELDS, ITEM_STATE_FIELDS, PLAYER_STATE_FIELDS } from "../../../shared/tests/leakFields.ts";
+import { blindView } from "../../../shared/src/view.ts";
+import { COMA_FIELDS, type FieldRule, GAME_STATE_FIELDS, ITEM_STATE_FIELDS, PLAYER_STATE_FIELDS } from "../../../shared/tests/leakFields.ts";
 
 const SHARED = resolve(import.meta.dirname, "../../../shared");
 
@@ -43,5 +44,21 @@ describe("leakFields.ts matches the state interfaces", () => {
     const rules = [GAME_STATE_FIELDS, PLAYER_STATE_FIELDS, ITEM_STATE_FIELDS].flatMap((r) => Object.entries(r));
     const missing = rules.filter(([, r]) => !existsSync(resolve(SHARED, "tests", r.test))).map(([f, r]) => `${f}: ${r.test}`);
     expect(missing).toEqual([]);
+  });
+});
+
+// A coma hides the room and the ship (#489). The types keep `blindView` and `sensedView` in step, but a field added to
+// `buildSeatView` instead would reach a comatose player unnoticed.
+describe("every PlayerView field is hidden by a coma (blindView) or listed in COMA_FIELDS", () => {
+  const view = interfaceFields("types/view.ts", "PlayerView");
+  const hidden = Object.keys(blindView());
+
+  it("has no field in neither (hide it in blindView, or list why a comatose player may have it)", () => {
+    expect(view).toContain("phase");
+    expect(view.filter((f) => !hidden.includes(f) && !(f in COMA_FIELDS))).toEqual([]);
+  });
+
+  it("lists no hidden or removed field in COMA_FIELDS", () => {
+    expect(Object.keys(COMA_FIELDS).filter((f) => hidden.includes(f) || !view.includes(f))).toEqual([]);
   });
 });

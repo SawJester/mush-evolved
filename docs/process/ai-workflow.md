@@ -9806,3 +9806,15 @@ The 2026-12-21 fix reached only the iso view. Every other full-body crew sprite 
 ## 2026-12-24: NERON project effects out of `actionCost`
 
 The owner noticed that `actionCost` in `modifiers.ts` hardcoded individual NERON projects. Their effects on action costs, success rates and injury rates now live in a table, `shared/src/modifiers/projects.ts`, run once per action after the players' hooks. They stay out of `MODIFIERS` because a project has no holder, and running them per player would apply them several times. No rule changed. Left as they were: projects read by other functions (Trail Reducer, Quantum Sensors, XXL bay doors) and the broken antenna surcharge, which is not a project.
+
+## 2026-12-24: `blind` checks in `view.ts` moved into two views
+
+The owner found `view.ts` hard to read, starting with `blind` (a comatose viewer), which `buildSeatView` checked separately for about 40 fields. The fields a coma hides now come from `sensedView`, or from `blindView` when comatose. `SensedView` is typed from `blindView`'s keys, so a field in one but not the other doesn't compile. No behavior changed: a throwaway script compared the old and new `seatViewFor` over random games, with living, dead, comatose and ended viewers, and every view was identical. The rest of `buildSeatView` (the viewer's own statuses and counts, chat fields) was left for later.
+
+## 2026-12-24: the rest of `buildSeatView` split up, and a list of what a coma leaves visible
+
+Follow-up to the entry above. `buildSeatView` is now put together from `youView`, `statusesView`, `chatView`, `sharedEntriesView` and `sensedView`/`blindView`, checked against the old code the same way. The owner asked whether a test should assert that `sensedView` and `blindView` have the same keys. The types already do that, so the test covers what they can't: every `PlayerView` field must be hidden by `blindView` or listed with a reason in `COMA_FIELDS`. Writing the reasons showed that `movement` tells a comatose player when gravity is broken; left as it was, for the owner to decide.
+
+## 2026-12-24: `livingView` inside `sensedView`
+
+Third step of the same refactor. The fields that are empty for the dead (room contents, fires, broken doors, alerts, research needs, BIOS, expedition reports, launch keys) moved into `livingView`, with their empty values in `noLivingView`, which `blindView` shares because a comatose player is alive but sees none of it either. Fields where only a part depends on being alive kept their own check. Not split further: a group whose name doesn't say who sees it only adds a jump. Checked against the old code the same way.

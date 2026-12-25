@@ -159,21 +159,24 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
   };
 }
 
+/** A room's contents for someone who can't see into it. */
+export function unseenRoomContents(): RoomContentsView {
+  return {
+    roomItems: [],
+    roomEquipment: [],
+    hostiles: [],
+    doors: [],
+    roomOnFire: false,
+    roomDefaced: false,
+    roomCeasefire: null,
+    roomTrapped: false,
+    roomFairyRing: false,
+  };
+}
+
 /** A room's contents (items, equipment, hostiles, doors, fire, defacing, ceasefire, trap, Fairy Ring) as seen through `sight`. */
 export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight: Sight): RoomContentsView {
-  if (!sight.here(room)) {
-    return {
-      roomItems: [],
-      roomEquipment: [],
-      hostiles: [],
-      doors: [],
-      roomOnFire: false,
-      roomDefaced: false,
-      roomCeasefire: null,
-      roomTrapped: false,
-      roomFairyRing: false,
-    };
-  }
+  if (!sight.here(room)) return unseenRoomContents();
   return {
     roomItems: itemsIn(state, { kind: "room", id: room })
       .filter((item) => sight.seesItem(item))
