@@ -9823,3 +9823,6 @@ Follow-up to the entry above. `buildSeatView` is now put together from `youView`
 ## 2026-12-24: `livingView` inside `sensedView`
 
 Third step of the same refactor. The fields that are empty for the dead (room contents, fires, broken doors, alerts, research needs, BIOS, expedition reports, launch keys) moved into `livingView`, with their empty values in `noLivingView`, which `blindView` shares because a comatose player is alive but sees none of it either. Fields where only a part depends on being alive kept their own check. Not split further: a group whose name doesn't say who sees it only adds a jump. Checked against the old code the same way.
+## 2026-12-24: Drugs no longer reset hunger
+
+Asked whether drugs reset hunger: they did, because `consume` reset `satietyZeroSince` after any consumable, even one with 0 satiety. The first fix (only satiety > 0 resets) also stopped steroids from resetting it, which went against an owner decision from 2026-11-01. `verify` caught that through the steroid research test, and the owner chose to exempt only drugs. Worked: checking the rules docs when a test that wasn't touched failed, instead of editing the test. Needed correction: the first proposal didn't search for decided rules on the other 0-satiety consumable.
