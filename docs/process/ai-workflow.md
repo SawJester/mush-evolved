@@ -9807,3 +9807,7 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 ### 2026-12-24: Terrence's standing pose in chat
 
 The 2026-12-21 fix reached only the iso view. Every other full-body crew sprite already used `standingSprite` (cast sheet) except the chat avatar (`CrewAvatar`), which drew the walk strip's first frame. `hasKeyedStrip` became `standsOnStrip`, which also reads `STANDS_FROM_CAST`, so the room view and chat now follow the same list.
+
+## 2026-12-24: Drugs no longer reset hunger
+
+Asked whether drugs reset hunger: they did, because `consume` reset `satietyZeroSince` after any consumable, even one with 0 satiety. The first fix (only satiety > 0 resets) also stopped steroids from resetting it, which went against an owner decision from 2026-11-01. `verify` caught that through the steroid research test, and the owner chose to exempt only drugs. Worked: checking the rules docs when a test that wasn't touched failed, instead of editing the test. Needed correction: the first proposal didn't search for decided rules on the other 0-satiety consumable.
