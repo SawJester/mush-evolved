@@ -8,6 +8,7 @@
 
 import type { CharacterId } from "./characters.ts";
 import { clone } from "./helpers.ts";
+import { songAt } from "./jukebox.ts";
 import { bodyOf } from "./mind.ts";
 import { seatViewFor } from "./rules.ts";
 import type { TheListState } from "./theList.ts";
@@ -31,6 +32,8 @@ export interface FullView extends GameCore {
   starts: SeatStarts | null;
   /** THE List's public part, for the tabulator's shown size (theList.ts `shownListSize`): not its stream or starting bodies. Absent in frames recorded before 2026-12-16. */
   theList?: Pick<TheListState, "selectedAt" | "printed">;
+  /** Whose song the jukebox plays this cycle (jukebox.ts `songAt`), in place of the seed, which would tell every song to come. Absent with nobody alive, and in frames recorded before 2026-12-25. */
+  jukeboxSong?: PlayerId;
 }
 
 /** Each seat's role and character now, by seat. The server keeps this from the moment the Mush are chosen. */
@@ -48,7 +51,8 @@ export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatSta
   // graft hybrids (#438) are server-only until grafted, when they join `fruits`.
   const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: list, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, chatOutbox: _outbox, ...rest } = state;
   const theList = { selectedAt: list.selectedAt, printed: list.printed };
-  return { ...clone({ ...rest, starts, theList }), config } as FullView;
+  const jukeboxSong = songAt(state)?.id;
+  return { ...clone({ ...rest, starts, theList, ...(jukeboxSong !== undefined && { jukeboxSong }) }), config } as FullView;
 }
 
 /**

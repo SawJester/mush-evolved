@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { JUKEBOX_EQUIPMENT } from "../src/equipment.ts";
+import { fullViewFor, perspective } from "../src/fullView.ts";
 import { songAt } from "../src/jukebox.ts";
+import { normalizeFullView } from "../src/normalizeState.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
+import { publicSpectatorView } from "../src/publicSpectator.ts";
 import { applyAction, createGame, unaffordableActions, viewFor } from "../src/rules.ts";
-import type { Action, GameState, PlayerId } from "../src/types.ts";
+import type { Action, GameState, PlayerId, PlayerView } from "../src/types.ts";
 import { makeSeats, mustApply, offered, player, setProgress } from "./support.ts";
 
 const ROOM = "REFECTORY";
@@ -110,6 +113,26 @@ describe("Jukebox (BEAT_BOX)", () => {
     for (const a of [listen, check]) {
       expect(offered(s, "p1")).not.toContainEqual(a);
       expect(applyAction(s, "p1", a).ok).toBe(false);
+    }
+  });
+
+  it("plays the same song in a replay and for spectators, whose full view has no seed", () => {
+    for (const id of ["p0", "p1", "p2", "p3"]) {
+      const s = playing(builtShip(), id);
+      const full = fullViewFor(s, null);
+      const song = (view: Pick<PlayerView, "roomEquipment"> | null) => view?.roomEquipment.find((e) => e.id === JUKEBOX_ID)?.song;
+      expect(full).not.toHaveProperty("jukeboxSeed");
+      for (const frame of [full, normalizeFullView(full)]) {
+        expect(song(perspective(frame, "p1"))).toBe(player(s, id).character);
+        expect(song(publicSpectatorView(frame, ROOM))).toBe(player(s, id).character);
+        // Someone outside the refectory isn't told whose song plays.
+        expect(JSON.stringify([perspective(frame, "p0"), publicSpectatorView(frame, ROOM)])).not.toContain("jukeboxSong");
+        expect(song(perspective(frame, "p0"))).toBeUndefined();
+        expect(perspective(frame, "p1").actions).toEqual(viewFor(s, "p1").actions);
+      }
+      // A frame recorded before the full view kept the song shows none, not a wrong one.
+      const { jukeboxSong: _song, ...old } = full;
+      expect(song(perspective(normalizeFullView(old), "p1"))).toBeUndefined();
     }
   });
 
