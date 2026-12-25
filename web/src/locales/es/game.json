@@ -230,6 +230,9 @@
     "singlePress": {
       "label": "Actuar con una sola pulsación"
     },
+    "overheadNames": {
+      "label": "Mostrar los nombres sobre los personajes"
+    },
     "damageFlash": {
       "label": "Destello de daño"
     },

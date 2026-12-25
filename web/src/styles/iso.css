@@ -151,7 +151,31 @@
 
 /* Own layer, drawn after every sprite and the see-through copies, so nothing covers the badges. */
 .iso-badge-anchor {
+  /* What the name takes up over the head; everything else over it stacks above that. */
+  --name-height: 0px;
   position: absolute;
+  pointer-events: none;
+}
+.iso-badge-anchor.named {
+  --name-height: 11px;
+}
+/* A given name (SceneOverlay), nearest the head. Small, with a dark edge: people on neighbouring cells stand only 8px
+   apart vertically or 32px sideways, and their names must stay readable. */
+.overhead-name {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  font-size: 10px;
+  line-height: 11px;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow:
+    1px 0 #0a0e1e,
+    -1px 0 #0a0e1e,
+    0 1px #0a0e1e,
+    0 -1px #0a0e1e,
+    0 0 2px #0a0e1e;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 /* Status icons over a head (StatusBadges). Native 16px art inside .iso-zoom, which already scales by
@@ -160,7 +184,7 @@
 .status-badges {
   position: absolute;
   left: 50%;
-  bottom: 100%;
+  bottom: calc(100% + var(--name-height));
   display: flex;
   gap: 2px;
   padding: 2px;
@@ -195,7 +219,7 @@
 .speech-bubbles {
   position: absolute;
   left: 50%;
-  bottom: 100%;
+  bottom: calc(100% + var(--name-height));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -286,7 +310,7 @@
   image-rendering: pixelated;
 }
 
-/* Action bar over a head (ActionBar): fills while a timed action is under way. It sits nearest the head, so
+/* Action bar over a head (ActionBar): fills while a timed action is under way. It sits just over the name, so
    status badges and speech bubbles move up over it. */
 /* The look is kit.css's .kit-progress; this positions it and fills --value (registered so it can animate). */
 @property --value {
@@ -297,7 +321,7 @@
 .kit-progress.action-bar {
   position: absolute;
   left: 50%;
-  bottom: 100%;
+  bottom: calc(100% + var(--name-height));
   width: 40px;
   margin-bottom: 2px;
   border-radius: 4px;
