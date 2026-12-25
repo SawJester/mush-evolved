@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { grantTimedBuff, overheadStatuses, showsStatusCountdown, STATUS_IDS, STATUS_PUBLIC, statusIdsFor, statusPolarity } from "../src/statuses.ts";
 import { addDisease, calmDisorderFor } from "../src/diseases.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
+import { DRUG_ITEMS } from "../src/itemIds.ts";
 import { contaminate } from "../src/infection.ts";
 import { joinShip, selectMush } from "../src/preselection.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
@@ -156,7 +157,7 @@ describe("hungry", () => {
     expect(player(s, "p1").hp).toBe(config.startHp - 2 * config.hunger.hpPerCycle);
   });
 
-  it("is cured by any consumable, and the count restarts when satiety returns to 0", () => {
+  it("is cured by any food, and the count restarts when satiety returns to 0", () => {
     let s = ship();
     for (let i = 0; i < 24; i++) s = nextCycle(s); // cycle 25: hungry
     s = eat(s, "p1", "coffee"); // satiety 1
@@ -169,6 +170,15 @@ describe("hungry", () => {
     for (let i = 0; i < 23; i++) s = nextCycle(s);
     expect(player(s, "p1").hp).toBe(hp + 2 * s.config.dailyHeal); // two day changes, no hunger loss
     s = nextCycle(s); // cycle 50 = 26 + 24
+    expect(viewFor(s, "p1").statuses).toContain("hungry");
+  });
+
+  it("is not cured or restarted by a drug, which gives no satiety", () => {
+    let s = ship();
+    for (let i = 0; i < 24; i++) s = nextCycle(s); // cycle 25: hungry
+    s = eat(s, "p1", DRUG_ITEMS[0]);
+    expect(player(s, "p1").satiety).toBe(0);
+    expect(player(s, "p1").satietyZeroSince).toBe(1);
     expect(viewFor(s, "p1").statuses).toContain("hungry");
   });
 

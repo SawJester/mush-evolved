@@ -3,7 +3,7 @@
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
 import { wikiLanguage, wikiPlantsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
-import { characters, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, skillName, skills } from "./game.ts";
+import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, skillName, skills } from "./game.ts";
 
 type Entry = { id: string; label: string };
 
@@ -15,7 +15,8 @@ export const onRequest = defineRouteMiddleware((context) => {
   const group = (label: string, section: WikiSection, entries: Entry[]) => ({
     type: "group" as const,
     label,
-    collapsed: !path.includes(`/${section}/`),
+    // The diseases section has three groups, so each opens only on one of its own pages.
+    collapsed: section === "diseases" ? !entries.some(({ id }) => path === wikiUrl(lang, section, id)) : !path.includes(`/${section}/`),
     badge: undefined,
     entries: entries
       .map(({ id, label }) => {
@@ -34,5 +35,9 @@ export const onRequest = defineRouteMiddleware((context) => {
     group(gameText(lang, "lobby.characterSkills")!, "skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
+    // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
+    ...DISEASE_GROUPS.map(({ kind, label }) =>
+      group(t(label), "diseases", diseasePages.filter((id) => diseaseFacts(id).kind === kind).map((id) => ({ id, label: diseaseName(lang, id) }))),
+    ),
   );
 });

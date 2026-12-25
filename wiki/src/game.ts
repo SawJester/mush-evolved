@@ -22,6 +22,8 @@ import {
   wikiEquipmentTypes,
   wikiItemFacts,
   wikiItemTypes,
+  WIKI_DISEASE_IDS,
+  wikiDiseaseFacts,
   type ActionType,
   type CharacterId,
   type ItemTypeId,
@@ -29,6 +31,7 @@ import {
   type WikiEquipmentFacts,
   type WikiItemFacts,
   type WikiItemGroup,
+  type WikiDiseaseFacts,
 } from "@mush2/shared";
 import { itemIcon, itemViewIcon } from "../../web/src/art/assets.ts";
 import { ACTION_NAME_KEYS } from "../../web/src/i18n/actionNames.ts";
@@ -277,3 +280,34 @@ export function equipmentFacts(type: string): WikiEquipmentFacts {
   }
   return facts;
 }
+
+// ---- Diseases, disorders and injuries ------------------------------------------------------------------------
+
+/** One page per disease, disorder and injury, at its id. */
+export const diseasePages: readonly string[] = WIKI_DISEASE_IDS;
+
+export function diseaseName(lang: string, id: string): string {
+  return gameText(lang, `status.${id}`) ?? id;
+}
+
+/** Its effects, one line each, as the status tooltip lists them (third person where the game has it). */
+export function diseaseEffects(lang: string, id: string): string[] {
+  return (traitDescription(lang, id) ?? "").split("\n").filter(Boolean);
+}
+
+const diseaseFactsCache = new Map<string, WikiDiseaseFacts>();
+export function diseaseFacts(id: string): WikiDiseaseFacts {
+  let facts = diseaseFactsCache.get(id);
+  if (!facts) {
+    facts = wikiDiseaseFacts(DEFAULT_CONFIG, id);
+    diseaseFactsCache.set(id, facts);
+  }
+  return facts;
+}
+
+/** The sidebar group a page is listed in, and its label key in the wiki's strings. */
+export const DISEASE_GROUPS = [
+  { kind: "disease", label: "wiki.diseases" },
+  { kind: "disorder", label: "wiki.disorders" },
+  { kind: "injury", label: "wiki.injuries" },
+] as const;
