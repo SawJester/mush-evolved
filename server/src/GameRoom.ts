@@ -19,16 +19,6 @@ import {
   stampEntries,
   takeChatOutbox,
   chatPageKey,
-  chatMarkKey,
-  chatExportHeld,
-  chatExportPages,
-  chatExportView,
-  chatExportWanted,
-  chatPageSource,
-  chatPageView,
-  chatSearchResults,
-  chatSearchScan,
-  type ChatSearchFilter,
   bodyOf,
   baseLineup,
   CHARACTERS,
@@ -53,8 +43,6 @@ import {
   viewFor,
   canWatch,
   cellTaken,
-  spectatorReader,
-  spectatorSearchResults,
   spectatorViewFor,
   diffView,
   applyDiff,
@@ -62,13 +50,9 @@ import {
   seatStarts,
   fullViewFor,
   historyStep,
-  inReadableBounds,
-  isRoomChannel,
-  readableFrom,
   isComatose,
   applyNoteDelete,
   applyNoteEdit,
-  type ChannelId,
   type ChatMessage,
   type FullView,
   type SeatStart,
@@ -114,6 +98,7 @@ import { Backoff } from "./backoff.ts";
 import { countRateLimited, loadRateLimited } from "./seatHolders.ts";
 import { resolveRoomReport, senderKey, type ResolveReportInput, type ResolveReportResult } from "./roomReport.ts";
 import { RequestDeduplicator, type AckedId, type ActHooks } from "./requestDedup.ts";
+import { ChatReads } from "./chatReads.ts";
 import { SeatSidecarStore } from "./seatSidecarStore.ts";
 import { PostGameManager } from "./postGameManager.ts";
 import { RECLAIMED_KEY, RoomArchiver } from "./roomArchiver.ts";
@@ -151,12 +136,8 @@ interface Sender {
 type MessageHandlers = {
   [T in RoomMessageType | DirectInputType]: (msg: Extract<GameClientMessage, { type: T }>, sender: Sender) => Promise<string | null | void>;
 };
-/** The one refusal for a `chatPage` request (#355), whatever the reason. */
-const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
 /** The one refusal for a `watch` message (#514): not a dead Mush, or not a living Mush teammate. */
 const CANT_WATCH = "cant_watch";
-/** The one refusal for a `chatExport` request (#701), whatever the reason. */
-const CHAT_EXPORT_UNAVAILABLE = "chat_export_unavailable";
 
 /** `standingCheck:<accountId>`: that account's next game socket reads its standing from D1 first (#659, `checkStanding`). */
 const STANDING_CHECK_PREFIX = "standingCheck:";
@@ -378,12 +359,6 @@ export class GameRoom extends Server<Env> {
   private readonly dedup = new RequestDeduplicator();
   /** Per seat, not per connection, so reconnecting doesn't reset it. */
   private chatLimiter = new RateLimiter(5, 10_000);
-  /** Per seat, chat pages asked for (#355): chat's numbers, but apart from it, so reading back never stops you posting. */
-  private pageLimiter = new RateLimiter(5, 10_000);
-  /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
-  private searchLimiter = new RateLimiter(1, 10_000);
-  /** Per seat, chat exports (#701): one per 30 s, since one reads a whole channel's stored pages. */
-  private exportLimiter = new RateLimiter(1, 30_000);
   /** Per seat, full-view resyncs (#338): 3 per 10 s, excess dropped silently (client falls back to reconnect). */
   private resyncLimiter = new RateLimiter(3, 10_000);
   /** Per-seat sidecar state outside the snapshot: chat read counts (#400), room log read state (#513), and private notes (#503). */
@@ -396,6 +371,17 @@ export class GameRoom extends Server<Env> {
     sendToSeat: (seat, msg, except) => this.sendToSeat(seat, msg, except),
     storage: () => this.ctx.storage,
   });
+  /** Chat reads (chatReads.ts): older pages, search, export, and ticks on old messages. Its host can't change the game. */
+  private readonly chatReads = new ChatReads({
+    roomId: () => this.name,
+    game: () => this.game,
+    body: (seat) => this.body(seat),
+    watchedBody: (seat) => this.watchedBody(seat),
+    allow: (limiter, seat) => this.allow(limiter, seat),
+    send: (conn, msg) => this.send(conn, msg),
+    connections: () => this.liveConnections(),
+    storage: () => this.ctx.storage,
+  });
   /** Post-game commentary & upvotes (#630, #631, #634): eligibility, broadcasting, storage, and D1 flushing. */
   private readonly postGame: PostGameManager = new PostGameManager({
     roomId: () => this.name,
@@ -404,8 +390,7 @@ export class GameRoom extends Server<Env> {
     singlePlayer: () => this.singlePlayer,
     listed: () => this.archiver.listed,
     bodyState: (seat) => this.bodyState(seat),
-    connections: () =>
-      [...this.getConnections<SeatState>()].flatMap((conn) => (this.live(conn) && conn.state ? [{ conn, seat: conn.state.playerId }] : [])),
+    connections: () => this.liveConnections(),
     send: (conn, msg) => this.send(conn, msg),
     recordBlocked: (seat, type, raw, reason) => this.recordBlocked(seat, type, raw, reason),
     freeSeat: (seat) => this.freeSeat(seat),
@@ -1311,9 +1296,9 @@ export class GameRoom extends Server<Env> {
     leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
     postGame: (msg, { playerId, hooks }) => this.postGame.submit(playerId, msg, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
-    chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
-    chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
-    chatExport: (msg, { connection, playerId, by }) => this.sendChatExport(connection, playerId, by, msg.channel),
+    chatPage: (msg, { connection, playerId, by }) => this.chatReads.sendChatPage(connection, playerId, by, msg.channel, msg.page),
+    chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.chatReads.sendChatSearch(connection, playerId, by, filter),
+    chatExport: (msg, { connection, playerId, by }) => this.chatReads.sendChatExport(connection, playerId, by, msg.channel),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
@@ -1590,7 +1575,7 @@ export class GameRoom extends Server<Env> {
     if (onSaved) await this.afterSave(kind, onSaved);
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
     if (beforePostGame) await this.afterSave(kind, () => this.postGame.notifyAfterAct(beforePhase, beforePostGame));
-    if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
+    if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.chatReads.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
     await this.afterSave(kind, () => this.releaseAccounts());
     await this.afterSave(kind, () => this.archiver.recordFinished());
@@ -1718,12 +1703,6 @@ export class GameRoom extends Server<Env> {
     return mind === undefined ? undefined : this.bodyState(mind);
   }
 
-  /** The body that reads `channel` for a seat playing `by`: its own, or while watching, as `spectatorReader` says (#514). */
-  private chatReader(seat: PlayerId, by: PlayerId, channel: ChannelId): PlayerId {
-    const watched = this.watchedBody(seat);
-    return watched && this.game ? spectatorReader(this.game, by, watched, channel) : by;
-  }
-
   /**
    * A `watch` message (#514): a dead Mush starts watching a living Mush teammate (`canWatch`), by body, or stops with
    * null. The teammate's mind is saved, and every connection of the seat gets its view again. Bot seats never watch.
@@ -1758,130 +1737,9 @@ export class GameRoom extends Server<Env> {
     }
   }
 
-  /**
-   * A checklist ticked on a message no view carries any more (two or more pages back, #355): its ticks go to every
-   * connection whose body reads the channel, for a copy the client fetched. A message still in the state is in the
-   * views just sent.
-   */
-  private sendChatEdit(channel: ChannelId, seq: number): void {
-    const game = this.game;
-    const mark = game?.chatMarks[chatMarkKey(channel, seq)];
-    if (!game || !mark || game.chat.some((m) => m.channel === channel && m.seq === seq)) return;
-    const msg: GameServerMessage = { type: "chatEdit", channel, seq, mark: { tasks: [...mark.tasks], checked: [...mark.checked] } };
-    for (const conn of this.getConnections<SeatState>()) {
-      const seat = conn.state?.playerId;
-      if (!seat) continue;
-      // A watcher (#514) reads the channel as `spectatorReader` says: their own graveyard, or the teammate's channels.
-      const watched = this.watchedBody(seat);
-      const viewer = this.body(seat);
-      const reader = watched && viewer ? spectatorReader(game, viewer, watched, channel) : viewer;
-      const body = reader && game.players.find((p) => p.id === reader);
-      if (body && (body.alive || !isRoomChannel(channel)) && inReadableBounds(readableFrom(game, body).get(channel), seq)) this.send(conn, msg);
-    }
-  }
-
-  /**
-   * Answers a `chatPage` (#355): the access check (`chatPageSource`, for the body the seat plays now) comes before any
-   * storage read, and `chatPageView` checks again after it. Every refusal is the same error. Not an input: nothing is
-   * recorded and no view changes.
-   */
-  private async sendChatPage(conn: Connection, seat: PlayerId, by: PlayerId, channel: ChannelId, page: number): Promise<void> {
-    if (!this.allow(this.pageLimiter, seat)) {
-      this.send(conn, { type: "error", message: "too_many_messages" });
-      return;
-    }
-    const source = this.game ? chatPageSource(this.game, this.chatReader(seat, by, channel), channel, page) : null;
-    const stored = source === "stored" ? await this.ctx.storage.get<ChatMessage[]>(chatPageKey(channel, page)) : undefined;
-    // Not the channel: a private channel's existence is hidden.
-    if (source === "stored" && !stored) logWarn("chat_page_missing", { roomId: this.name, page });
-    // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
-    const body = this.body(seat);
-    const messages = this.game && body ? chatPageView(this.game, this.chatReader(seat, body, channel), channel, page, stored) : null;
-    this.send(conn, messages ? { type: "chatPage", channel, page, messages } : { type: "error", message: CHAT_PAGE_UNAVAILABLE });
-  }
-
-  /**
-   * Answers a `chatSearch` (#617, chatSearch.ts), echoing its whole filter (query and author, #619). The scan copies the pages held in the state before the first read,
-   * so a page sealing meanwhile is neither lost nor read twice; stored pages are read in rounds, 128 keys a call. The
-   * hits are then checked again for the body the seat plays now (`chatSearchResults`). Not an input: nothing is
-   * recorded and no view changes. The only error is the rate limit (a bad query fails to parse).
-   */
-  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, filter: ChatSearchFilter): Promise<void> {
-    if (!this.allow(this.searchLimiter, seat)) {
-      this.send(conn, { type: "error", message: "too_many_searches" });
-      return;
-    }
-    const candidates = await this.searchCandidates(by, filter);
-    // A watcher (#514) also searches what the teammate reads; `spectatorSearchResults` keeps each side to its channels.
-    const watchedAtStart = this.watchedBody(seat);
-    const watchedCandidates = watchedAtStart ? await this.searchCandidates(watchedAtStart, filter) : [];
-    // The bodies again: a Transfer may have moved the seat, or the watched teammate, while storage was read.
-    const now = this.body(seat);
-    const watched = this.watchedBody(seat);
-    const { hits, more } =
-      !this.game || !now
-        ? { hits: [], more: false }
-        : watched
-          ? spectatorSearchResults(this.game, now, watched, candidates, watched === watchedAtStart ? watchedCandidates : await this.searchCandidates(watched, filter))
-          : chatSearchResults(this.game, now, candidates);
-    this.send(conn, { type: "chatSearch", ...filter, hits, more });
-  }
-
-  /** A chat search's candidates for one body (`chatSearchScan`), reading stored pages in rounds of 128 keys. */
-  private async searchCandidates(by: PlayerId, filter: ChatSearchFilter): Promise<ChatMessage[]> {
-    const body = this.game?.players.find((p) => p.id === by);
-    // No body, no channels: the same empty answer as a search that found nothing.
-    if (!this.game || !body) return [];
-    const scan = chatSearchScan(this.game, body, filter);
-    let step = scan.next();
-    while (!step.done) {
-      const keys = step.value;
-      const got = new Map<string, ChatMessage[]>();
-      for (let i = 0; i < keys.length; i += 128) {
-        for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
-      }
-      step = scan.next(got);
-    }
-    return step.value;
-  }
-
-  /**
-   * Answers a `chatExport` (#701, chatExport.ts): whether the body the seat plays now may read the channel is checked
-   * before any storage read. Full pages held in the state are copied first; then the stored pages still wanted are read
-   * in rounds, 128 keys a call, asking again after each round since pages may seal meanwhile. The answer is built for
-   * the body the seat plays at the end (`chatExportView`). Every refusal is the same error; the rate limit has its own.
-   * Not an input: nothing is recorded and no view changes.
-   */
-  private async sendChatExport(conn: Connection, seat: PlayerId, by: PlayerId, channel: ChannelId): Promise<void> {
-    if (!this.allow(this.exportLimiter, seat)) {
-      this.send(conn, { type: "error", message: "too_many_exports" });
-      return;
-    }
-    if (!this.game || !chatExportPages(this.game, this.chatReader(seat, by, channel), channel)) {
-      this.send(conn, { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
-      return;
-    }
-    const have: Map<number, readonly ChatMessage[]> = chatExportHeld(this.game, channel);
-    // Each round reads every page wanted then; a later round only meets pages sealed during the reads.
-    for (let round = 0; round < 4; round++) {
-      const body = this.body(seat);
-      const wanted = this.game && body ? chatExportWanted(this.game, this.chatReader(seat, body, channel), channel, have) : [];
-      if (wanted.length === 0) break;
-      for (let i = 0; i < wanted.length; i += 128) {
-        const pages = wanted.slice(i, i + 128);
-        const got = await this.ctx.storage.get<ChatMessage[]>(pages.map((page) => chatPageKey(channel, page)));
-        for (const page of pages) {
-          const messages = got.get(chatPageKey(channel, page));
-          // Not the channel: a private channel's existence is hidden.
-          if (!messages) logWarn("chat_export_missing", { roomId: this.name, page });
-          have.set(page, messages ?? []);
-        }
-      }
-    }
-    // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
-    const body = this.body(seat);
-    const messages = this.game && body ? chatExportView(this.game, this.chatReader(seat, body, channel), channel, have) : null;
-    this.send(conn, messages ? { type: "chatExport", channel, messages } : { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
+  /** Every live open connection, with its seat. */
+  private liveConnections(): { conn: Connection<SeatState>; seat: PlayerId }[] {
+    return [...this.getConnections<SeatState>()].flatMap((conn) => (this.live(conn) && conn.state ? [{ conn, seat: conn.state.playerId }] : []));
   }
 
   /** A seat's live open connections, except `except`. */
@@ -2000,7 +1858,7 @@ export class GameRoom extends Server<Env> {
 
   /**
    * The one place a message goes out. Drops anything addressed to a socket whose token is no longer live (#611),
-   * covering every broadcast loop and async reply (`sendChatPage`, `sendChatSearch`, `sendChatExport`). A socket that
+   * covering every broadcast loop and async reply (`ChatReads`). A socket that
    * closed or errored throws on send; that is ignored here, as partyserver does, so the steps after a save always run.
    */
   private send(connection: Connection, msg: GameServerMessage): boolean {

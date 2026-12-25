@@ -12,7 +12,7 @@ Architecture rule 1: the server holds the real state and each client gets only i
 
 ```bash
 git diff HEAD --stat
-git diff HEAD -- shared/src/types.ts shared/src/rules.ts shared/src/protocol.ts server/src
+git diff HEAD -- shared/src/types.ts shared/src/types/view.ts shared/src/view.ts shared/src/actionOptions.ts shared/src/rules.ts shared/src/protocol.ts server/src
 ```
 
 Include staged and untracked files (`git status --short`). If nothing in the list below changed, say so and stop.
@@ -23,7 +23,7 @@ For each, check what's sent and to whom:
 
 | Path | What to check |
 |---|---|
-| `viewFor` (`shared/src/rules.ts`) | The only place hidden info is stripped. `you` is the viewer's full `PlayerState`; `players` must list fields **explicitly** (never spread a `PlayerState`). New `PlayerState` fields are private by default; anything added to `OtherPlayerView` needs a reason. |
+| `viewFor` (`shared/src/view.ts`) | The only place hidden info is stripped. `you` is the viewer's full `PlayerState`; `players` must list fields **explicitly** (never spread a `PlayerState`). New `PlayerState` fields are private by default; anything added to `OtherPlayerView` needs a reason. |
 | Log | Entries filtered by `visibleTo` and room. New entries use `logPublic`/`logPrivate`/`logSecret`, never `state.log.push`. Check text doesn't embed secrets (e.g. "X infected Y" logged publicly). |
 | Chat | Channels filtered by `chatChannels`. No role-only channel readable by others. |
 | `GameRoom.ts` | Every `send`/`broadcast` sends `viewFor(game, thatConnectionsSeat)`. Nothing sends `GameState`, `this.game`, `tokens`, or another seat's view. Errors don't echo state. |

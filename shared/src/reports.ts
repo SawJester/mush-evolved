@@ -119,7 +119,7 @@ export function shipCrises(state: Readonly<GameState>): Pick<Alerts, "lowOxygen"
   return { lowOxygen: state.ship.oxygen <= lowOxygen, lowHull: state.ship.hull <= lowHull, famine: hungryCount(state) >= famineHungry };
 }
 
-/** The alert bar for a living player; the same for every living player. The dead get none (rules.ts `viewFor`). */
+/** The alert bar for a living player; the same for every living player. The dead get none (view.ts `viewFor`). */
 export function alertsFor(state: Readonly<GameState>): Alerts {
   const reporter = (by: string): CharacterId => findPlayer(state, by)!.character;
   const broken = brokenEquipment(state);

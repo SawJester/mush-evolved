@@ -9781,3 +9781,29 @@ The owner rejected the first version, which drew the `crewWakes` log line as a d
 - Added a `diseases` wiki section: one generated page per disease, disorder and injury (63 per language), from `wikiDiseaseFacts` (`shared/src/wikiDiseases.ts`), with the game's own names, icons and effect text, and facts read from the config (duration, contagion, sources from the config pools, weapons that cause an injury, injury upgrades and cancels). Linked the alien and hybrid fruit disease tables and the weapon hit/miss injuries to these pages.
 - What worked: reusing the skill and item page pattern (shared facts function, tested in shared, rendered by an Astro route) kept every fact derived, not typed.
 - Needed care: sources are scattered (some diseases come from another disease's own effect), so the page lists only the config pools plus failed surgery and spoiled food, and never claims the list is complete. The running `astro dev` had to be restarted to pick up the new i18n schema keys. The first `verify` run was piped through `tail`, which hid the failing tests' names; the second saved the full output.
+## 2026-12-24: Chat reads moved out of GameRoom (#835)
+
+- Chat pages, search, export and `chatEdit` moved to `ChatReads` (`server/src/chatReads.ts`) behind a host with no way to change the game. `GameRoom.ts` is about 140 lines shorter. The code was moved by script so the logic stayed the same text.
+- Checking the move against the issue's invariants turned up an old gap: when the watched teammate changed during a search, the extra storage read was followed by no new access check, so a watch that ended during it could still return the teammate's messages. The search now checks again after its last read. The first version of the test passed on the old code too; running it against the old logic is what showed that.
+
+## 2026-12-24: The player view moved out of rules.ts (#834)
+
+- **What:** `shared/src/view.ts` (`viewFor` and everything only it uses) and `shared/src/actionOptions.ts` (legal and disabled actions, which the view needs) split from `rules.ts`, which re-exports their public names so no caller changed. `rules.ts` went from 1,349 to about 750 lines.
+- **How:** a throwaway script cut the blocks and kept only the imports each file uses; a line diff against the old file showed nothing but imports, headers and one added `export`.
+- **Found, not fixed:** `rules.ts` and `preselection.ts` already imported each other before this. The move adds no cycle (the same 136 modules are in one before and after), and breaking that one would not be a pure move.
+
+## 2026-12-24: Tighter speech bubbles, and a sending icon that can't stretch them
+
+- **What:** in `web/src/styles/chat.css`, `.entry-bubble` lost its 2px gap between name row and body (shared report cards keep theirs), and the sending icon's height is capped at one line (`1lh`) instead of using `zoom`.
+- **Also:** bubbles stretch to the height of the sprite beside them (`align-self: stretch`; the entry grid top-aligns its items).
+- **Not checked:** checks passed, but nobody looked at it in a browser in this session.
+
+## 2026-12-24: Game init moved out of rules.ts (#839)
+
+- **What:** `shared/src/gameInit.ts` holds `createGame`, `newPlayer`, `startInventory`, `spawnSelectionItems`, `grantCarePoints` and their private helpers. `rules.ts` re-exports the public names, so only `preselection.ts` changed its import, which breaks the `rules.ts`/`preselection.ts` cycle. `rules.ts` is now about 430 lines.
+- **How:** a throwaway script cut the blocks and filtered the imports. The old and new code gave the same states for 60 seeds, with and without pre-selection, at launch and up to 9 cycles later.
+- **Seed salt:** the `test:seeds` mock on `rules.ts` didn't need to change, as every caller takes `createGame` from there. A test that imports it from `gameInit.ts` directly would not be salted.
+
+### 2026-12-24: Terrence's standing pose in chat
+
+The 2026-12-21 fix reached only the iso view. Every other full-body crew sprite already used `standingSprite` (cast sheet) except the chat avatar (`CrewAvatar`), which drew the walk strip's first frame. `hasKeyedStrip` became `standsOnStrip`, which also reads `STANDS_FROM_CAST`, so the room view and chat now follow the same list.

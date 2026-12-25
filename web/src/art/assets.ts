@@ -70,9 +70,12 @@ export function walkSprite(character: CharacterId | undefined, facing: "face" | 
   return { url: spriteStrip(character, facing), frame: { sx: 0, sy: 0, width: 32, height: 48 }, keyed: true, walks: true };
 }
 
-/** Whether a character's walk strip is a keyed 192x48 one, which `spriteStrip` shows as is (Derek's and Andie's aren't). */
-export function hasKeyedStrip(character: CharacterId | undefined): boolean {
-  return character !== "andie" && character !== "derek";
+/**
+ * Whether a character stands still on their walk strip's first frame (`spriteStrip`). The rest stand in their cast-sheet
+ * pose (`standingSprite`): Derek and Andie have no usable strip, and `STANDS_FROM_CAST` lists the others.
+ */
+export function standsOnStrip(character: CharacterId | undefined): boolean {
+  return character !== "andie" && character !== "derek" && !(character && STANDS_FROM_CAST.has(character));
 }
 
 /** Unknown characters (e.g. a game saved before characters existed) fall back to a generic crew sprite. */
@@ -185,7 +188,7 @@ export function sittingFrame(character: CharacterId | undefined, facing: "face" 
   return { url: castSheet, sx: facing === "face" ? 64 : 96, sy: CAST_ROW[character] * LYING.h, width: 32, height: 48 };
 }
 
-/** Characters who stand still in the iso view in their cast-sheet standing pose instead of their walk strip's first frame. */
+/** Characters with a walk strip who stand still (iso view, chat avatars) in their cast-sheet standing pose instead of their walk strip's first frame. */
 const STANDS_FROM_CAST: ReadonlySet<CharacterId> = new Set(["terrence"]);
 
 /**

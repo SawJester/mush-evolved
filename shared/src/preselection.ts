@@ -32,7 +32,7 @@ import { recordSelection } from "./theList.ts";
 import { startHunters } from "./hunters.ts";
 import { rollShuffle, streamFor } from "./rng.ts";
 import { catArrival } from "./schrodinger.ts";
-import { newPlayer, spawnSelectionItems, startInventory } from "./rules.ts";
+import { newPlayer, spawnSelectionItems, startInventory } from "./gameInit.ts";
 import { MUSH_SEAT_MARGIN } from "./setups.ts";
 import { hasImmunityTrait } from "./statuses.ts";
 import { ambitiousGlory, assignTitles, initialTitleHistory } from "./titles.ts";

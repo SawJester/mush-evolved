@@ -100,8 +100,8 @@ export class SeatSidecarStore {
    * Kept on purpose elsewhere in the room (not in this table):
    * - `account:<seat>` (GameRoom): permanent record of the seat's first account for moderation (#292).
    * - `postGame:<seat>` (PostGameManager): post-game commentary/upvotes until flushed to D1 and reclaimed (#630).
-   * - Per-seat rate limiters (`limiter`, `chatLimiter`, `pageLimiter`, `searchLimiter`, `exportLimiter`,
-   *   `readLimiter`, `noteLimiter`): not cleared, so a takeover starts with the leaver's used budget for up to ~10-30 s.
+   * - Per-seat rate limiters (`limiter`, `chatLimiter`, `ChatReads`' `pageLimiter`, `searchLimiter` and
+   *   `exportLimiter`, `readLimiter`, `noteLimiter`): not cleared, so a takeover starts with the leaver's used budget for up to ~10-30 s.
    */
   private readonly releasedState: readonly { map: Map<PlayerId, unknown>; key?: (seat: PlayerId) => string }[] = [
     { map: this.chatRead, key: chatReadKey },

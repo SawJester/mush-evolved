@@ -28,23 +28,21 @@ function load(): UiScale {
   }
 }
 
-/** The CSS viewport the UI looks right at, at 100% (the owner's 2560x1440 screen at 125% Windows scaling and 150%
- * browser zoom, 2026-12-05). Auto scales the UI by how much bigger the window is, on the smaller of the two sides. */
-export const AUTO_REFERENCE = { width: 1360, height: 675 } as const;
-
-/** Auto's steps, largest first: the presets plus 112.5%, so no size between them goes unchecked by eye. */
+/** Auto's steps, largest first: the smallest window, in CSS pixels, that gets each one. 150% and 112.5% leave the layout
+ * at least 1360x675, what the owner's 2560x1440 screen showed at 125% Windows scaling and 150% browser zoom
+ * (2026-12-05). 125% leaves less, about 1224x636: the owner prefers it on a 1920x1200 laptop at 125% Windows scaling,
+ * a 1536x800 window (2026-12-24). 112.5% is for windows as wide as that but shorter. */
 const AUTO_STEPS = [
-  [1.5, "150"],
-  [1.25, "125"],
-  [1.125, "112.5"],
+  { width: 2040, height: 1012, step: "150" },
+  { width: 1530, height: 795, step: "125" },
+  { width: 1530, height: 760, step: "112.5" },
 ] as const;
 
-/** The step Auto picks for a window of this many CSS pixels: the largest that leaves at least the reference size of
- * room (snapped down, capped at 150%), or null below the desktop layout (1024px), where base.css's phone rules apply. */
+/** The step Auto picks for a window of this many CSS pixels: the largest whose minimum size fits in it, or null below
+ * the desktop layout (1024px), where base.css's phone rules apply. */
 export function autoStep(width: number, height: number): string | null {
   if (width < 1024) return null;
-  const ratio = Math.min(width / AUTO_REFERENCE.width, height / AUTO_REFERENCE.height);
-  return AUTO_STEPS.find(([min]) => ratio >= min)?.[1] ?? "100";
+  return AUTO_STEPS.find((s) => width >= s.width && height >= s.height)?.step ?? "100";
 }
 
 function apply(scale: UiScale): void {

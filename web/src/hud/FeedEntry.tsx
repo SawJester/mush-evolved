@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isNeronMessage, NERON_MESSAGE_KEYS, type CharacterId } from "@mush2/shared";
-import { INFO_ICON, NERON_EYE_ICON, RECENT_ICON, WARNING_ICON, hasKeyedStrip, spriteStrip, standingSprite } from "../art/assets.ts";
+import { INFO_ICON, NERON_EYE_ICON, RECENT_ICON, WARNING_ICON, spriteStrip, standingSprite, standsOnStrip } from "../art/assets.ts";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
 import { RecencyStamp } from "./RecencyStamp.tsx";
 
@@ -108,11 +108,10 @@ export function WarningMarker() {
   return <img className="entry-info" src={WARNING_ICON} alt={t(($) => $.itrackie.warning)} />;
 }
 
-/** The sender as they look in the isometric view (first frame of the walk strip). */
+/** The sender as they look standing still in the isometric view: their walk strip's first frame, or their cast-sheet pose. */
 export function CrewAvatar({ character }: { character: CharacterId | undefined }) {
   const url = useKeyedSprite(spriteStrip(character, "face"));
-  // Derek and Andie have no keyed strip: their standing frame from the cast sheet.
-  if (!hasKeyedStrip(character)) return <div className="entry-avatar" style={standingSprite(character)} aria-hidden="true" />;
+  if (!standsOnStrip(character)) return <div className="entry-avatar" style={standingSprite(character)} aria-hidden="true" />;
   return <div className="entry-avatar" style={{ backgroundImage: url ? `url(${url})` : undefined }} aria-hidden="true" />;
 }
 

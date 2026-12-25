@@ -103,7 +103,7 @@ Project skills in `.claude/skills/`: `play` (launch, drive, and look at the game
 
 ## Code map
 
-`docs/README.md` indexes every doc (rules, plans, code map, assets, ops, process). See `docs/code-map/README.md` (an index to per-package files in `docs/code-map/`) for where each module lives, `docs/rules/implemented-rules.md` for which rules are implemented, and `docs/rules/changes-from-emush.md` for implemented differences from eMush. Key invariants: `shared/src/rules.ts` is pure and `viewFor` is the only place hidden info is stripped; the client never computes legality (it uses `view.actions`, or `legalIn(view)` for the affordable ones); only the win conditions that are decided exist (`shared/src/victory.ts` and `hunters.ts`: return to Sol, all humans dead, ship destroyed).
+`docs/README.md` indexes every doc (rules, plans, code map, assets, ops, process). See `docs/code-map/README.md` (an index to per-package files in `docs/code-map/`) for where each module lives, `docs/rules/implemented-rules.md` for which rules are implemented, and `docs/rules/changes-from-emush.md` for implemented differences from eMush. Key invariants: `shared/src/rules.ts` is pure and `viewFor` (`shared/src/view.ts`) is the only place hidden info is stripped; the client never computes legality (it uses `view.actions`, or `legalIn(view)` for the affordable ones); only the win conditions that are decided exist (`shared/src/victory.ts` and `hunters.ts`: return to Sol, all humans dead, ship destroyed).
 
 ## Open decisions
 

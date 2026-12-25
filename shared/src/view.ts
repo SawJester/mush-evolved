@@ -1,0 +1,468 @@
+// The player view: `viewFor` is the only place hidden information is stripped from game data sent to a live player, so
+// a change here needs a leak check. rules.ts re-exports the public names; never import rules.ts here (it would make an
+// import cycle).
+
+import { viewActionOptions } from "./actionOptions.ts";
+import { plansView } from "./plans.ts";
+import { researchNeedsView } from "./actions/research.ts";
+import { equipmentHere } from "./equipment.ts";
+import { equipmentSightFor } from "./equipmentView.ts";
+import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
+import { trackerListSize } from "./theList.ts";
+import { relayView } from "./relayView.ts";
+import { carriesITrackie, itemsIn, seesItem } from "./items.ts";
+import { capBreakdown, channelLimit, inventorySlots, movementRules, withItemsFrozen } from "./modifiers.ts";
+import { contaminationSeenBy } from "./infection.ts";
+import { curseStatusesSeenBy, isComatose, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
+import { withoutCurses } from "./curses.ts";
+import { hasSkill } from "./skills.ts";
+import { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
+import { INDEPENDENT } from "./modifiers/skills/unconcerned.ts";
+import { TERRIBLE_VISIONS } from "./actions/premonition.ts";
+import { publicConfigView } from "./config.ts";
+import { chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
+import { mentionsView } from "./mentions.ts";
+import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
+import { clone, dayOf, findPlayer } from "./helpers.ts";
+import { watchTargets } from "./spectator.ts";
+import { hasMushDied } from "./death.ts";
+import { inReaderWindow, logWindowOf, privateLogWindow, seesLine } from "./log.ts";
+import { otherPlayerView, placePeople, protectingOf, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
+import { planetsOf } from "./planets.ts";
+import { canSharePlanets, reportView, sharedPlanetsView } from "./sharedPlanets.ts";
+import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
+import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
+import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
+import { finalTrackersView } from "./finalTrackers.ts";
+import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
+import { announceFrom } from "./announcement.ts";
+import { navigationView, orbitName } from "./navigation.ts";
+import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
+import { biosTerminalsHere, canWorkResearch } from "./bios.ts";
+import { commsTerminalView, comTerminalsHere, rebelStatuses } from "./comms.ts";
+import { itemSightFor, itemView } from "./itemView.ts";
+import { shipView } from "./ship.ts";
+import { huntersView, turretsHere } from "./hunters.ts";
+import { expeditionReturnAt, lostPlayers, maxCrew, nextSectorFor, withCrew } from "./expeditions.ts";
+import { canScavenge, shipAboard } from "./patrol.ts";
+import { titlesView } from "./titles.ts";
+import { crewRevealView } from "./victory.ts";
+import type {
+  Action,
+  GameState,
+  ActionOption,
+  PlayerId,
+  PlayerState,
+  PlayerView,
+  SeqRange,
+  SeatView,
+  ChannelId,
+  ChatLine,
+  ChatMessage,
+  ExpeditionReportView,
+  RoomId,
+} from "./types.ts";
+import { drugEffectsSeenBy } from "./drugs.ts";
+import { fruitEffectsSeenBy } from "./fruits.ts";
+import { consumeEffectsView } from "./consumeEffects.ts";
+import { retellableJokes } from "./jokes.ts";
+
+/**
+ * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
+ * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
+ */
+export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects, trade }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+  const key = chatMarkKey(channel, seq);
+  const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }), ...(trade && { trade: copySharedTrade(trade) }) };
+}
+
+/**
+ * Where page `page` of `channel` is for a player asking for it (#355): in the state (the open page or the tail), in
+ * storage, or null when they may not have it: a channel they can't read now (`readChannels`: left, no iTrackie, dead,
+ * a human asking for the Mush channel) or a page not begun. One null for every refusal, so asking says nothing about a
+ * channel you can't read. The server reads storage only after this says "stored".
+ */
+export function chatPageSource(state: Readonly<GameState>, playerId: PlayerId, channel: ChannelId, page: number): "state" | "stored" | null {
+  const you = findPlayer(state, playerId);
+  const bounds = you && readableFrom(state, you).get(channel);
+  if (!you || !bounds || !Number.isSafeInteger(page) || page < 0) return null;
+  const visible = readableCount(state, channel, bounds);
+  if (visible === 0) return null;
+  const lastVisible = chatPageOf(visible - 1);
+  // A channel read through a Radio Piracy hack starts at the hack; a dead player's death room stops at death (#605).
+  if (page > lastVisible || page < chatPageOf(bounds.from)) return null;
+  const lastInState = chatPageOf((state.chatSeq[channel] ?? 0) - 1);
+  return page >= lastInState - 1 ? "state" : "stored";
+}
+
+/**
+ * Page `page` of `channel` as `playerId` may read it (#355), projected like a live view's chat (`messageView`, ticks
+ * drawn in, no `id`), or null for every refusal (`chatPageSource`). `stored` is the page as the server stored it, read
+ * only for a "stored" page; the access check runs again here, so a read that waited on storage can't outlast it.
+ */
+export function chatPageView(state: Readonly<GameState>, playerId: PlayerId, channel: ChannelId, page: number, stored?: readonly ChatMessage[]): ChatLine[] | null {
+  const source = chatPageSource(state, playerId, channel, page);
+  const messages = source === "state" ? state.chat : source === "stored" ? stored : undefined;
+  const you = findPlayer(state, playerId);
+  if (!messages || !you) return null;
+  const bounds = readableFrom(state, you).get(channel);
+  return messages.filter((m) => m.channel === channel && chatPageOf(m.seq) === page && inReadableBounds(bounds, m.seq) && heardBy(you, m)).map((m) => {
+    const { id: _id, ...line } = messageView(m, state.chatMarks);
+    return line;
+  });
+}
+
+/**
+ * Your unheard messages in the channels you read now (`PlayerView.chatUnheard`), or nothing when there are none. A
+ * channel read through a Radio Piracy hack (`from` above 0) counts everything before the hack as unheard, so it never
+ * shows as unread. Ranges are clamped to `[from, to)` so a dead player's frozen death room never leaks post-death seqs.
+ */
+function unheardView(you: Readonly<PlayerState>, channels: ReadonlyMap<ChannelId, ReadableBounds>): Pick<PlayerView, "chatUnheard"> {
+  const entries = [...channels].flatMap(([c, { from, to }]) => {
+    const ranges: SeqRange[] = [
+      ...(from > 0 && (to === undefined || to > 0) ? [[0, to === undefined ? from : Math.min(from, to)] as SeqRange] : []),
+      ...(you.unheard?.[c] ?? [])
+        .map(([a, b]): SeqRange => [Math.max(a, from), to === undefined ? b : Math.min(b, to)])
+        .filter(([a, b]) => b > a),
+    ];
+    return ranges.length > 0 ? [[c, ranges]] : [];
+  });
+  return entries.length > 0 ? { chatUnheard: Object.fromEntries(entries) } : {};
+}
+
+/** Every thread, as a view carries it (for readers of global chat). */
+export function threadsView(state: Readonly<Pick<GameState, "threads">>): PlayerView["threads"] {
+  return state.threads.map(({ id, name, from, createdBy, cycle }) => ({ id, name, ...(from !== undefined && { from }), createdBy, cycle }));
+}
+
+/**
+ * An expedition report as `viewer` may read it: never who went by body, and cut at the line where the viewer got lost,
+ * if they did (owner, 2026-11-08, #357). No viewer (the replay's full view) reads it all.
+ */
+export { sharedPlanetsView };
+
+/**
+ * The only way game data leaves the server. Everything hidden (other players'
+ * roles, private log entries, RNG state) must be stripped here. It is
+ * `seatViewFor` without log ids (`PlayerView.log` says why).
+ */
+export function viewFor(state: GameState, playerId: PlayerId): PlayerView {
+  const view = seatViewFor(state, playerId);
+  return { ...view, log: view.log.map(({ id: _id, ...line }) => line), chat: view.chat.map(({ id: _id, ...line }) => line) };
+}
+
+/**
+ * `viewFor` with each log line's id, for the replay (`perspective`). Never send one to a live player: Biome forbids it
+ * in `server/src`.
+ */
+export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
+  return withItemsFrozen(() => buildSeatView(state, playerId));
+}
+
+function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
+  const you = findPlayer(state, playerId);
+  if (!you) throw new Error(`Unknown player ${playerId}`);
+  // Comatose while the game runs (#489): total blindness — room and ship-wide state stripped; end screen still works once ended.
+  const blind = state.phase === "playing" && isComatose(you);
+  const yourDrugEffects = blind ? null : drugEffectsSeenBy(state, you);
+  const yourFruitEffects = blind ? null : fruitEffectsSeenBy(state, you);
+  const others = state.players.filter((p) => p.id !== playerId);
+  // Your own channels, and the ones you read only through a Radio Piracy hack, each from its first readable message.
+  const readable = readableFrom(state, you);
+  const channels = [...readable.keys()];
+  const own = readChannels(state, you);
+  const hack = activeHack(state, you);
+  // Without ACTOPI, anyone outside your room is a room-only dot: no identity, so no room on their entry.
+  const actopi = state.bios.actopi;
+  // The dead see nothing that depends on a room (decided 2026-10-16, #45): no
+  // room log, items, equipment, or anyone's location or room-only details.
+  const present = (room: RoomId) => !blind && you.alive && room === you.room;
+  // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
+  // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
+  const tracking = !blind && you.alive && carriesITrackie(state, you);
+  // A dead body is a corpse item, not a person in a room: nobody gets a dead player's room.
+  const living = others.filter((o) => o.alive);
+  const placement = placePeople(state, blind ? [] : living, { here: you.alive ? you.room : undefined, actopi, tracking });
+  const logWindow = logWindowOf(state, you);
+  // At a turret or flying a ship: sees what is in space to shoot at.
+  const gunner = !blind && you.alive && (turretsHere(state, you).length > 0 || shipAboard(you) !== undefined);
+  const tracker = hasSkill(you, "hunt");
+  const yourProtecting = protectingOf(state, you.id);
+  const sight: Sight = {
+    here: present,
+    placed: (o) => placement.rooms.get(o.id),
+    doorSpots: tracker,
+    curses: (o) => curseStatusesSeenBy(you, o),
+    seesLivingMush: you.role === "mush",
+    mushSkills: you.role === "mush",
+    contamination: (o) => contaminationSeenBy(state, you, o),
+    allBusy: false,
+    seesItem: (item) => seesItem(item, you),
+    items: itemSightFor(you),
+    equipment: equipmentSightFor(you),
+    roomSecrets: you.alive && you.role === "mush",
+  };
+  // A living Tracker's private `the_list` status and its count, while a print is possible (theList.ts).
+  const yourListSize = trackerListSize(state, you);
+  // A dead Mush may watch a living Mush teammate (#514); they already know who the Mush are and who is alive.
+  const watchable = watchTargets(state, you.id);
+  // Nobody's account name goes out while the game runs, not even your own: people are known by character.
+  // Who cursed you is never sent, even to you; nor which seat plays you, whether you used Transfer, or your action
+  // history (only Interrogate and Chitchat reveal it, history.ts), nor Lethargy's count (`lyingSince`; only its AP shows).
+  const {
+    name: _name,
+    outcastBy: _outcastBy,
+    mind: _mind,
+    transferUsed: _transferUsed,
+    epigeneticsUsed: _epigeneticsUsed,
+    massMoulderingUsed: _massMoulderingUsed,
+    fairyRingUsed: _fairyRingUsed,
+    history: _history,
+    lastSeenAt: _lastSeenAt,
+    inactivity: _inactivity,
+    inactiveFrom: _inactiveFrom,
+    lyingSince: _lyingSince,
+    enteredFrom: _enteredFrom,
+    enteredRoomAt: _enteredRoomAt,
+    pendingDiseases: _pendingDiseases,
+    diseaseImmunity: _diseaseImmunity,
+    statusCycles: _statusCycles,
+    calmedDisorders: _calmedDisorders,
+    missedLogs: _missedLogs,
+    privateLogSeq: _privateLogSeq,
+    unheard: _unheard,
+    chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
+    radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
+    deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
+    compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
+    glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
+    deathCause: _deathCause, // never sent on `you`; everyone's cause reaches `crew` once ended (#416)
+    stats: _stats, // never sent on `you`; everyone's stats reach `crew` once `phase === "ended"` (#565)
+    ...yours
+  } = you;
+  const yourStatuses = yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"];
+  const statusCounts: PlayerView["statusCounts"] = {};
+  for (const id of yourStatuses) {
+    if (showsStatusCountdown(id)) {
+      const left = you.statusCycles[id];
+      if (left !== undefined && left > 0) statusCounts[id] = { kind: "cycles", count: left };
+    }
+  }
+  if (yourStatuses.includes(COLD_BLOODED)) statusCounts[COLD_BLOODED] = { kind: "stacks", count: you.coldBloodStacks ?? 1 };
+  if (yourStatuses.includes(INDEPENDENT) && you.independentStacks !== undefined) statusCounts[INDEPENDENT] = { kind: "stacks", count: you.independentStacks };
+  if (yourStatuses.includes(TERRIBLE_VISIONS) && you.terribleVisions !== undefined) statusCounts[TERRIBLE_VISIONS] = { kind: "stacks", count: you.terribleVisions };
+  if (yourListSize !== null) statusCounts["the_list"] = { kind: "stacks", count: yourListSize };
+  const calmedStatuses: StatusId[] = you.calmedDisorders
+    ? Object.keys(you.calmedDisorders).filter((id) => yourStatuses.includes(id) && (you.calmedDisorders![id] ?? 0) > 0)
+    : [];
+  return {
+    you: {
+      ...yours,
+      ...(yourProtecting !== undefined ? { protecting: yourProtecting } : {}),
+      ...(yourListSize !== null ? { listSize: yourListSize } : {}),
+      // Your own curses are never sent, in any form (curses.ts).
+      modifiers: withoutCurses(you.modifiers),
+      statuses: withoutCurses(you.statuses),
+      mushSkills: [...you.mushSkills],
+      current: you.current && { action: you.current.action, since: you.current.since, until: you.current.until },
+      queue: you.queue.map((q) => q.action),
+      glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
+      mentions: mentionsView(you, readable),
+    },
+    statuses: yourStatuses,
+    statusCounts,
+    calmedStatuses,
+    drugEffects: yourDrugEffects,
+    fruitEffects: yourFruitEffects,
+    consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
+    jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
+    players: blind ? [] : others.map((o) => otherPlayerView(state, o, sight)),
+    // The lost and anyone in space are left out (`placePeople`).
+    unidentified: placement.unidentified,
+    invalidMarkers: placement.invalidMarkers,
+    cycle: blind ? 0 : state.cycle,
+    ...(blind ? { day: 0, cycleOfDay: 0 } : dayOf(state)),
+    phase: state.phase,
+    preselection: blind ? false : state.preselection,
+    livingAlphaMush: blind || state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
+    sleepers: blind || !state.preselection ? [] : state.lineup.filter((c) => !state.players.some((p) => p.character === c)),
+    winner: state.winner,
+    ending: state.ending,
+    // Names and roles are hidden while the game runs, and when staff retire a ship (#353: neutral notice, no role reveal).
+    crew: crewRevealView(state),
+    shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
+    rooms: state.config.rooms,
+    inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
+    inventorySlots: inventorySlots(state, you),
+    ...roomContentsView(state, you.room, sight),
+    // Reported fires, by players or Fire detectors (#444); an unreported fire's room reaches nobody.
+    // Without an iTrackie, only your own room's (`tracking`).
+    burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room) && (tracking || room === you.room)) : [],
+    // Broken doors aboard, only once Defective piston sensors is complete (#330); without an iTrackie, your room's.
+    brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state).filter((d) => tracking || doorTouches(d, you.room)) : [],
+    alerts: !blind && you.alive ? (tracking ? alertsFor(state) : alertsInRoom(alertsFor(state), state, you.room)) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false },
+    // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
+    // within `privateLogWindow` (16 cycles for everyone, #578).
+    // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
+    // `kind` and `leaked` go with every line you see (#366). A crew move's direction only with Tracker (`moveLineFor`).
+    // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
+    log: blind
+      ? []
+      : state.log.filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow)).map((e) => publicLogLine(e, you)),
+    logSeen: you.logSeen,
+    logWindows: { room: logWindow, private: privateLogWindow(state) },
+    startCycle: blind ? 0 : state.startCycle,
+    chat: state.chat.filter((m) => inReadableBounds(readable.get(m.channel), m.seq) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
+    chatCounts: Object.fromEntries(
+      channels.flatMap((c) => {
+        const count = readableCount(state, c, readable.get(c)!);
+        return count > 0 ? [[c, count]] : [];
+      }),
+    ),
+    ...unheardView(you, readable),
+    chatChannels: chatChannels(state, you),
+    readChannels: channels,
+    // A channel read through a hack is listed too, marked `tapped` (its plans stay its members').
+    privateChannels: blind
+      ? []
+      : state.channels
+          .filter((c) => c.members.includes(playerId) || readable.has(c.id))
+          .map((c) => ({ ...c, members: [...c.members], ...(!c.members.includes(playerId) && { tapped: true as const }) })),
+    ...(hack && { radioHack: { target: hack.target.id, channels: hack.channels } }),
+    plans: plansView(state, own),
+    threads: channels.includes("global") ? threadsView(state) : [],
+    sharedPlanets: channels.includes("astrophysics") ? sharedPlanetsView(state, you.id) : [],
+    sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
+    sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
+    sharedProjects: channels.includes("neron") ? sharedProjectsView(state) : null,
+    finalTrackers: finalTrackersView(state),
+    // Public (#393): everyone gets it, the dead and those without an iTrackie included.
+    announcement: state.announcement && { ...state.announcement },
+    channelLimit: channelLimit(state, you),
+    movement: movementRules(state, you),
+    bonds: blind
+      ? { to: [], from: [] }
+      : {
+          to: [...(state.bonds[playerId] ?? [])],
+          from: state.players.filter((o) => state.bonds[o.id]?.includes(playerId)).map((o) => o.id),
+        },
+    config: publicConfigView(state),
+    maxAp: you.maxAp,
+    maxMp: you.maxMp,
+    maxHp: you.maxHp,
+    maxMorale: you.maxMorale,
+    caps: capBreakdown(state, you),
+    // While the BIOS has the shield off, it shows as 0 (Claude's default, 2026-10-24); its points are kept.
+    ship: blind ? null : shipView(state),
+    // How many, to everyone; each hunter's hp and every turret's charges, to the living in a turret room (owner, 2026-10-24);
+    // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
+    hunters: blind
+      ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null, gunners: null, hostilesAboard: 0 }
+      : huntersView(state, gunner),
+    ...(blind
+      ? { research: {}, projects: {}, discardedProjects: [], pilgred: null, relay: { research: {}, projects: {}, pilgred: null }, yourTokens: { research: {}, pilgred: 0 } }
+      : relayView(state, you)),
+    researchNeeds: !blind && you.alive && canWorkResearch(state, you) && equipmentHere(state, you, "RESEARCH_LAB").length > 0 ? researchNeedsView(state, you.room) : null,
+    pilgredRepaired: !blind && isPilgredRepaired(state),
+    edenComputed: !blind && state.eden.computed,
+    humanTankFull: !blind && hasMushDied(state),
+    comms: blind ? { linked: false, rebels: {}, terminal: null } : { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
+    bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
+    cpuPriority: !blind && you.alive ? state.bios.cpu_priority : null,
+    // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.
+    expeditions:
+      !blind && you.alive
+        ? state.expeditions
+            .filter((r) => r.members.includes(you.id))
+            .map((report): ExpeditionReportView => {
+              // A member who got lost sees the report up to that line (owner, 2026-11-08, #357), and no more of it.
+              const away = state.expedition?.report === report.id && report.lostAt?.[you.id] === undefined;
+              return { ...reportView(report, you.id), ...(away && { away: true as const }) };
+            })
+        : [],
+    expedition: blind ? null : expeditionView(state, you, channels.includes("astrophysics")),
+    icarusSeats: blind ? 0 : maxCrew(state),
+    // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it).
+    lost: blind ? [] : lostPlayers(state).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
+    // Your own planets only, and only the tags an analysis revealed (owner, 2026-10-19).
+    maxPlanets: state.config.astro.maxPlanets,
+    canSharePlanets: canSharePlanets(state, you),
+    canSharePlants: canSharePlants(state, you),
+    canSharePilgred: canSharePilgred(state, you),
+    canShareProjects: canShareProjects(state, you),
+    canShareTrades: canShareTrades(state, you),
+    announceFrom: announceFrom(state, you),
+    planets: blind
+      ? []
+      : planetsOf(state, playerId).map((p) => ({
+          id: p.id,
+          name: p.name,
+          direction: p.direction,
+          distance: p.distance,
+          sectors: p.sectors.map((s) => (s.known ? s.tag : null)),
+          ...(p.id === state.navigation.orbit && { orbited: true as const }),
+        })),
+    patrolShip: blind ? null : patrolShipView(state, you),
+    navigation: blind
+      ? { orbiting: false, traveling: false, orbitPicture: null, orbitName: null, heading: null, lastTurn: null }
+      : navigationView(state, { seesHeading: you.alive && commandTerminalsHere(state, you).length > 0, readsAstrophysics: channels.includes("astrophysics") }),
+    titles: blind ? [] : titlesView(state),
+    launchKeys: !blind && you.alive && commandTerminalsHere(state, you).length > 0 ? { ...state.launchKeys } : null,
+    launched: blind ? null : state.launched ? { ...state.launched } : null,
+    actions: viewActionOptions(state, you),
+    ...(watchable.length > 0 && { watchable }),
+  };
+}
+
+/** Whether you can do an offered action now, rather than lacking the points for it. */
+export const affordable = (option: Readonly<ActionOption>): boolean => option.lacks.length === 0;
+
+/** The actions a view lets you do right now: its affordable options. */
+export const legalIn = (view: Pick<PlayerView, "actions">): Action[] => view.actions.filter(affordable).map((o) => o.action);
+
+/**
+ * The expedition under way, to everyone (owner, 2026-11-07): who is out, the planet, when they are back; the report's
+ * id only to a living member, who already has the report.
+ */
+function expeditionView(state: GameState, you: PlayerState, readsAstrophysics: boolean): PlayerView["expedition"] {
+  const away = state.expedition;
+  if (!away) return null;
+  const report = state.expeditions.find((r) => r.id === away.report)!;
+  // The Astrophysics entry shared from the planet being explored, to whoever reads that feature (owner, 2026-11-19):
+  // the link stays on the server, so the entries never carry a planet id.
+  const shared = readsAstrophysics ? state.sharedPlanets.find((e) => e.planet === away.planet)?.id : undefined;
+  // The next sector, to a U-turn or Traitor holder still with the crew (owner, 2026-11-17).
+  const next = nextSectorFor(state, you);
+  const member = withCrew(state, you) && report.members.includes(you.id);
+  // Each member's exact HP as of the latest step (`away.hp`), to a member still with the crew, for those still with it
+  // (owner, 2026-11-19): a lost member's screen shows them alone, and the crew no longer sees theirs.
+  const hp = member
+    ? report.members
+        .map((id) => state.players.find((p) => p.id === id)!)
+        .filter((p) => withCrew(state, p) && away.hp[p.id] !== undefined)
+        .map((p) => ({ name: p.character, hp: away.hp[p.id]! }))
+    : undefined;
+  return {
+    crew: [...report.crew],
+    planet: report.planet,
+    returnAt: expeditionReturnAt(state)!,
+    // Public, as the timer already reveals both (docs/plans/archive/expedition-ui.md).
+    steps: away.sectors.length,
+    nextAt: away.nextAt,
+    // The patrol ship that landed (owner, 2026-11-09, #359): public, as its bay shows it out and the crew is named.
+    ...(report.ship !== undefined && { ship: report.ship }),
+    ...(member && { report: report.id }),
+    ...(next !== undefined && { next }),
+    ...(hp && { hp }),
+    ...(shared !== undefined && { shared }),
+  };
+}
+
+/** Your own ship's armor and charges, and how much debris is out there (only if it may collect), while you fly it. */
+function patrolShipView(state: GameState, you: PlayerState): PlayerView["patrolShip"] {
+  const ship = you.alive ? shipAboard(you) : undefined;
+  if (!ship) return null;
+  const { armor, charges } = state.patrolShips[ship.id]!;
+  return { id: ship.id, armor, maxArmor: state.config.patrol.armor[ship.kind], charges: ship.kind === "pasiphae" ? null : charges, debris: canScavenge(state, ship) ? state.space.length : null };
+}
