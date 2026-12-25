@@ -42,6 +42,7 @@ import { isTracked, useOpenTracker } from "./trackers.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 import type { Submitted } from "../reliableSubmit.ts";
+import type { ReportBackStep } from "./backButton.ts";
 import { sameTrackiePlayers } from "./viewCompare.ts";
 
 export type { ChannelHandlers };
@@ -98,6 +99,7 @@ export const ITrackie = memo(function ITrackie({
   channels,
   roomLogRequest,
   planetRequest = null,
+  onBackStep,
   quiet = false,
   observer = false,
 }: {
@@ -110,6 +112,8 @@ export const ITrackie = memo(function ITrackie({
   roomLogRequest: number;
   /** A planet's thread to open (a card in the tracker panel asked for it, #675); a new `key` opens it again. */
   planetRequest?: { id: SharedPlanetId; key: number } | null;
+  /** Told what the phone's back button closes here (#847): the open thread, or the open channel's plan, then the channel. */
+  onBackStep?: ReportBackStep | undefined;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   /** Starts a thread under global chat, from global message `from` or on its own, with its first message when `text` isn't blank (#589). */
   onCreateThread: (name: string, from: number | undefined, text: string) => Submitted;
@@ -209,6 +213,23 @@ export const ITrackie = memo(function ITrackie({
   }, []);
   const shownChannel = view.privateChannels.find((c) => c.id === openChannel);
   const channelPlanShown = !!shownChannel && channelPane === "plan" && !!planFor(view, shownChannel.id);
+  // The title row's way back, which the phone's back button shares: from an open thread, feature or planet to the
+  // Threads list; from a channel's plan to its messages, then to the channel list. Null on a list or any other tab.
+  const backTo: "threads" | "messages" | "channels" | null =
+    activeTab === "threads" && (shownThread || shownPlanet || feature)
+      ? "threads"
+      : activeTab === "private" && shownChannel
+        ? (channelPlanShown ? "messages" : "channels")
+        : null;
+  const goBack = useCallback(() => {
+    if (backTo === "threads") setOpen(null);
+    else if (backTo === "messages") setChannelPane("messages");
+    else if (backTo === "channels") setOpenChannel(null);
+  }, [backTo, setOpen, setOpenChannel]);
+  useEffect(() => {
+    onBackStep?.("itrackie", backTo ? goBack : null);
+  }, [onBackStep, backTo, goBack]);
+  useEffect(() => () => onBackStep?.("itrackie", null), [onBackStep]);
   // The expedition report open from the room log, by id (`view.expeditions`).
   const [report, setReport] = useState<string | null>(null);
   // What Mark all read clears (#400): on the Room tab, what its mode covers (#578): Room the room's log lines and room
@@ -398,8 +419,8 @@ export const ITrackie = memo(function ITrackie({
             <h2 className="itrackie-title" ref={titleRef}>
               {titleRich ? <InlineMarkdown text={titleText} /> : titleText}
             </h2>
-            {activeTab === "threads" && (shownThread || shownPlanet || feature) && (
-              <IconButton className="icon-regular" icon={<ArrowIcon direction="left" />} label={t(($) => $.itrackie.threads.back)} onClick={() => setOpen(null)} />
+            {backTo === "threads" && (
+              <IconButton className="icon-regular" icon={<ArrowIcon direction="left" />} label={t(($) => $.itrackie.threads.back)} onClick={goBack} />
             )}
             {activeTab === "private" && shownChannel && (
               <>
@@ -408,7 +429,7 @@ export const ITrackie = memo(function ITrackie({
                   className="icon-regular"
                   icon={<ArrowIcon direction="left" />}
                   label={channelPlanShown ? t(($) => $.channels.backToMessages) : t(($) => $.channels.back)}
-                  onClick={() => (channelPlanShown ? setChannelPane("messages") : setOpenChannel(null))}
+                  onClick={goBack}
                 />
                 <ChannelMenu
                   view={view}
@@ -543,6 +564,7 @@ export const ITrackie = memo(function ITrackie({
     a.quiet === b.quiet &&
     a.roomLogRequest === b.roomLogRequest &&
     a.planetRequest === b.planetRequest &&
+    a.onBackStep === b.onBackStep &&
     a.onChat === b.onChat &&
     a.onCreateThread === b.onCreateThread &&
     a.onToggle === b.onToggle &&

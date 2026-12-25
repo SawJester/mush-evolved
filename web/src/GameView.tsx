@@ -39,6 +39,7 @@ import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
 import { nextInStack, resolveTarget, sameTarget } from "./hud/targets.ts";
 import { useRoomFocus } from "./hud/useRoomFocus.ts";
+import { useBackButton } from "./hud/backButton.ts";
 import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
@@ -420,7 +421,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     select(t && hasSelection && sameTarget(target, t) ? null : t);
   };
   // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
-  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
+  const { focus, setFocus, closeFocused, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
   /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
   const showPanel = (next: MobilePanel) => {
     setPanel(next);
@@ -577,6 +578,21 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   /** At a turret: it takes over the room view (TurretCockpit.tsx) instead of opening a window. */
   const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
+  // The phone's back button (#847): one level up on the panel on screen, never something that isn't showing.
+  const deselect = hasSelection && (observer || !sameTarget(target, { kind: "player", id: you.id })) ? () => setSelected(null) : null;
+  const overlayShown =
+    focus === "inventory" ? observer || you.alive
+    : focus === "map" ? !inExpeditionScreen
+    : focus === "notes" ? !observer
+    : focus === "trackers" ? trackable
+    : focus === "ship";
+  /** The scene (or the Icarus panel) shows the selection; a cockpit, a turret, being lost and death don't. */
+  const selectionShown = observer || (you.alive && !inCockpit && !turret && !isLost && !inSpace);
+  const reportBackStep = useBackButton(mobile && !comatose ? panel : null, {
+    room: endShown ? null : overlayShown ? closeFocused : selectionShown ? deselect : null,
+    inspect: deselect,
+  });
+
   return (
     <GameTransportProvider value={gameTransport}>
     <ServerClockContext.Provider value={clock}>
@@ -660,6 +676,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
           observer={observer}
           roomLogRequest={roomLogRequest}
           planetRequest={planetRequest}
+          onBackStep={reportBackStep}
           quiet={readOnly}
           onChat={chatStable}
           onCreateThread={createThreadStable}

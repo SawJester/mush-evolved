@@ -20,6 +20,7 @@ import { type ChannelId, type PlayerId, type PlayerView, type ReplayIndex, type 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { leaveBackEntry } from "../hud/backButton.ts";
 import { api, useMe } from "../account/api.ts";
 import { ChatPagesProvider } from "../chatPages.tsx";
 import { ChatSearchProvider } from "../chatSearchClient.tsx";
@@ -392,7 +393,7 @@ export default function ReplayPage() {
   const watchRoom = useCallback((room: RoomId) => onPerspective({ kind: "room", room }, allSeeing), [onPerspective, allSeeing]);
   // Back to where the game is listed: the finished games, or the lobby for a single-player game (never in the list).
   const home = replay.summary?.singlePlayer ? "/" : "/games";
-  const leave = useCallback(() => navigate(home), [navigate, home]);
+  const leave = useCallback(() => leaveBackEntry(() => void navigate(home)), [navigate, home]);
   // While playing, tell action bars (and the timeline's thumb) when the next stop falls, so they move across the step
   // at playback speed.
   const clock = useMemo<ReplayClock>(

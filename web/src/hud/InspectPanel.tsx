@@ -66,7 +66,7 @@ export const InspectPanel = memo(function InspectPanel({
   target: Target;
   /** Does an action; a free-text dialog's returns its answer to come (#590). */
   onAction: (action: Action) => Submitted;
-  /** Clears the selection; given only while something other than yourself is selected. */
+  /** Clears the selection; given only while something is selected (it may be yourself, whose close button is hidden). */
   onDeselect?: () => void;
   /** Sends a Superkube option (#170); given only while cheats are allowed, so only then does the Superkube open. */
   onKube?: SendKube | undefined;
@@ -136,6 +136,7 @@ export const InspectPanel = memo(function InspectPanel({
   const revealed = useReplayHud()?.reveal;
   const carrying = resolved?.kind === "player" && resolved.person.id !== view.you.id ? revealed?.seats[resolved.person.id] : undefined;
   const roleSeat = resolved?.kind === "player" ? revealed?.seats[resolved.person.id] : undefined;
+  const showsYou = !observer && resolved?.kind === "player" && resolved.person.id === view.you.id;
   const targetName =
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
@@ -162,7 +163,7 @@ export const InspectPanel = memo(function InspectPanel({
       <div className="panel-head">
         <h2>{t(($) => $.nav.inspect)}</h2>
       </div>
-      {/* The target's name over everything, with a close button that deselects (disabled while you are the one shown). */}
+      {/* The target's name over everything, with a close button that deselects (none while your own character is shown). */}
       <div className="inspect-head">
         <span className="inspect-head-name">
           {roleSeat && <RoleIcon seat={roleSeat} />}
@@ -198,13 +199,9 @@ export const InspectPanel = memo(function InspectPanel({
             </button>
           </Hint>
         )}
-        <button
-          type="button"
-          className="dialog-header-close"
-          aria-label={t(($) => $.inspect.deselect)}
-          disabled={!onDeselect}
-          onClick={onDeselect}
-        />
+        {onDeselect && !showsYou && (
+          <button type="button" className="dialog-header-close" aria-label={t(($) => $.inspect.deselect)} onClick={onDeselect} />
+        )}
       </div>
       {/* The target's art stays put; everything under it (or beside it, on phones) is one scroll port that takes the
           height left over, so a tall target or a long list can never push into the carried row. */}

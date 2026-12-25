@@ -572,6 +572,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* The close button's height, so the row stays put when it comes and goes. */
+  min-height: calc(16px * var(--ui-art-1));
   margin-bottom: var(--space-2);
 }
 /* Keeps the close at the far right, whatever icons follow the name. */

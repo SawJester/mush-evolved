@@ -119,6 +119,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `ActionLabel.tsx`: an action button's label with its cost.
 - `ActionQueue.tsx`: your action under way and the queued ones, with Clear queue, over the room view (both layouts). Entries read like "Take Wrench, 1 AP" (`actionText.ts`, `describeAction`).
 - `targets.ts`: finds the selection in the view (`resolveTarget`, `optionsOn`, which reads each action's target from its fields, `attackWeapon`).
+- `backButton.ts`: the phone's back button (#847). `useBackButton` (owned by `GameView`) holds one extra history entry while the panel on screen has a step up, and runs that step on back; the iTrackie reports its own through `onBackStep`. `leaveBackEntry` wraps a navigation out of the game, so the entry isn't left behind.
 - `BottomNav.tsx`, `PeekBar.tsx` (phone only): panel switcher (with total unread badge on iTrackie); tapped target with its actions.
 - `useKeepFocus.ts`: keeps focus in a panel (Inspect, peek bar, inventory) when the focused button is replaced by a new view.
 - `ActionButton.tsx`: the button for an offered action; when you only lack AP or MP it stays focusable (`aria-disabled`) and a card says why. Fires on a double press (`DoublePress.tsx`).
