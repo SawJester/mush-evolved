@@ -22,9 +22,13 @@ const withChance = (text: string, chance: number | undefined) => (chance === und
 const injuryName = (id: string) => (id === "random" ? t("wiki.randomInjury") : (gameText(lang, `status.${id}`) ?? id));
 const label = (o: WikiWeaponOutcome) => t(o.critical ? "wiki.hit.critical" : o.fumble ? "wiki.hit.fumble" : "wiki.hit.normal");
 
-function lines(o: WikiWeaponOutcome): string[] {
+/** An effect line: plain text, or text around a link to an injury's page (split where the injury's name goes). */
+type Line = string | { before: string; href: string; name: string; after: string };
+const MARK = "\u0000";
+
+function lines(o: WikiWeaponOutcome): Line[] {
   const e = o.effects;
-  const out: string[] = [];
+  const out: Line[] = [];
   if (o.damage && o.damage[1] > 0) {
     const dmg = fillText(t(weapon.area ? "wiki.hit.areaDamage" : "wiki.hit.damage"), { range: range(o.damage) });
     out.push(o.mushDamage ? `${dmg} ${fillText(t("wiki.hit.mushDamage"), { range: range(o.mushDamage) })}` : dmg);
@@ -34,9 +38,17 @@ function lines(o: WikiWeaponOutcome): string[] {
   if (e.splashDamage) out.push(withChance(fillText(t("wiki.hit.splashDamage"), { amount: e.splashDamage.amount }), e.splashDamage.chance));
   if (e.apLoss) out.push(fillText(t(`wiki.hit.apLoss.${e.apLoss.who}`), { count: e.apLoss.amount }));
   for (const inj of e.injuries ?? []) {
-    const name = (inj.count ?? 1) > 1 ? `${inj.count} × ${injuryName(inj.injury)}` : injuryName(inj.injury);
-    const line = withChance(fillText(t(`wiki.hit.injury.${inj.who}`), { injury: name }), inj.chance);
-    out.push(inj.ifCharged ? `${line} ${t("wiki.hit.ifCharged")}` : line);
+    const count = (inj.count ?? 1) > 1 ? `${inj.count} × ` : "";
+    // A specific injury links to its page; a random one has no page.
+    const linked = inj.injury !== "random";
+    const filled = withChance(fillText(t(`wiki.hit.injury.${inj.who}`), { injury: count + (linked ? MARK : injuryName(inj.injury)) }), inj.chance);
+    const text = inj.ifCharged ? `${filled} ${t("wiki.hit.ifCharged")}` : filled;
+    if (!linked) {
+      out.push(text);
+      continue;
+    }
+    const [before = "", after = ""] = text.split(MARK);
+    out.push({ before, href: wikiUrl(lang, "diseases", inj.injury), name: injuryName(inj.injury), after });
   }
   // A used-up weapon (the grenade) is gone anyway: its `destroy` adds nothing to the Consumed fact.
   if (e.weaponEffect === "drop") out.push(t("wiki.hit.drop"));
@@ -77,7 +89,15 @@ function lines(o: WikiWeaponOutcome): string[] {
             <ul class="wiki-hit-effects">
               {lines(o).map((line) => (
                 <li>
-                  <RichText text={line} lang={lang} />
+                  {typeof line === "string" ? (
+                    <RichText text={line} lang={lang} />
+                  ) : (
+                    <>
+                      <RichText text={line.before} lang={lang} />
+                      <a href={line.href}>{line.name}</a>
+                      <RichText text={line.after} lang={lang} />
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
