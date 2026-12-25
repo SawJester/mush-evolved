@@ -1,6 +1,7 @@
 // A dead Mush watching a living Mush teammate (#514): the room side, headless.
-import { GRAVEYARD_CHANNEL, swapMinds, type GameServerMessage, type GameState } from "@mush2/shared";
+import { CHAT_PAGE, GRAVEYARD_CHANNEL, swapMinds, type GameServerMessage, type GameState } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
+import { ChatReads } from "../src/chatReads.ts";
 import { FakeServer, FakeStorage } from "../src/testing/fakes.ts";
 import { asRoom, connected, gameOf, lastView, newRoom, send, type Conn, type Room } from "./gameRoomHarness.ts";
 
@@ -116,6 +117,50 @@ describe("watching a teammate (#514)", () => {
     await send(room, dead, { type: "chatPage", channel: GRAVEYARD_CHANNEL, page: 0 });
     const page = dead.messages<GameServerMessage>().filter((m) => m.type === "chatPage").at(-1);
     expect(page && page.type === "chatPage" && page.messages.map((m) => m.text)).toEqual(["grave note"]);
+  });
+
+  it("leaves out the teammate's channels when the watch ends during a search's last read (#835)", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const { room, storage } = await ship();
+      const mate = await connected(room, "tok1");
+      await send(room, mate, { type: "createChannel", name: "crew", members: ["p2"] });
+      const channel = lastView(mate).privateChannels[0]!.id;
+      for (const text of ["needle", ...Array.from({ length: 3 * CHAT_PAGE }, (_, i) => `x ${i}`)]) {
+        vi.setSystemTime(Date.now() + 2_001);
+        await send(room, mate, { type: "chat", channel, text });
+      }
+      /** p0 searches while watching p1; `after[n]` is whom they watch once the nth storage read has begun. */
+      const search = async (after: (string | undefined)[]) => {
+        let watched: string | undefined = "p1";
+        let reads = 0;
+        const sent: GameServerMessage[] = [];
+        const get = (keys: never) => {
+          if (reads < after.length) watched = after[reads];
+          reads++;
+          return storage.get(keys);
+        };
+        const reader = new ChatReads({
+          roomId: () => "room",
+          game: () => gameOf(room),
+          body: (seat) => seat,
+          watchedBody: () => watched,
+          allow: () => true,
+          send: (_, msg) => void sent.push(msg),
+          connections: () => [],
+          storage: () => ({ get }) as never,
+        });
+        await reader.sendChatSearch(mate as never, "p0", "p0", { query: "needle" });
+        expect(reads).toBeGreaterThanOrEqual(Math.max(1, after.length));
+        return sent.at(-1);
+      };
+      expect(await search([])).toMatchObject({ hits: [{ text: "needle" }] });
+      expect(await search(["p2"])).toMatchObject({ hits: [{ text: "needle" }] });
+      // Another teammate during the first scan (two reads here), then nobody during the scan that change caused.
+      expect(await search(["p2", "p2", undefined])).toMatchObject({ hits: [], more: false });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("frees the watch with the seat", async () => {

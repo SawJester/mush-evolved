@@ -9775,3 +9775,8 @@ The owner asked for the bubbles over people's heads to use the iTrackie bubbles'
 ## 2026-12-24: "Start of game history" reworked onto a game property (replaces the entry above)
 
 The owner rejected the first version, which drew the `crewWakes` log line as a divider, and asked for it to work like the other dividers, from a game property. Now `GameState.startCycle` (the launch cycle, already a `createGame` argument) is kept and sent in every view, `windowDividers` draws the game's start from it, and the `crewWakes` line is gone. `STATE_VERSION` 128 takes `startCycle` from the old line and removes it, so running games and recorded replays follow. Lesson: a special-cased log key was the smaller diff but the wrong model; the existing dividers already showed the pattern. Also noted: starting several vitest suites at once overloaded the machine and caused false timeouts; `verify` schedules them itself.
+
+## 2026-12-24: Chat reads moved out of GameRoom (#835)
+
+- Chat pages, search, export and `chatEdit` moved to `ChatReads` (`server/src/chatReads.ts`) behind a host with no way to change the game. `GameRoom.ts` is about 140 lines shorter. The code was moved by script so the logic stayed the same text.
+- Checking the move against the issue's invariants turned up an old gap: when the watched teammate changed during a search, the extra storage read was followed by no new access check, so a watch that ended during it could still return the teammate's messages. The search now checks again after its last read. The first version of the test passed on the old code too; running it against the old logic is what showed that.
