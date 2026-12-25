@@ -13,7 +13,9 @@
 import type { Connection } from "partyserver";
 import {
   busiestRoom,
+  type BuildMessage,
   chatPageKey,
+  dayOf,
   diffView,
   HISTORY_VERSION,
   HistoryError,
@@ -68,6 +70,8 @@ export interface SpectatorFeedHost {
   delayMs(): number;
   /** When the clock cycle after `at` begins (ms). */
   cycleAfter(at: number): number;
+  /** The server's build, told to each spectator first, as to a player: a tab left open across a deploy offers a reload. */
+  build(): BuildMessage;
   /** Multiplies the message limits and the per-address cap (a dev server). */
   rateScale(): number;
   storage(): Pick<DurableObjectStorage, "get" | "put">;
@@ -102,6 +106,8 @@ export class SpectatorFeed {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
   private again = false;
+  /** `day()`'s last answer and when it was read (ms). */
+  private listed: { day: number | null; at: number } | null = null;
   // By address, so reconnecting resets none of them.
   private limiter = new RateLimiter(10, 1000);
   private pageLimiter = new RateLimiter(5, 10_000);
@@ -133,6 +139,7 @@ export class SpectatorFeed {
     if (!watcher) return;
     watcher.admitted = true;
     watcher.accountId = accountId;
+    this.send(watcher, this.host.build());
     await this.advance();
   }
 
@@ -201,6 +208,27 @@ export class SpectatorFeed {
   }
 
   /**
+   * The ship's day in the delayed state, for the list of ships to watch (#846); null while there is nothing to watch, or
+   * if the record can't be read. Kept for a minute at most, so listing doesn't read the record each time: an old answer
+   * is only ever further behind.
+   */
+  async day(): Promise<number | null> {
+    const now = Date.now();
+    const kept = Math.min(MAX_SLEEP_MS, this.host.delayMs());
+    if (this.listed && now - this.listed.at < kept) return this.listed.day;
+    let day: number | null = null;
+    try {
+      const due = await this.due(now - this.host.delayMs());
+      // The copy the entries start from: the cycle never changes without a new one.
+      if (due) day = dayOf(readFrame(rebuildHistory(stepsOf(due.entries.slice(0, 1))).at(-1)!)).day;
+    } catch (e) {
+      logWarn("spectator_feed_failed", { roomId: this.host.roomId(), kind: "day", ...snapshotFailure(e) });
+    }
+    this.listed = { day, at: now };
+    return day;
+  }
+
+  /**
    * Moves the feed to `now - delay` and sends what changed. One run at a time: a call during one makes it go round
    * again. Never rejects: a failure is logged and closes the spectators' sockets, and the game never hears of it.
    */
@@ -254,12 +282,17 @@ export class SpectatorFeed {
     this.show(view ? "watching" : "no_room", view && { room: camera.room, view }, target);
   }
 
-  /**
-   * Loads the delayed state at `target`: finds the last entry due by then (a binary search, as entries are in time
-   * order), then the nearest full copy at or before it, and applies the changes since. Leaves `frame` null when no
-   * entry is due.
-   */
+  /** Loads the delayed state at `target`. Leaves `frame` null when no entry is due. */
   private async load(target: number): Promise<void> {
+    const due = await this.due(target);
+    if (due) this.apply(due.entries, due.from);
+  }
+
+  /**
+   * The entries that give the state at `target`: from the nearest full copy (input `from`) to the last entry due by then
+   * (a binary search, as entries are in time order). Null when no entry is due.
+   */
+  private async due(target: number): Promise<{ entries: RecordedInput[]; from: number } | null> {
     let due = -1;
     let later = this.host.inputs();
     while (later - due > 1) {
@@ -280,14 +313,13 @@ export class SpectatorFeed {
     while (copy >= 0 && !hasCopy(entries[copy]!)) copy--;
     if (copy < 0) {
       if (due >= 0) throw new HistoryError("No full copy in the record");
-      return;
+      return null;
     }
     const since = entries.slice(copy);
     // Only if the server's clock ever went back: stop at the first entry that isn't due.
     const early = since.findIndex((r) => r.at > target);
-    const apply = early < 0 ? since : since.slice(0, early);
-    if (apply.length === 0) return;
-    this.apply(apply, first + copy);
+    const usable = early < 0 ? since : since.slice(0, early);
+    return usable.length === 0 ? null : { entries: usable, from: first + copy };
   }
 
   /** Applies every entry after `seq` that is due by `target`, in order, and reads the one after them ahead. */
@@ -304,11 +336,7 @@ export class SpectatorFeed {
   private apply(entries: readonly RecordedInput[], from: number): void {
     const { frame } = this;
     const base: HistoryStep[] = frame ? [{ v: HISTORY_VERSION, full: frame.view, ...(frame.build && { build: frame.build }) }] : [];
-    const steps = entries.map(({ history }) => {
-      if (!history) throw new HistoryError("Record entry without history");
-      return history;
-    });
-    this.frame = rebuildHistory([...base, ...steps]).at(-1)!;
+    this.frame = rebuildHistory([...base, ...stepsOf(entries)]).at(-1)!;
     this.seq = from + entries.length - 1;
     this.next = null;
   }
@@ -374,6 +402,12 @@ export class SpectatorFeed {
 }
 
 const hasCopy = ({ history }: RecordedInput): boolean => history !== undefined && "v" in history;
+
+const stepsOf = (entries: readonly RecordedInput[]): HistoryStep[] =>
+  entries.map(({ history }) => {
+    if (!history) throw new HistoryError("Record entry without history");
+    return history;
+  });
 
 function found(entry: RecordedInput | undefined): RecordedInput {
   if (!entry) throw new HistoryError("Missing record entry");

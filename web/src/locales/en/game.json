@@ -1417,7 +1417,8 @@
     "title": "You are dead",
     "body": "You can still read chat, and talk with the dead in the Graveyard.",
     "bodyMush": "You can still read chat (including Mush), and talk with the dead in the Graveyard.",
-    "leave": "You stay aboard (Resume on the main menu brings you back here) until you choose Leave ship in Settings."
+    "leave": "You stay aboard (Resume on the main menu brings you back here) until you choose Leave ship in Settings.",
+    "watch": "Watch the ship, four cycles late"
   },
   "watch": {
     "label": "Watch a teammate",
@@ -4027,6 +4028,22 @@
       "9": "Palam pa palala..",
       "10": "Mah-na mah-na...",
       "11": "Rotten to the core!"
+    }
+  },
+  "spectate": {
+    "delay": "You are watching {{cycles}} cycles behind ({{time}}).",
+    "tooYoung": "This ship is too young to watch. It can be watched once it is {{cycles}} cycles old ({{time}}).",
+    "noRoom": "No room has several players in it right now. The view comes back when one does.",
+    "back": "Back to the ships to watch",
+    "refused": {
+      "sign_in_required": "Sign in to watch this ship.",
+      "site_banned": "Your account is banned from the site, so you can't watch ships.",
+      "aboard": "You are playing on this ship, so you can't watch it.",
+      "ended": "This game has ended.",
+      "stopped": "This ship isn't running, so there is nothing to watch.",
+      "full": "This ship has as many spectators as it can take. Try again later.",
+      "unavailable": "The ship can't be shown right now.",
+      "too_many_connections": "Too many connections are open from your network. Close another tab, then try again."
     }
   }
 }

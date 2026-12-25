@@ -74,6 +74,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     staff: staffStoreFor(env),
     ships: shipStoreFor(env),
     boardingRooms,
+    spectatorDay: async (roomId) => (await getServerByName(env.GameRoom, roomId)).spectatorDay(),
     retireShip: async (roomId, unreadable) => (await getServerByName(env.GameRoom, roomId)).staffRetire(unreadable),
     recheckLobbies,
     reports: reportStoreFor(env),

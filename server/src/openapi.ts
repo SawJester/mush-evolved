@@ -21,6 +21,7 @@ import {
   FinishedGameStatsSchema,
   FinishedGamesResponseSchema,
   PublicProfileSchema,
+  WatchableShipsResponseSchema,
   InvalidCursorSchema,
   LogoutResponseSchema,
   MarkNotificationsReadRequestSchema,
@@ -455,6 +456,17 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           responses: {
             "200": jsonResponse("A page of games.", FinishedGamesResponseSchema),
             "400": jsonResponse("Not a cursor.", InvalidCursorSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/watch": {
+        get: {
+          summary: "List the ships to watch",
+          description:
+            "Public (#846). Running multiplayer ships old enough to watch, newest first, each with its language and its day four cycles ago. Single-player ships, and ships younger than four cycles, are never listed.",
+          responses: {
+            "200": jsonResponse("The ships.", WatchableShipsResponseSchema),
             ...rateLimited,
           },
         },

@@ -94,14 +94,14 @@ export interface GameViewProps {
   clock?: ServerClock;
   nextCycleAt?: number | null;
   botsPaused?: BotPause | null;
-  /** Playback controls (a replay): along the bottom on desktop, above the bottom nav on a phone, on every tab. */
+  /** Playback controls (a replay), or how late the view is (a watched ship, #846): along the bottom on desktop, above the bottom nav on a phone, on every tab. */
   transport?: ReactNode;
   /**
    * Nobody walks into place this render: everyone, you included, jumps there, and leaving a room switches at once.
    * A replay sets it on any move that isn't a single step forward (a step back, a cycle jump, a seek).
    */
   snapWalks?: boolean;
-  /** The game's room, for the end screen's "Watch the replay" link (live only). */
+  /** The game's room, for the end screen's "Watch the replay" link and the death view's link to watch the ship (live only). */
   replayId?: string | undefined;
   /** Post-game standing (#630): multiplayer only, sent once dead or ended; null in single player, replays, or while alive. */
   postGame?: PostGameView | null | undefined;
@@ -113,7 +113,7 @@ export interface GameViewProps {
    */
   replayHud?: ReplayHud | undefined;
   /**
-   * Room-camera replay mode (#652): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
+   * Room-camera mode (a replay's, #652, and a watched ship's, #846): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
    * every "you" surface, lists room occupants in the left panel when nothing is selected, and excludes `view.you` from
    * scene occupants, minimap, crew bar, mentions, search and damage flashes.
    */
@@ -691,7 +691,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
         >
           <div className="room-view">
             {!observer && !you.alive ? (
-              <DeathNotice view={view} />
+              <DeathNotice view={view} watchId={readOnly || postGame === null ? undefined : replayId} />
             ) : !observer && view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
             ) : !observer && turret ? (

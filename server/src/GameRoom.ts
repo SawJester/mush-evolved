@@ -81,6 +81,7 @@ import {
   MIN_STATE_VERSION,
   STATE_VERSION,
   upgrade,
+  type BuildMessage,
   type BuildStamp,
   type RateLimitCount,
 } from "@mush2/shared";
@@ -394,6 +395,7 @@ export class GameRoom extends Server<Env> {
     inputs: () => this.inputs,
     inputKey,
     delayMs: () => SPECTATOR_DELAY_CYCLES * this.cycleLength(),
+    build: () => this.buildMessage(),
     cycleAfter: (at) => clockCycleStart(clockCycle(at, this.cycleLength()) + 1, this.cycleLength()),
     rateScale: () => (this.devServer ? DEV_RATE_SCALE : 1),
     storage: () => this.ctx.storage,
@@ -782,6 +784,17 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
+   * The day spectators see on this ship now, for the public list (#846, watchRoutes.ts): four cycles behind, never the
+   * present one. Null for a ship nobody can watch: too young, single player, or not running.
+   */
+  async spectatorDay(): Promise<number | null> {
+    const running = () => !this.unavailable && !this.singlePlayer && this.game?.phase === "playing";
+    if (!running()) return null;
+    const day = await this.spectators.day();
+    return running() ? day : null;
+  }
+
+  /**
    * Retires this ship at the operator's request (`npm run retire-ships`, adminRoutes.ts): what a `MIN_STATE_VERSION`
    * bump does on load, without a deploy or a version change. Every account aboard is freed and the running-ships row
    * goes (D1 first, so a failure there changes nothing), then the snapshot. The record ("setup", "input:*",
@@ -1151,6 +1164,10 @@ export class GameRoom extends Server<Env> {
     void this.archiver.recordShip();
   }
 
+  private buildMessage(): BuildMessage {
+    return { type: "build", version: this.env.RULES_VERSION ?? "dev", release: this.env.PATCH_NOTES_RELEASE || null };
+  }
+
   /** This ship's cycle length in ms. */
   private cycleLength(): number {
     return cycleMs(this.env, (this.game?.config ?? DEFAULT_CONFIG).cycleHours);
@@ -1180,11 +1197,7 @@ export class GameRoom extends Server<Env> {
     // Set before any await, so messages the client sends as soon as it opens (chat page requests, resent chat and
     // forms, read counts) are handled, and the socket counts toward the address's cap.
     connection.setState({ playerId, token: token!, ip });
-    this.send(connection, {
-      type: "build",
-      version: this.env.RULES_VERSION ?? "dev",
-      release: this.env.PATCH_NOTES_RELEASE || null,
-    });
+    this.send(connection, this.buildMessage());
     this.clearConnectionView(connection.id);
     this.sendView(connection, playerId);
     this.sidecars.sendOnConnect(connection, playerId);

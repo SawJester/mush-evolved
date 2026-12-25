@@ -29,6 +29,9 @@ const FinishedGamePage = lazy(() => Promise.all([import("./games/FinishedGamePag
 // A player's public profile (#806), at /players/:publicId: also loaded only when first visited.
 const ProfilePage = lazy(() => import("./profile/ProfilePage.tsx"));
 const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), loadGameLocale()]).then(([mod]) => mod));
+// The ships to watch (#846), at /watch, and one of them four cycles late, at /watch/<id>, with the game UI text it needs.
+const WatchPage = lazy(() => import("./watch/WatchPage.tsx"));
+const WatchShipPage = lazy(() => Promise.all([import("./watch/WatchShipPage.tsx"), loadGameLocale()]).then(([mod]) => mod));
 // The staff page (#352, #77), at /staff/*: also loaded only when first visited. The server checks every staff call.
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 // The player's own sanctions (#661), at /sanctions: also loaded only when first visited.
@@ -53,6 +56,8 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/games/:id" element={<FinishedGamePage />} />
                 <Route path="/players/:publicId" element={<ProfilePage />} />
                 <Route path="/replay/:id" element={<ReplayPage />} />
+                <Route path="/watch" element={<WatchPage />} />
+                <Route path="/watch/:id" element={<WatchShipPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />

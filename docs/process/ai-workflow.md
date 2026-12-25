@@ -9945,3 +9945,10 @@ Mass Mushification now fills every living player's own room with turning green c
 What needed care: the gas goes by the log line's time, so a reload or a walk into another room continues it. A test caught clouds jumping to their starting angle on the first frame. Checked with unit tests and an offline picture of the clouds, not in the running game.
 
 Follow-up (owner): denser gas, one cloud per two floor cells (at most 120) at 0.18 opacity a puff, instead of 0.3 per cell (at most 48) at 0.3. One per cell was considered: affordable by estimate, but about six clouds deep everywhere, so an even fog.
+## 2026-12-25: The Watch page (#846)
+
+`/watch` lists the running ships and `/watch/<id>` shows one through the delayed feed (#845), in the replay's room camera. A dead player's death view links to their own ship. The list has its own query and its own route, and asks each room for its delayed day, so it can't say anything newer than the feed.
+
+What worked: `GameView` needed almost nothing, as the replay's observer mode already hid everything about "you". The layout check (#851) took the new screens with a small change, so both sizes were measured without screenshots.
+
+What needed care: the server drops whatever a spectator sends before its session is checked, so a chat page asked for on `open` would have stayed on "Loading…"; the client now waits for the feed's first message. Spectators also never got the server's build, so a tab left open across a deploy wouldn't have offered a reload; they now do. The French and Spanish text is a draft.

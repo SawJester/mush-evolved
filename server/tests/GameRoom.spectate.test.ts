@@ -14,6 +14,7 @@ import {
   SPECTATE_CLOSE,
   STANDARD_SETUP,
   TOO_MANY_SOCKETS_CLOSE,
+  dayOf,
   type GameServerMessage,
   type PlayerView,
   type RecordedInput,
@@ -133,7 +134,10 @@ describe("the delay", () => {
     await say("alpha", START + 1000);
     vi.setSystemTime(START + DELAY + 999);
     const s = await spectate(room);
-    expect(messages(s)).toEqual([{ type: "spectator", status: "too_young", delayMs: DELAY }]);
+    expect(messages(s)).toEqual([
+      { type: "build", version: "test", release: null },
+      { type: "spectator", status: "too_young", delayMs: DELAY },
+    ]);
     await until(START + DELAY + 1000);
     expect(statuses(s)).toEqual(["too_young", "watching"]);
     expect(seen(s)).not.toBeNull();
@@ -199,6 +203,57 @@ describe("the delay", () => {
     history.build.stateVersion = 128;
     vi.setSystemTime(START + DELAY + 2000);
     expect(said(await spectate(room))).toEqual(["alpha", "bravo"]);
+  });
+});
+
+describe("the day on the public list (#846)", () => {
+  it("is the delayed one, null before four cycles, and turns only once the new day is four cycles old", async () => {
+    const { room, storage, say } = await ship();
+    await say("alpha", START + 1000);
+    expect(await room.spectatorDay()).toBeNull();
+    let turned = 0;
+    for (let i = 1; !turned; i++) {
+      vi.setSystemTime(START + i * HOUR);
+      await room.onAlarm();
+      if (dayOf(gameOf(room)).day === 2) turned = record(storage).at(-1)!.at;
+    }
+    vi.setSystemTime(turned + DELAY - 60_000);
+    expect(await room.spectatorDay()).toBe(1);
+    vi.setSystemTime(turned + DELAY - 1);
+    expect(await room.spectatorDay()).toBe(1);
+    // The answer is kept for up to a minute, so it can be late, never early.
+    vi.setSystemTime(turned + DELAY + 60_000);
+    expect(await room.spectatorDay()).toBe(2);
+    expect(await asRoom(storage, OPEN).spectatorDay()).toBeNull();
+    const revived = asRoom(storage, OPEN);
+    await revived.onStart();
+    expect(await revived.spectatorDay()).toBe(2);
+  });
+
+  it("is null for single player, a room with no ship, a retired ship and an unreadable record", async () => {
+    const solo = asRoom(new FakeStorage(), OPEN);
+    await solo.setupSinglePlayer("Ann", "chao");
+    vi.setSystemTime(START + 2 * DELAY);
+    expect(await solo.spectatorDay()).toBeNull();
+    expect(await asRoom(new FakeStorage(), OPEN).spectatorDay()).toBeNull();
+
+    vi.setSystemTime(START);
+    const { room, storage, say } = await ship();
+    await say("alpha", START + 1000);
+    vi.setSystemTime(START + DELAY + 1000);
+    expect(await room.spectatorDay()).toBe(1);
+    await room.staffRetire();
+    expect(await room.spectatorDay()).toBeNull();
+
+    const broken = await ship();
+    await broken.say("alpha", START + DELAY + 2000);
+    for (const [key, value] of broken.storage.data) if (key.startsWith("input:")) delete (value as RecordedInput).history;
+    vi.setSystemTime(START + 2 * DELAY + 3000);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await broken.room.spectatorDay()).toBeNull();
+    expect(warn.mock.calls.join()).toContain("spectator_feed_failed");
+    warn.mockRestore();
+    expect(storage.data.size).toBeGreaterThan(0);
   });
 });
 

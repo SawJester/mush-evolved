@@ -18,6 +18,7 @@ import {
   type FinishedGame,
   type FinishedGameStats,
   type FinishedGamesResponse,
+  type WatchableShipsResponse,
   LOBBY_LANGUAGES,
   type MarkNotificationsReadRequest,
   type MarkNotificationsReadResponse,
@@ -569,6 +570,12 @@ export const FinishedGamesResponseSchema = named(
   z.object({ games: z.array(FinishedGameSchema), next: z.string().nullable() }),
 );
 
+export const WatchableShipsResponseSchema = named(
+  "WatchableShipsResponse",
+  "Running multiplayer ships that can be watched, newest first. `id` is the ship's room; `day` is its day four cycles ago, as spectators see it.",
+  z.object({ ships: z.array(z.object({ id: z.string(), language: LobbyLanguageSchema.nullable(), day: z.int().min(1) })) }),
+);
+
 export const StaffRetiredShipsResponseSchema = named(
   "StaffRetiredShipsResponse",
   "Staff-retired multiplayer ships, newest first (#353). Staff only (`view_ships`); each view is audited.",
@@ -1030,6 +1037,7 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof FinishedGameSchema>, FinishedGame>>,
   Expect<Same<z.infer<typeof FinishedGameStatsSchema>, FinishedGameStats>>,
   Expect<Same<z.infer<typeof FinishedGamesResponseSchema>, FinishedGamesResponse>>,
+  Expect<Same<z.infer<typeof WatchableShipsResponseSchema>, WatchableShipsResponse>>,
   Expect<Same<z.infer<typeof PublicProfileSchema>, PublicProfile>>,
   Expect<Same<z.infer<typeof ReplayIndexSchema>, ReplayIndex>>,
   Expect<Same<z.infer<typeof StaffGrantRequestSchema>, StaffGrantRequest>>,

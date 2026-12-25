@@ -1436,7 +1436,8 @@
     "title": "Has muerto",
     "body": "Aún puedes leer el chat y hablar con los muertos en el Cementerio.",
     "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio.",
-    "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes."
+    "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes.",
+    "watch": "Observar la nave, con cuatro ciclos de retraso"
   },
   "watch": {
     "label": "Seguir a un compañero",
@@ -4145,6 +4146,22 @@
       "9": "Palam pa palala..",
       "10": "Mah-na mah-na...",
       "11": "¡Podrido hasta la médula!"
+    }
+  },
+  "spectate": {
+    "delay": "Estás observando con {{cycles}} ciclos de retraso ({{time}}).",
+    "tooYoung": "Esta nave es demasiado reciente para observarla. Se podrá observar cuando tenga {{cycles}} ciclos ({{time}}).",
+    "noRoom": "Ninguna sala reúne a varios jugadores en este momento. La vista volverá cuando alguna lo haga.",
+    "back": "Volver a las naves que observar",
+    "refused": {
+      "sign_in_required": "Inicia sesión para observar esta nave.",
+      "site_banned": "Tu cuenta está bloqueada en el sitio, así que no puedes observar naves.",
+      "aboard": "Estás jugando en esta nave, así que no puedes observarla.",
+      "ended": "Esta partida ha terminado.",
+      "stopped": "Esta nave no está en curso, así que no hay nada que observar.",
+      "full": "Esta nave ya tiene el máximo de espectadores. Inténtalo más tarde.",
+      "unavailable": "No se puede mostrar la nave en este momento.",
+      "too_many_connections": "Hay demasiadas conexiones abiertas desde tu red. Cierra otra pestaña e inténtalo de nuevo."
     }
   }
 }

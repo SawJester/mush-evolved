@@ -14,12 +14,15 @@ import {
   killPlayer,
   type PlayerId,
   type PlayerView,
+  fullViewFor,
+  publicSpectatorView,
+  seatStarts,
   pushChat,
   roomChannel,
   sendChat,
   viewFor,
 } from "@mush2/shared";
-import { CHANNEL_NAME, NOW, type Seat, THREAD_NAME } from "./screens.ts";
+import { CHANNEL_NAME, NOW, type Viewer, THREAD_NAME } from "./screens.ts";
 
 const SEED = 1;
 /** Everyone starts here: it has people, a terminal (TERMINAL), equipment and doors. */
@@ -64,7 +67,7 @@ function build(): GameState {
   return state;
 }
 
-export function fakeViews(): Record<Seat, PlayerView> {
+export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD) };
+  return { human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }

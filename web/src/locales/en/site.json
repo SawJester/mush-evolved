@@ -1104,5 +1104,14 @@
       "mush": "Mush",
       "daily": "Daily life"
     }
+  },
+  "watchList": {
+    "navLink": "Watch",
+    "heading": "Watch a ship",
+    "about": "Running ships, shown four cycles late.",
+    "loading": "Loading ships…",
+    "error": "The ships couldn't be loaded.",
+    "empty": "There is no ship to watch right now.",
+    "day": "Day {{day}}"
   }
 }

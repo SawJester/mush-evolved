@@ -13,11 +13,28 @@ import { daedalusRooms } from "./fire.ts";
 import type { FullView } from "./fullView.ts";
 import { isInactive } from "./inactivity.ts";
 import { replayChatPage, replayRoomChatAccess, roomViewFor } from "./replayView.ts";
+import type { LobbyLanguage } from "./lobby.ts";
 import { isComatose } from "./statuses.ts";
 import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerView, RoomId } from "./types.ts";
 
 /** How far behind the present spectators are, in the ship's own cycle lengths (owner, 2026-12-25, #845). */
 export const SPECTATOR_DELAY_CYCLES = 4;
+
+/**
+ * A running multiplayer ship anyone may see listed (#846): `id` is its room, `day` its day four cycles ago, never the
+ * present one. Nothing else about the ship, its players included.
+ */
+export interface WatchableShip {
+  id: string;
+  /** The lobby it launched from; null for a room launched without one. */
+  language: LobbyLanguage | null;
+  day: number;
+}
+
+/** `GET /api/watch`: the ships old enough to watch, newest first. */
+export interface WatchableShipsResponse {
+  ships: WatchableShip[];
+}
 
 /** How long the camera stays on a room before it may move, in game time (ms). */
 export const CAMERA_STAY_MS = 60_000;

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright";
 import type { PlayerView } from "@mush2/shared";
 import { fakeSite } from "./fakeSite.ts";
-import { type Exception, EXCEPTIONS, NEXT_CYCLE_AT, NOW, type ProblemKind, type Seat, SCREENS, type Size, SIZES } from "./screens.ts";
+import { type Exception, EXCEPTIONS, NEXT_CYCLE_AT, NOW, type ProblemKind, type Viewer, SCREENS, type Size, SIZES } from "./screens.ts";
 
 export interface Problem {
   kind: ProblemKind;
@@ -40,11 +40,11 @@ async function settle(page: Page): Promise<void> {
 }
 
 /** Opens one screen at one size in a browser context of its own, and measures it. `shot` is saved if anything is wrong. */
-export async function checkScreen(browser: Browser, url: string, views: Record<Seat, PlayerView>, name: string, size: Size, shot?: string): Promise<Problem[]> {
+export async function checkScreen(browser: Browser, url: string, views: Record<Viewer, PlayerView>, name: string, size: Size, shot?: string): Promise<Problem[]> {
   const screen = SCREENS[name]!;
   const context = await browser.newContext({ ...SIZES[size], reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
   try {
-    await fakeSite(context, { view: views[screen.seat ?? "human"], now: NOW, nextCycleAt: NEXT_CYCLE_AT });
+    await fakeSite(context, { view: views[screen.at ? "spectator" : (screen.seat ?? "human")], now: NOW, nextCycleAt: NEXT_CYCLE_AT });
     // Nothing that differs between runs: the clock stands still, and tip cards (over the room on purpose) are off.
     await context.clock.setFixedTime(NOW);
     await context.addInitScript(`localStorage.setItem("mush2.tips", '{"on":false}');`);
@@ -53,8 +53,8 @@ export async function checkScreen(browser: Browser, url: string, views: Record<S
     const page = await context.newPage();
     page.setDefaultTimeout(STEP_TIMEOUT_MS);
     try {
-      await page.goto(`${url}${screen.seat ? "/play" : "/"}`);
-      await page.locator(screen.seat ? ".three-panel" : ".pod-ship").first().waitFor();
+      await page.goto(`${url}${screen.at?.path ?? (screen.seat ? "/play" : "/")}`);
+      await page.locator(screen.at?.ready ?? (screen.seat ? ".three-panel" : ".pod-ship")).first().waitFor({ state: "attached" });
       // The room's names and figures are placed once its art has loaded. The dead have no room view.
       if (screen.seat && screen.seat !== "dead") await page.locator('[data-art="ready"]').first().waitFor({ state: "attached" });
       if (screen.seat === "mush") await page.getByRole("dialog").getByRole("button").click();

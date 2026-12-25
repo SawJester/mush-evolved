@@ -87,6 +87,9 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
     ),
   );
   await context.route("**/api/games*", (route) => route.fulfill(json({ games: [], next: null })));
+  await context.route("**/api/watch", (route) =>
+    route.fulfill(json({ ships: [{ id: "ship-test", language: "en", day: 3 }, { id: "ship-other", language: "fr", day: 12 }] })),
+  );
   await context.route("**/parties/matchmaker/*", (route) => route.fulfill(json({ ...lineup, lineup: [] })));
   await context.routeWebSocket(/\/parties\/matchmaker\//, (ws) => {
     // The picker stays hidden until the queue's first message; a null lineup offers every character.
@@ -99,6 +102,10 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
   await context.routeWebSocket(/\/parties\/game-room\//, (ws) => {
     const msg: GameServerMessage = { type: "view", seq: 1, view, cheatsAllowed: false, botSpawning: false, now, nextCycleAt, botsPaused: null };
     ws.onMessage(() => {});
+    if (new URL(ws.url()).searchParams.has("spectate")) {
+      const status: GameServerMessage = { type: "spectator", status: "watching", delayMs: 12 * 60 * 60_000 };
+      ws.send(JSON.stringify(status));
+    }
     ws.send(JSON.stringify(msg));
   });
 }

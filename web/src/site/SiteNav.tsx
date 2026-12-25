@@ -13,11 +13,12 @@ import { WIKI_ICON } from "../art/assets.ts";
 import staffIcon from "../../../Mush/www/img/icons/ui/marteau.png?url";
 import lobbyIcon from "../../../Mush/www/img/icons/ui/neron.png?url";
 import notificationsIcon from "../../../Mush/www/img/icons/ui/private.png?url";
+import watchIcon from "../../../Mush/www/img/icons/ui/camera.png?url";
 import gamesIcon from "../../../Mush/www/img/icons/ui/wall.png?url";
 import "./site-nav.css";
 
-/** Pages without the site nav: the game, a replay (the game view again), and the dev-only ship editor and design kit. */
-const NO_NAV = [/^\/play(\/|$)/, /^\/replay(\/|$)/, /^\/editor(\/|$)/, /^\/design-kit-mush2(\/|$)/];
+/** Pages without the site nav: the game, a replay and a watched ship (the game view again), and the dev-only ship editor and design kit. */
+const NO_NAV = [/^\/play(\/|$)/, /^\/replay(\/|$)/, /^\/watch\/./, /^\/editor(\/|$)/, /^\/design-kit-mush2(\/|$)/];
 
 /**
  * The site's navigation, mounted once in main.tsx for every page but those in `NO_NAV`, so a new page gets it without
@@ -163,6 +164,12 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
           <NavLink className="site-nav-link" to="/games" onClick={onNavigate}>
             <NavIcon src={gamesIcon} />
             {t(($) => $.games.lobbyLink)}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink className="site-nav-link" to="/watch" onClick={onNavigate}>
+            <NavIcon src={watchIcon} />
+            {t(($) => $.watchList.navLink)}
           </NavLink>
         </li>
         <li>

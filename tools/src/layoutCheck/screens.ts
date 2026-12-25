@@ -13,6 +13,8 @@ const TERMINAL = "Research lab";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
 export type Seat = "human" | "mush" | "dead";
+/** A seat's view, or a spectator's (#846). */
+export type Viewer = Seat | "spectator";
 
 export const SIZES = {
   // 360px wide: the narrowest width we support (web/CLAUDE.md).
@@ -24,6 +26,8 @@ export type Size = keyof typeof SIZES;
 export interface Screen {
   /** Opened in the game as this seat; without it the screen starts at the lobby. */
   seat?: Seat;
+  /** Opened at this address instead, once `ready` is on the page. */
+  at?: { path: string; ready: string };
   /** From the lobby or the game's first screen to this one. */
   open: (page: Page, size: Size) => Promise<void>;
 }
@@ -56,6 +60,15 @@ async function selectInRoom(page: Page, group: "people" | "equipment", name?: st
 
 export const SCREENS: Record<string, Screen> = {
   lobby: { open: stay },
+  "watch-list": { at: { path: "/watch", ready: ".watch-ship" }, open: stay },
+  watch: { at: { path: "/watch/ship-test", ready: '[data-art="ready"]' }, open: stay },
+  "watch-chat": {
+    at: { path: "/watch/ship-test", ready: '[data-art="ready"]' },
+    open: async (page, size) => {
+      await panel(page, size, "iTrackie");
+      await page.locator(".itrackie-tabs").getByRole("tab", { name: /^Global chat/ }).click();
+    },
+  },
   picker: {
     open: async (page) => {
       await page.getByRole("button", { name: /English/ }).click();
