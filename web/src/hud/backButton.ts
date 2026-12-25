@@ -3,6 +3,9 @@
 //
 // - Each bottom-nav panel reports its next step up, or null (GameView the room's and Inspect's, the iTrackie its own).
 //   Only the panel on screen counts.
+// - An open dialog comes before every panel (#848): `useDialogBack` puts its step on one shared stack, and a back press
+//   runs the top one only. The shared frames (FramedDialog, PopPanel, TerminalDialog) register themselves; a screen
+//   inside a dialog with its own Back button registers that above its dialog's.
 // - While there is a step, one extra history entry with the same URL sits on top of the game's (the "back entry"). A
 //   back press pops it, which runs the step; if another step remains, the entry is added again.
 // - When the last step goes away some other way (an ×, a re-tap, the item gone), the entry is popped without running
@@ -10,12 +13,51 @@
 // - The entry copies React Router's `history.state` (its key and index) and adds a mark, so to the router it is the
 //   same location. The mark survives a reload, which is how a new page knows it is on one.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MobilePanel } from "./BottomNav.tsx";
 
 export type BackStep = (() => void) | null;
 /** Reports the step up on one panel. Stable, so it can be a memoized component's prop. */
 export type ReportBackStep = (panel: MobilePanel, step: BackStep) => void;
+
+/** Which dialogs are drawn over which, as their z-index in the CSS: a higher one is on top even if it opened first. */
+export const DIALOG_LAYER = { modal: 0, confirm: 1, sheet: 2, page: 3 } as const;
+
+interface DialogStep {
+  layer: number;
+  run: () => void;
+}
+/** The open dialogs' steps, in the order they opened. Shared, since dialogs open from anywhere in the game screen. */
+let dialogSteps: DialogStep[] = [];
+const dialogListeners = new Set<() => void>();
+
+const topDialogStep = (): BackStep => dialogSteps.reduce<DialogStep | null>((top, s) => (top && top.layer > s.layer ? top : s), null)?.run ?? null;
+
+function addDialogStep(step: DialogStep): () => void {
+  const changed = () => {
+    for (const listener of dialogListeners) listener();
+  };
+  dialogSteps = [...dialogSteps, step];
+  changed();
+  return () => {
+    dialogSteps = dialogSteps.filter((s) => s !== step);
+    changed();
+  };
+}
+
+/**
+ * What the phone's back button does while a dialog, or a screen inside one, is open; null while it isn't. It must only
+ * dismiss, as the × or Back button does. One that can't be dismissed still passes a step (that does nothing), so back
+ * doesn't act on what is behind it.
+ */
+export function useDialogBack(step: BackStep, layer: number = DIALOG_LAYER.modal): void {
+  const latest = useRef(step);
+  useEffect(() => {
+    latest.current = step;
+  });
+  const open = step !== null;
+  useEffect(() => (open ? addDialogStep({ layer, run: () => latest.current?.() }) : undefined), [open, layer]);
+}
 
 const MARK = "mush2BackEntry";
 
@@ -52,11 +94,12 @@ export function leaveBackEntry(leave: () => void): void {
 function createBackButton() {
   const steps: Record<MobilePanel, BackStep> = { inspect: null, room: null, itrackie: null };
   let panel: MobilePanel | null = null;
+  let dialogs = false;
   let held = onBackEntry();
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** The game's own path: once something navigated away, the history is no longer ours to touch. */
   const path = location.pathname;
-  const step = () => (panel ? steps[panel] : null);
+  const step = () => (dialogs ? topDialogStep() : null) ?? (panel ? steps[panel] : null);
 
   const sync = () => {
     timer = undefined;
@@ -94,16 +137,19 @@ function createBackButton() {
 
   return {
     report,
-    /** The panel on screen, or null while back is the browser's own (desktop). */
-    show: (next: MobilePanel | null) => {
+    /** The panel on screen, or null for none, and whether open dialogs count (not on desktop). */
+    show: (next: MobilePanel | null, withDialogs: boolean) => {
       panel = next;
+      dialogs = withDialogs;
       schedule();
     },
     start: () => {
       window.addEventListener("popstate", onPop);
+      dialogListeners.add(schedule);
       schedule();
       return () => {
         window.removeEventListener("popstate", onPop);
+        dialogListeners.delete(schedule);
         clearTimeout(timer);
         timer = undefined;
       };
@@ -111,15 +157,18 @@ function createBackButton() {
   };
 }
 
-/** Owns the back entry for one game screen. `panel` is the one on screen, or null to leave back to the browser. */
-export function useBackButton(panel: MobilePanel | null, steps: { room: BackStep; inspect: BackStep }): ReportBackStep {
+/**
+ * Owns the back entry for one game screen. `panel` is the one on screen, or null when none has a step (a coma, desktop).
+ * `phone`: the phone layout, where an open dialog takes the press first; otherwise back is the browser's own.
+ */
+export function useBackButton(panel: MobilePanel | null, steps: { room: BackStep; inspect: BackStep }, phone: boolean): ReportBackStep {
   const [button] = useState(createBackButton);
   useEffect(() => button.start(), [button]);
   // Every render: the steps close over the current state, and the entry may need its mark back.
   useEffect(() => {
     button.report("room", steps.room);
     button.report("inspect", steps.inspect);
-    button.show(panel);
+    button.show(panel, phone);
   });
   return button.report;
 }

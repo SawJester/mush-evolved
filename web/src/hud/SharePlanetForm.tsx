@@ -7,6 +7,7 @@
 // (owner, 2026-11-14); Back returns to the planet.
 
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { useDialogBack } from "./backButton.ts";
 import { SubmitError } from "./SubmitError.tsx";
 import { MAX_SHARED_PLANET_LENGTH, PLANET_TAG_IDS, type PlanetTag, type PlanetView } from "@mush2/shared";
 import { useEffect, useId, useRef, useState } from "react";
@@ -31,6 +32,7 @@ export function SharePlanetForm({
 }) {
   const { t } = useTranslation();
   const posting = useSubmitState();
+  useDialogBack(onBack);
   const headingId = useId();
   const pickerId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);

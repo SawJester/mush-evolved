@@ -8,6 +8,7 @@
 // one skill in the same window; Back, Escape or a click outside returns to the list.
 
 import { Dialog } from "@base-ui/react/dialog";
+import { useDialogBack } from "./backButton.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { Hint } from "./IconButton.tsx";
 import { useState } from "react";
@@ -48,6 +49,8 @@ export function SkillSlots({
         .sort((a, b) => String(names.skill(a)).localeCompare(String(names.skill(b)), i18n.language))
     : [];
   const slots = mush ? mushSkills : skills;
+  // The phone's back button on the confirmation goes back to the list; on the list, FramedDialog's own step closes it.
+  useDialogBack(open && pending ? () => setPending(null) : null);
 
   return (
     <div className={mush ? "skill-slots skill-slots-mush" : "skill-slots"}>

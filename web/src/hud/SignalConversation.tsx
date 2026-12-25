@@ -22,6 +22,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { AudioWave } from "./AudioWave.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
+import { useDialogBack } from "./backButton.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { CrewAvatar, FeedEntry, InfoMarker } from "./FeedEntry.tsx";
@@ -50,6 +51,7 @@ interface Props {
 export function SignalConversation({ signal, terminalId, view, onAction, onShareTrade, onBack }: Props) {
   const { t } = useTranslation();
   const name = useSignalName(signal);
+  useDialogBack(onBack);
   const caption = useSignalCaption();
   const text = useFeedText(signal);
   const texts = signal.feed.map(text);

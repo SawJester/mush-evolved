@@ -7,6 +7,7 @@ import { MAX_ITEM_NAME_LENGTH } from "@mush2/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { DIALOG_LAYER, useDialogBack } from "./backButton.ts";
 import { SubmitError } from "./SubmitError.tsx";
 import "./settings.css";
 
@@ -28,6 +29,7 @@ export function RenameItemDialog({
   const saving = useSubmitState();
   const { clear } = saving;
   const inputRef = useRef<HTMLInputElement>(null);
+  useDialogBack(open ? onClose : null, DIALOG_LAYER.confirm);
 
   useEffect(() => {
     if (open) {

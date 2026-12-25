@@ -591,7 +591,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const reportBackStep = useBackButton(mobile && !comatose ? panel : null, {
     room: endShown ? null : overlayShown ? closeFocused : selectionShown ? deselect : null,
     inspect: deselect,
-  });
+  }, mobile);
 
   return (
     <GameTransportProvider value={gameTransport}>

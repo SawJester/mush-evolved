@@ -9,6 +9,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AP_SLOT_ICON, CREW_ICONS, MUSH_ICON, STATUS_ICON_FILES, TAB_ICONS, TRIUMPH_ICONS } from "../art/assets.ts";
+import { DIALOG_LAYER, useDialogBack } from "../hud/backButton.ts";
 import { Hint } from "../hud/IconButton.tsx";
 import { useMobile } from "../useMobile.ts";
 import { EMOTES, EMOTES_BY_CATEGORY, type Emote, type EmoteCategory, PICKER_CATEGORIES, emoteToken } from "./emotes.ts";
@@ -73,6 +74,9 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
     },
     [onOpenChange],
   );
+
+  // On a phone the picker is a sheet over everything, notes and dialogs included.
+  useDialogBack(mobile && open ? () => handleOpenChange(false) : null, DIALOG_LAYER.sheet);
 
   const handlePick = useCallback(
     (emote: Emote, token: string) => {

@@ -68,7 +68,7 @@ describe("useBackButton", () => {
       rerender();
     };
     function Harness() {
-      useBackButton("room", { room: state.levels > 0 ? step : null, inspect: null });
+      useBackButton("room", { room: state.levels > 0 ? step : null, inspect: null }, true);
       return null;
     }
     const r = render(<Harness />);
