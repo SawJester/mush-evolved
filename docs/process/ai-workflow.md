@@ -9830,3 +9830,8 @@ Asked whether drugs reset hunger: they did, because `consume` reset `satietyZero
 ## 2026-12-24: One `statusStacks` map for stacking statuses
 
 The owner noticed that `statusesView` named each stacking status by hand. Cold Blooded, Independent and Terrible visions each had their own field on `PlayerState`; they now share `statusStacks`, next to `statusCycles`, with helpers in `statuses.ts`, and the view and `statusesOf` read the map. When stacks come and go stays in each skill's own module. `cold_blooded` is no longer stored in `statuses` too, so it can't disagree with its count. `STATE_VERSION` 129 moves the old fields. The raw map isn't sent: the three old fields used to reach their owner beside `statusCounts`, and no client code read them.
+
+## 2026-12-24: Upgrade steps moved to their own file
+
+- **What:** the owner asked whether the old `upgradeTo<N>` steps could be deleted. They still make old replays in R2 readable, so they stay; they moved unchanged from `shared/src/normalizeState.ts` to `shared/src/upgradeSteps.ts`. `STATE_VERSION`, `MIN_STATE_VERSION` and `upgrade` stay where the deploy guard reads them.
+- **Found:** `normalizeFrame` doesn't check `MIN_STATE_VERSION`, and unstamped frames are read as that version. Raising it or deleting steps needs a check there first, or old replays could show wrong data.

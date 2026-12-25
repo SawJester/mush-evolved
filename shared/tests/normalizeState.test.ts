@@ -24,11 +24,10 @@ import {
   STATE_VERSION,
   TooNewError,
   upgrade,
-  UPGRADE_STEPS,
   MIN_STATE_VERSION,
   normalizeFrame,
-  type UpgradeStep,
 } from "../src/normalizeState.ts";
+import { UPGRADE_STEPS, type UpgradeStep } from "../src/upgradeSteps.ts";
 import type { GiveAsset, ReceiveAsset } from "../src/merchants.ts";
 import type { ConfigOverrides, Container, GameState, HunterTarget, PlanSlot, Report, PlanTask, PlayerState, Spot } from "../src/types.ts";
 import { play } from "./randomGame.ts";
@@ -500,8 +499,8 @@ describe("added", () => {
   });
 });
 
-it("normalizeState.ts never uses ??, which would replace a stored null", () => {
-  const source = readFileSync(new URL("../src/normalizeState.ts", import.meta.url), "utf8");
+it.each(["normalizeState.ts", "upgradeSteps.ts"])("%s never uses ??, which would replace a stored null", (file) => {
+  const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
   expect(source.includes("??")).toBe(false);
 });
 
