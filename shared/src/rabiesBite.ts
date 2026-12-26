@@ -1,4 +1,5 @@
 import type { AttackActionData } from "./actions/attack.ts";
+import { wasAttacked } from "./attacked.ts";
 import { damage } from "./death.ts";
 import { addDisease, canHaveSpecialLogs, chainOf } from "./diseases.ts";
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileWho, type HostileState } from "./hostiles.ts";
@@ -35,6 +36,7 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
   const victim: PlayerState | undefined = players[pick];
   const hostile: HostileState | undefined = victim ? undefined : hostiles[pick - players.length];
   const who: LogParams = victim ? { name: player.character, target: victim.character } : { name: player.character, ...hostileWho(hostile!) };
+  if (victim) wasAttacked(state, victim, { staysInBed: true });
   const suffix = victim ? "" : "Hostile";
   const bite = cfg.bite;
 

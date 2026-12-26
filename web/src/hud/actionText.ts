@@ -66,6 +66,8 @@ const STATIC_LACK_KEYS = {
   ceasefire: "lacksCeasefire",
   clean: "lacksClean",
   space: "lacksSpace",
+  cameraBroken: "lacksCameraBroken",
+  noOtherCamera: "lacksNoOtherCamera",
 } as const satisfies Record<StaticLack, string>;
 
 const CAPACITY_KEYS = {

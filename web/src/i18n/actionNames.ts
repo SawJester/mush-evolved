@@ -161,6 +161,8 @@ export const ACTION_NAME_KEYS = {
   become_determined: "actions.becomeDetermined",
   ceasefire: "actions.ceasefire",
   end_ceasefire: "actions.endCeasefire",
+  watch: "actions.watch",
+  stop_watching: "actions.stopWatching",
   read_book: "actions.readBook",
   tear: "actions.tear",
   write_post_it: "actions.writePostIt",

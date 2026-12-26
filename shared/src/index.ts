@@ -98,6 +98,7 @@ export * from "./profiles.ts";
 export * from "./mind.ts";
 export * from "./spectator.ts";
 export * from "./spectatorView.ts";
+export { perceives } from "./watching.ts";
 export * from "./fullView.ts";
 export * from "./viewDiff.ts";
 export { clone } from "./helpers.ts";

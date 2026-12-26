@@ -40,6 +40,13 @@ describe("skillIcon", () => {
     expect(skillIcon("crazy_eye")).toBe(EMPTY_SLOT_ICON);
   });
 
+  it("draws Watchman as a blank magenta square, the size of the other skill icons (#713)", () => {
+    const svg = decodeURIComponent(skillIcon("watchman").replace("data:image/svg+xml,", ""));
+    expect(svg).toContain('width="25" height="25"');
+    expect(svg.match(/<(?!\/)\w+/g)).toEqual(["<svg", "<rect"]);
+    expect(svg).toContain('fill="#ff00ff"');
+  });
+
   it("returns EMPTY_SLOT_ICON for an unknown skill", () => {
     expect(skillIcon("unknown_skill_id")).toBe(EMPTY_SLOT_ICON);
   });

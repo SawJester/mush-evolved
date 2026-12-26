@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ANNOUNCEMENTS_CHANNEL, characterUsername, everyoneChannel, mentionsEveryone, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, mentionsUsername, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import { announce, freshIn, getVerbosity, isUrgent, unreadToAnnounce, type Seen } from "../announce.ts";
 import { useChatReadStore } from "../chatRead.ts";
+import { senderName } from "./chatSender.ts";
 import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { isNeronMessage } from "./FeedEntry.tsx";
@@ -96,6 +97,6 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
 function spoken(m: ChatLine, view: PlayerView, names: ReturnType<typeof useNames>, label: (c: ChannelId) => string, named: boolean, t: TFunction): string {
   if (m.system) return isNeronMessage(m.system.key) ? `NERON: ${names.logLine(m.system)}` : names.logLine(m.system);
   const character = view.players.find((p) => p.id === m.from)?.character;
-  const who = names.character(character ?? "");
+  const who = senderName(m, character, names);
   return `${who}${named ? ` (${label(m.channel)})` : ""}: ${spokenText(m.text, t)}`;
 }

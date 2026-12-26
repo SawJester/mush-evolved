@@ -63,6 +63,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.history = [str(`history-${p.id}`, [])];
     // A hack's counts at placement are never sent, not even to the hacker (the view carries only `radioHack`).
     p.radioHack = { target: "p1", chatSeq: { global: num(`radioHack-${p.id}`, []) } };
+    // Watching through a camera (#713) is in no view as such; without a camera it isn't even going on.
+    p.watching = { from: p.room, room: str(`watching-${p.id}`, []), seen: num(`watchingSeen-${p.id}`, []) };
     // A dead player's frozen death-room cutoff is never sent, not even to the owner (#605).
     p.deathCutoff = { room: p.room, log: num(`deathCutoff-log-${p.id}`, []), chat: num(`deathCutoff-chat-${p.id}`, []) };
     p.chatMentions = {

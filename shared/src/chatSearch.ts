@@ -97,10 +97,11 @@ export function chatMatcher(filter: Readonly<ChatSearchFilter>): ChatMatcher | n
 /**
  * Whether `m` is a player-written message matching `matcher` (author and folded plain text). `folded` is
  * `searchFold(plainText(m.text))`, passed in when the caller folded it ahead of time (replays, `searchableChat`).
+ * A message sent through a camera (#713) never matches an author, which would tell who sent it, unless `allSeeing`.
  */
-export function matchesChat(m: Readonly<ChatMessage>, { needle, author }: Readonly<ChatMatcher>, folded?: string): boolean {
+export function matchesChat(m: Readonly<ChatMessage>, { needle, author }: Readonly<ChatMatcher>, folded?: string, allSeeing = false): boolean {
   if (m.system || m.text === "") return false;
-  if (author !== undefined && m.from !== author) return false;
+  if (author !== undefined && (m.from !== author || (m.viaCamera && !allSeeing))) return false;
   return needle === "" || (folded ?? searchFold(plainText(m.text))).includes(needle);
 }
 

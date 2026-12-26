@@ -36,6 +36,11 @@ export class PickSkillAction extends Action<PickSkillActionData> {
   // Choosing a skill isn't something your character does, so not in the action history.
   override recorded = false;
 
+  // Nor does it take a Watchman off their camera (owner, 2026-12-25, #713).
+  override get endsWatching(): boolean {
+    return false;
+  }
+
   constructor() {
     super("pick_skill", { skill: isAnySkill });
   }

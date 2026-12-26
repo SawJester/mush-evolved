@@ -282,6 +282,7 @@ export type YouView = Omit<
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
+  | "watching"
   | "deathCutoff"
   | "chatMentions"
   | "glory"
@@ -339,6 +340,16 @@ export interface StatusCount {
 export interface InvalidMarker {
   room: RoomId;
   character?: CharacterId;
+}
+
+/** The contents of the room you watch through a camera, field for field as your own room's. */
+export interface WatchedRoomView
+  extends Pick<PlayerView, "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomDefaced" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"> {
+  room: RoomId;
+  /** How many cycles of its log you see (a Tracker's), as `logWindows.room` is for your own room. */
+  logWindow: number;
+  /** How many of its log lines you have seen arrive since you started watching it; `PlayerView.logSeen` leaves them out. */
+  logSeen: number;
 }
 
 export interface PlayerView {
@@ -414,6 +425,11 @@ export interface PlayerView {
   roomTrapped: boolean;
   /** Whether the room you are in has a Fairy Ring (fairyRings.ts). Only to living Mush in that room; always false for humans, the dead, and blind players. */
   roomFairyRing: boolean;
+  /**
+   * The room you are watching through its camera (Watchman, #713), as a Tracker standing there sees it, or null. Its
+   * people are in `players`, its log lines in `log` and its chat in `chat`, beside your own room's. Yours only.
+   */
+  watching: WatchedRoomView | null;
   /** Burning rooms reported ship-wide, by a player or by Fire detectors (reports.ts, #444). Only to the living. */
   burningRooms: RoomId[];
   /** Broken doors aboard, only once Defective piston sensors (`DOOR_SENSOR`) is complete (reports.ts, #330). Empty before then and for the dead. */
@@ -432,6 +448,7 @@ export interface PlayerView {
   /**
    * How many log lines you have ever been able to see, those that have left the window since included (#365). The
    * client compares it with the last one to find the new lines at the end of `log`. It counts only lines you saw.
+   * Lines of a room you watch through a camera are in `watching.logSeen` instead.
    */
   logSeen: number;
   /**
@@ -751,9 +768,9 @@ export interface ActionOption {
   tags: ActionTag[];
   /**
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
-   * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Consume on a drug, "drugTaken" (one drug per cycle), or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today). See `affordable`.
+   * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Consume on a drug, "drugTaken" (one drug per cycle), or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today), or for Watch, "broken" (the camera here), "cameraBroken" (the one in that room) or "noOtherCamera" (none in any other room). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
   /** On an action a skill point pays for (`cost.paidBy`): the AP it costs you once you have no skill points left. */

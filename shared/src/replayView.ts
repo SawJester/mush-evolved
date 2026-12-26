@@ -138,19 +138,19 @@ export interface Reveal {
 }
 
 /**
- * All-seeing channel, chat, plans, threads and shared-tracker projection for `room` at `full`, shared by `revealFor`
+ * All-seeing channel, chat, plans, threads and shared-tracker projection for `rooms` at `full`, shared by `revealFor`
  * and room-camera replay views (#652, #725). Includes every channel and message, even those a body couldn't hear.
  */
 export function allSeeingChat(
   full: Readonly<FullView>,
-  room: RoomId,
+  rooms: readonly RoomId[],
   streams: Readonly<Streams> = streamsOf(full),
 ): Pick<
   SeatView,
   "chat" | "chatCounts" | "readChannels" | "privateChannels" | "plans" | "threads" | "sharedPlanets" | "sharedPlants" | "sharedPilgred" | "sharedProjects"
 > {
   const readChannels: ChannelId[] = [
-    roomChannel(room),
+    ...rooms.map((room) => roomChannel(room)),
     ...CHAT_CHANNELS,
     ANNOUNCEMENTS_CHANNEL,
     ...full.threads.map((t) => t.id),
@@ -162,7 +162,7 @@ export function allSeeingChat(
   // Every message, those the followed body couldn't hear (Damaged or Destroyed Ears) included (owner, 2026-11-17).
   return {
     // The text as typed, with the ticks of this frame (chatMarks).
-    chat: streams.chat.map((m) => messageView(m, full.chatMarks)),
+    chat: streams.chat.map((m) => messageView(m, full.chatMarks, true)),
     chatCounts: Object.fromEntries(
       readChannels.flatMap((c) => {
         const count = full.chatSeq[c] ?? 0;
@@ -182,7 +182,7 @@ export function allSeeingChat(
 
 /**
  * The all-seeing mode, following `followSeat` (a mind): its own view (`perspective`) with every hidden line of its
- * room added, its own lines from elsewhere, every channel with all its messages (those the followed body couldn't hear
+ * room (and of one it watches) added, its own lines from elsewhere, every channel with all its messages (those the followed body couldn't hear
  * included), and no log window. `streams` are the
  * lines and messages seen from the start of the game up to this frame (`mergeStreams`); without them, only what `full`
  * still holds. Throws as `perspective` does.
@@ -191,14 +191,16 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const own = perspective(full, followSeat);
   const body = full.players.find((p) => p.mind === followSeat)!;
   const shown = new Set(own.log.map((e) => e.id));
+  // Theirs, and the one they watch through a camera (#713).
+  const rooms = [body.room, ...(own.watching ? [own.watching.room] : [])];
   const log = streams.log.filter(
-    (e) => shown.has(e.id) || (e.room !== undefined && e.room === body.room) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
+    (e) => shown.has(e.id) || (e.room !== undefined && rooms.includes(e.room)) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
   );
   const view: SeatView = {
     ...own,
     ...allSeeingPlaces(full, own),
     log,
-    ...allSeeingChat(full, body.room, streams),
+    ...allSeeingChat(full, rooms, streams),
   };
   return { view, reveal: revealOf(full, log, streams.chat) };
 }
@@ -211,7 +213,7 @@ function allSeeingPlaces(full: Readonly<FullView>, own: Readonly<SeatView>): Pic
   const { players, unidentified, invalidMarkers } = own;
   if (players.length === 0) return { players, unidentified, invalidMarkers };
   const state = stateOfFull(full);
-  const placement = placePeople(state, state.players, { here: undefined, actopi: true, tracking: true, allSeeing: true });
+  const placement = placePeople(state, state.players, { inSight: [], actopi: true, tracking: true, allSeeing: true });
   return {
     players: players.map(({ room: _room, ...p }) => {
       const room = placement.rooms.get(p.id);
@@ -376,7 +378,7 @@ export function roomViewFor(
   return withItemsFrozen(() => {
     const you = observerYou(full, room);
     const actopi = state.bios.actopi;
-    const placement = placePeople(state, state.players, { here: room, actopi, tracking: true, allSeeing });
+    const placement = placePeople(state, state.players, { inSight: [room], actopi, tracking: true, allSeeing });
     const sight: Sight = {
       here: (r) => r === room,
       placed: (o) => placement.rooms.get(o.id),
@@ -403,7 +405,7 @@ export function roomViewFor(
           .filter((e) => e.visibleTo === "all" && (e.room === room || e.room === undefined) && inLogWindow(state, e, roomWindow))
           .map((e) => publicLogLine(e, null));
 
-    const chatPart = allSeeing ? allSeeingChat(full, room, resolvedStreams!) : publicRoomChat(full, room);
+    const chatPart = allSeeing ? allSeeingChat(full, [room], resolvedStreams!) : publicRoomChat(full, room);
 
     const view: SeatView = {
       you,
@@ -431,6 +433,7 @@ export function roomViewFor(
       inventory: [],
       inventorySlots: 0,
       ...roomContentsView(state, room, sight),
+      watching: null,
       burningRooms: allSeeing ? [...state.fires] : state.fires.filter((r) => fireReported(state, r)),
       brokenDoors: allSeeing ? brokenDoors(state) : doorsDetected(state) ? brokenDoors(state) : [],
       alerts: alertsFor(state),
@@ -1092,12 +1095,12 @@ export function replayChatSearch(
   const unique = new Map<number, ChatMessage>();
   for (const { message: m, folded } of chat) {
     if (m.id >= limit) continue;
-    if (!matchesChat(m, matcher, folded)) continue;
+    if (!matchesChat(m, matcher, folded, access === "all")) continue;
     if (!accessAllowsChat(access, m)) continue;
     unique.set(m.id, m);
   }
   const sorted = [...unique.values()].sort((a, b) => b.id - a.id);
-  const hits = sorted.slice(0, CHAT_SEARCH_HITS).map((m) => messageView(m, full.chatMarks));
+  const hits = sorted.slice(0, CHAT_SEARCH_HITS).map((m) => messageView(m, full.chatMarks, access === "all"));
   return { hits, more: sorted.length > CHAT_SEARCH_HITS };
 }
 
@@ -1122,7 +1125,7 @@ export function replayChatPage(
     if (m.id >= limit) continue;
     if (m.channel !== channel || chatPageOf(m.seq) !== page) continue;
     if (!accessAllowsChat(access, m)) continue;
-    out.push(messageView(m, full.chatMarks));
+    out.push(messageView(m, full.chatMarks, access === "all"));
   }
   return out.sort((a, b) => a.seq - b.seq);
 }

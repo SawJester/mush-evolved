@@ -230,8 +230,9 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
 
   // Everyone walks to their spot (you to where you clicked). Coming into a room, you step out of the
   // doorway you came through and stand in front of it until you walk off. Cosmetic like the spots: nothing waits for it.
+  // A snap to another room is no walk in: you stand where the view says.
   const visit = useRef<{ room: RoomId; came: DoorTrip | null; n: number }>({ room, came: null, n: 0 });
-  if (visit.current.room !== room) visit.current = { room, came: { room: visit.current.room, with: companionOf(occupants) }, n: visit.current.n + 1 };
+  if (visit.current.room !== room) visit.current = { room, came: snap ? null : { room: visit.current.room, with: companionOf(occupants) }, n: visit.current.n + 1 };
   const here = walk?.visit === visit.current.n ? walk : undefined;
   const me = occupants.find((o) => o.you);
   // You can't wander the room while lying in bed or while someone else takes you about.

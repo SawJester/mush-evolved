@@ -29,6 +29,7 @@ import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import type { IsoRoom } from "../../src/iso/IsoRoom.tsx";
 import { RoomView } from "../../src/iso/RoomView.tsx";
+import { doorSpot, walkableCells } from "../../src/iso/placement.ts";
 import type { RoomViewProps } from "../../src/iso/roomViewProps.ts";
 import type { Occupant } from "../../src/iso/scene.ts";
 import { changed, quietRoom, type Changes } from "./roomView.ts";
@@ -137,5 +138,30 @@ describe("groups rebuilt with the same values", () => {
     update({ room: { id: B } });
     expect(got().leaving).not.toBeNull();
     expect(redrawn()).toBe(false);
+  });
+});
+
+describe("snapping to the next room and back", () => {
+  it("leaves you standing where the view says, not at the door between them (#713)", async () => {
+    const lab = layout.rooms.find((r) => r.id === A)!;
+    const cells = walkableCells(layout, lab);
+    const door = doorSpot(layout, lab, B, cells)!;
+    const stand = cells.find((c) => Math.abs(c.x - door.x) + Math.abs(c.y - door.y) > 2)!;
+    const home = { id: A, occupants: [person("me", { spot: { kind: "cell", ...stand } })] };
+    const update = view({ room: home });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const mine = () => {
+      const { sprites } = seen.scenes.at(-1) as { sprites: readonly { you?: boolean; x: number; y: number }[] };
+      return sprites.filter((s) => s.you).map(({ x, y }) => ({ x, y }));
+    };
+    const before = mine();
+    expect(before).toHaveLength(1);
+    update({ snap: true, room: { id: B, occupants: [person("bob")] } });
+    update({ snap: false });
+    expect(mine()).toEqual([]);
+    update({ snap: true, room: home });
+    expect(mine()).toEqual(before);
+    update({ snap: false });
+    expect(mine()).toEqual(before);
   });
 });

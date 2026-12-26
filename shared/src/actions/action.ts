@@ -126,6 +126,13 @@ export class Action<T extends { type: string }> {
   get timed(): boolean {
     return !this.instant && !this.terminal;
   }
+  /**
+   * Doing it ends the actor's watching through a camera (Watchman; owner, 2026-12-25, #713), from the moment it is queued,
+   * as with getting out of bed: anything their character does. Not the other instant actions, nor picking a skill.
+   */
+  get endsWatching(): boolean {
+    return this.timed || this.terminal;
+  }
   /** Kept in the actor's action history (history.ts), which Interrogate and Chitchat reveal. False for the few eMush leaves out, and for moving. */
   recorded: boolean = true;
   /** Done in a terminal's window (web TerminalDialog), so the inspect panel leaves it out. Fixed per type, like visibility. */

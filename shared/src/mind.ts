@@ -6,6 +6,7 @@
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { startLogSeen } from "./log.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
+import { stopWatching } from "./watching.ts";
 
 /** The body a seat (`PlayerState.mind`) plays now: the one it started in until a Transfer moves it. */
 export function bodyOf(state: Readonly<GameState>, mind: PlayerId): PlayerId | undefined {
@@ -78,6 +79,7 @@ function restartBodies(state: GameState, a: PlayerState, b: PlayerState): void {
     p.queue = [];
     p.ready = false;
     delete p.hackedEquipment;
+    stopWatching(p); // the room its last mind watched is not the new one's to see (#713)
     startLogSeen(state, p); // the count of what the body saw before is not the new mind's (#365)
   }
 }

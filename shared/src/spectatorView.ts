@@ -14,6 +14,23 @@ import type { PlayerView } from "./types/view.ts";
 const OWN_CHANNELS: readonly ChannelId[] = [GRAVEYARD_CHANNEL, MUSH_CHANNEL];
 
 /**
+ * `state` as a watcher of `target` may know it: without the room `target` watches through a camera (Watchman, #713),
+ * which no other seat learns of, a teammate's included. Build the watched view, and check what the watcher may read of
+ * `target`'s chat, on this.
+ */
+export function spectatorState<S extends Readonly<GameState>>(state: S, target: PlayerId): S {
+  if (findPlayer(state, target)?.watching === undefined) return state;
+  return {
+    ...state,
+    players: state.players.map((p) => {
+      if (p.id !== target) return p;
+      const { watching: _watching, ...rest } = p;
+      return rest;
+    }),
+  };
+}
+
+/**
  * Which body reads `channel` for a watcher (chat pages and exports): the watcher's own graveyard is theirs, the Mush
  * channel is theirs only when the watched teammate can't read it, and everything else is the teammate's. Matches what
  * `spectatorViewFor` carries, so a page never reaches further than the view.
@@ -28,6 +45,8 @@ export function spectatorReader(state: Readonly<GameState>, viewer: PlayerId, ta
 /**
  * The view a dead Mush (`viewer`) gets while watching `target`, or null when they may not (`canWatch`). At level
  * "teammate": `target`'s own `viewFor`, private log, channels, glory and `logSeen` included, except that
+ * - the room they watch through a camera is left out (`spectatorState`);
+ * - whether they used `@everyone` this cycle is left out: it may have gone through a camera;
  * - nothing can be done: no actions, no posting anywhere but the watcher's graveyard, no Radio Piracy posting, no
  *   sharing or announcing;
  * - the teammate's pop-ups are gone (Transfer and conversion notices), and the announcement pop-up is the watcher's own;
@@ -38,7 +57,7 @@ export function spectatorViewFor(state: GameState, target: PlayerId, viewer: Pla
   if (!canWatch(state, viewer, target)) return null;
   // Only "teammate" exists; a restricted level (#733) would strip private information here.
   void level;
-  const view = viewFor(state, target);
+  const view = viewFor(spectatorState(state, target), target);
   const own = viewFor(state, viewer);
   const merged = OWN_CHANNELS.filter((c) => own.readChannels.includes(c) && !view.readChannels.includes(c));
   const ownChat = own.chat.filter((m) => merged.includes(m.channel));
@@ -46,7 +65,7 @@ export function spectatorViewFor(state: GameState, target: PlayerId, viewer: Pla
   const ownUnheard = Object.fromEntries(merged.flatMap((c) => (own.chatUnheard?.[c] ? [[c, own.chatUnheard[c]]] : [])));
   const ownMentions = Object.fromEntries(merged.flatMap((c) => (own.you.mentions[c] ? [[c, own.you.mentions[c]]] : [])));
   const unheard = { ...view.chatUnheard, ...ownUnheard };
-  const { bodyTakenBy: _bodyTakenBy, convertedNotice: _convertedNotice, announcementSeen: _announcementSeen, ...you } = view.you;
+  const { bodyTakenBy: _bodyTakenBy, convertedNotice: _convertedNotice, announcementSeen: _announcementSeen, everyoneCycle: _everyoneCycle, ...you } = view.you;
   const { radioHack: _radioHack, chatUnheard: _chatUnheard, ...rest } = view;
   return {
     ...rest,
@@ -86,7 +105,7 @@ export function spectatorSearchResults(
   const own = viewerCandidates.filter((m) => spectatorReader(state, viewer, target, m.channel) === viewer);
   const theirs = targetCandidates.filter((m) => spectatorReader(state, viewer, target, m.channel) === target);
   const a = chatSearchResults(state, viewer, own);
-  const b = chatSearchResults(state, target, theirs);
+  const b = chatSearchResults(spectatorState(state, target), target, theirs);
   return mergeHits(a, b, own, theirs);
 }
 

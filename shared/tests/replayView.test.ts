@@ -334,7 +334,7 @@ describe("all-seeing item and equipment projections (#725)", () => {
 
   it("allSeeingChat includes the target room channel and all ship-wide channels", () => {
     const full = game.views.at(-1)!;
-    const chat = allSeeingChat(full, "HYDRO_GARDEN");
+    const chat = allSeeingChat(full, ["HYDRO_GARDEN"]);
     expect(chat.readChannels[0]).toBe(roomChannel("HYDRO_GARDEN"));
     expect(chat.readChannels).toContain("mush");
     expect(chat.readChannels).toContain("graveyard");

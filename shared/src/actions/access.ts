@@ -20,6 +20,11 @@ export class AccessAction extends Action<AccessActionData> {
   // Left out of the action history (owner, 2026-10-24).
   override recorded = false;
 
+  // Instant, but you go to the terminal: a Watchman stops watching (owner, 2026-12-25, #713).
+  override get endsWatching(): boolean {
+    return true;
+  }
+
   constructor() {
     super("access", { equipment: isString });
   }

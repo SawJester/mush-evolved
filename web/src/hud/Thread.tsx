@@ -12,8 +12,9 @@ import { shareOf, ShareEntry } from "./chatShares.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
-import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
+import { CameraAvatar, FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
+import { fromCamera, senderName } from "./chatSender.ts";
 import { FeedScroller } from "./FeedScroller.tsx";
 import { useChatRange, type ChatRange } from "./chatRange.ts";
 import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
@@ -627,13 +628,14 @@ export function MessageEntry({
   // `@everyone` (#639) highlights the row for the living, in the channels where it alerts (only the living post there).
   const mentioned = self !== "" && (mentionsUsername(m.text, self) || (!mine && alive && everyoneChannel(m.channel) && mentionsEveryone(m.text)));
   const entryClass = [className, announcement && "entry-announcement", mentioned && "entry-mention"].filter(Boolean).join(" ") || undefined;
+  const sender = senderName(m, character, names);
   const onReport =
     !mine && !m.isBot && reportActions?.reportMessage
       ? () =>
           reportActions.reportMessage!({
             channel: m.channel,
             seq: m.seq,
-            authorLabel: character ? names.character(character) : "",
+            authorLabel: sender,
             excerpt: m.text,
           })
       : undefined;
@@ -641,10 +643,10 @@ export function MessageEntry({
     <FeedEntry
       // A character speaking gets a speech bubble pointing at their sprite; an announcement's is in its own colours.
       layout="speech"
-      marker={<CrewAvatar character={character} />}
+      marker={fromCamera(m) ? <CameraAvatar /> : <CrewAvatar character={character} />}
       name={
         <>
-          <strong className={mine ? "me" : undefined}>{names.character(character ?? "")}</strong>
+          <strong className={mine ? "me" : undefined}>{sender}</strong>
           {m.isBot && <span className="tag">{t(($) => $.common.ai)}</span>}
         </>
       }

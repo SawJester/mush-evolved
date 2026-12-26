@@ -80,6 +80,7 @@ export const SKILLS = [
   "infantryman",
   "maintenance_agent",
   "hauler",
+  "watchman",
 ] as const;
 
 export type SkillId = (typeof SKILLS)[number];
@@ -363,6 +364,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   neron_only_friend: "full",
   // One extra camera item when picked and free install/uninstall of cameras (owner, 2026-10-27, modifiers/skills/paranoid.ts).
   paranoid: "full",
+  // Watch one room with a camera from another (owner, 2026-12-25, #713, watching.ts, actions/watch.ts). On no character's list yet.
+  watchman: "full",
   // Search 1 AP cheaper (modifiers/skills/observant.ts) and a 25% chance per Observant to reveal a covert action in their room (owner, 2026-11-14, log.ts).
   observant: "full",
   // 25% graft head start (#438, actions/graft.ts); oxygen outside the garden and 10% recovery per holder for plants in

@@ -42,6 +42,7 @@ import {
   SINGLE_PLAYER_HUMAN,
   SPECTATOR_DELAY_CYCLES,
   viewFor,
+  perceives,
   canWatch,
   cellTaken,
   spectatorViewFor,
@@ -1798,14 +1799,15 @@ export class GameRoom extends Server<Env> {
     return null;
   }
 
-  /** Sends every connection its view, or with `room`, only those of people in that room. */
+  /** Sends every connection its view, or with `room`, only those of people in that room or watching it through a camera (#713). */
   private broadcastViews(room?: string): void {
     for (const conn of this.getConnections<SeatState>()) {
       if (!this.live(conn)) continue;
       const playerId = conn.state?.playerId;
       if (!playerId) continue;
       // A watcher (#514) also hears their teammate's room, even when the teammate just died or was cured there.
-      if (room !== undefined && this.bodyState(playerId)?.room !== room && this.watchedMindBody(playerId)?.room !== room) continue;
+      const body = this.bodyState(playerId);
+      if (room !== undefined && !(body && this.game && perceives(this.game, body, room)) && this.watchedMindBody(playerId)?.room !== room) continue;
       // One view that fails to build must not keep everyone after it in the loop from getting theirs.
       try {
         this.sendView(conn, playerId);

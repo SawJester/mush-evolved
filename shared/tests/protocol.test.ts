@@ -917,6 +917,8 @@ describe("actions from a client", () => {
     become_determined: [{ type: "become_determined" }],
     ceasefire: [{ type: "ceasefire" }],
     end_ceasefire: [{ type: "end_ceasefire" }],
+    watch: [{ type: "watch", room: "BRIDGE" }],
+    stop_watching: [{ type: "stop_watching" }],
     apprenticeship: [{ type: "apprenticeship", target: "p1", skill: SKILLS[0] }],
     read_book: [{ type: "read_book", item: "i1" }],
     tear: [{ type: "tear", item: "i1" }],

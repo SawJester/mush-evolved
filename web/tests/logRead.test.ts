@@ -265,3 +265,28 @@ describe("room log modes (#578)", () => {
     expect(unreadByChip(v, fresh.store.state()).mine).toBe(0);
   });
 });
+
+describe("watching another room through its camera (#713)", () => {
+  const lines = [line(0, "here"), line(0, "there", { room: "REFECTORY" as RoomId, level: "danger" }), line(0, "elsewhere", { room: "LABORATORY" as RoomId })];
+  const on: LogViewPart = { ...view(lines), watching: { room: "REFECTORY" as RoomId } };
+  const state: LogReadState = { body: "p0" as PlayerId, read: {}, local: {} };
+
+  it("counts both rooms' lines while watching, and yours alone after", () => {
+    expect(unreadKeys(on, state)).toEqual(["r:BRIDGE:0", "r:REFECTORY:0"]);
+    expect(hasUnreadDanger(on, state)).toBe(true);
+    expect(unreadKeys(view(lines), state)).toEqual(["r:BRIDGE:0"]);
+    expect(hasUnreadDanger(view(lines), state)).toBe(false);
+  });
+
+  it("marks one room's lines read without the other's, and sends both rooms' counts", () => {
+    const sent: LogReadMap[] = [];
+    const store = createLogReadStore({ key: "k", storage: undefined, send: (m) => (m.type === "logRead" && sent.push(m.read), true) });
+    store.onView(on);
+    store.fromServer({});
+    store.markAll("room", "REFECTORY" as RoomId);
+    expect(unreadKeys(on, store.state())).toEqual(["r:BRIDGE:0"]);
+    store.markAll("room");
+    store.flush();
+    expect(Object.assign({}, ...sent)).toEqual({ "r:REFECTORY": 1, "r:BRIDGE": 1 });
+  });
+});

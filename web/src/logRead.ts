@@ -34,7 +34,11 @@ const PREFIX = "mush2.logRead.";
 export const logReadKey = (roomId: string, token: string): string => `${PREFIX}${roomId}.${fnv1a(token)}`;
 
 /** The view parts the room log state reads. */
-export type LogViewPart = Pick<PlayerView, "log"> & { you: Pick<PlayerView["you"], "id" | "room" | "alive"> };
+export type LogViewPart = Pick<PlayerView, "log"> & {
+  you: Pick<PlayerView["you"], "id" | "room" | "alive">;
+  /** The room you watch through a camera (#713): its lines are read and counted beside your own room's. */
+  watching?: Pick<NonNullable<PlayerView["watching"]>, "room"> | null;
+};
 
 /** Individual `seq`s read one at a time past `read[scope]`, per scope, kept per device. */
 export type LogLocalReads = Partial<Record<LogScope, readonly number[]>>;
@@ -56,6 +60,12 @@ export const INITIAL_LOG_READ: LogReadState = { body: null, read: null, local: E
 
 /** Whether the Room tab shows `line` while you stand in `room`: ship-wide lines and the room's own. */
 export const shownIn = (line: Pick<LogLine, "room">, room: RoomId): boolean => line.room === undefined || line.room === room;
+
+/** The rooms whose lines you can read: yours, and the one you watch through a camera (#713). */
+const roomsOf = (view: LogViewPart): RoomId[] => [view.you.room, ...(view.watching ? [view.watching.room] : [])];
+const shownInAny = (line: Pick<LogLine, "room">, view: LogViewPart): boolean => roomsOf(view).some((room) => shownIn(line, room));
+/** Whether the Room tab counts `line`: your private lines, and those of the rooms you read. */
+const counted = (line: Pick<LogLine, "room" | "visibleTo">, view: LogViewPart): boolean => isPrivateLine(line) || shownInAny(line, view);
 
 /**
  * What the Room tab shows (#578), picked with its Room, Personal and Both chips: `room` is room lines and ship-wide public lines,
@@ -98,7 +108,7 @@ export function unreadKeys(view: LogViewPart, state: LogReadState): string[] {
   if (!counting(view, state)) return [];
   const out: string[] = [];
   for (const line of view.log) {
-    if (coveredBy(line, view.you.room, "both") && isLineUnread(state, line)) out.push(logLineKey(line));
+    if (counted(line, view) && isLineUnread(state, line)) out.push(logLineKey(line));
   }
   return out;
 }
@@ -134,7 +144,7 @@ export function unreadByChip(
 /** Whether any unread line the Room tab counts (`unreadKeys`) has `level === "danger"`. */
 export function hasUnreadDanger(view: LogViewPart, state: LogReadState): boolean {
   if (!counting(view, state)) return false;
-  return view.log.some((line) => line.level === "danger" && coveredBy(line, view.you.room, "both") && isLineUnread(state, line));
+  return view.log.some((line) => line.level === "danger" && counted(line, view) && isLineUnread(state, line));
 }
 
 /**
@@ -148,7 +158,7 @@ export function advance(view: LogViewPart, state: LogReadState): LogReadState {
   const byScope = new Map<LogScope, LogLine[]>();
   for (const line of view.log) {
     const scope = logScope(line);
-    if (scope !== "private" && !shownIn(line, view.you.room)) continue;
+    if (scope !== "private" && !shownInAny(line, view)) continue;
     let list = byScope.get(scope);
     if (!list) {
       list = [];
@@ -228,8 +238,8 @@ export interface LogReadStore {
   fromServer: (read: Readonly<LogReadMap>) => void;
   /** The line with `logLineKey` `key` was hovered, tapped or focused. */
   markRead: (key: string) => void;
-  /** Marks read every line Mark all read covers in `mode` (`coveredBy`). */
-  markAll: (mode: LogMode) => void;
+  /** Marks read every line Mark all read covers in `mode` (`coveredBy`), with `room` on the Room tab (yours by default). */
+  markAll: (mode: LogMode, room?: RoomId) => void;
   /** Sends raised counts now (page hidden, closed, reconnected, or before moving rooms). */
   flush: () => void;
   /** Sends what is pending; the store stays usable. */
@@ -291,7 +301,7 @@ export function createLogReadStore({
   };
   const pendingDiff = (): LogReadMap | null => {
     if (!state.read || !last) return null;
-    const allowed: LogScope[] = ["ship", "private", `r:${last.you.room}`];
+    const allowed: LogScope[] = ["ship", "private", ...roomsOf(last).map((room): LogScope => `r:${room}`)];
     const diff: LogReadMap = {};
     let any = false;
     for (const scope of allowed) {
@@ -367,12 +377,12 @@ export function createLogReadStore({
       const nextLocal: LogLocalReads = { ...state.local, [scope]: [...cur, seq].sort((a, b) => a - b) };
       set(advanced({ ...state, local: nextLocal }));
     },
-    markAll: (mode) => {
-      if (!last || state.read === null) return;
+    markAll: (mode, room = last?.you.room) => {
+      if (!last || room === undefined || state.read === null) return;
       const local: LogLocalReads = { ...state.local };
       let changed = false;
       for (const line of last.log) {
-        if (!coveredBy(line, last.you.room, mode) || !isLineUnread(state, line)) continue;
+        if (!coveredBy(line, room, mode) || !isLineUnread(state, line)) continue;
         const scope = logScope(line);
         const cur = local[scope] ?? NO_SEQS;
         if (!cur.includes(line.seq)) {

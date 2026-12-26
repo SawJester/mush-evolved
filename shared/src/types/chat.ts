@@ -163,8 +163,13 @@ export interface ChatMessage {
   /** Wall-clock ms when the server recorded it (stamped by GameRoom; the rules have no clock). Missing on older games. */
   at?: number;
   channel: ChannelId;
-  /** Null for a system message posted by the game. */
+  /** Null for a system message posted by the game, and in views for a message with `viaCamera`. */
   from: PlayerId | null;
+  /**
+   * Posted through a camera by a Watchman watching the room (watching.ts, #713). The stored message keeps its real
+   * sender in `from` for moderators and all-seeing replays; every view shows the camera instead (`messageView`).
+   */
+  viaCamera?: true;
   isBot: boolean;
   /** Empty for a system message, which carries `system` instead. */
   text: string;

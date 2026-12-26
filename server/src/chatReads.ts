@@ -18,6 +18,7 @@ import {
   readableFrom,
   spectatorReader,
   spectatorSearchResults,
+  spectatorState,
   type ChannelId,
   type ChatMessage,
   type ChatSearchFilter,
@@ -63,10 +64,16 @@ export class ChatReads {
     return this.host.game();
   }
 
-  /** The body that reads `channel` for a seat playing `by`: its own, or while watching, as `spectatorReader` says (#514). */
-  private chatReader(seat: PlayerId, by: PlayerId, channel: ChannelId): PlayerId {
+  /**
+   * Who reads `channel` for `seat`, playing `body` (now, by default), and the game as they may know it: the only way to
+   * read a channel here. For a watcher (#514) that is whom `spectatorReader` says, their own graveyard or the
+   * teammate's channels, without the room the teammate watches through a camera (`spectatorState`, #713).
+   */
+  private reader(seat: PlayerId, channel: ChannelId, body: PlayerId | undefined = this.host.body(seat)): { game: Readonly<GameState>; by: PlayerId } | null {
+    const game = this.game;
+    if (!game || !body) return null;
     const watched = this.host.watchedBody(seat);
-    return watched && this.game ? spectatorReader(this.game, by, watched, channel) : by;
+    return watched ? { game: spectatorState(game, watched), by: spectatorReader(game, body, watched, channel) } : { game, by: body };
   }
 
   /**
@@ -80,12 +87,9 @@ export class ChatReads {
     if (!game || !mark || game.chat.some((m) => m.channel === channel && m.seq === seq)) return;
     const msg: GameServerMessage = { type: "chatEdit", channel, seq, mark: { tasks: [...mark.tasks], checked: [...mark.checked] } };
     for (const { conn, seat } of this.host.connections()) {
-      // A watcher (#514) reads the channel as `spectatorReader` says: their own graveyard, or the teammate's channels.
-      const watched = this.host.watchedBody(seat);
-      const viewer = this.host.body(seat);
-      const reader = watched && viewer ? spectatorReader(game, viewer, watched, channel) : viewer;
-      const body = reader && game.players.find((p) => p.id === reader);
-      if (body && (body.alive || !isRoomChannel(channel)) && inReadableBounds(readableFrom(game, body).get(channel), seq)) this.host.send(conn, msg);
+      const reader = this.reader(seat, channel);
+      const body = reader?.game.players.find((p) => p.id === reader.by);
+      if (reader && body && (body.alive || !isRoomChannel(channel)) && inReadableBounds(readableFrom(reader.game, body).get(channel), seq)) this.host.send(conn, msg);
     }
   }
 
@@ -99,13 +103,14 @@ export class ChatReads {
       this.host.send(conn, { type: "error", message: "too_many_messages" });
       return;
     }
-    const source = this.game ? chatPageSource(this.game, this.chatReader(seat, by, channel), channel, page) : null;
+    const asked = this.reader(seat, channel, by);
+    const source = asked && chatPageSource(asked.game, asked.by, channel, page);
     const stored = source === "stored" ? await this.host.storage().get<ChatMessage[]>(chatPageKey(channel, page)) : undefined;
     // Not the channel: a private channel's existence is hidden.
     if (source === "stored" && !stored) logWarn("chat_page_missing", { roomId: this.host.roomId(), page });
     // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
-    const body = this.host.body(seat);
-    const messages = this.game && body ? chatPageView(this.game, this.chatReader(seat, body, channel), channel, page, stored) : null;
+    const now = this.reader(seat, channel);
+    const messages = now && chatPageView(now.game, now.by, channel, page, stored);
     this.host.send(conn, messages ? { type: "chatPage", channel, page, messages } : { type: "error", message: CHAT_PAGE_UNAVAILABLE });
   }
 
@@ -128,7 +133,7 @@ export class ChatReads {
     // Scanned again if the watched teammate changed during the read, a few times at most.
     for (let round = 0; round < 4 && watched !== scanned; round++) {
       scanned = watched;
-      watchedCandidates = watched ? await this.searchCandidates(watched, filter) : [];
+      watchedCandidates = watched ? await this.searchCandidates(watched, filter, true) : [];
       watched = this.host.watchedBody(seat);
     }
     // The body again: a Transfer may have moved the seat while storage was read. No await from here to the answer, so
@@ -143,12 +148,13 @@ export class ChatReads {
     this.host.send(conn, { type: "chatSearch", ...filter, hits, more });
   }
 
-  /** A chat search's candidates for one body (`chatSearchScan`), reading stored pages in rounds of 128 keys. */
-  private async searchCandidates(by: PlayerId, filter: ChatSearchFilter): Promise<ChatMessage[]> {
-    const body = this.game?.players.find((p) => p.id === by);
+  /** A chat search's candidates for one body (`chatSearchScan`; `spectated`: for a watcher of it, as `reader`), reading stored pages in rounds of 128 keys. */
+  private async searchCandidates(by: PlayerId, filter: ChatSearchFilter, spectated = false): Promise<ChatMessage[]> {
+    const game = this.game && spectated ? spectatorState(this.game, by) : this.game;
+    const body = game?.players.find((p) => p.id === by);
     // No body, no channels: the same empty answer as a search that found nothing.
-    if (!this.game || !body) return [];
-    const scan = chatSearchScan(this.game, body, filter);
+    if (!game || !body) return [];
+    const scan = chatSearchScan(game, body, filter);
     let step = scan.next();
     while (!step.done) {
       const keys = step.value;
@@ -173,15 +179,16 @@ export class ChatReads {
       this.host.send(conn, { type: "error", message: "too_many_exports" });
       return;
     }
-    if (!this.game || !chatExportPages(this.game, this.chatReader(seat, by, channel), channel)) {
+    const asked = this.reader(seat, channel, by);
+    if (!asked || !chatExportPages(asked.game, asked.by, channel)) {
       this.host.send(conn, { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
       return;
     }
-    const have: Map<number, readonly ChatMessage[]> = chatExportHeld(this.game, channel);
+    const have: Map<number, readonly ChatMessage[]> = chatExportHeld(asked.game, channel);
     // Each round reads every page wanted then; a later round only meets pages sealed during the reads.
     for (let round = 0; round < 4; round++) {
-      const body = this.host.body(seat);
-      const wanted = this.game && body ? chatExportWanted(this.game, this.chatReader(seat, body, channel), channel, have) : [];
+      const now = this.reader(seat, channel);
+      const wanted = now ? chatExportWanted(now.game, now.by, channel, have) : [];
       if (wanted.length === 0) break;
       for (let i = 0; i < wanted.length; i += 128) {
         const pages = wanted.slice(i, i + 128);
@@ -195,8 +202,8 @@ export class ChatReads {
       }
     }
     // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
-    const body = this.host.body(seat);
-    const messages = this.game && body ? chatExportView(this.game, this.chatReader(seat, body, channel), channel, have) : null;
+    const now = this.reader(seat, channel);
+    const messages = now && chatExportView(now.game, now.by, channel, have);
     this.host.send(conn, messages ? { type: "chatExport", channel, messages } : { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
   }
 }

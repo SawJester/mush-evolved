@@ -6,6 +6,7 @@ import { characterGivenName, characterName, equipmentName, isRoomChannel, itemNa
 import { dutyPrompts, hasBotSkill } from "./bots/duties.ts";
 import { HELP_MAX_TIMES, HELP_TASKS, helpKey, targeted, type Goal, type HelpParams, type HelpTask } from "./bots/goals/index.ts";
 import type { ChatTurn } from "./model.ts";
+import { chatSender } from "./router.ts";
 
 /** How much recent history the prompt carries. The chat window is an open question (bot-goals.md); measure with model-trial. */
 const LOG_LINES = 15;
@@ -152,7 +153,7 @@ export function buildPrompt(view: PlayerView, options: PromptOptions): ChatTurn[
     "Recent chat (oldest first):",
     ...view.chat.slice(-CHAT_LINES).map((m) => {
       const ch = isRoomChannel(m.channel) ? "room" : m.channel;
-      return m.system ? `[${ch}] system: ${m.system.key}` : `<chat>[${ch}] ${characterOf(m.from)}: ${quote(m.text)}</chat>`;
+      return m.system ? `[${ch}] system: ${m.system.key}` : `<chat>[${ch}] ${chatSender(m, characterOf)}: ${quote(m.text)}</chat>`;
     }),
     "",
     `Channels you can post in: ${list(view.chatChannels.map(channel))}.${view.privateChannels.length >= view.channelLimit ? ` Private channel limit reached (${view.privateChannels.length}/${view.channelLimit}): you cannot open a new private channel.` : ""}`,

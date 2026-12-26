@@ -105,6 +105,8 @@ export interface ReportContextMessage {
   cycle: number;
   text: string;
   system?: boolean;
+  /** Sent through a camera (#713): players saw the camera as its sender, not `from`. */
+  viaCamera?: true;
   /** Marks the message that was reported. */
   cited?: true;
 }
@@ -140,6 +142,7 @@ function toContextMessage(m: Readonly<ChatMessage>, isCited: boolean): ReportCon
     cycle: m.cycle,
     text: m.text,
     ...(m.system && { system: true }),
+    ...(m.viaCamera && { viaCamera: true as const }),
     ...(isCited && { cited: true as const }),
   };
 }

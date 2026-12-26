@@ -257,6 +257,12 @@ export interface PlayerState extends Seat {
    * Transfer that would move it ends it). Never sent, not even to its owner: the view carries `radioHack` instead.
    */
   radioHack?: RadioHack;
+  /**
+   * The room this Watchman watches through a camera (watching.ts, #713): `from` is the room they watch from, and `seen`
+   * how many log lines of `room` they have seen arrive. May be out of date within an input: read it with `watchedRoom`.
+   * Never sent: their own view carries `watching` instead, and nobody else learns of it. Stays with the body.
+   */
+  watching?: Watching;
   /** Frozen cutoff for the room this player died in (death.ts, #605). Never sent, not even to the owner. */
   deathCutoff?: DeathCutoff;
   /** True once this hacker has placed a Radio Piracy hack today; cleared at day start; moves with the mind. Sent to the owner only. */
@@ -377,6 +383,13 @@ export interface PlayerState extends Seat {
   /** Development cheat: overrides ACTOPI for what this player sees only. The game's ACTOPI is unchanged. */
 }
 
+
+/** Watching another room through its camera (`PlayerState.watching`). */
+export interface Watching {
+  from: RoomId;
+  room: RoomId;
+  seen: number;
+}
 
 /** A Radio Piracy hack (`PlayerState.radioHack`). */
 export interface RadioHack {

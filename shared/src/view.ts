@@ -23,6 +23,7 @@ import { activeHack, inReadableBounds, readableCount, readableFrom, type Readabl
 import { clone, dayOf, findPlayer } from "./helpers.ts";
 import { watchTargets } from "./spectator.ts";
 import { hasMushDied } from "./death.ts";
+import { perceivedRooms, type PerceivedRoom } from "./watching.ts";
 import { inReaderWindow, logWindowOf, privateLogWindow, seesLine } from "./log.ts";
 import { otherPlayerView, placePeople, protectingOf, publicLogLine, roomContentsView, unseenRoomContents, type Sight } from "./sight.ts";
 import { planetsOf } from "./planets.ts";
@@ -66,12 +67,15 @@ import { retellableJokes } from "./jokes.ts";
 
 /**
  * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
- * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
+ * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`). A message a Watchman sent through a
+ * camera (#713) goes out as the camera's, to its sender too: no `from`, and nothing else about who sent it. Only an
+ * all-seeing replay passes `unmask`.
  */
-export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects, trade }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+export function messageView({ id, seq, cycle, at, channel, from, viaCamera, isBot, text, system, announcement, projects, trade }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>, unmask = false): ChatMessage {
   const key = chatMarkKey(channel, seq);
   const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
-  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }), ...(trade && { trade: copySharedTrade(trade) }) };
+  const sender = viaCamera ? { from: unmask ? from : null, viaCamera, isBot: unmask && isBot } : { from, isBot };
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, ...sender, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }), ...(trade && { trade: copySharedTrade(trade) }) };
 }
 
 /**
@@ -223,6 +227,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     privateLogSeq: _privateLogSeq,
     unheard: _unheard,
     chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
+    watching: _watching, // the view's own `watching` has the room, checked (`watchedRoom`)
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
@@ -379,13 +384,15 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
   // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
   // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
   const tracking = you.alive && carriesITrackie(state, you);
+  // The dead see nothing that depends on a room (decided 2026-10-16, #45): no room log, items, equipment, or anyone's
+  // location or room-only details.
+  const perceived = you.alive ? perceivedRooms(state, you) : [];
   // Without ACTOPI, anyone outside your room is a room-only dot: no identity, so no room on their entry.
   // A dead body is a corpse item, not a person in a room: nobody gets a dead player's room.
-  const placement = placePeople(state, others.filter((o) => o.alive), { here: you.alive ? you.room : undefined, actopi: state.bios.actopi, tracking });
+  const placement = placePeople(state, others.filter((o) => o.alive), { inSight: perceived.map((r) => r.room), actopi: state.bios.actopi, tracking });
+  // Your eyes, on no room yet: how you see people out of sight. `sightInto` turns them on a room you perceive.
   const sight: Sight = {
-    // The dead see nothing that depends on a room (decided 2026-10-16, #45): no
-    // room log, items, equipment, or anyone's location or room-only details.
-    here: (room) => you.alive && room === you.room,
+    here: () => false,
     placed: (o) => placement.rooms.get(o.id),
     doorSpots: hasSkill(you, "hunt"),
     curses: (o) => curseStatusesSeenBy(you, o),
@@ -398,6 +405,10 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     equipment: equipmentSightFor(you),
     roomSecrets: you.alive && you.role === "mush",
   };
+  const sightInto = ({ room, tracker }: PerceivedRoom): Sight => ({ ...sight, here: (r) => r === room, doorSpots: tracker });
+  const sights = new Map(perceived.map((r) => [r.room, sightInto(r)]));
+  const camera = perceived.find((r) => r.viaCamera);
+  const watching = camera ? { room: camera.room, logWindow: state.config.logWindow.tracker, logSeen: you.watching?.seen ?? 0, ...roomContentsView(state, camera.room, sightInto(camera)) } : null;
   // At a turret or flying a ship: sees what is in space to shoot at.
   const gunner = you.alive && (turretsHere(state, you).length > 0 || shipAboard(you) !== undefined);
   const logWindow = logWindowOf(state, you);
@@ -408,7 +419,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     fruitEffects,
     consumeEffects: consumeEffectsView(state, drugEffects, fruitEffects),
     jokes: retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
-    players: others.map((o) => otherPlayerView(state, o, sight)),
+    players: others.map((o) => otherPlayerView(state, o, sights.get(o.room) ?? sight)),
     // The lost and anyone in space are left out (`placePeople`).
     unidentified: placement.unidentified,
     invalidMarkers: placement.invalidMarkers,
@@ -419,13 +430,17 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     livingAlphaMush: state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
     sleepers: state.preselection ? state.lineup.filter((c) => !state.players.some((p) => p.character === c)) : [],
     inventory: itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
-    ...(you.alive ? livingView(state, you, { sight, tracking }) : noLivingView()),
+    ...(you.alive ? livingView(state, you, { sight: sights.get(you.room) ?? sight, tracking, watching }) : noLivingView()),
     // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
     // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
     // `kind` and `leaked` go with every line you see (#366). A crew move's direction only with Tracker (`moveLineFor`).
     // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
-    log: state.log.filter((e) => seesLine(e, you) && inReaderWindow(state, e, logWindow)).map((e) => publicLogLine(e, you)),
+    // A line of the room you watch (#713) keeps a Tracker's window and directions, whether or not you have the skill.
+    log: state.log.flatMap((e) => {
+      const viaCamera = camera !== undefined && e.room === camera.room && e.visibleTo === "all";
+      return seesLine(state, e, you) && inReaderWindow(state, e, viaCamera ? state.config.logWindow.tracker : logWindow) ? [publicLogLine(e, you, viaCamera)] : [];
+    }),
     // A channel read through a hack is listed too, marked `tapped` (its plans stay its members').
     privateChannels: state.channels
       .filter((c) => c.members.includes(you.id) || readable.has(c.id))
@@ -468,6 +483,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
 function noLivingView() {
   return {
     ...unseenRoomContents(),
+    watching: null,
     burningRooms: [],
     brokenDoors: [],
     alerts: { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false },
@@ -483,10 +499,11 @@ function noLivingView() {
 type LivingView = Pick<SeatView, keyof ReturnType<typeof noLivingView>>;
 
 /** What only the living see: `you` is alive and not `blind` (`buildSeatView`). `tracking`: they carry an iTrackie. */
-function livingView(state: GameState, you: PlayerState, { sight, tracking }: { sight: Sight; tracking: boolean }): LivingView {
+function livingView(state: GameState, you: PlayerState, { sight, tracking, watching }: { sight: Sight; tracking: boolean; watching: SeatView["watching"] }): LivingView {
   const alerts = alertsFor(state);
   return {
     ...roomContentsView(state, you.room, sight),
+    watching,
     // Reported fires, by players or Fire detectors (#444); an unreported fire's room reaches nobody.
     // Without an iTrackie, only your own room's (`tracking`).
     burningRooms: state.fires.filter((room) => fireReported(state, room) && (tracking || room === you.room)),

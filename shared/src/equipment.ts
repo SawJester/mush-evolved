@@ -5,7 +5,7 @@
 import type { ItemTypeId } from "./itemIds.ts";
 import { projectDone } from "./projects.ts";
 import type { TitleId } from "./titles.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { GameState, PlayerState, RoomId } from "./types.ts";
 
 export interface EquipmentType {
   /** Item type pulled from it, once per cycle per machine (confirmed 2026-10-13). */
@@ -82,6 +82,11 @@ export const EQUIPMENT_TYPES: Record<string, EquipmentType> = {
 
 /** Equipment type of an installed camera. An uninstalled camera is a `camera` item, not equipment. */
 export const CAMERA_EQUIPMENT = "CAMERA";
+
+/** Whether `room` has a working camera installed. A carried or dropped `camera` item doesn't count. */
+export function hasCamera(state: Readonly<GameState>, room: RoomId): boolean {
+  return (state.equipment[room] ?? []).some((e) => e.type === CAMERA_EQUIPMENT && !e.broken);
+}
 
 /** Equipment type the MYCOSCAN research adds to the lab (check_spores.ts). */
 export const MYCOSCAN_EQUIPMENT = "MYCOSCAN";

@@ -11,6 +11,7 @@
 
 import { isComatose } from "./statuses.ts";
 import type { GameState, LogLine, PlayerId, PlayerState, RoomId } from "./types.ts";
+import { perceives } from "./watching.ts";
 
 /** One stream of room log sequence numbers: public lines in a room, ship-wide lines, or private lines. */
 export type LogScope = "ship" | "private" | `r:${RoomId}`;
@@ -81,7 +82,7 @@ function maxForScope(state: Readonly<GameState>, body: Readonly<PlayerState>, sc
   }
   if (scope === "private") return body.privateLogSeq;
   const room = scope.slice(2);
-  if (room !== body.room) return null;
+  if (!perceives(state, body, room)) return null;
   return state.logSeq[room] ?? 0;
 }
 
@@ -106,7 +107,7 @@ export function logReadFor(stored: Readonly<LogRead> | undefined, state: Readonl
 }
 
 /**
- * Merges `incoming` into `record` for the scopes `body` can currently read (`ship`, `private`, and `r:${body.room}`),
+ * Merges `incoming` into `record` for the scopes `body` can currently read (`ship`, `private`, and the rooms they perceive),
  * clamping each to the lines written in that scope so a client can never probe another room's `logSeq`. Counts only
  * rise. Returns `{ record, raised }` where `raised` holds the entries that went up (empty when nothing did).
  */
