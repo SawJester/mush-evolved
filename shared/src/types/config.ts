@@ -794,6 +794,7 @@ export interface GameConfig {
     fiery: { ap: number; morale: number }; // The `leadership` skill's Fiery speech: AP cost, morale given to each other living person in the room (owner, 2026-10-24; eMushpedia). No daily limit.
     boring: { ap: number; mp: number }; // The `motivator` skill's Boring speech: AP cost, MP given to each other living person in the room, once a day (owner, 2026-10-24; eMushpedia).
   };
+  fungalVision: { moraleCost: number; falseSpread: { spores: number; ap: number; messages: number; uses: number; mush: number; humans: number; cycles: number } }; // The `sporacle` skill's action: its morale cost, and how far a false statement's number may be from the real one (owner, 2026-12-26).
   premonition: { moraleCost: number; moralePerStack: number }; // The `premonition` skill's action: its base morale cost, and the extra morale per Terrible visions stack (owner, 2026-11-13 and 2026-12-20).
   chitchat: { cost: { ap: number }; morale: number }; // Confiding in a `confident` in your room: AP cost and the morale you gain; once a day (owner, 2026-10-24).
   comfort: { cost: { ap: number }; morale: number; disorderPauseCycles: { min: number; max: number } }; // The Shrink's Comfort: AP cost and the morale the roommate gains; no daily limit (owner, 2026-10-26). One of their disorders is calmed for min-max cycles (owner, 2026-11-25).

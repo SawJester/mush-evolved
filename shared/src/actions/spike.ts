@@ -5,6 +5,7 @@ import { contaminate } from "../infection.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type SpikeActionData = { type: "spike"; target: string };
 
@@ -20,6 +21,7 @@ export type SpikeActionData = { type: "spike"; target: string };
  * Mush vermin at once (`HostileState.mush`, seen only by Mush players).
  */
 export class SpikeAction extends Action<SpikeActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["spore", "aggressive", "mush"];
 
@@ -60,7 +62,7 @@ export class SpikeAction extends Action<SpikeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SpikeActionData): void {
-    player.spores -= state.config.spike.cost.spores;
+    spendSpores(state, player, state.config.spike.cost.spores);
     recordStat(state, player, "spores_placed");
     recordStat(state, player, "direct_contaminations");
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;

@@ -159,6 +159,21 @@ export interface GameCore {
   ship: ShipResources;
   /** Spores the Mush faction has extracted today; reset at each day boundary. Hidden from everyone. */
   sporesToday: number;
+  /** What the Mush did on each day, oldest first (mushLedger.ts), for Fungal Vision's statements. Days spent wholly in pre-selection are left out. Never sent. */
+  mushLedger: MushDay[];
+  /**
+   * The Mush-only actions Mush have done this game (mushLedger.ts), those their action history hides left out: the latest,
+   * and how many times each. `totals` is null in a game that was under way before they were kept. Never sent.
+   */
+  mushActions: MushActions;
+  /** How many Mush actions were done in each room this game, and how often a Mush came into it through a door (mushLedger.ts); null in a game that was under way before they were kept. Never sent. */
+  mushRooms: MushRooms;
+  /** The bodies contaminated when the Mush were chosen (`contaminateAtSelection`), for Fungal Vision; null in a game whose Mush were chosen before this was kept. Never sent. */
+  startingSpores: PlayerId[] | null;
+  /** How many cycles this game ended with two or more living Mush in one room of the Daedalus (mushLedger.ts `recordCycleEnd`); null in a game that was under way before it was kept. Never sent. */
+  mushTogether: number | null;
+  /** How many messages players sent in the Mush channel in each cycle since the Mush were chosen, oldest first (mushLedger.ts). Never sent. */
+  mushChat: MushCycle[];
   /** Whether the Commander has issued a mission today (issue_mission.ts, #462); reset at each day boundary. Never sent. */
   missionIssuedToday: boolean;
   /** Whether the Pheromodem has been queried today, ship-wide (query_pheromodem.ts, #518); reset at each day boundary. Not sent (the use itself is a public log line). */
@@ -353,6 +368,36 @@ export interface GameCore {
    * deadlines such as accommodation offers. Never sent.
    */
   now: number;
+}
+
+/** One cycle of Mush chat (mushLedger.ts): the global cycle number and the messages players sent. */
+export interface MushCycle {
+  cycle: number;
+  sent: number;
+}
+
+/** One day of the Mush's record (mushLedger.ts): spores pulled and used, and AP paid for Mush-only actions. */
+export interface MushDay {
+  day: number;
+  pulled: number;
+  used: number;
+  ap: number;
+  /** How many times each Mush-only action was used, by name (`mushActionName`); absent = 0. */
+  actions: Record<string, number>;
+  /** The humans who ended a cycle of it in a room of the Daedalus with a living Mush, each once. */
+  met: PlayerId[];
+}
+
+/** `GameState.mushRooms`. */
+export interface MushRooms {
+  actions: Record<RoomId, number> | null;
+  entries: Record<RoomId, number> | null;
+}
+
+/** `GameState.mushActions`. */
+export interface MushActions {
+  last: string | null;
+  totals: Record<string, number> | null;
 }
 
 /** Full authoritative state. Server-only: never send this to a client. */

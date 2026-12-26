@@ -91,6 +91,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
       perception: num(`perceptionCycles-${p.id}`, own),
     };
     p.statusStacks = { independent: num(`statusStacks-${p.id}`, own) };
+    p.statementsUsed = [str(`statementsUsed-${p.id}`, [])];
     p.calmedDisorders = { depression_disorder: num(`calmedDisorderCycles-${p.id}`, []) };
     p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];
@@ -168,6 +169,12 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.hybrids = { graft_fruit01_fruit02: { ap: 0, morale: 0, hp: 0, buffs: [], diseases: [], growCycles: num("hybridGrowCycles", []) } };
   s.signals.nextId = num("signalsNextId", []);
   s.sporesToday = num("sporesToday", []);
+  s.mushTogether = num("mushTogether", []);
+  s.startingSpores = [str("startingSpores", [])];
+  s.mushChat = [{ cycle: 1, sent: num("mushChat-sent", []) }];
+  s.mushLedger = [{ day: 1, pulled: num("mushLedger-pulled", []), used: num("mushLedger-used", []), ap: num("mushLedger-ap", []), actions: { [str("mushLedger-action", [])]: num("mushLedger-uses", []) }, met: [str("mushLedger-met", [])] }];
+  s.mushActions = { last: str("mushActions-last", []), totals: { [str("mushActions-total", [])]: num("mushActions-uses", []) } };
+  s.mushRooms = { actions: { [str("mushRooms-action", [])]: num("mushRooms-actions", []) }, entries: { [str("mushRooms-entry", [])]: num("mushRooms-entries", []) } };
   s.spikedOn.p0 = num("spikedOn-p0", []);
   s.spikeCount.p0 = num("spikeCount-p0", []);
   s.dispensedOn.anything = num("dispensedOn", []);

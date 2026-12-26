@@ -10051,3 +10051,50 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Assistant's choices:** instead of a key per set, `useRoomModel` runs the whole model through `shareUnchanged`, so people and things also keep their identity across an update that doesn't change them. `shareUnchanged` compared only keys, which would have made any two sets equal, so it now compares sets by content.
 - **What worked:** a throwaway test recorded the props `GameView` passes for 80 made-up views (cameras, observers, wheelchairs, bodies, fires) before and after: no difference. A probe file in each folder showed that the Pixi, server and `IsoRoom` bans apply where they should; an override replaces the whole rule, so `lobby/pixi` needed the new ban repeated.
 - **Measured:** `npm run perf` with 8 moves was the same before and after, within noise.
+
+### 2026-12-26: Sporacle skill and Fungal Vision
+
+- **Built:** the `sporacle` human skill (on no character's list yet) and its once-a-day action, which shows one true and one false statement about the Mush. Statement types live in `shared/src/Statements/`, one file each. The rules are the owner's (rules-design.md); questions about which days, which AP and Fairy Rings were asked before planning.
+- **New record:** past days weren't stored, so `GameState.mushLedger` now keeps spores pulled, spores used and Mush-only AP per day. Spore gains and spends went through ten separate lines in the actions; they now go through `pullSpores` and `spendSpores`, so the record can't miss one.
+- **Corrected by the owner:** the assistant first read "skip pre-selection days completely" as also skipping the day pre-selection ends. That day counts.
+- **Assistant's choices:** day weights rise by one per day; a false number is within 3 (spores) or 4 (AP) of the real one. A separate `mushOnly` flag marks the actions, since the `mush` tag also makes an action free on a Black Bite carrier. Which statement is true is stored nowhere, so it can't leak.
+
+### 2026-12-26: Fungal Vision's Mush chat statement
+
+- **Built:** a fifth statement type, the messages players sent in Mush chat during one cycle. The owner chose any finished cycle, today's included, and to keep silent cycles. As a result Fungal Vision works from day 1's second cycle.
+- **Counted as sent:** old chat pages leave the game state, so `GameState.mushChat` keeps a count per cycle. `sendChat` copies only the parts of the state it changes, so the new list had to join that copy; a test checks the old state stays unchanged.
+
+### 2026-12-26: Fungal Vision's statements about Mush actions
+
+- **Built:** four more statement types: the most recent Mush action, one used on a day, one not used on a day, and how many times one was used. Actions hidden in the action history are left out (owner), read from the existing `recorded` flag.
+- **Caught while planning:** "Spike was used on day 3" beside "Spike was not used on day 3" would always be one true and one false and tell nothing, so one use never names the same action twice. An even pick among 25 names would mostly name unused ones, so half the picks are ones already used. The owner agreed to both.
+- **Process slip:** stopping a running `verify` by its npm process left its test runs going, which slowed the later checks until they timed out. Stop the whole process group.
+
+### 2026-12-26: Fungal Vision's statements about Mush skills, and fixes from `verify`
+
+- **Built:** two more statement types: a skill no living Mush has selected, and one at least one has. As with actions, one use never names the same skill twice.
+- **Caught by `verify`:** the action statements read the action registry, which imports Fungal Vision, so some modules crashed when loaded first. The nameable actions are now a written list, with a test comparing it to the actions' flags. The skill's text also typed "two" by hand, which the text rules forbid.
+- **Corrected:** the assistant had said Fungal Vision starts after day 1's first cycle. Since the "times used" statement it works as soon as the Mush are chosen; the docs now say so.
+
+### 2026-12-26: Fungal Vision's statements comparing rooms
+
+- **Built:** two more statement types: more Mush actions in one room than another, and Mush entering one room more than another. The owner chose to count only entries by door and never to use ties, so the false version is always the true one reversed.
+- **Assistant's reading:** "by door" means walking through it (Move, Sneaky shower). Being thrown out or wheeled in doesn't count.
+- **Changed by the owner while it was being built:** being thrown out or wheeled in does count. The count now sits in `arrive` (`spot.ts`), which every door arrival goes through; landing a ship doesn't.
+
+## 2026-12-26: Three Fungal Vision statements about who is Mush
+
+- **Decided (owner):** how many Mush are alive; exactly one of three named players is a Mush (no dead, not the user if human); a named player had a starting spore. The last two at most once per game for each player.
+- **Built:** `Statement.once`, and statements are now told who asks. `GameState.startingSpores` keeps who was contaminated at Mush selection, since contamination itself changes; null (statement unavailable) in a game already under way. No version bump. The "nothing to state" refusal is gone: spores held and Mush alive can always be stated.
+- **My choices:** a false trio has none, two or three Mush; a false starting spore never names someone with the Immunity trait, who can't have had one; the user and the dead can be named there.
+- **Needed correction:** the test that contamination moves nothing else compared whole states, so it had to leave out the new record; one of my tests forgot that a default character has Immunity.
+
+## 2026-12-26: Fungal Vision, even or odd AP instead of the trio
+
+- **Decided (owner):** "exactly one of three players is a Mush" is replaced by "the Mush have an even/odd amount of AP".
+- **My reading:** the living Mush's AP now, added together; it repeats each round like most types, as it changes all the time. The trio never shipped, so nothing stored needs upgrading.
+
+## 2026-12-26: Two Fungal Vision statements about sharing a room
+
+- **Decided (owner):** humans who ended a cycle with a Mush on day X, each once a day; cycles that ended with 2 or more Mush in one room. Only rooms of the Daedalus count.
+- **Built:** `recordCycleEnd` runs first in the cycle change, so it sees rooms as the cycle left them. `MushDay.met` keeps who, not a number, or a human would count twice; `GameState.mushTogether` is the total. No version bump.

@@ -23,7 +23,7 @@ import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
 import { neronDestroyFood, spoilFood } from "./spoilage.ts";
-import { fireCycle, ignitePending, isGardenProtected } from "./fire.ts";
+import { daedalusRooms, fireCycle, ignitePending, isGardenProtected } from "./fire.ts";
 import { rabiesBite } from "./rabiesBite.ts";
 import { incidentsCycle } from "./incidents.ts";
 import { npcCycle } from "./npcs.ts";
@@ -49,6 +49,7 @@ export { dayOf };
 import { damage, healDaily } from "./death.ts";
 import { endDefacing, logPrivate, pruneLog, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
 import { recordAction } from "./history.ts";
+import { openMushCycle, openMushDay, recordCycleEnd, recordMushAction, recordMushAp } from "./mushLedger.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
 import { triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
 import { arriveShip } from "./navigation.ts";
@@ -123,6 +124,9 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   if (cost.paidBy) actor.resources[cost.paidBy] -= 1;
   recordStat(next, actor, "ap_spent", cost.ap);
   recordStat(next, actor, "mp_spent", moveMp);
+  // Read now: a Transfer changes who is Mush.
+  const mushAction = def.mushOnly && actor.role === "mush";
+  if (mushAction) recordMushAp(next, cost.ap);
   if (action.type !== "ready" && action.type !== "access") recordStat(next, actor, "actions_performed");
   const room = actor.room;
   const mind = actor.mind;
@@ -160,6 +164,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   knockOffTarget(next, def, action, actor, room);
   // After apply, so an action that reveals your own history (Chitchat) doesn't show itself.
   if (def.recorded) recordAction(next, actor, action.type);
+  if (def.recorded && mushAction) recordMushAction(next, action.type, room);
   if (dirtyChance > 0) {
     const dirtRoll = rollFloat(next);
     if (dirtRoll < dirtyChance && !actor.statuses.includes("dirty")) {
@@ -310,6 +315,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   }
   // The ending cycle's Hopeless humans; those still Hopeless once the cycle change is done die at its end (morale.ts).
   let hopeless = hopelessAtCycleEnd(state);
+  recordCycleEnd(state, daedalusRooms(state));
   state.cycle += 1;
   endDefacing(state);
   pruneLog(state);
@@ -392,6 +398,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
       delete p.mycoscannedToday;
       delete p.solTriedToday;
       delete p.determinedToday;
+      delete p.fungalVisionToday;
       p.cpuPriorityChangedToday = false;
     }
     const losses = state.players.map((p) => dailyMoraleLoss(state, p));
@@ -438,5 +445,9 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   strikeSlots(state);
   hopelessCycle(state, hopeless);
   // After hunters and incidents, so a new day's first cycle change still weighs the whole day before (#241, as eMush).
-  if (newDay) state.apSpentToday = 0;
+  if (newDay) {
+    state.apSpentToday = 0;
+    openMushDay(state);
+  }
+  openMushCycle(state);
 }

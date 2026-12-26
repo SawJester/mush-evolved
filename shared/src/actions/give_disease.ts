@@ -17,6 +17,7 @@ export type GiveDiseaseActionData = { type: "give_disease"; target: string };
  * Black Bite makes it free on a carrier). The victim isn't told; the disease shows in their statuses.
  */
 export class GiveDiseaseAction extends Action<GiveDiseaseActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["aggressive", "mush"];
 

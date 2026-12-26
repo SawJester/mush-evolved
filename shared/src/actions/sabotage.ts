@@ -19,6 +19,7 @@ export type SabotageActionData = { type: "sabotage"; equipment: string } | { typ
  * (`isBreakable`), an item one with `canBreak`; the break is `breakEquipment` / `breakItem`.
  */
 export class SabotageAction extends Action<SabotageActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {

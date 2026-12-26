@@ -146,6 +146,7 @@ export const ACTION_NAME_KEYS = {
   interrogate: "actions.interrogate",
   chitchat: "actions.chitchat",
   premonition: "actions.premonition",
+  fungal_vision: "actions.fungalVision",
   comfort: "actions.comfort",
   anathema: "actions.anathema",
   protect: "actions.protect",

@@ -5,6 +5,7 @@ import { logPrivate } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type FungalCuisineActionData = { type: "fungal_cuisine"; item: string };
 
@@ -16,6 +17,7 @@ export type FungalCuisineActionData = { type: "fungal_cuisine"; item: string };
  * destroys the spores.
  */
 export class FungalCuisineAction extends Action<FungalCuisineActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override tags: readonly ActionTag[] = ["spore"];
 
@@ -46,7 +48,7 @@ export class FungalCuisineAction extends Action<FungalCuisineActionData> {
 
   override apply(state: GameState, player: PlayerState, target: FungalCuisineActionData): void {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
-    player.spores -= 1;
+    spendSpores(state, player, 1);
     recordStat(state, player, "spores_placed");
     recordStat(state, player, "items_spiked");
     item.spores = (item.spores ?? 0) + 1;

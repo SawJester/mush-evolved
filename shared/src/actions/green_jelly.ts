@@ -16,6 +16,7 @@ export type GreenJellyActionData = { type: "green_jelly"; equipment: string } | 
  * breakdown like any other. Only Mush see the jelly and its cycles left. One jelly per target.
  */
 export class GreenJellyAction extends Action<GreenJellyActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {

@@ -18,6 +18,7 @@ const mimics = (p: Readonly<PlayerState>): boolean => p.role === "mush" && hasSk
  * symptoms start on; the switch is the private `hidden_symptoms` status (`canHaveSpecialLogs`, diseases.ts).
  */
 export class HideSymptomsAction extends Action<HideSymptomsActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
   override recorded = false;
@@ -45,6 +46,7 @@ export class HideSymptomsAction extends Action<HideSymptomsActionData> {
 
 /** Switches Bacteriophilia's symptoms back on (owner, 2026-12-03): 0 AP, instant, private, unrecorded. */
 export class ShowSymptomsAction extends Action<ShowSymptomsActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
   override recorded = false;

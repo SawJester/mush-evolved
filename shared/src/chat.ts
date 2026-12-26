@@ -22,6 +22,7 @@ import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, FEATURE_CHANNELS, GRAVEYARD_CHANN
 import { perceivedRooms, watchedRoom } from "./watching.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
+import { recordMushMessage } from "./mushLedger.ts";
 
 export { MAX_CHAT_LENGTH, MAX_CHAT_LINES };
 
@@ -372,6 +373,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
     players: clonePlayersForChat(state, body, p.id),
     chat: state.chat.map((m) => (m.at === undefined ? { ...m } : m)),
     chatSeq: { ...state.chatSeq },
+    ...(channel === MUSH_CHANNEL && { mushChat: state.mushChat.map((c) => ({ ...c })) }),
     chatMarks: { ...state.chatMarks },
     chatOutbox: {
       sealed: state.chatOutbox.sealed.map((p) => ({ ...p, messages: p.messages.map((m) => ({ ...m })) })),
@@ -382,6 +384,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   pushChat(next, channel, { from: p.id, ...(viaCamera && { viaCamera }), isBot: p.isBot, text: body });
   const sender = findPlayer(next, p.id)!;
   recordChatStats(next, sender, channel, body);
+  if (channel === MUSH_CHANNEL) recordMushMessage(next);
   // #761: a message sent while in more private channels than the sender could be in without Polymath.
   if (hasSkill(sender, "polymath") && channelCount(next, sender.id) > channelLimit(next, withoutSkill(sender, "polymath"))) {
     recordStat(next, sender, "skill_polymath_extra_channel_messages");

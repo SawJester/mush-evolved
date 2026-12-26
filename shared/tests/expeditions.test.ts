@@ -1813,6 +1813,10 @@ describe("expeditions, phase 4, slice D: skills", () => {
     delete player(unflagged, "p1").glory.sealed.EXPEDITION_SABOTAGE;
     player(unflagged, "p1").stats = clone(player(out, "p1").stats);
     unflagged.shipStats = clone(out.shipStats);
+    // The record behind Fungal Vision's statements (mushLedger.ts) counts it, and no view has it.
+    unflagged.mushLedger = clone(out.mushLedger);
+    unflagged.mushActions = clone(out.mushActions);
+    unflagged.mushRooms = clone(out.mushRooms);
     expect(unflagged).toEqual(out);
     // No view shows a trace of it, the Traitor's included (but for the action no longer offered).
     for (const p of done.players) {

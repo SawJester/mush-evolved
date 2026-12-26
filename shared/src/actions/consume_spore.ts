@@ -5,6 +5,7 @@ import { logSecret } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type ConsumeSporeActionData = { type: "consume_spore" };
 
@@ -14,6 +15,7 @@ export type ConsumeSporeActionData = { type: "consume_spore" };
  * line as `consume`. Not `spore`-tagged: spore removal does not ring myco-alarms.
  */
 export class ConsumeSporeAction extends Action<ConsumeSporeActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {
@@ -37,7 +39,7 @@ export class ConsumeSporeAction extends Action<ConsumeSporeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
-    player.spores -= 1;
+    spendSpores(state, player, 1);
     recordStat(state, player, "spores_consumed");
     heal(state, player, state.config.consumeSpore.effect.hp);
     changeAP(state, player, state.config.consumeSpore.effect.ap);

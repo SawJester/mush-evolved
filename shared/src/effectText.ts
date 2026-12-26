@@ -227,6 +227,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
     chitchat: (c) => ({ morale: c.chitchat.morale }),
     tell_joke: jokeMorale,
     retell_joke: jokeMorale,
+    fungal_vision: (c) => ({ morale: c.fungalVision.moraleCost }),
     premonition: (c) => ({ morale: c.premonition.moraleCost, perStack: c.premonition.moralePerStack }),
     comfort: (c) => ({ morale: c.comfort.morale }),
     anathema: (c) => ({ penalty: factorPct(c.anathema.successFactor) }),

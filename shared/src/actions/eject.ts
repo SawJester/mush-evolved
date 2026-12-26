@@ -13,6 +13,7 @@ export type EjectActionData = { type: "eject" };
  * was, still in flight for the hunters and Magnetic Net. There is no way back aboard; a jump kills them (hunters.ts).
  */
 export class EjectAction extends Action<EjectActionData> {
+  override mushOnly = true;
   // Private: no busy bar for anyone else, and nothing in any room's history.
   override visibility: ActionVisibility = "private";
 

@@ -15,6 +15,7 @@ export type DelogActionData = { type: "delog" };
  * and Premonition can still reveal it afterwards.
  */
 export class DelogAction extends Action<DelogActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
 
   constructor() {

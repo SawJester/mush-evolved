@@ -49,8 +49,8 @@ describe("starting contamination at Mush selection", () => {
       const a = launch(on, 5);
       const b = launch(off, 5);
       expect(contaminated(b)).toEqual([]);
-      // Same RNG, log and chat (no Mush-channel message): only the contamination differs.
-      expect({ ...a, contamination: {}, config: null }).toEqual({ ...b, config: null });
+      // Same RNG, log and chat (no Mush-channel message): only the contamination and its record differ.
+      expect({ ...a, contamination: {}, startingSpores: [], config: null }).toEqual({ ...b, config: null });
       // Humans' views are unchanged, the contaminated ones' included.
       for (const p of a.players.filter((x) => x.role === "human")) {
         expect(JSON.stringify(viewFor(a, p.id))).toBe(JSON.stringify(viewFor(b, p.id)));

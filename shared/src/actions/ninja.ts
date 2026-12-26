@@ -19,6 +19,7 @@ export const isNinja = (p: Readonly<PlayerState>): boolean => p.role === "mush" 
  * name in the room lines your actions write reads "Someone" (`withNinjaActor` in log.ts).
  */
 export class BecomeNinjaAction extends Action<BecomeNinjaActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
   override recorded = false;
@@ -49,6 +50,7 @@ export class BecomeNinjaAction extends Action<BecomeNinjaActionData> {
 
 /** Become normal again (owner, 2026-11-22). 0 AP, instant, private, not recorded; allowed anywhere. */
 export class BecomeNormalAction extends Action<BecomeNormalActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
   override recorded = false;

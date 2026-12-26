@@ -7,6 +7,7 @@ import { hasSkill } from "../skills.ts";
 import { addStatus } from "../statuses.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type MassMoulderingActionData = { type: "mass_mouldering" };
 
@@ -18,6 +19,7 @@ export type MassMoulderingActionData = { type: "mass_mouldering" };
  * myco-alarms); every other living player receives a private `soiledByMassMouldering` log line.
  */
 export class MassMoulderingAction extends Action<MassMoulderingActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {
@@ -42,7 +44,7 @@ export class MassMoulderingAction extends Action<MassMoulderingActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
-    player.spores -= state.config.massMouldering.spores;
+    spendSpores(state, player, state.config.massMouldering.spores);
     player.massMoulderingUsed = true;
     grantGlory(state, "MASS_MUSHIFICATION", player.id);
     recordStat(state, player, "mass_moulderings");

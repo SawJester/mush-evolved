@@ -15,6 +15,7 @@ export type RadioPiracyActionData = { type: "radio_piracy"; equipment: string; t
  * Com center's own panel (not in its terminal window, owner 2026-11-26), where a crewmate picker chooses the target.
  */
 export class RadioPiracyAction extends Action<RadioPiracyActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
 
   constructor() {

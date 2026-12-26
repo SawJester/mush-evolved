@@ -14,6 +14,7 @@ export type SabotageExpeditionActionData = { type: "sabotage_expedition" };
  * Interrogate, Chitchat and Premonition reveal (owner, 2026-12-07).
  */
 export class SabotageExpeditionAction extends Action<SabotageExpeditionActionData> {
+  override mushOnly = true;
   // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
   override allowedOnPlanet = true;
 

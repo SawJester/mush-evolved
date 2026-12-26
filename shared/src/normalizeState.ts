@@ -51,6 +51,10 @@ import type {
   PlayerGlory,
   DeathCutoff,
   RadioHack,
+  MushActions,
+  MushCycle,
+  MushDay,
+  MushRooms,
   Watching,
   ChatMessage,
   ChatOutbox,
@@ -434,6 +438,28 @@ export function normalizeWatching(raw: Partial<Watching>): Watching {
   return stripUndefined<Watching>({ from: need(raw, "from", t), room: need(raw, "room", t), seen: need(raw, "seen", t) });
 }
 
+export function normalizeMushCycle(raw: Partial<MushCycle>): MushCycle {
+  const t = "MushCycle";
+  return { cycle: need(raw, "cycle", t), sent: need(raw, "sent", t) } satisfies AllKeys<MushCycle>;
+}
+
+export function normalizeMushDay(raw: Partial<MushDay>): MushDay {
+  const t = "MushDay";
+  return { day: need(raw, "day", t), pulled: need(raw, "pulled", t), used: need(raw, "used", t), ap: need(raw, "ap", t), actions: dict(need(raw, "actions", t)), met: copy(added(raw, "met", [])) } satisfies AllKeys<MushDay>;
+}
+
+export function normalizeMushRooms(raw: Partial<MushRooms>): MushRooms {
+  const t = "MushRooms";
+  const [actions, entries] = [need(raw, "actions", t), need(raw, "entries", t)];
+  return { actions: actions && dict(actions), entries: entries && dict(entries) } satisfies AllKeys<MushRooms>;
+}
+
+export function normalizeMushActions(raw: Partial<MushActions>): MushActions {
+  const t = "MushActions";
+  const totals = need(raw, "totals", t);
+  return { last: need(raw, "last", t), totals: totals && dict(totals) } satisfies AllKeys<MushActions>;
+}
+
 export function normalizeDeathCutoff(raw: Partial<DeathCutoff>): DeathCutoff {
   const t = "DeathCutoff";
   return stripUndefined<DeathCutoff>({ room: need(raw, "room", t), log: need(raw, "log", t), chat: need(raw, "chat", t) });
@@ -524,6 +550,8 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     fertileToday: raw.fertileToday,
     doormanToday: raw.doormanToday,
     chitchatToday: raw.chitchatToday,
+    fungalVisionToday: raw.fungalVisionToday,
+    statementsUsed: opt(raw.statementsUsed, copy),
     jokeToldToday: raw.jokeToldToday,
     showeredToday: raw.showeredToday,
     compelledCycles: raw.compelledCycles,
@@ -1272,6 +1300,17 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     contamination: dict(need(raw, "contamination", t)),
     ship: normalizeShip(need(raw, "ship", t)),
     sporesToday: need(raw, "sporesToday", t),
+    // Sporacle (owner, 2026-12-26): a game stored before it records from its next day on, never a part of a day.
+    mushLedger: added(raw, "mushLedger", []).map(normalizeMushDay),
+    // No totals for a game whose Mush may already have acted; one still in pre-selection starts from none.
+    mushActions: normalizeMushActions(added(raw, "mushActions", { last: null, totals: raw.preselection ? {} : null })),
+    mushRooms: normalizeMushRooms(added(raw, "mushRooms", raw.preselection ? { actions: {}, entries: {} } : { actions: null, entries: null })),
+    // Unknown once the Mush are chosen: a contamination of today may be a later one.
+    startingSpores: orNull(added(raw, "startingSpores", raw.preselection ? [] : null), copy),
+    // As mushActions: a total can't start halfway.
+    mushTogether: added(raw, "mushTogether", raw.preselection ? 0 : null),
+    // As mushLedger: counted from the next cycle on.
+    mushChat: added(raw, "mushChat", []).map(normalizeMushCycle),
     // Commander's Issue mission (#462): not yet used today in a game stored before it.
     missionIssuedToday: added(raw, "missionIssuedToday", false),
     // Pheromodem (#518): nothing could query it in a game stored before it.

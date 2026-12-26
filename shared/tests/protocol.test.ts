@@ -904,6 +904,7 @@ describe("actions from a client", () => {
     tell_joke: [{ type: "tell_joke", target: "p1", text: "A joke" }],
     retell_joke: [{ type: "retell_joke", target: "p1", joke: "d1.0" }],
     premonition: [{ type: "premonition", subject: "p1" }],
+    fungal_vision: [{ type: "fungal_vision" }],
     comfort: [{ type: "comfort", target: "p1" }],
     anathema: [{ type: "anathema", target: "p1" }],
     protect: [{ type: "protect", target: "p1" }],

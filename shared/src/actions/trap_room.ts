@@ -5,6 +5,7 @@ import { hasSkill } from "../skills.ts";
 import { isRoomTrapped } from "../traps.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type TrapRoomActionData = { type: "trap_room" };
 
@@ -15,6 +16,7 @@ export type TrapRoomActionData = { type: "trap_room" };
  * Observant) and tagged `spore` (rings working Myco-alarms in the room).
  */
 export class TrapRoomAction extends Action<TrapRoomActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["spore"];
 
@@ -41,7 +43,7 @@ export class TrapRoomAction extends Action<TrapRoomActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
-    player.spores -= 1;
+    spendSpores(state, player, 1);
     recordStat(state, player, "spores_placed");
     recordStat(state, player, "rooms_trapped");
     state.trappedRooms.push(player.room);

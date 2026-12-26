@@ -281,6 +281,8 @@ export type YouView = Omit<
   | "statusCycles"
   | "statusStacks"
   | "calmedDisorders"
+  | "fungalVisionToday"
+  | "statementsUsed"
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"

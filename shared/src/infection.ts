@@ -68,6 +68,7 @@ function giverBody(state: GameState, mind: PlayerId | undefined): PlayerState | 
  * At Mush selection (owner, 2026-11-26): `infection.startingContaminated` random living humans without the Immunity
  * trait start at contamination `infection.startingLevel`. Set directly, not through `contaminate`: no Strong Skin
  * roll, no Mush-channel message, no log line. If fewer humans are eligible than wanted, nobody is contaminated.
+ * Who they were stays in `startingSpores`, for Fungal Vision.
  * `rng` is the caller's own stream, so this never moves `state.rng`. Mutates a state the caller already cloned.
  */
 export function contaminateAtSelection(state: GameState, rng: HasRng): void {
@@ -75,7 +76,9 @@ export function contaminateAtSelection(state: GameState, rng: HasRng): void {
   if (wanted <= 0 || level <= 0) return;
   const eligible = state.players.filter((p) => p.alive && p.role === "human" && !hasImmunityTrait(p));
   if (eligible.length < wanted) return;
-  for (const p of rollShuffle(rng, eligible).slice(0, wanted)) state.contamination[p.id] = level;
+  const chosen = rollShuffle(rng, eligible).slice(0, wanted);
+  for (const p of chosen) state.contamination[p.id] = level;
+  state.startingSpores = chosen.map((p) => p.id);
 }
 
 /**

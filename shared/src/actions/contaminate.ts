@@ -27,6 +27,7 @@ function othersPending(state: Readonly<GameState>, player: Readonly<PlayerState>
  * its maker, so that player is Mush (Claude, 2026-10-31; flagged to the owner).
  */
 export class ContaminateAction extends Action<ContaminateActionData> {
+  override mushOnly = true;
   override terminal = true;
   override visibility: ActionVisibility = "private";
 

@@ -38,6 +38,7 @@ import { hasImmunityTrait } from "./statuses.ts";
 import { ambitiousGlory, assignTitles, initialTitleHistory } from "./titles.ts";
 import { endGame } from "./victory.ts";
 import type { GameState, PlayerId, PlayerState, PreselectionRules, Seat } from "./types.ts";
+import { openMushCycle, openMushDay } from "./mushLedger.ts";
 
 /** A body whose player left during pre-selection, which a joiner can take over (#529). */
 export function isUnclaimed(p: Readonly<PlayerState>): boolean {
@@ -232,6 +233,9 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
   const rules = state.config.preselection;
   if (!rules || !state.preselection) return;
   state.preselection = false;
+  // The day pre-selection ends counts (owner, 2026-12-26).
+  openMushDay(state);
+  openMushCycle(state);
   // Unclaimed bodies (#529) count for nothing here and are never made Mush: they stay aboard as inactive humans.
   const aboard = claimedPlayers(state).filter((p) => p.alive);
   // Owner, 2026-12-16: everyone alive starts the game proper on the same AP, whatever they had (unclaimed bodies too).

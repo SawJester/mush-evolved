@@ -126,6 +126,7 @@ import { TellJokeAction } from "./actions/tell_joke.ts";
 import { RetellJokeAction } from "./actions/retell_joke.ts";
 import { WritePostItAction } from "./actions/write_post_it.ts";
 import { PremonitionAction } from "./actions/premonition.ts";
+import { FungalVisionAction } from "./actions/fungal_vision.ts";
 import { ComfortAction } from "./actions/comfort.ts";
 import { AttackAction } from "./actions/attack.ts";
 import { ShareAction } from "./actions/share.ts";
@@ -176,6 +177,8 @@ export interface ActionDef<A extends Action> {
   readonly timed: boolean;
   /** Whether doing it ends the actor's watching through a camera (`Action.endsWatching`). */
   readonly endsWatching: boolean;
+  /** Whether only a Mush does it (`Action.mushOnly`). */
+  readonly mushOnly: boolean;
   /** Whether it goes in the actor's action history (history.ts). */
   readonly recorded: boolean;
   /** Whether it is done in a terminal's window (web TerminalDialog) rather than from the inspect panel. */
@@ -354,6 +357,7 @@ const REGISTRY = {
   tell_joke: new TellJokeAction(),
   retell_joke: new RetellJokeAction(),
   premonition: new PremonitionAction(),
+  fungal_vision: new FungalVisionAction(),
   comfort: new ComfortAction(),
   anathema: new AnathemaAction(),
   coup: new CoupAction(),

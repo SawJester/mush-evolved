@@ -131,6 +131,13 @@ export function createGame(
     contamination: {},
     ship: startShip(config),
     sporesToday: 0,
+    // In pre-selection the record starts when the Mush are chosen (mushLedger.ts).
+    mushLedger: preselection ? [] : [{ day: 1, pulled: 0, used: 0, ap: 0, actions: {}, met: [] }],
+    mushActions: { last: null, totals: {} },
+    mushRooms: { actions: {}, entries: {} },
+    startingSpores: [],
+    mushTogether: 0,
+    mushChat: preselection ? [] : [{ cycle: startCycle, sent: 0 }],
     missionIssuedToday: false,
     pheromodemUsedToday: false,
     neroxPrintDay: null,
