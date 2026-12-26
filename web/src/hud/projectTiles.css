@@ -51,9 +51,10 @@
   --column-width: calc((100cqw - var(--gaps)) / 3); /* 100cqw is the width of .project-tiles */
   --exact-fit: calc(var(--column-width) / var(--card-art-width));
   --px: max(var(--dpx), round(down, var(--exact-fit), var(--dpx))); /* one art pixel; --dpx is one screen pixel */
-  /* The title and skill icons grow with the card, from their usual size on a 2x card (0.7rem text, 1x icons), and never
-     go below it. The icons are pixel art too, so they also grow in whole steps: 1x on a 2x or 3x card, 2x on a 4x one. */
-  --title-size: max(0.7rem, calc(5.6 * var(--px)));
+  /* The title and skill icons grow with the card, and never go below 0.7rem text and 1x icons. 4.2 leaves the title
+     10em, so most English names, like "Armoured corridors" (9.2em), fit one line on a 3x card or larger. The icons are
+     pixel art too, so they also grow in whole steps: 1x on a 2x or 3x card, 2x on a 4x one. */
+  --title-size: max(0.7rem, calc(4.2 * var(--px)));
   --icon-px: max(calc(1px * var(--ui-art-1)), round(down, var(--px) / 2, var(--dpx)));
   --cut: calc(4 * var(--px));
   /* The band's own corner, cut parallel to the frame's, one art pixel in. */

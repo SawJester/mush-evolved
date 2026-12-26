@@ -10092,3 +10092,7 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Needed correction:** the first version changed the Narcotics Distiller's list by accident, because it borrowed the research row's classes. No check covers its layout. The owner asked for it to have its own UI, so it now has its own markup and styles.
 - **Owner's follow-up:** the trackers keep the original card art at 1x, with the name beside it, so their lists stay short; the large cards are only in the terminals.
 - **Owner's follow-up:** in the research lab, tokens sit at the card's bottom edge, Progress is level with the first requirement, and a research with no requirements says so with a tick. The Mush test strain is now the "Mush sample" (English only).
+
+## 2026-12-26: Project card titles sized to fit
+
+"Armoured corridors" wrapped at every card size, because the title grew with the card and always had 7.5em of room. Measured the names in Kanit SemiBold (9.15em for this one) and lowered the multiplier from 5.6 to 4.2 art pixels, which gives 10em: 36 of 41 English names fit on 3x cards and larger, up from 20. The 0.7rem minimum stays, so 2x cards still wrap.
