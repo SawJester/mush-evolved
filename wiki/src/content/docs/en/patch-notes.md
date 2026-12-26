@@ -3,6 +3,12 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.25.2
+
+- Running ships are now shown eight cycles late to spectators, instead of four.
+- The room log now shows when a crew member goes inactive (they fall asleep) and when they come back (they wake up).
+- Bodies, support drones and hostile NPCs now each have their own place on the floor, a body lies where the person died, and nobody stands on a chair unless no other floor is free.
+
 ## 2026.12.25
 
 ### Site
