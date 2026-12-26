@@ -3,7 +3,7 @@
 // The phone's back button with a dialog open (#848): it dismisses the top dialog, or goes back from a screen inside it,
 // and never touches what is behind. Only dismissing: nothing is confirmed, and one that can't be dismissed stays.
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "@base-ui/react/dialog";
 import { type ReactNode, useState } from "react";
@@ -33,8 +33,15 @@ import { SkillSlots } from "../../src/hud/SkillSlots.tsx";
 import { TerminalDialog } from "../../src/hud/TerminalDialog.tsx";
 import { moveToEquipment, sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
-/** Lets the hook's timer and jsdom's asynchronous history run. */
-const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 30)));
+/**
+ * Lets the hook's timer and jsdom's asynchronous history run, then waits for any closing dialog to unmount: Base UI
+ * keeps one mounted (marked `data-ending-style`) until its exit transition ends, which on a slow machine is later than
+ * the fixed wait.
+ */
+const settle = async () => {
+  await act(() => new Promise<void>((r) => setTimeout(r, 30)));
+  await waitFor(() => expect(document.querySelector("[data-ending-style]")).toBeNull());
+};
 const back = async () => {
   act(() => history.back());
   await settle();
