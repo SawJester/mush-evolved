@@ -176,6 +176,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
     drawAp: c.myceliumSpirit.tap.ap,
   }),
   massggedon: (c) => ({ ap: c.massMouldering.cost.ap, spores: c.massMouldering.spores, drain: c.massMouldering.apDrain }),
+  nerondepress: (c) => ({ ap: c.neronDepress.cost.ap, cycles: c.neronDepress.freezeCycles, cooldown: c.neronDepress.cooldownCycles }),
   electro_slime: (c) => ({ ap: c.greenJelly.cost.ap }),
   defacer: (c) => ({ ap: c.delog.cost.ap }),
 };

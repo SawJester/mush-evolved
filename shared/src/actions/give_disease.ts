@@ -14,7 +14,8 @@ export type GiveDiseaseActionData = { type: "give_disease"; target: string };
  * catches a random disease from `config.diseases.mushSkillDiseases` they don't have yet (`addDisease`, so a Hygienist
  * may resist). Offered on everyone, even someone who has the whole list (then nothing happens, the AP still spent), so
  * the offer never shows what anyone has. Covert (`logCovert`, a camera reveals it), aggressive and `mush`-tagged (so
- * Black Bite makes it free on a carrier). The victim isn't told; the disease shows in their statuses.
+ * Black Bite makes it free on a carrier). The victim is told privately which disease they
+ * caught (`diseaseCaught`), never who or what gave it.
  */
 export class GiveDiseaseAction extends Action<GiveDiseaseActionData> {
   override mushOnly = true;

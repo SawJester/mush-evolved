@@ -49,7 +49,8 @@ export class VaccinateAction extends Action<VaccinateActionData> {
     logPrivate(state, player.id, cured ? "vaccineWorked" : "vaccineNothing", { target: patient.character });
     // Curing a Mush: sealed glory for the vaccinator (owner, 2026-11-28, #543), learned only at the end.
     if (cured && wasMush) grantGlory(state, "MUSH_CURED", player.id);
-    // Put the patient into a coma after logging `vaccinated` / `cured` so they see those lines upon waking (#489).
+    // Put the patient into a coma after logging `vaccinated`, `cured` and `comaBegan` so they see those lines upon waking (#489).
+    logPrivate(state, patient.id, "comaBegan", { count: state.config.vaccine.comaCycles });
     setStatusCycles(patient, "coma", state.config.vaccine.comaCycles);
     emptyQueue(state, patient, false);
     patient.current = null;

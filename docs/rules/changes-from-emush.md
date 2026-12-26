@@ -193,6 +193,15 @@ In eMush, Nightmarish costs 0 AP and gives a sleeping player nightmares, which c
 - **Effect:** the victim's **injury and dirt chances are multiplied by 4**, and Metal Plate and Tremor incidents always deal them maximum damage.
 - **Visibility:** the victim never sees the curse, even in action odds. Mush see it on roommates as a Mush-only status, never overhead.
 
+#### 🟠 NERON's Depression
+
+In eMush, NERON's Depression costs 3 AP, changes NERON's BIOS settings semi-randomly at the next cycle change, when NERON announces it. In Mush: Evolved, it **freezes the settings as they are**:
+
+- **Cost and range:** a 2 AP covert action, from anywhere aboard.
+- **Effect:** for 4 cycles, nobody can change any BIOS setting, Mush included.
+- **Cooldown:** 6 cycles from the use, shared by all Mush.
+- **Visibility:** NERON announces the intrusion at once, without saying who did it. Anyone at the BIOS terminal sees that the settings are frozen and for how long.
+
 #### 🟠 Nimble Fingers
 
 In eMush, Nimble Fingers only grants secret camera install and remove actions. In Mush: Evolved, it is a 0 AP instant toggle with a private status:

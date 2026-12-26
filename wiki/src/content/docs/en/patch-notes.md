@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.25.3
+
+- The Mush skill NERON's Depression now works: for 2 AP, from anywhere aboard, it freezes all of NERON's BIOS settings for 4 cycles, with a 6-cycle cooldown shared by all Mush.
+
 ## 2026.12.25.2
 
 - Running ships are now shown eight cycles late to spectators, instead of four.

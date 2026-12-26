@@ -1294,6 +1294,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       food_destruction: added(bios, "food_destruction", "never"),
       disabledProjects: copy(added(bios, "disabledProjects", [])),
     } satisfies AllKeys<GameCore["bios"]>,
+    // NERON's Depression (owner, 2026-12-25): never used in a game stored before it.
+    biosFrozenOn: added(raw, "biosFrozenOn", null),
     bonds: dict(need(raw, "bonds", t)),
     flirts: dict(added(raw, "flirts", {})),
     sharedOnDay: dict(need(raw, "sharedOnDay", t)),

@@ -207,6 +207,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
     consume_spore: (c) => ({ ap: c.consumeSpore.effect.ap, hp: c.consumeSpore.effect.hp }),
     spike: (c) => ({ capacity: c.infection.capacity, cycles: c.spike.cooldownCycles }),
     mass_mouldering: (c) => ({ spores: c.massMouldering.spores, ap: c.massMouldering.apDrain }),
+    neron_depress: (c) => ({ cycles: c.neronDepress.freezeCycles, cooldown: c.neronDepress.cooldownCycles }),
     demoralize: (c) => ({ morale: c.demoralize.morale }),
     grow_fairy_ring: (c) => ({ spores: c.myceliumSpirit.grow.spores, capBonus: c.myceliumSpirit.grow.capBonus }),
     tap_fairy_ring: (c) => ({ spores: c.myceliumSpirit.tap.spores }),

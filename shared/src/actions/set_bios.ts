@@ -1,6 +1,7 @@
 import { Action, AT_CAPACITY, type ActionVisibility, isBoolean, isString } from "./action.ts";
 import {
   actopiUnlocked,
+  biosFrozenFor,
   biosTerminalsHere,
   BIOS_OPTIONS,
   canAccessTerminal,
@@ -41,6 +42,7 @@ const isProjectId = (value: unknown): value is ProjectId => PROJECT_IDS.some((id
  * terminal (`cpu_priority` is also visible ship-wide to living players). Changing `cpu_priority` is limited to once per
  * player per day (`AT_CAPACITY`), except for NERON's Only Friend (owner, 2026-12-08); `crew_lock`, `food_destruction` (#461) and the boolean switches have no daily limit. `option: "project"` switches a
  * finished ongoing project's effect off (`value: false`) or back on (#539); only `isToggleableProject` ones.
+ * Nothing can be changed while NERON's Depression freezes the BIOS (`biosFrozenFor`; owner, 2026-12-25).
  */
 export class SetBiosAction extends Action<SetBiosActionData> {
   override terminal = true;
@@ -100,6 +102,7 @@ export class SetBiosAction extends Action<SetBiosActionData> {
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: SetBiosActionData): string | null {
     if (!biosTerminalsHere(state, player).some((terminal) => terminal.id === target.equipment)) return "cant_use_bios";
     if (!canChangeBios(state, player)) return "not_neron_admin";
+    if (biosFrozenFor(state) > 0) return "bios_frozen";
     if (target.option === "project") {
       if (!isToggleableProject(target.project)) return "project_not_toggleable";
       if (!projectDone(state, target.project)) return "project_not_done";

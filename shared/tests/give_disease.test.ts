@@ -75,6 +75,11 @@ describe("Bacteriophilia (give_disease)", () => {
     expect([has("p0"), has("p2"), has("p3")]).toEqual([true, false, false]);
     const entry = viewFor(next, "p0").log.find((e) => e.key === "gaveDisease");
     for (const d of list) expect(JSON.stringify(entry)).not.toContain(d);
+    // The victim's own line names the disease, never the Mush (#863).
+    const line = viewFor(next, "p2").log.find((e) => e.key === "diseaseCaught")!;
+    expect(line.params).toEqual({ status: caught(next, "p2")[0] });
+    expect(line).not.toHaveProperty("own");
+    expect(line).not.toHaveProperty("actor");
     const cam = ship();
     cam.equipment["BRIDGE"] = [{ id: "cam1", type: CAMERA_EQUIPMENT, broken: false }];
     const seen = mustApply(cam, "p0", { type: "give_disease", target: "p2" });

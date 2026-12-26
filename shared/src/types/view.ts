@@ -594,6 +594,8 @@ export interface PlayerView {
   comms: { linked: boolean; rebels: RebelStatuses; terminal: CommsTerminalView | null };
   /** NERON's BIOS settings, read-only, only while you are alive in a room with a BIOS terminal (owner, 2026-10-21); otherwise null. */
   bios: BiosState | null;
+  /** Cycles left before the BIOS settings can be changed again after NERON's Depression, only with `bios`; 0 when not frozen or not at a terminal. */
+  biosFrozen: number;
   /** NERON's current CPU priority, visible ship-wide to all living players (owner, 2026-11-10); null for dead players. */
   cpuPriority: CpuPriority | null;
   /**

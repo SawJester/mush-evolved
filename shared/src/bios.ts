@@ -76,6 +76,16 @@ export const newBios = (): BiosState => ({
 /** Whether the ACTOPI BIOS switch is unlocked (the `WHOS_WHO` research has completed; owner, 2026-11-24). */
 export const actopiUnlocked = (state: Readonly<GameState>): boolean => (state.research.WHOS_WHO ?? 0) >= RESEARCH_COMPLETE;
 
+/** Cycles left of a freeze or cooldown lasting `cycles` from NERON's Depression's last use; 0 when it is over or was never used. */
+const sinceFreeze = (state: Readonly<GameState>, cycles: number): number =>
+  state.biosFrozenOn === null ? 0 : Math.max(0, cycles - (state.cycle - state.biosFrozenOn));
+
+/** Cycles left before the BIOS settings can be changed by hand again after NERON's Depression (owner, 2026-12-25); 0 when not frozen. */
+export const biosFrozenFor = (state: Readonly<GameState>): number => sinceFreeze(state, state.config.neronDepress.freezeCycles);
+
+/** Cycles left before any Mush can use NERON's Depression again; 0 when ready. */
+export const biosFreezeCooldown = (state: Readonly<GameState>): number => sinceFreeze(state, state.config.neronDepress.cooldownCycles);
+
 /** BIOS terminals in the player's room. */
 export function biosTerminalsHere(state: Readonly<GameState>, player: Readonly<PlayerState>) {
   return (state.equipment[player.room] ?? []).filter((equipment) => equipment.type === "NERON_BIOS_TERM");

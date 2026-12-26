@@ -333,6 +333,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   epigenetics: "full",
   // Mush skill: once per game, 2 AP and 2 spores, drains 2 AP from living humans and soils every living player bypassing apron/Stickler (owner, 2026-11-23, actions/mass_mouldering.ts).
   massggedon: "full",
+  // Mush skill: freezes the BIOS settings for 4 cycles from anywhere aboard; one cooldown for all Mush (owner, 2026-12-25, actions/neron_depress.ts).
+  nerondepress: "full",
   // Mush skill: the one-use body swap (owner, 2026-10-24, body_transfer.ts).
   transfert: "full",
   // 50% chance to resist Mush contamination and physical diseases, humans only (owner, 2026-11-14, infection.ts, diseases.ts).

@@ -66,15 +66,32 @@ export function diseaseStats(state: Readonly<GameState>, name: string): DiseaseS
 }
 
 /**
+ * The private line that tells a player which disease they caught (#863): the plain one, or a more specific one its
+ * source passes to `addDisease`. `incidentDisease`, without the disease's name, is only in games from before it.
+ */
+export type DiseaseLine = "diseaseCaught" | "diseaseFromPartner" | "diseaseFromExpedition" | "diseaseFromFight" | "incidentDiseaseCaught";
+
+/**
+ * Tells `player` privately which disease or injury they just got (#863). Nothing for a disorder (sanity.ts logs
+ * `disorderGained`) or a curse, which stays hidden from its holder.
+ */
+function logCaught(state: GameState, player: PlayerState, name: StatusId, line: DiseaseLine): void {
+  if (!player.alive) return;
+  const { allDiseases, allInjuries } = state.config.diseases;
+  if (allInjuries.includes(name)) logPrivate(state, player.id, "wounded", { name: player.character, status: name });
+  else if (allDiseases.includes(name)) logPrivate(state, player.id, line, { status: name });
+}
+
+/**
  * Gives `player` the disease, injury or disorder `name`, unless something stops it. `by` is the mind that started the
  * chain a disease comes down (a Mush Bacteriophile's, `give_disease`, or the carrier's own chain when it spreads):
  * a newly caught disease records it in `GameState.diseaseBy` and earns that mind `DISEASE_CASCADE` when caught by a
- * human (owner, 2026-11-30, #541; whole chain, 2026-12-03, #545; Mush catches don't pay, 2026-12-03). Mutates a state
- * the caller already cloned.
+ * human (owner, 2026-11-30, #541; whole chain, 2026-12-03, #545; Mush catches don't pay, 2026-12-03). The player is
+ * told privately if they caught it, with `line` for a disease (`logCaught`). Mutates a state the caller already cloned.
  */
-export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId): boolean {
+export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId, line: DiseaseLine = "diseaseCaught"): boolean {
   const had = player.modifiers.includes(name);
-  catchDisease(state, player, name);
+  catchDisease(state, player, name, line);
   if (had || !player.modifiers.includes(name)) return false;
   const chains = state.diseaseBy[player.id];
   if (by === undefined) {
@@ -89,7 +106,7 @@ export function addDisease(state: GameState, player: PlayerState, name: StatusId
 /** The mind behind the chain `carrier`'s `name` came down, if a Mush Bacteriophile started one. */
 export const chainOf = (state: Readonly<GameState>, carrier: Readonly<PlayerState>, name: string): PlayerId | undefined => state.diseaseBy[carrier.id]?.[name];
 
-function catchDisease(state: GameState, player: PlayerState, name: StatusId): void {
+function catchDisease(state: GameState, player: PlayerState, name: StatusId, line: DiseaseLine): void {
     if (tiersAbove(name).some((higher) => player.modifiers.includes(higher))) return;
     const upgradeTo = INJURY_UPGRADES[name];
     if (upgradeTo && player.modifiers.includes(name)) {
@@ -112,6 +129,8 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
       recordStat(state, player, "skill_strong_skin_diseases_blocked");
       return;
     }
+    // Before `skillPicked`, whose effects may give another injury or kill.
+    logCaught(state, player, name, line);
     if(state.config.diseases.allInjuries.includes(name)){
     player.modifiers.push(name);
     skillPicked(state, player, name);
@@ -369,8 +388,8 @@ export function spreadByTouch(state: GameState, a: PlayerState, b: PlayerState):
   const fromB = spreading(b);
   const chainsA = fromA.map((id) => chainOf(state, a, id));
   const chainsB = fromB.map((id) => chainOf(state, b, id));
-  for (const [i, id] of fromA.entries()) if (addDisease(state, b, id as StatusId, chainsA[i])) recordStat(state, a, "diseases_spread");
-  for (const [i, id] of fromB.entries()) if (addDisease(state, a, id as StatusId, chainsB[i])) recordStat(state, b, "diseases_spread");
+  for (const [i, id] of fromA.entries()) if (addDisease(state, b, id as StatusId, chainsA[i], "diseaseFromPartner")) recordStat(state, a, "diseases_spread");
+  for (const [i, id] of fromB.entries()) if (addDisease(state, a, id as StatusId, chainsB[i], "diseaseFromPartner")) recordStat(state, b, "diseases_spread");
 }
 
 /** The diseases `p` carries that spread in the room, with their chance (`roomSpread` or `cycleSpread` in config.ts). */
@@ -425,10 +444,9 @@ export function rubellaBlocks(player: Readonly<PlayerState>): boolean {
   return player.role === "human" && player.modifiers.includes("rubella_disease");
 }
 
-/** Catches one of `config.diseases.incidentDiseases` the player doesn't have yet, told privately like the incident. */
+/** Catches one of `config.diseases.incidentDiseases` the player doesn't have yet, told privately like the incident (nothing if they resist it). */
 export function catchIncidentDisease(state: GameState, player: PlayerState): void {
   const catchable = state.config.diseases.incidentDiseases.filter((d) => !player.modifiers.includes(d));
   if (catchable.length === 0) return;
-  addDisease(state, player, catchable[rollInt(state, catchable.length)]! as StatusId);
-  logPrivate(state, player.id, "incidentDisease");
+  addDisease(state, player, catchable[rollInt(state, catchable.length)]! as StatusId, undefined, "incidentDiseaseCaught");
 }

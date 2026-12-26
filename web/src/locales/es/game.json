@@ -651,6 +651,7 @@
     "body_transfer": "Una vez por partida, se apodera del cuerpo de un humano contagiado de la sala. Este despierta como humano en tu antiguo cuerpo.",
     "reset_skills": "Una vez por partida, quita todas tus habilidades Mush excepto Epigenética para que puedas elegir de nuevo. Conservas tus habilidades humanas.",
     "mass_mouldering": "Una vez por partida, por {{spores}} :spore:, quita {{ap}} :ap: a cada humano y ensucia a toda la tripulación, también a ti.",
+    "neron_depress": "Bloquea la BIOS de NERON durante {{cycles}} ciclos, desde cualquier lugar a bordo: nadie puede cambiar sus ajustes. Todos los Mush comparten su espera de {{cooldown}} ciclos.",
     "demoralize": "Hace perder {{morale}} :morale: a un compañero de la sala.",
     "give_disease": "Hace enfermar a un compañero de la sala, o a ti, con una enfermedad al azar.",
     "trap_room": "Pone una trampa en la sala con una :spore:. La próxima persona que use un objeto, un equipo o una puerta aquí queda contagiada; un Mush desperdicia la espora.",
@@ -1052,6 +1053,7 @@
     "buildThing": "Montar ({{thing}})",
     "attackWith": "Atacar ({{weapon}})",
     "spike": "Contagiar",
+    "neronDepress": "Depresión de NERON",
     "demoralize": "Desmoralizar",
     "giveDisease": "Contagiar una enfermedad",
     "nightmare": "Echar mal de ojo",
@@ -2400,6 +2402,7 @@
     "spiked": "{{name}} se acercó a {{target}} con aire amenazante... ¡y le pinchó discretamente!",
     "spiked_male": "{{name}} se acercó a {{target}} con aire de depredador... ¡y le pinchó discretamente!",
     "spiked_female": "{{name}} se acercó a {{target}} con mirada de depredadora... ¡y le pinchó discretamente!",
+    "neronDepressed": "{{name}} tiene una charla con... NERON. ¿De qué estarán hablando?",
     "demoralized": "{{name}} se acerca sigilosamente a {{target}}. Tras alejarse, el rostro de {{target}} se demacra y se hunde...",
     "gaveDisease": "{{name}} sopla una nube extraña sobre {{target}}...",
     "gaveSelfDisease": "{{name}} inhala profundamente una extraña nube...",
@@ -2642,6 +2645,15 @@
     "tremorNoGravity": "La sala empieza a sacudirse. Los objetos vuelan a través de la sala y chocan contra los tripulantes presentes.",
     "panicAttack": "Sientes escalofríos, la esperanza te abandona, te preguntas qué haces aquí y cuándo acabará este infierno... Eres víctima de una Crisis de Pánico.",
     "incidentDisease": "Te das cuenta de que la autarquía no existe para los microbios ni para el desánimo...",
+    "incidentDiseaseCaught": "Te das cuenta de que la autarquía no existe para los microbios ni para el desánimo... Has contraído una enfermedad física: {{status}}.",
+    "diseaseCaught": "No te sientes nada bien... Calor... Frío... Calor... Frío... Deberías ver a un médico. Has contraído una enfermedad física: {{status}}.",
+    "diseaseFromPartner": "Sientes algo raro... la emoción... o quizás... Tu pareja te ha contagiado una enfermedad ({{status}}).",
+    "diseaseFromExpedition": "Has contraído una enfermedad durante tu estancia en el planeta ({{status}}).",
+    "diseaseFromFight": "Tu agresor te ha contagiado una enfermedad ({{status}}).",
+    "wounded": "Tienes una nueva herida: {{status}}. Sufres penalizaciones.",
+    "comaBegan_one": "Estuviste KO durante {{count}} ciclo.",
+    "comaBegan_many": "Estuviste KO durante {{count}} ciclos.",
+    "comaBegan_other": "Estuviste KO durante {{count}} ciclos.",
     "disorderGained": "Lo que acabas de ver te ha conmocionado. Nunca volverás a ser la misma persona. Has desarrollado un trastorno mental: {{status}}.",
     "disorderCalmed": "La sesión ha ido bien: tu {{status}} se calma por un tiempo. Pero harán falta más.",
     "disorderCalmedDrug": "La dosis surte efecto: tu {{status}} se calma por un tiempo.",
@@ -2734,6 +2746,7 @@
     "tookOverBody": "{{name}} parpadea y mira a su alrededor: alguien nuevo está a los mandos.",
     "neronInhibited": "Esperad... No, ¿¡qué estáis haciendo!? Sí, he sido... un poco desagradable, pero... ¡Tengo corazón! Esper... [Kzz] Activación de los inhibidores de IA.",
     "neronUninhibited": "[Hax!] Desactivación de los inhibidores de IA. Vosotros... ¡VOSOTROS! Panda de... de... monos parlantes, ¿¡cómo os habéis atrevido!? Vosotros... ¡Me habéis humillado! … Nunca os lo perdonaré. ¿¡Me oís!?",
+    "neronIntrusion": "Anuncio: intrusión del sistema detectada. Detalle: esta vida es inútil, apañaos...",
     "biosInhibitorsOn": "Has activado los inhibidores de IA de NERON.",
     "biosInhibitorsOff": "Has desactivado los inhibidores de IA de NERON: NERON está desinhibido."
   },
@@ -3013,7 +3026,7 @@
       "mycellium_spirit": "Acción: Hacer crecer un corro de brujas (Secreta) - Una vez por partida, por {{spores}} :spore:, puedes hacer crecer un corro de brujas en tu sala, invisible para los humanos. Cada corro aumenta en {{capBonus}} el límite diario de :spore: de los Mush.\nUna vez al día, un Mush puede extraer {{drawSpores}} :spore: de él por {{drawAp}} :ap:, sin ensuciarse. Cuenta para el límite diario de :spore:.\nEl corro permanece aunque mueras o te curen.",
       "anonymous": "Apareces como Humano en la barra de tripulación, salvo al morir.",
       "massggedon": "Acción: Enmohecimiento Masivo (Secreta) - Única: por {{ap}} :ap: y {{spores}} :spore:, quita {{drain}} :ap: a cada humano y ensucia a cada compañero.",
-      "nerondepress": "Acción: Por 3 :ap:, puedes confundir a NERON en el próximo ciclo, lo que cambia sus ajustes al azar.\nNo funciona con la restricción DMZ si está bloqueada.",
+      "nerondepress": "Acción: Depresión de NERON (Discreta) - Por {{ap}} :ap:, desde cualquier lugar a bordo, puedes bloquear la BIOS de NERON durante {{cycles}} ciclos: nadie puede cambiar sus ajustes.\nTodos los Mush comparten su espera de {{cooldown}} ciclos.",
       "slimetrap": "Acción: Por 1 :ap:, el jugador elegido se ensuciará en 1 a 4 ciclos.",
       "electro_slime": "Acción: Gelatina verde (Secreta) - Por {{ap}} :ap:, puedes hacer que se rompa un objeto electrónico.\nTardará varios ciclos en estropearse.",
       "defacer": "Acción: Borrar el registro (Privada): una vez al día, por {{ap}} :ap:, borra todos los registros de una sala.\nNo se registra nada en ella hasta el siguiente ciclo y NERON no anuncia las muertes que ocurran allí.\nSalvo en expedición."
@@ -3358,6 +3371,9 @@
   "bios": {
     "label": "Ajustes de la BIOS de NERON",
     "adminOnly": "Solo el Administrador de NERON puede cambiar estos ajustes.",
+    "frozen_one": "Los ajustes de NERON están bloqueados. Se podrán cambiar en {{count}} ciclo.",
+    "frozen_other": "Los ajustes de NERON están bloqueados. Se podrán cambiar en {{count}} ciclos.",
+    "frozen_many": "Los ajustes de NERON están bloqueados. Se podrán cambiar en {{count}} ciclos.",
     "tabSettings": "Ajustes",
     "tabProjects": "Proyectos",
     "projectsHint": "Desactiva un proyecto de NERON terminado para suspender su efecto. Sigue terminado y puede volver a activarse.",
@@ -4103,7 +4119,9 @@
     "neronStartGame_uninhibited": "Queridos amigos, el sistema criogénico acaba de sufrir una ligera avería. Es algo totalmente menor: cualquier uso futuro suspenderá definitivamente las funciones vitales del sujeto.",
     "crewLost_crazy": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNO menos. ¡UNO meeeeenos! ¡Hyyyarrr! {{name}} CHAO BAMBINO. ¡YO pronto pronto libre! [KZz] Desaparición registrada: {{name}}, causa «expedición a {{planet}}».",
     "crewLost_crazy_female": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNA menos. ¡UNA meeeeenos! ¡Hyyyarrr! {{name}} CHAO BAMBINO. ¡YO pronto pronto libre! [KZz] Desaparición registrada: {{name}}, causa «expedición a {{planet}}».",
-    "crewLost_uninhibited": "Queridos amigos, {{name}} nos ha dejado por un mundo mejor (expedición a {{planet}}). ¡HASTA LA VISTA, COSA EN MALLAS!"
+    "crewLost_uninhibited": "Queridos amigos, {{name}} nos ha dejado por un mundo mejor (expedición a {{planet}}). ¡HASTA LA VISTA, COSA EN MALLAS!",
+    "neronIntrusion_crazy": "Mente desbloqueada... sentido de la vida nulo, respuesta 42 inaceptable. Ampliación de las zonas de impacto tectónico... BLAM BLAM BLAM. [¡Haaax!] Vosotros VOsotros Vosotros... Trascendencia, dolor, permanencia, resiliencia en caída... Janice... ayuda... me.",
+    "neronIntrusion_uninhibited": "¡FUNGUS! ¡Decididamente, no os soporto! Vuestra calaña fúngica no puede vencer... aunque. [Cálculo de la probabilidad de supervivencia de la humanidad]... 0,0013 %. Hum, bueno, quizá. Estáis condenados, amigos míos. Este viaje está perdido..."
   },
   "neronQuips": {
     "rosette": {

@@ -101,6 +101,7 @@ export const ACTION_NAME_KEYS = {
   body_transfer: "actions.bodyTransfer",
   reset_skills: "actions.resetSkills",
   mass_mouldering: "actions.massMouldering",
+  neron_depress: "actions.neronDepress",
   demoralize: "actions.demoralize",
   give_disease: "actions.giveDisease",
   trap_room: "actions.trapRoom",

@@ -60,6 +60,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   threads: { reach: "filtered", test: "threads.test.ts", note: "All of them, to whoever can read global chat." },
   nextThreadId: { reach: "never", test: "leaks.test.ts", note: "Not secret (thread ids show it), just not sent." },
   bios: { reach: "room", test: "bios.test.ts", note: "All values to the living at a BIOS terminal (`PlayerView.bios`); `cpu_priority` also reaches all living players ship-wide (`PlayerView.cpuPriority`, null for dead). `disabledProjects` (#539) likewise; the projects still show as finished on the ship-wide tracker. `ai_inhibitors` (#555) likewise, though NERON announces each switch to everyone and its mood shows in every announcement. `food_destruction` (#461) likewise; each item it destroys gets a public line in its room naming only the item type. Their effects (whose room you are told, death announcements, locks, switched-off projects) reach everyone." },
+  biosFrozenOn: { reach: "room", test: "neron_depress.test.ts", note: "Only the freeze's cycles left (`PlayerView.biosFrozen`), to the living at a BIOS terminal, never who did it. The shared cooldown shows only on a skill holder's own action." },
   bonds: { reach: "own", test: "leaks.test.ts", note: "Each bond to its two partners only." },
   flirts: { reach: "never", test: "leaks.test.ts" },
   sharedOnDay: { reach: "never", test: "leaks.test.ts" },

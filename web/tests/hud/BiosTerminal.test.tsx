@@ -31,6 +31,24 @@ function makeBiosState() {
 }
 
 describe("BiosTerminal", () => {
+  it("says the settings are frozen, with the cycles left, and disables them while NERON is depressed", () => {
+    const { s, terminal } = makeBiosState();
+    s.titles.neron_admin = "p0";
+    const show = () =>
+      render(
+        <I18nextProvider i18n={i18n}>
+          <BiosTerminal terminal={terminal} view={viewFor(s, "p0")} onAction={vi.fn()} />
+        </I18nextProvider>,
+      );
+    show();
+    expect(screen.queryByText(/settings are frozen/)).toBeNull();
+    cleanup();
+    s.biosFrozenOn = s.cycle;
+    show();
+    screen.getByText(`NERON's settings are frozen. They can be changed again in ${s.config.neronDepress.freezeCycles} cycles.`);
+    for (const toggle of screen.getAllByRole("switch")) expect((toggle as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("renders on/off options as toggle switches that toggle on a single click for the NERON Admin", () => {
     const { s, terminal } = makeBiosState();
     s.titles.neron_admin = "p0";

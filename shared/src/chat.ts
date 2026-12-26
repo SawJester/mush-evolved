@@ -190,6 +190,8 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   // NERON's AI inhibitors switched on or off at the BIOS (#555).
   "neronInhibited",
   "neronUninhibited",
+  // A Mush used NERON's Depression, freezing the BIOS (actions/neron_depress.ts).
+  "neronIntrusion",
   // Ship-wide events, once room-less log lines (owner, 2026-12-02, #579).
   "oxygenOut",
   "asteroidImpact",

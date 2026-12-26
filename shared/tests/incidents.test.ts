@@ -189,9 +189,13 @@ describe("incidents", () => {
       expect(after.config.diseases.incidentDiseases).toContain(caught[0]);
       expect(p.statuses).toContain(caught[0]);
     }
-    const lines = after.log.filter((e) => e.key === "incidentDisease");
+    const lines = after.log.filter((e) => e.key === "incidentDiseaseCaught");
     expect(lines).toHaveLength(3);
-    for (const line of lines) expect(line.visibleTo).toHaveLength(1);
+    for (const line of lines) {
+      expect(line.visibleTo).toHaveLength(1);
+      expect(player(after, line.visibleTo[0]!).modifiers).toContain(line.params?.status);
+    }
+    expect(after.log.some((e) => e.key === "diseaseCaught")).toBe(false); // one line, not two
   });
 
   it("disease: never someone who already has every incident disease, and nothing when nobody can catch one", () => {
@@ -200,7 +204,7 @@ describe("incidents", () => {
     s.incidentPoints = 20;
     const after = nextCycle(s);
     expect(after.incidentPoints).toBe(21);
-    expect(after.log.some((e) => e.key === "incidentDisease")).toBe(false);
+    expect(after.log.some((e) => e.key === "incidentDiseaseCaught")).toBe(false);
   });
 
   const plantedPot = (s: GameState, id: string, room = HERE) => {

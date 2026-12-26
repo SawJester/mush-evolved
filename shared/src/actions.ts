@@ -147,6 +147,7 @@ import { SpikeAction } from "./actions/spike.ts";
 import { FungalCuisineAction } from "./actions/fungal_cuisine.ts";
 import { BodyTransferAction } from "./actions/body_transfer.ts";
 import { ResetSkillsAction } from "./actions/reset_skills.ts";
+import { NeronDepressAction } from "./actions/neron_depress.ts";
 import { MassMoulderingAction } from "./actions/mass_mouldering.ts";
 import { DemoralizeAction } from "./actions/demoralize.ts";
 import { GiveDiseaseAction } from "./actions/give_disease.ts";
@@ -313,6 +314,7 @@ const REGISTRY = {
   body_transfer: new BodyTransferAction(),
   reset_skills: new ResetSkillsAction(),
   mass_mouldering: new MassMoulderingAction(),
+  neron_depress: new NeronDepressAction(),
   demoralize: new DemoralizeAction(),
   give_disease: new GiveDiseaseAction(),
   trap_room: new TrapRoomAction(),
