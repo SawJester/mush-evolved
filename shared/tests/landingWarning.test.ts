@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { addDisease } from "../src/diseases.ts";
+import { fullViewFor, perspective, seatStarts } from "../src/fullView.ts";
 import { landingWarning } from "../src/landingWarning.ts";
 import { commandId, interfaceId, patrolShip } from "../src/patrol.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
@@ -75,6 +76,13 @@ describe("taking off", () => {
       // The other player in the bay sees their own price: healthy, so the normal one.
       expect(option(s, "p1", { type: "takeoff" })?.landAp).toBe(s.config.patrol.land.cost.ap);
     }
+  });
+
+  it("is priced the same in a replay, whose state has no RNG", () => {
+    const s = docked(12);
+    const actions = perspective(fullViewFor(s, seatStarts(s)), "p0").actions;
+    expect(actions.some((o) => o.landAp !== undefined)).toBe(true);
+    expect(actions).toEqual(viewFor(s, "p0").actions);
   });
 
   it("never warns about anything else aboard", () => {
