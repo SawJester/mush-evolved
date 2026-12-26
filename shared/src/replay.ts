@@ -10,7 +10,7 @@ import { postAnnouncement, seeAnnouncement } from "./announcement.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
 import { clearQueue, dropQueues, queueAction, tick } from "./queue.ts";
-import { walk } from "./spot.ts";
+import { settleSpots, walk } from "./spot.ts";
 import { activeHackOn, spoofChat } from "./radioPiracy.ts";
 import { createChannel, createThread, inviteToChannel, leaveChannel, renameChannel, sendChat, takeChatOutbox, toggleCheckbox } from "./chat.ts";
 import { sharePlanet } from "./sharedPlanets.ts";
@@ -106,7 +106,7 @@ export type Input =
   | { type: "retire" };
 
 export function startGame(setup: GameSetup): GameState {
-  return createGame(setup.seats, setup.config, setup.seed, setup.forcedRoles, setup.startCycle, setup.npcSeed, setup.lineup);
+  return settleSpots(createGame(setup.seats, setup.config, setup.seed, setup.forcedRoles, setup.startCycle, setup.npcSeed, setup.lineup));
 }
 
 /** The single entry point for changing a game. */
@@ -114,7 +114,8 @@ export function applyInput(state: GameState, input: Input): ActionResult {
   const result = applyInputOnly(state, input);
   // Reports last until their problem is fixed, however it got fixed (reports.ts, #444).
   // A Watchman's watching ends when they left their room or a camera went, however that happened (watching.ts, #713).
-  return result.ok ? { ok: true, state: settleWatching(pruneReports(result.state)) } : result;
+  // Bodies, drones and hostiles get their cells last, wherever the input left them (spot.ts, #800).
+  return result.ok ? { ok: true, state: settleSpots(settleWatching(pruneReports(result.state))) } : result;
 }
 
 function applyInputOnly(state: GameState, input: Input): ActionResult {

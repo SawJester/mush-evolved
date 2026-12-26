@@ -1,7 +1,7 @@
 // Grid basics the isometric view's other modules share: the projection, the placed-sprite types,
-// which edges walls stand on, and which cells are walkable. Pure, like the rest of placement.
+// and which edges walls stand on. Pure, like the rest of placement.
 
-import type { RoomLayout, ShipLayout, SliceInfo, TileKind } from "@mush2/shared";
+import type { ShipLayout, SliceInfo, TileKind } from "@mush2/shared";
 
 /** Half the width of one cell's diamond, in pixels (V2DIso.R). */
 export const R = 16;
@@ -87,37 +87,5 @@ export function frameRect(slice: SliceInfo, frame: number) {
     sx: slice.x + (frame % slice.framesX) * slice.width,
     sy: slice.y + Math.floor(frame / slice.framesX) * slice.height,
   };
-}
-
-/**
- * Cells someone can stand on (Grid.isWalkable): floor not covered by a door or
- * by any entity footprint except decals and chairs, and with no wall on it (the
- * original's cells held floor or wall, never both; the map has floor under some
- * walls where rooms meet). Footprints extend from the anchor toward -x/-y
- * (Ship.buildRoomBmp mkDep/mkDoor).
- */
-export function walkableCells(layout: ShipLayout, room: RoomLayout): { x: number; y: number; walkway?: true }[] {
-  const blocked = new Set<string>();
-  for (const t of room.tiles) {
-    const slice = layout.slices[t.slice]!;
-    if (t.kind === "wall") blocked.add(`${t.x},${t.y}`);
-    if (t.kind !== "entity" && t.kind !== "door") continue;
-    if (slice.flags.some((f) => f === "decal" || f === "chair")) continue;
-    const [w, h] = slice.footprint ?? [1, 1];
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) blocked.add(`${t.x - i},${t.y - j}`);
-  }
-  const walkways = new Set(room.tiles.filter((t) => t.kind === "ground" && isWalkway(t.slice, t.frame)).map((t) => `${t.x},${t.y}`));
-  return room.tiles
-    .filter((t) => t.kind === "ground" && !blocked.has(`${t.x},${t.y}`))
-    .map((t) => (walkways.has(`${t.x},${t.y}`) ? { x: t.x, y: t.y, walkway: true as const } : { x: t.x, y: t.y }));
-}
-
-/**
- * Floor art that is a walkway: the plain floor's milky blue strip (`GROUND` frame 1, with its few
- * marked pieces, 2-5) and the deck floor's dark paths with cyan dashes (`GROUND_DECK` from frame 8;
- * 0-7 are its grey plates). `walkPath` prefers them when routes tie.
- */
-export function isWalkway(slice: string, frame: number): boolean {
-  return (slice === "GROUND" && frame >= 1 && frame <= 5) || (slice === "GROUND_DECK" && frame >= 8);
 }
 

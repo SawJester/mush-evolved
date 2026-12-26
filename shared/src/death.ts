@@ -17,6 +17,7 @@ import { isDefaced, logPrivate, logPublic, seesLine, withoutActor } from "./log.
 import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
+import { bodySpot } from "./spot.ts";
 import { removeStatus } from "./statuses.ts";
 import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
@@ -186,7 +187,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   const quarantined = cause === "quarantined";
   // A trade and a quarantine spare the crew the death's toll (morale, sanity, Cold Blooded; owner, 2026-12-05, #616).
   const spared = traded || quarantined;
-  if (!traded) spawnInRoom(state, player.room, CORPSE_ITEM, 1, { of: player.id });
+  const lies = bodySpot(state, player);
+  if (!traded) spawnInRoom(state, player.room, CORPSE_ITEM, 1, { of: player.id, ...(lies && { spot: lies }) });
   if (quarantined) spawnInRoom(state, player.room, FORGOTTEN_SOUL_ITEM, 1);
 
   // Bonds and contamination are void. The dead player's plan claims go with their channels (removeFromChannel, below).

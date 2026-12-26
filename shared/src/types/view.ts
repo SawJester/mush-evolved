@@ -54,6 +54,8 @@ export interface EquipmentView {
 /** An item as a client sees it. */
 export interface ItemView {
   id: ItemId;
+  /** For a body or support drone on a floor: its cell there (#800). */
+  cell?: { x: number; y: number };
   type: ItemTypeId;
   /** For a corpse: whose body it is (the dead are public, and the world already draws them). */
   of?: PlayerId;
@@ -324,6 +326,8 @@ export interface HostileView {
   name?: string;
   hp: number;
   maxHp: number;
+  /** Its cell in the room (#800). */
+  cell?: { x: number; y: number };
   /** Public statuses over its head (`guardian` for the pirate, guard.ts `hostileStatuses`); absent when none. */
   statuses?: string[];
   /** A Mush vermin (owner, 2026-12-08): sent to Mush players only, never to a human. */

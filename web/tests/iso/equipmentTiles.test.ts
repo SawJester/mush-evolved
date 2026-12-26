@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { presumedEquipment, type EquipmentView, type ShipLayout } from "@mush2/shared";
+import { EQUIPMENT_TYPES, placedEquipment, presumedEquipment, type EquipmentView, type ShipLayout } from "@mush2/shared";
 import { shipArt } from "./shipArt.ts";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
 import rooms from "../../../Mush/derived/ship-rooms.json";
 import { equipmentByTileKey, roomAsBuilt, withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
-import { walkableCells } from "../../src/iso/placement.ts";
+import { standSpots, walkableCells } from "../../src/iso/placement.ts";
+import { roomFloor, standingPlaces } from "@mush2/shared/src/floor.ts";
 
 const raw = ({ ...shipArt(), ...JSON.parse(shipMapJson) }) as ShipLayout;
 const layout = withoutBuiltOnly(raw);
@@ -103,5 +104,26 @@ describe("equipment built by a research or project, in rooms you aren't in", () 
     expect(drawn("SICK_BAY")).toContain("drug_dispenser");
     expect(drawn("REFECTORY")).toContain("beat_box");
     expect(drawn("NEXUS_ROOM")).not.toContain("mycoscan");
+  });
+});
+
+describe("the rules' floor (#800)", () => {
+  const cells = (list: readonly { x: number; y: number }[]) => list.map((c) => `${c.x},${c.y}`);
+
+  it("is the one drawn, with the same standing places, whatever has been built", () => {
+    for (const { id, built = [] } of rooms as { id: string; built?: { type: string }[] }[]) {
+      for (let mask = 0; mask < 1 << built.length; mask++) {
+        const extra = built.filter((_, i) => mask & (1 << i)).map(({ type }) => ({ id: `${id}:${type}:1`, type }));
+        const label = [id, ...extra.map((e) => e.type)].join(" ");
+        const state = { equipment: { [id]: extra } };
+        const drawn = roomAsBuilt(roomOf(layout, id), extra);
+        const floor = walkableCells(layout, drawn);
+        expect(cells(roomFloor(state, id)!.cells).sort(), label).toEqual(cells(floor).sort());
+        for (const e of placedEquipment(drawn)) {
+          if (!EQUIPMENT_TYPES[e.type]?.terminal && !EQUIPMENT_TYPES[e.type]?.bed) continue;
+          expect(cells(standingPlaces(state, id, e.id)), `${label}: ${e.id}`).toEqual(cells(standSpots(layout, drawn, e.tile, floor)));
+        }
+      }
+    }
   });
 });

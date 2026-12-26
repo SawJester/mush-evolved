@@ -26,7 +26,7 @@ import type { PlayerState } from "./player.ts";
 import type { ShipStatId } from "../statIds.ts";
 
 /** An item floating in space: an item without a container (and no one's hiding place). */
-export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "installed">;
+export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "installed" | "spot">;
 
 /** The side that won the game (victory.ts). */
 export type Winner = "mush" | "humans";

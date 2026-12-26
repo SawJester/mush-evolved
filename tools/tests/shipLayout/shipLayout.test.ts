@@ -144,7 +144,7 @@ describe("ship-map.json", () => {
   });
 
   it("gives the rules an up-to-date ship-rooms.json (run `npm run ship-layout`)", () => {
-    expect(formatRooms(roomGraph(map))).toBe(readFileSync(resolve(MUSH, "derived/ship-rooms.json"), "utf8"));
+    expect(formatRooms(roomGraph({ ...readArt(), ...map }))).toBe(readFileSync(resolve(MUSH, "derived/ship-rooms.json"), "utf8"));
   });
 
   it("draws only slices and frames that exist, and binds equipment only to slices that exist", () => {

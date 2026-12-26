@@ -13,7 +13,7 @@ import type { RoomScene, RoomSelection, RoomViewProps } from "./roomViewProps.ts
 import type { DoorTrip } from "./walkGoals.ts";
 
 /** The parts of the room that stay live while you walk out of it; the rest is frozen as you last saw it. */
-type LivePart = "hostiles" | "gas" | "brokenDoors" | "doorMoves" | "bubbles" | "flashes";
+type LivePart = "gas" | "doorMoves" | "bubbles" | "flashes";
 type Frozen = Omit<RoomScene, LivePart>;
 
 const NOTHING_REACHABLE = new Set<RoomId>();
@@ -21,7 +21,7 @@ const NOTHING_SELECTED: Pick<RoomSelection, "target" | "door"> = { target: null,
 
 export function RoomView(props: RoomViewProps) {
   const { room, you, selection, snap } = props;
-  const { hostiles, gas, brokenDoors, doorMoves, bubbles, flashes, ...live } = room;
+  const { gas, doorMoves, bubbles, flashes, ...live } = room;
   // The room as last drawn live, and the one being walked out of, if any.
   const last = useRef<Frozen>(live);
   const [leaving, setLeaving] = useState<{ scene: Frozen; with: DoorTrip["with"] } | null>(null);
@@ -59,7 +59,7 @@ export function RoomView(props: RoomViewProps) {
   return (
     <IsoRoom
       {...props}
-      room={{ ...leaving.scene, occupants, hostiles, gas, brokenDoors, doorMoves, bubbles, flashes }}
+      room={{ ...leaving.scene, occupants, gas, doorMoves, bubbles, flashes }}
       you={{ ...you, reachable: NOTHING_REACHABLE }}
       selection={{ ...selection, ...NOTHING_SELECTED }}
       leaving={{ room: room.id, with: leaving.with }}

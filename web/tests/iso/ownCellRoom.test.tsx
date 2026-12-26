@@ -96,6 +96,30 @@ describe("walking to a cell of your own", () => {
   });
 });
 
+describe("bodies, drones and hostile NPCs on the floor (#800)", () => {
+  const all: Changes["room"] = {
+    corpses: [{ id: "body", character: "chun", cell: stands[0]! }],
+    drones: [{ id: "drone", cell: stands[1]! }],
+    hostiles: [{ id: "hostile:1", kind: "pirate", cell: stands[2]! }],
+  };
+
+  it("walks up to equipment on a cell none of them has", () => {
+    const v = view({ room: all });
+    v.update({ you: { actingOn: act(1) } });
+    expect(v.asked()).toHaveLength(1);
+    for (const taken of stands.slice(0, 3)) expect(v.asked()[0]).not.toEqual(taken);
+  });
+
+  it("walks up beside the one acted on, where the server says it is", () => {
+    const v = view({ room: all });
+    v.update({ you: { actingOn: { target: { kind: "hostile", id: "hostile:1" }, n: 1, share: true, party: "stay" } } });
+    const [to] = v.asked();
+    expect(v.asked()).toHaveLength(1);
+    expect(Math.abs(to!.x - stands[2]!.x) + Math.abs(to!.y - stands[2]!.y)).toBeLessThanOrEqual(3);
+    for (const taken of stands.slice(0, 3)) expect(to).not.toEqual(taken);
+  });
+});
+
 describe("clicking a turret's chair", () => {
   const turretRoom = layout.rooms.find((r) => r.id === "LASER_TURRET_A_0")!;
   const turret = placedEquipment(turretRoom).find((e) => e.type === "TURRET_COMMAND")!;

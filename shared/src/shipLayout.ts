@@ -117,8 +117,14 @@ export interface ShipRoom {
   id: string;
   /** Rooms reachable through this room's doors, sorted. */
   doors: string[];
-  /** Equipment drawn in this room (see `placedEquipment`), with the cells of a terminal's chairs (`EquipmentBinding.chairs`). */
-  equipment: { id: string; type: string; chairs?: { x: number; y: number }[] }[];
+  /** Equipment drawn in this room (see `placedEquipment`), with the cells of a terminal's chairs (`EquipmentBinding.chairs`) and the standing places (`standSpots`) at a terminal or bed, best first. */
+  equipment: { id: string; type: string; chairs?: { x: number; y: number }[]; stands?: [x: number, y: number][] }[];
+  /** The cells people can stand on (`walkableCells`), chairs included, before the crew builds anything there (#800). */
+  floor: CellRun[];
+  /** The cells with a chair, on the floor or not. */
+  chairs: CellRun[];
+  /** Built-only equipment the map has a place for (a sofa, the MycoScan): the floor it takes up once built, and where to stand at a bed or terminal. */
+  built?: { type: string; blocks: CellRun[]; stands?: [x: number, y: number][] }[];
 }
 
 /** Mush/derived/ship-art.json: the sprites, generated from tiles.xml. */
