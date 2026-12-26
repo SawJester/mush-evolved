@@ -86,6 +86,15 @@ export function wikiPlantsUrl(lang: string, species?: string): string {
 }
 
 /**
+ * The overview page of one kind of ailment: how it is caught and treated, with a table. Diseases at the section's root
+ * (`/wiki/en/diseases/`), disorders and injuries under it (`/wiki/en/diseases/disorders/`), next to the per-id pages.
+ */
+export function wikiDiseasesUrl(lang: string, kind: "disease" | "disorder" | "injury" = "disease"): string {
+  const sub = kind === "disorder" ? "disorders/" : kind === "injury" ? "injuries/" : "";
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/diseases/${sub}`;
+}
+
+/**
  * An equipment type's page slug (#680): its id lower-cased (`ASTRO_MODULE` → `astro_module`), since equipment ids are
  * upper-case and URL path segments here are not.
  */

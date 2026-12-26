@@ -1,0 +1,63 @@
+---
+// The sources table on the disease and injury overview pages: one row per id, sorted by name, and one disabled
+// checkbox column per way in, ticked from `wikiDiseaseFacts` (the same facts each one's own page shows). A column no
+// row ticks is left out, so each page shows only the sources that apply to its kind.
+import { wikiUrl, type WikiDiseaseSource } from "@mush2/shared";
+import { statusIcon } from "../../../web/src/art/assets.ts";
+import { actionName, diseaseFacts, diseaseName } from "../game.ts";
+
+interface Props {
+  lang: string;
+  ids: readonly string[];
+}
+
+const { lang, ids } = Astro.props;
+const t = (key: string, values?: Record<string, unknown>) => Astro.locals.t(key as never, values as never) as string;
+
+type Column = { label: string; has: (id: string) => boolean };
+const source = (s: WikiDiseaseSource) => (id: string) => diseaseFacts(id).sources.includes(s);
+const columns: Column[] = [
+  { label: t("wiki.col.contagious"), has: (id) => diseaseFacts(id).spread !== undefined },
+  { label: t("wiki.col.incident"), has: source("incident") },
+  { label: t("wiki.col.expedition_event"), has: source("expedition_event") },
+  { label: t("wiki.col.expedition_fight"), has: source("expedition_fight") },
+  { label: actionName(lang, "give_disease"), has: source("bacteriophilia") },
+  { label: t("wiki.col.alien_fruit"), has: source("alien_fruit") },
+  { label: t("wiki.col.spoiled_food"), has: source("spoiled_food") },
+  { label: t("wiki.col.failed_surgery"), has: source("failed_surgery") },
+  { label: t("wiki.col.weapon"), has: (id) => diseaseFacts(id).weapons.length > 0 },
+  { label: t("wiki.col.upgrade"), has: (id) => diseaseFacts(id).upgradedFrom.length > 0 },
+].filter((c) => ids.some(c.has));
+const rows = [...ids].sort((a, b) => diseaseName(lang, a).localeCompare(diseaseName(lang, b), lang));
+---
+
+<p>{t("wiki.tableDesc")}</p>
+<div class="wiki-table-scroll">
+  <table class="wiki-sources">
+    <thead>
+      <tr>
+        <th scope="col">{t("wiki.col.name")}</th>
+        {columns.map((c) => <th scope="col">{c.label}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((id) => (
+          <tr>
+            <th scope="row">
+              <span class="wiki-sources-name">
+                <img src={statusIcon(id)} alt="" />
+                <a href={wikiUrl(lang, "diseases", id)}>{diseaseName(lang, id)}</a>
+              </span>
+            </th>
+            {columns.map((c) => (
+              <td>
+                <input type="checkbox" checked={c.has(id)} disabled aria-label={t("wiki.cellLabel", { name: diseaseName(lang, id), source: c.label })} />
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
