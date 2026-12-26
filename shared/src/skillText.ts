@@ -72,6 +72,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
   sprint: (c) => ({ mp: c.sprinter.extraMpPerConversion, sectors: c.expedition.sprinterSectors }),
   fireman: (c) => ({ ap: c.extinguish.cost.ap }),
   hunt: (c) => ({ cycles: c.logWindow.tracker }),
+  watchman: (c) => ({ cycles: c.logWindow.tracker }),
   survival: (c) => ({ reduction: c.expedition.survivalReduction, steaks: c.expedition.survivalProvision }),
   unconcerned: (c) => ({ bonus: factorPct(c.independent.successFactor) }),
   computer: (c) => ({ points: c.computer.pointsPerDay, factor: c.hack.computerFactor }),

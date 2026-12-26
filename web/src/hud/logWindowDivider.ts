@@ -1,5 +1,5 @@
 // Where the Room tab's history starts (#578): room lines are kept for `view.logWindows.room` cycles (8, 16 with
-// Tracker) and your private lines for `view.logWindows.private` (16). Each start is marked by a thin "Start of …
+// Tracker or as a Watchman by a working camera) and your private lines for `view.logWindows.private` (16). Each start is marked by a thin "Start of …
 // history" line under its cycle's divider, in the modes that show those lines; one combined line when both start at the
 // same cycle. The game's own start (`view.startCycle`) has its own line, in place of any history reaching back to it.
 

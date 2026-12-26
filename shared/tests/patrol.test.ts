@@ -120,25 +120,20 @@ describe("taking off", () => {
     expect(next.ship).toEqual(s.ship);
   });
 
-  it("is secret: the line is in the bay, for whoever is there", () => {
+  it("is public: the line is in the bay, for whoever is there or comes in later", () => {
     const next = mustApply(ship(), "p0", takeoff());
     expect(lines(next, "p1", "patrolTakeoffShip")).toMatchObject([{ room: BAY, params: { name: player(next, "p0").character } }]);
     expect(lines(next, "p2", "patrolTakeoffShip")).toEqual([]);
-    // Unwitnessed, only the pilot has it.
+    // Unwitnessed and with no camera, it is still the bay's history (owner, 2026-12-26).
     const alone = ship();
     player(alone, "p1").room = "LABORATORY";
     const flown = mustApply(alone, "p0", takeoff());
-    expect(flown.log.at(-1)).toMatchObject({ key: "patrolTakeoff", visibleTo: ["p0"] });
+    expect(flown.log.at(-1)).toMatchObject({ key: "patrolTakeoff", room: BAY, visibleTo: "all" });
+    expect(flown.log.at(-1)).not.toHaveProperty("leaked");
     expect(lines(flown, "p1", "patrolTakeoffShip")).toEqual([]);
-  });
-
-  it("a camera in the bay shows it to everyone who comes in later", () => {
-    const s = ship();
-    player(s, "p1").room = "LABORATORY";
-    s.equipment[BAY]!.push({ id: cameraEquipmentId(BAY), type: "CAMERA" });
-    const next = mustApply(s, "p0", takeoff());
-    player(next, "p2").room = BAY;
-    expect(lines(next, "p2", "patrolTakeoffShip")).toHaveLength(1);
+    player(flown, "p1").room = BAY;
+    expect(lines(flown, "p1", "patrolTakeoffShip")).toHaveLength(1);
+    expect(ACTIONS.takeoff.visibility).toBe("public");
   });
 
   it("ends a push the pilot is part of: the person pushed stays in the bay", () => {
@@ -205,7 +200,7 @@ describe("in flight", () => {
 });
 
 describe("landing", () => {
-  it("brings the pilot back to the bay for 2 AP and docks the ship, with a secret line there", () => {
+  it("brings the pilot back to the bay for 2 AP and docks the ship, with a public line there", () => {
     const flying = mustApply(ship(), "p0", takeoff());
     expect(costOf(flying, "p0", land())).toEqual({ ap: flying.config.patrol.land.cost.ap, mp: 0 });
     const s = mustApply(flying, "p0", land());
@@ -215,6 +210,18 @@ describe("landing", () => {
     expect(lines(s, "p1", "patrolLandedShip")).toMatchObject([{ room: BAY, params: { name: player(s, "p0").character } }]);
     expect(lines(s, "p2", "patrolLandedShip")).toEqual([]);
     expect(viewFor(s, "p0").patrolShip).toBeNull();
+  });
+
+  it("is public: unwitnessed, the lines still stay in the bay for whoever comes in later", () => {
+    const s = ship();
+    player(s, "p1").room = "LABORATORY";
+    const flying = mustApply(s, "p0", takeoff());
+    flying.items.push({ id: "cargo", type: "METAL_SCRAPS", at: { kind: "room", id: LONGANE.id } } as GameState["items"][number]);
+    const landed = mustApply(flying, "p0", land());
+    for (const key of ["patrolLandedShip", "patrolUnloaded"]) expect(lines(landed, "p1", key)).toEqual([]);
+    player(landed, "p1").room = BAY;
+    for (const key of ["patrolLandedShip", "patrolUnloaded"]) expect(lines(landed, "p1", key)).toHaveLength(1);
+    expect(ACTIONS.land.visibility).toBe("public");
   });
 
   it("isn't possible from the ground", () => {

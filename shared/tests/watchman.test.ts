@@ -260,17 +260,15 @@ describe("what a Watchman sees", () => {
     expect(v.log.every((e) => e.room === undefined || e.room === HOME || e.room === AWAY || e.visibleTo !== "all")).toBe(true);
   });
 
-  it("sees move directions and 16 cycles there as a Tracker, and neither at home without the skill", () => {
+  it("sees move directions and 16 cycles there and at home as a Tracker", () => {
     const s = clone(watching());
     for (const room of [HOME, AWAY]) logPublic(s, room, "left", { name: player(s, "p1").character, room: THIRD });
-    const lines = () => viewFor(s, "p0").log;
-    expect(lines().find((e) => e.room === AWAY && e.key === "left")?.params?.room).toBe(THIRD);
-    expect(lines().some((e) => e.room === HOME && e.key === "leftRoom" && e.params?.room === undefined)).toBe(true);
+    const seen = (room: RoomId) => viewFor(s, "p0").log.find((e) => e.room === room && e.key === "left")?.params?.room;
+    expect([seen(HOME), seen(AWAY)]).toEqual([THIRD, THIRD]);
     s.cycle += s.config.logWindow.tracker - 1;
-    expect(lines().some((e) => e.room === AWAY && e.key === "left")).toBe(true);
-    expect(lines().some((e) => e.room === HOME && e.key === "leftRoom")).toBe(false);
+    expect([seen(HOME), seen(AWAY)]).toEqual([THIRD, THIRD]);
     s.cycle += 1;
-    expect(lines().some((e) => e.room === AWAY && e.key === "left")).toBe(false);
+    expect([seen(HOME), seen(AWAY)]).toEqual([undefined, undefined]);
   });
 
   it("sees no private or unrevealed line, private status, hidden item or role there, nor anything of an unwatched room", () => {
@@ -326,6 +324,66 @@ describe("what a Watchman sees", () => {
     expect(mergeLogRead(s, player(s, "p0"), none, { [scope]: 1 }).raised).toEqual({ [scope]: 1 });
     const over = act(s, "p0", STOP);
     expect(mergeLogRead(over, player(over, "p0"), none, { [scope]: 1 }).raised).toEqual({});
+  });
+});
+
+// Owner, 2026-12-26: the Tracker's sight also holds where the Watchman stands, watching or not.
+describe("a Watchman in a room with a camera", () => {
+  /** p1 left HOME for THIRD, took off in a ship, and stands at the door they came in by; p0 isn't watching anything. */
+  function home(): GameState {
+    const s = ship();
+    const name = player(s, "p1").character;
+    logPublic(s, HOME, "left", { name, room: THIRD });
+    logPublic(s, HOME, "patrolTakeoff", { name, room: "made_up_ship" });
+    player(s, "p1").spot = { kind: "door", door: THIRD };
+    return s;
+  }
+  /** What p0 learns of p1's moves: the log lines' rooms, the door they stand at, and the log window. */
+  const sight = (s: GameState) => {
+    const v = viewFor(s, "p0");
+    return {
+      moves: v.log.filter((e) => e.room === HOME && /^(left|patrolTakeoff)/.test(e.key)).map((e) => [e.key, e.params?.room]),
+      spot: v.players.find((p) => p.id === "p1")?.spot,
+      window: v.logWindows.room,
+    };
+  };
+  const plain = (s: GameState) => ({ moves: [["leftRoom", undefined], ["patrolTakeoffShip", undefined]], spot: undefined, window: s.config.logWindow.cycles });
+
+  it("sees moves, ships, door spots and 16 cycles as a Tracker", () => {
+    const s = home();
+    expect(sight(s)).toEqual({ moves: [["left", THIRD], ["patrolTakeoff", "made_up_ship"]], spot: { kind: "door", door: THIRD }, window: s.config.logWindow.tracker });
+    s.cycle += s.config.logWindow.tracker - 1;
+    expect(sight(s).moves).toHaveLength(2);
+    s.cycle += 1;
+    expect(sight(s).moves).toEqual([]);
+  });
+
+  it("sees none of it with the camera broken or missing, or without the skill", () => {
+    const broken = home();
+    cameraIn(broken, HOME).broken = true;
+    const none = home();
+    none.equipment[HOME] = none.equipment[HOME]!.filter((e) => e.type !== CAMERA_EQUIPMENT);
+    const unskilled = home();
+    player(unskilled, "p0").skills = [];
+    for (const s of [broken, none, unskilled]) expect(sight(s)).toEqual(plain(s));
+  });
+
+  it("keeps a private line from another room undirected", () => {
+    const s = home();
+    logPrivate(s, "p0", "left", { name: player(s, "p0").character, room: THIRD });
+    s.log.at(-1)!.room = AWAY;
+    expect(viewFor(s, "p0").log.at(-1)).toMatchObject({ key: "leftRoom", room: AWAY });
+    expect(viewFor(s, "p0").log.at(-1)?.params?.room).toBeUndefined();
+  });
+
+  it("ends with their death, whatever becomes of the camera", () => {
+    const s = home();
+    player(s, "p0").alive = false;
+    player(s, "p0").deathCutoff = { room: HOME, log: s.nextLogId, chat: 0 };
+    const before = viewFor(s, "p0");
+    expect(sight(s)).toEqual(plain(s));
+    cameraIn(s, HOME).broken = true;
+    expect(viewFor(s, "p0").log).toEqual(before.log);
   });
 });
 

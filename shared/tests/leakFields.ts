@@ -161,7 +161,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   expoPlans: { reach: "own", test: "expeditions.test.ts", note: "Expo Plan's sectors per skill (expoPlan.ts). A Traitor plan would out a Mush; any plan says which skills you hold." },
   enteredFrom: { reach: "never", test: "guard.test.ts", note: "Only the server reads it, to block doors while a guardian is in the room; the allowed moves already reflect it." },
   enteredRoomAt: { reach: "never", test: "leaks.test.ts", note: "Server ms when the body entered its current room, for Terrence's 30s wheelchair helper timer." },
-  spot: { reach: "room", test: "leaks.test.ts", note: "A door spot (the door they came in by) only to a Tracker in the room (owner, 2026-11-21; logWindow.test.ts). Sitting on a turret's chair, as the character on that turret, to gunners anywhere (`hunters.gunners`, owner, 2026-12-10; hunters.test.ts)." },
+  spot: { reach: "room", test: "leaks.test.ts", note: "A door spot (the door they came in by) only to a Tracker in the room (owner, 2026-11-21; logWindow.test.ts), or a Watchman seeing it through a working camera (#713; watchman.test.ts). Sitting on a turret's chair, as the character on that turret, to gunners anywhere (`hunters.gunners`, owner, 2026-12-10; hunters.test.ts)." },
   pushedBy: { reach: "room", test: "leaks.test.ts", note: "Also as the public `accommodated` status." },
   accommodationOffers: { reach: "own", test: "leaks.test.ts", note: "The offers themselves are public room log lines." },
   mp: { reach: "own", test: "leaks.test.ts" },

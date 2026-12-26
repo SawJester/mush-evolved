@@ -4,7 +4,7 @@ import { criticalChoiceRefusal, type CriticalChoice, isCriticalChoice, leaveBehi
 import { damage, withEndDeferred } from "../death.ts";
 import { hullLostGlory } from "../glory.ts";
 import { destroyPatrolShip, destroyShip } from "../hunters.ts";
-import { logPrivate, logSecret } from "../log.ts";
+import { logPrivate, logPublic } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
 import { cleanManoeuvreChance } from "../modifiers.ts";
 import { canTakeoff, dockedHere, groundedBy, interfaceId, PATROL_SHIPS, type PatrolShip } from "../patrol.ts";
@@ -20,12 +20,12 @@ export type TakeoffActionData = { type: "takeoff"; equipment: string; critical?:
 /**
  * Take off in a docked patrol ship or the Pasiphae from its interface in the bay (owner, 2026-10-24, docs/plans/archive/patrol.md):
  * 2 AP, always works, and moves the pilot alone into the ship's room. Gated by NERON's piloting crew lock unless the
- * actor is a Pilot or has `freeHacking` (owner, 2026-11-21). Secret: the line goes in the bay before the pilot leaves,
- * so whoever is there (or a camera) sees it. A push the pilot is part of ends. Critical items stay in the bay (critical.ts,
+ * actor is a Pilot or has `freeHacking` (owner, 2026-11-21). Public: the line goes in the bay's history, seen or not
+ * (owner, 2026-12-26; it was secret). A push the pilot is part of ends. Critical items stay in the bay (critical.ts,
  * #517): a Mush may send `critical: "keep"`, a human may not.
  */
 export class TakeoffAction extends Action<TakeoffActionData> {
-  override visibility: ActionVisibility = "secret";
+  override visibility: ActionVisibility = "public";
 
   constructor() {
     super("takeoff", { equipment: isString, critical: isCriticalChoice });
@@ -55,7 +55,7 @@ export class TakeoffAction extends Action<TakeoffActionData> {
   override apply(state: GameState, player: PlayerState, target: TakeoffActionData): void {
     const ship = PATROL_SHIPS.find((s) => interfaceId(s) === target.equipment)!; // checked, so it exists
     endPushToLeave(state, player);
-    logSecret(state, player.id, "patrolTakeoff", { name: player.character, room: ship.id });
+    logPublic(state, player.room, "patrolTakeoff", { name: player.character, room: ship.id });
     state.patrolShips[ship.id]!.out = true;
     recordStat(state, player, "patrol_takeoffs");
     if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");

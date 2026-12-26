@@ -2920,7 +2920,7 @@
       "persistent": "Acción: Determinación (Privada) - Una vez por día, gratis, tu próxima acción que pueda fallar tiene un {{chance}} % de probabilidad de éxito.",
       "robotics": "Empieza con el plano de un dron.\nPuede mejorar los drones con Restos de metal.",
       "paranoid": "Empieza con una Cámara.\nPuede instalar y desinstalar cámaras gratis.",
-      "watchman": "Acción: Mirar una cámara (Privada) - Desde una sala con una cámara en funcionamiento, puedes observar cualquier otra sala que tenga una y usar su chat. Tus mensajes allí van firmados por la cámara.",
+      "watchman": "En las salas con una cámara en funcionamiento, puedes ver los registros de hasta {{cycles}} ciclos atrás.\nEn las salas con una cámara en funcionamiento, puedes ver de dónde vienen y adónde van los compañeros.\nEn las salas con una cámara en funcionamiento, puedes ver qué naves usan los compañeros para despegar y aterrizar.\nAcción: Mirar una cámara (Privada) - Desde una sala con una cámara en funcionamiento, puedes observar cualquier otra sala que tenga una.\n  Mientras observas una sala, puedes usar su chat; tus mensajes allí van firmados por la cámara.",
       "caffeinomaniac": "Ganas {{ap}} :ap: adicionales cuando tomas un Café.",
       "physicist": "+{{points}} :pilgred_ap: por día.\nBonificación en las reparaciones de PILGRED.",
       "apprentice": "Acción: Aprendizaje (Privada) - Una vez por partida, por {{ap}} :ap:, copia una habilidad de un compañero presente en la sala.",
