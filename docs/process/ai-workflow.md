@@ -10031,3 +10031,9 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 - **Fixes:** `ship-rooms.json` holds the unbuilt floor plus what each built-only piece takes up, and `roomFloor` takes the room's equipment. Lying down gives up your cell. Terminal chairs and standing places are given out only when nothing holds their cell.
 - **What worked:** a test in `web` compares the rules' floor and standing places with the drawn room for every combination of built pieces. The earlier tests used the rules' floor alone, so they couldn't see the mismatch.
 - **Changed test:** one from #192 said standing on a chair's cell doesn't take the chair; under #800 the first on a cell keeps it.
+
+### 2026-12-25: Hostile NPCs and broken doors stay with the room you walk out of (#857)
+
+- **Bug:** during the walk to the door, the room view froze the old room's people and things but drew the new room's hostile NPCs and broken doors in it.
+- **Fix:** both are now frozen with the rest of the room in `RoomView`. Mass Mushification gas stays live, as the issue asks.
+- **Tests:** the freeze test from #856 had listed both as live, so it now expects the opposite, and a new test covers the switch at the doorway. Not checked in a browser.
