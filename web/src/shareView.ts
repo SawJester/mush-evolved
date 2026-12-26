@@ -21,6 +21,8 @@ export function shareUnchanged<T>(prev: unknown, next: T): T {
     });
     return (same ? prev : out) as T;
   }
+  // A set has no keys to compare. Views have none (they are JSON); the room model does (iso/roomModel.ts).
+  if (next instanceof Set) return prev instanceof Set && prev.size === next.size && [...next].every((v) => prev.has(v)) ? (prev as T) : next;
   if (isObject(next)) {
     if (!isObject(prev)) return next;
     const keys = Object.keys(next);

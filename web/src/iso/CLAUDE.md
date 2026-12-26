@@ -13,10 +13,13 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   `neighborRooms` and `hitTest`). `placement.ts` re-exports the public names of the other three,
   so callers import everything from it; the three never import `placement.ts`, so there's no cycle.
   `shipLayout.ts` fetches the layout JSON and maps atlas sheets to image URLs.
-- One way in (#856): the rest of the client renders `RoomView` (`RoomView.tsx`) and never imports from `IsoRoom.tsx`. Its props are
+- One way in (#856): the rest of the client renders `RoomView` (`RoomView.tsx`) and never imports from `IsoRoom.tsx` (lint fails if it does, `biome.json`). Its props are
   `RoomViewProps` (`roomViewProps.ts`), in groups: `room`, `ship`, `you`, `camera`, `selection` and `on` (the callbacks).
   `GameView` passes the groups inline, so they are new objects every render: `IsoRoom` unpacks them first, and a memo or effect
   depends on the values, never on a group. A new prop goes in a group; one in `room` is frozen during a walk out unless it is in `RoomView`'s `LivePart`.
+- What comes from the `PlayerView` is worked out in `roomModel` (`roomModel.ts`, pure and unit tested: the `room` and `ship` groups),
+  not in `GameView`, which adds only what plays once (bubbles, door moves, gas, flashes). `useRoomModel` keeps every part an update
+  didn't change (`shareUnchanged`), so the scene isn't rebuilt for it: put plain data and sets in the model, never a `Map` or a function.
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
   pure and unit tested): each sprite's image frame, position, flips, animation, and its effect by

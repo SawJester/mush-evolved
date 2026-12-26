@@ -10037,3 +10037,10 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 - **Bug:** during the walk to the door, the room view froze the old room's people and things but drew the new room's hostile NPCs and broken doors in it.
 - **Fix:** both are now frozen with the rest of the room in `RoomView`. Mass Mushification gas stays live, as the issue asks.
 - **Tests:** the freeze test from #856 had listed both as live, so it now expects the opposite, and a new test covers the switch at the doorway. Not checked in a browser.
+
+### 2026-12-25: The room view's data out of GameView, and lint for its boundary (#842, steps 4 and 5)
+
+- **What changed:** `roomModel` (`web/src/iso/roomModel.ts`, pure) builds the `room` and `ship` props from the `PlayerView`; `GameView` adds only what plays once. Biome bans importing `IsoRoom` outside `web/src/iso/`.
+- **Assistant's choices:** instead of a key per set, `useRoomModel` runs the whole model through `shareUnchanged`, so people and things also keep their identity across an update that doesn't change them. `shareUnchanged` compared only keys, which would have made any two sets equal, so it now compares sets by content.
+- **What worked:** a throwaway test recorded the props `GameView` passes for 80 made-up views (cameras, observers, wheelchairs, bodies, fires) before and after: no difference. A probe file in each folder showed that the Pixi, server and `IsoRoom` bans apply where they should; an override replaces the whole rule, so `lobby/pixi` needed the new ban repeated.
+- **Measured:** `npm run perf` with 8 moves was the same before and after, within noise.

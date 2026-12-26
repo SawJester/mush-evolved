@@ -123,6 +123,13 @@
 											"pixi.js/*"
 										],
 										"message": "Pixi stays behind the renderer seams, in web/src/iso/pixi/ and web/src/lobby/pixi/ (see web/src/iso/CLAUDE.md)."
+									},
+									{
+										"group": [
+											"**/IsoRoom",
+											"**/IsoRoom.tsx"
+										],
+										"message": "Use RoomView (web/src/iso/RoomView.tsx), the room view's one way in; IsoRoom is private to web/src/iso/ (#842)."
 									}
 								]
 							}
@@ -133,7 +140,65 @@
 		},
 		{
 			"includes": [
-				"web/src/iso/pixi/**",
+				"web/src/iso/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"@mush2/server",
+											"@mush2/server/**",
+											"!@mush2/server/api"
+										],
+										"message": "web talks to the server over the protocol only, except for the site API's type (@mush2/server/api, types only, #324)."
+									},
+									{
+										"group": [
+											"pixi.js",
+											"pixi.js/*"
+										],
+										"message": "Pixi stays behind the renderer seams, in web/src/iso/pixi/ and web/src/lobby/pixi/ (see web/src/iso/CLAUDE.md)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"web/src/iso/pixi/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"@mush2/server",
+											"@mush2/server/**",
+											"!@mush2/server/api"
+										],
+										"message": "web talks to the server over the protocol only, except for the site API's type (@mush2/server/api, types only, #324)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
 				"web/src/lobby/pixi/**"
 			],
 			"linter": {
@@ -150,6 +215,13 @@
 											"!@mush2/server/api"
 										],
 										"message": "web talks to the server over the protocol only, except for the site API's type (@mush2/server/api, types only, #324)."
+									},
+									{
+										"group": [
+											"**/IsoRoom",
+											"**/IsoRoom.tsx"
+										],
+										"message": "Use RoomView (web/src/iso/RoomView.tsx), the room view's one way in; IsoRoom is private to web/src/iso/ (#842)."
 									}
 								]
 							}

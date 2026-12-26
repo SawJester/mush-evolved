@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type PrivateChannelId, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, GRAVEYARD_CHANNEL, needsLaunchChoice, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type PrivateChannelId, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { DOUBLE_PRESS_MS } from "./hud/DoublePress.tsx";
@@ -44,15 +44,15 @@ import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
 import { ServerClockContext, serverTime, type ServerClock } from "./hud/serverClock.ts";
-import { shipPace, type Corpse, type Drone, type Hostile, type Occupant, type ScenePoint } from "./iso/scene.ts";
+import type { ScenePoint } from "./iso/scene.ts";
 import { CAMERA_ICON, FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
 import { RoomView } from "./iso/RoomView.tsx";
 import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
+import { useRoomModel } from "./iso/useRoomModel.ts";
 import { useFogDepth } from "./fogDepth.ts";
 import { useSpeechBubbles } from "./scene/useSpeechBubbles.ts";
-import type { Bar } from "./scene/ActionBar.tsx";
 import { WakeUpAnnouncement } from "./WakeUp.tsx";
 import { useNames } from "./i18n/names.ts";
 import { Minimap } from "./scene/Minimap.tsx";
@@ -70,7 +70,7 @@ import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
 import { useGas } from "./fx/useGas.ts";
 import { allPeople } from "./viewPeople.ts";
-import { cameraView } from "./cameraView.ts";
+import { seenView, watchedRoom } from "./cameraView.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
 
@@ -151,8 +151,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   // Watching another room through its camera (Watchman, #713): the room view shows that room (`seen`), as an observer's,
   // since you aren't in it; everything else stays yours, and acting ends the watching.
-  const camera = observer ? null : (view.watching ?? null);
-  const seen = useMemo(() => (camera ? cameraView(view, camera) : view), [view, camera]);
+  const camera = watchedRoom(view, observer);
+  const seen = useMemo(() => seenView(view, observer), [view, observer]);
   const seenRoom = seen.you.room;
   const selfless = observer || camera !== null;
   // Switching to a camera, between two or back is no walk: everyone is drawn where they are.
@@ -365,44 +365,15 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   /** Flying a patrol ship: the cockpit takes the room view. */
   const inCockpit = !observer && view.patrolShip !== null && view.patrolShip !== undefined && view.expedition?.report === undefined;
   const inRoom = observer || (you.alive && !inCockpit && !inExpeditionScreen);
-  // Someone pushing a wheelchair walks behind the person in it, who can't walk off; the room view knows no more than that.
-  const pushing = new Map(allPeople(view, observer).flatMap((p) => (p.pushedBy !== undefined ? [[p.pushedBy, p.id] as const] : [])));
-  const occupant = (p: { id: string; isBot: boolean; character: CharacterId; statuses: string[]; busy?: Bar; lying?: string; spot?: Spot; pushedBy?: string }): Occupant => {
-    const isSelf = !observer && p.id === you.id;
-    const busy = isSelf && you.current ? { bar: you.current, label: names.action(you.current.action.type) } : p.busy && { bar: p.busy };
-    return {
-      id: p.id,
-      name: names.character(p.character),
-      isBot: p.isBot,
-      character: p.character,
-      you: isSelf,
-      ...((isSelf ? you.lyingIn : p.lying) && { lying: isSelf ? you.lyingIn : p.lying }),
-      ...(p.spot && { spot: p.spot }),
-      ...(pushing.has(p.id) && { follows: pushing.get(p.id)! }),
-      ...(p.pushedBy !== undefined && { rooted: true }),
-      statuses: isSelf ? view.statuses : p.statuses,
-      ...(busy && { busy }),
-    };
-  };
-  // Where the view places other people outside your room (everyone with ACTOPI on, nobody with it off).
-  const nearby: Partial<Record<RoomId, Occupant[]>> = {};
-  for (const p of view.players) if (p.room !== undefined && p.room !== seenRoom) (nearby[p.room] ??= []).push(occupant(p));
+  const model = useRoomModel(view, observer);
   // Only the watched room's lines, so your own room's moves and gas don't play in it.
   const seenLog = useMemo(() => (camera ? view.log.filter((e) => e.room === camera.room) : view.log), [view.log, camera]);
   // Who just came in or went out, and through which door (they walk through it). Nobody, when snapping.
   const doorMoves = snapWalks ? NO_DOOR_MOVES : recentDoorMoves(seenLog, view.players, serverTime(clock, Date.now()));
-  // Corpses on the floor here, drawn lying down. Whose body each is comes from the view (`ItemView.of`).
-  const corpses: Corpse[] = seen.roomItems
-    .filter((i) => i.type === CORPSE_ITEM)
-    .map((i) => ({ id: i.id, character: allPeople(view, observer).find((p) => p.id === i.of)?.character, ...(i.cell && { cell: i.cell }) }));
-  // Support drones on the floor here (#411), floating over their shadows.
-  const drones: Drone[] = seen.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id, ...(i.cell && { cell: i.cell }) }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
   const flashes = useDamageFlashes(seen, snapWalks, selfless);
   // A Mass Mushification fills your room with gas for a few seconds.
   const gas = useGas(seenLog, clock, snapWalks);
-  // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
-  const hostiles: Hostile[] = seen.hostiles.map(({ id, kind, name, statuses, cell }) => ({ id, kind, ...(cell && { cell }), ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
   // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
   // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.
@@ -502,15 +473,9 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     if (!trackable) closeTrackers(false);
   }, [trackable, closeTrackers]);
   const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, seenRoom) ?? null : null;
-  const brokenDoors = useMemo(() => new Set(seen.doors.filter((d) => d.broken).map((d) => d.to)), [seen.doors]);
-  // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
   const brokenEquipment = useMemo(() => reportedBrokenEquipment(view.alerts), [view.alerts]);
   // The minimap shows every broken door you know of: your room's, reported ones and the piston sensors' (#330).
   const mapBrokenDoors = [...new Set([...knownBrokenDoors(view), ...knownBrokenDoors(seen)])];
-  const reportedKey = view.alerts.reports.flatMap((r) => (r.kind === "equipment" ? [r.id] : [])).join(",");
-  const reportedBroken = useMemo(() => new Set(reportedKey ? reportedKey.split(",") : []), [reportedKey]);
-  const burningKey = view.burningRooms.join(",");
-  const burningRooms = useMemo(() => new Set(burningKey ? (burningKey.split(",") as RoomId[]) : []), [burningKey]);
 
   // The Superkube's options (#170): a cheat input, so only while cheats are allowed, and never in a replay.
   const canKube = cheatsAllowed && !readOnly && !watching;
@@ -745,35 +710,13 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 titleId={roomTitleId}
                 snap={snapWalks || cameraSwitched}
                 room={{
-                  id: seenRoom,
-                  occupants: allPeople(view, selfless)
-                    .filter((p) => p.alive && p.room === seenRoom)
-                    .sort((a, b) => a.id.localeCompare(b.id))
-                    .map(occupant),
-                  nearby,
-                  corpses,
-                  drones,
-                  hostiles,
-                  equipment: seen.roomEquipment,
-                  onFire: seen.roomOnFire,
+                  ...model.room,
                   gas,
-                  defaced: seen.roomDefaced,
-                  brokenDoors,
                   doorMoves,
                   bubbles,
                   flashes,
                 }}
-                ship={{
-                  reportedBroken,
-                  burningRooms,
-                  pilgredRepaired: view.pilgredRepaired,
-                  humanTankFull: view.humanTankFull,
-                  projects: view.projects,
-                  research: view.research,
-                  pace: shipPace(view.navigation, view.launched !== null),
-                  planet: view.launched ? null : orbitImage(view.navigation.orbitPicture),
-                  turn: view.navigation.lastTurn,
-                }}
+                ship={model.ship}
                 you={{
                   reachable: seenReachable,
                   actingOn: selfless ? null : actingOn,
