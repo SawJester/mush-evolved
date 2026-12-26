@@ -10158,3 +10158,7 @@ Nine candidate lines, matched to our features by name only, were checked against
 
 - **Decided by the owner:** the liquid map line is public, as in eMush, though Claude suggested private because it tells the room the scan worked; deleting a planet is no longer silent; the goods line names Front Storage; the oxygen capsule and Mush trap lines get stories of their own.
 - **Needed correction:** Claude's first test for a Nimble officer gave the player a skill id that doesn't exist, so it passed without testing anything. It now asserts that the officer is Nimble.
+
+## 2026-12-26: The ID card's name is no longer a button
+
+The desktop ID card's name was a second button for opening yourself in Inspect, beside the portrait that does the same. The owner disliked its spacing, so the name is plain text again, as on phones; the portrait still opens Inspect.

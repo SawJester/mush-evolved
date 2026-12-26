@@ -1,6 +1,6 @@
 // Everything about you on desktop, as a HUD over the room view's top-left corner: your ID card (UI coherence step 7), a
-// header band in your faction's colour, then a button that opens you in the inspect panel (your portrait, given name and the
-// titles you hold, nothing when you hold none). At half size and split off by dividers: AP and MP to the right of the name,
+// header band in your faction's colour, then your portrait (a button that opens you in the inspect panel) beside your given
+// name and the titles you hold (nothing when you hold none). At half size and split off by dividers: AP and MP to the right of the name,
 // with your other resources (satiety first, as on phones) in a row under MP, and HP and morale in one row across the foot. On phones the
 // summary lives in the top bar instead (PlayerSummary). Items are in the room view's InventoryOverlay.
 
@@ -36,9 +36,7 @@ export const SelfHud = memo(function SelfHud({ view, onInspect }: { view: Player
             </button>
           </Hint>
           <div className="id-fields">
-            <button type="button" className="id-name-btn" aria-label={t(($) => $.inspect.self, { character: name })} onClick={onInspect}>
-              <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
-            </button>
+            <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
             <IdBadges view={view} />
           </div>
         </div>
