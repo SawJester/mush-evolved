@@ -10005,3 +10005,7 @@ A code review and a leak check of the uncommitted work. The leak check found not
 ### 2026-12-25: Spectators eight cycles behind ([#845](https://github.com/nearbear/mush-evolved/issues/845))
 
 The owner raised the public spectating delay from four cycles to eight (24 hours at the default cycle length): `SPECTATOR_DELAY_CYCLES`, plus the texts, tests and docs that spelled the number out. Found on the way: on a ship already running, a longer delay moves the delayed clock back past the stored camera's time, which would have held the camera on its room for up to 12 hours. A stored camera from after the delayed state is now ignored and picked again.
+
+### 2026-12-25: Flaky back-button dialog test
+
+`backButtonDialogs.test.tsx` sometimes failed in a full run with the closed dialog still on screen. The hook was right: the test's `settle` waited a fixed 30ms, too short on a busy machine for the pop, the render and Base UI's frame before it unmounts the popup. Running it beside 64 CPU-burning loops reproduced it (5 of 6 runs failed). `settle` now waits five rounds of an animation frame and a timer, in both back-button test files, and 6 of 6 runs passed under the same load.

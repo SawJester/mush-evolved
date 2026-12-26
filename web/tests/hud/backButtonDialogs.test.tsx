@@ -34,7 +34,11 @@ import { TerminalDialog } from "../../src/hud/TerminalDialog.tsx";
 import { moveToEquipment, sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 /** Lets the hook's timer and jsdom's asynchronous history run. */
-const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 30)));
+const settle = async () => {
+  // Rounds, not a fixed time: each lets one more step run (a pop, a render, Base UI's frame before it unmounts a closed
+  // dialog), however slow the machine is.
+  for (let i = 0; i < 5; i++) await act(() => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0))));
+};
 const back = async () => {
   act(() => history.back());
   await settle();
