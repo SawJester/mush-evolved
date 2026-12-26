@@ -344,13 +344,13 @@ export function timeSpan(index: Index): { start: number; end: number } | null {
   return { start: first.from, end: last.to };
 }
 
-/** Where each day after the first begins on the timeline: the times of the chunks that are a day's first cycle. */
+/** Where each day begins on the timeline (the first at its start): the times of the chunks that are a day's first cycle. */
 export function dayStarts(index: Index, config: Pick<GameConfig, "cyclesPerDay">): { day: number; at: number }[] {
   const span = timeSpan(index);
   if (!span) return [];
-  return index.chunks.flatMap((c) => {
+  return index.chunks.flatMap((c, n) => {
     const d = dayOf({ cycle: c.cycle, config });
-    return d.cycleOfDay === 1 && c.from > span.start && c.from < span.end ? [{ day: d.day, at: c.from }] : [];
+    return n === 0 || (d.cycleOfDay === 1 && c.from > span.start && c.from < span.end) ? [{ day: d.day, at: c.from }] : [];
   });
 }
 
@@ -393,6 +393,100 @@ export function seqAtTime(index: Index, chunks: Readonly<Record<number, Pick<Loa
 export function glideAt(from: number, to: number, ms: number, elapsed: number): number {
   if (ms <= 0) return to;
   return from + (to - from) * Math.min(1, Math.max(0, elapsed / ms));
+}
+
+// ---- The timeline's visible range (#804) -------------------------------------------
+
+/** A range of game time: the whole game (`timeSpan`), or the part of it the timeline shows. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/** The closest zoom: about a minute of game time across the timeline. */
+export const MIN_WINDOW_MS = 60_000;
+
+/** The shortest range the timeline shows of a game: a minute, or all of a shorter game. */
+export const minWindow = (span: Span): number => Math.min(MIN_WINDOW_MS, span.end - span.start);
+
+/** A range of `length` from `start`, moved to lie within `span`, in whole ms. */
+function windowAt(span: Span, start: number, length: number): Span {
+  const from = Math.round(Math.min(Math.max(start, span.start), span.end - length));
+  return { start: from, end: Math.min(span.end, from + Math.round(length)) };
+}
+
+/**
+ * Zoom: the range `factor` times as long, with the time at fraction `from` of the old one at fraction `to` of the new
+ * (the same place for a wheel or a button; a pinch's middle also moves). Held within the game and the closest zoom.
+ */
+export function zoomWindow(win: Span, span: Span, factor: number, from: number, to = from): Span {
+  const length = win.end - win.start;
+  const next = Math.min(span.end - span.start, Math.max(minWindow(span), length * factor));
+  return windowAt(span, win.start + from * length - to * next, next);
+}
+
+/** The range moved by `ms`, stopping at the game's ends. */
+export function panWindow(win: Span, span: Span, ms: number): Span {
+  return windowAt(span, win.start + ms, win.end - win.start);
+}
+
+export const inWindow = (win: Span, t: number): boolean => t >= win.start && t <= win.end;
+
+/** The range moved to have `t` in its middle, as far as the game's ends allow. */
+export function centerWindow(win: Span, span: Span, t: number): Span {
+  const length = win.end - win.start;
+  return windowAt(span, t - length / 2, length);
+}
+
+/** The range that shows `t`: the same one when it already does. */
+export function followWindow(win: Span, span: Span, t: number): Span {
+  return inWindow(win, t) ? win : centerWindow(win, span, t);
+}
+
+/** How near an end (a share of the range) a drag starts panning. */
+const EDGE_ZONE = 0.05;
+
+/** How hard a drag at fraction `at` of the range pulls it along: 0 away from the ends, up to -1 at the start and 1 at the end. */
+export function edgePull(at: number): number {
+  if (at < EDGE_ZONE) return Math.max(-1, at / EDGE_ZONE - 1);
+  if (at > 1 - EDGE_ZONE) return Math.min(1, (at - 1) / EDGE_ZONE + 1);
+  return 0;
+}
+
+/**
+ * The day labels that fit, and each one's left edge in px, on a timeline `width` px wide with labels up to `label` px
+ * wide. A label starts at its notch, or is pushed in from the end. Which ones are left out depends on the zoom and not
+ * on where the range is, so panning doesn't make them flicker, except for one pushed into its neighbour at the end.
+ */
+export function fitLabels(days: readonly { day: number; at: number }[], win: Span, width: number, label: number, gap: number): { day: number; left: number }[] {
+  if (width < label || label <= 0) return [];
+  const scale = width / (win.end - win.start);
+  const fit: { day: number; left: number }[] = [];
+  let kept = Number.NEGATIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  for (const { day, at } of days) {
+    if ((at - kept) * scale < label + gap) continue;
+    kept = at;
+    if (!inWindow(win, at)) continue;
+    const left = Math.min(width - label, (at - win.start) * scale);
+    if (left < right + gap) continue;
+    fit.push({ day, left });
+    right = left + label;
+  }
+  return fit;
+}
+
+/** The least room between two cycles' notches, in px: closer together, none are drawn. */
+const CYCLE_NOTCH_GAP = 24;
+
+/** The times to mark as cycles' starts in the range (a day's first has its own notch): none until zoomed in enough to tell them apart. */
+export function cycleNotches(index: Index, days: readonly { at: number }[], win: Span, width: number): number[] {
+  const span = timeSpan(index);
+  if (!span) return [];
+  const apart = ((span.end - span.start) / index.chunks.length) * (width / (win.end - win.start));
+  if (apart < CYCLE_NOTCH_GAP) return [];
+  const taken = new Set(days.map((d) => d.at));
+  return index.chunks.map((c) => c.from).filter((at) => inWindow(win, at) && !taken.has(at));
 }
 
 // ---- Labels ----------------------------------------------------------------------

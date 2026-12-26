@@ -10162,3 +10162,17 @@ Nine candidate lines, matched to our features by name only, were checked against
 ## 2026-12-26: The ID card's name is no longer a button
 
 The desktop ID card's name was a second button for opening yourself in Inspect, beside the portrait that does the same. The owner disliked its spacing, so the name is plain text again, as on phones; the portrait still opens Inspect.
+
+## 2026-12-26: Replay timeline zoom and day labels (#804)
+
+The timeline now shows a range of the game, from all of it down to a minute, with a label on each day and, zoomed in, a notch per cycle. The range maths are pure functions with tests; the wheel, pinch and edge panning were driven in a real Chromium page around the transport alone.
+
+- **Found while building:** zoomed in, an arrow key's move is shorter than the wait for the next input, so the thumb would have snapped back and never got there. The timeline now keeps the time the keys reached until the next input. It also handles the keys itself, since the slider library stops at the visible range's ends.
+- **Claude's choices:** when the thumb is out of view the buttons zoom around the middle; the range re-centres on a thumb that leaves it; the first finger of a pinch seeks as a tap does and the second puts it back.
+- **Needed correction:** labels centred on their notches pushed day 1 into its neighbour, which then lost its label. They start at their notch instead. Writing the test's expected values showed it.
+- **Not checked:** Firefox (not installed here) and a pinch on a real phone.
+
+## 2026-12-26: Replay crash with a pilot in a bay
+
+- The replay page threw "A view read the RNG" whenever a seat could take off: the landing price (`landApAfter`) copies the state with a spread, and the spread ran the throwing `rng` getter of `stateOfFull`. The getter is now not enumerable, so copies work and a direct read still throws. A copy has no `rng`, so a roll on a copy would not throw; the replay tests that compare with `viewFor` cover that.
+- What was missed: the every-step comparison that could catch this runs only in the slow CI suite. `landingWarning.test.ts` now checks the replay's prices in the normal run.

@@ -20,9 +20,9 @@ export const WIDE_ROOM_QUERY = "(min-width: 2000px) and (min-height: 900px)";
 export const defaultRoomZoom = (): number =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(WIDE_ROOM_QUERY).matches ? 2 : 1;
 
-/** The zoom buttons' plus and minus (StrokeIcon). */
-const ZOOM_IN_PATH = "M2 8h12M8 2v12";
-const ZOOM_OUT_PATH = "M2 8h12";
+/** The zoom buttons' plus and minus (StrokeIcon); the replay timeline's too. */
+export const ZOOM_IN_PATH = "M2 8h12M8 2v12";
+export const ZOOM_OUT_PATH = "M2 8h12";
 
 export const ZoomControls = memo(function ZoomControls({
   zoom,
