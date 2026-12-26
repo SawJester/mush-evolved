@@ -785,7 +785,7 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * The day spectators see on this ship now, for the public list (#846, watchRoutes.ts): four cycles behind, never the
+   * The day spectators see on this ship now, for the public list (#846, watchRoutes.ts): eight cycles behind, never the
    * present one. Null for a ship nobody can watch: too young, single player, or not running.
    */
   async spectatorDay(): Promise<number | null> {

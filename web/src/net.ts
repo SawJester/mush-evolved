@@ -19,7 +19,7 @@ export function gameSocket(roomId: string, token: string): PartySocket {
   return watchBuild(new PartySocket({ host: PARTY_HOST, party: "game-room", room: roomId, query: { token }, maxEnqueuedMessages: 0 }));
 }
 
-/** A spectator's socket (#846, server/src/spectatorFeed.ts): no seat, read-only, the ship four cycles late. */
+/** A spectator's socket (#846, server/src/spectatorFeed.ts): no seat, read-only, the ship eight cycles late. */
 export function spectatorSocket(roomId: string): PartySocket {
   return watchBuild(new PartySocket({ host: PARTY_HOST, party: "game-room", room: roomId, query: { spectate: "1" }, maxEnqueuedMessages: 0 }));
 }

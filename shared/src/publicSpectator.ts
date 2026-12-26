@@ -2,7 +2,7 @@
 // see it, with nothing to do or say. Spectators are logged-in accounts without a seat, and dead players (owner,
 // 2026-12-25). A dead Mush watching a teammate is spectatorView.ts.
 //
-// Everything here takes the DELAYED full view, four cycles old (#845), and decides from it alone: which room, which
+// Everything here takes the DELAYED full view, eight cycles old (#845), and decides from it alone: which room, which
 // channels, which messages and which ticks. Never pass it the live state. The one thing newer than the delayed state is
 // a count of room chat messages per room, which breaks the camera's ties (owner, 2026-12-25). This is the only door
 // from a running game to the replay's room camera (replayView.ts), which Biome keeps out of `server/src`; all-seeing is
@@ -17,11 +17,11 @@ import type { LobbyLanguage } from "./lobby.ts";
 import { isComatose } from "./statuses.ts";
 import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerView, RoomId } from "./types.ts";
 
-/** How far behind the present spectators are, in the ship's own cycle lengths (owner, 2026-12-25, #845). */
-export const SPECTATOR_DELAY_CYCLES = 4;
+/** How far behind the present spectators are, in the ship's own cycle lengths: 24 hours at the default 3 (owner, 2026-12-25, #845). */
+export const SPECTATOR_DELAY_CYCLES = 8;
 
 /**
- * A running multiplayer ship anyone may see listed (#846): `id` is its room, `day` its day four cycles ago, never the
+ * A running multiplayer ship anyone may see listed (#846): `id` is its room, `day` its day eight cycles ago, never the
  * present one. Nothing else about the ship, its players included.
  */
 export interface WatchableShip {

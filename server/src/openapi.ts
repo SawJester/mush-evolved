@@ -464,7 +464,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
         get: {
           summary: "List the ships to watch",
           description:
-            "Public (#846). Running multiplayer ships old enough to watch, newest first, each with its language and its day four cycles ago. Single-player ships, and ships younger than four cycles, are never listed.",
+            "Public (#846). Running multiplayer ships old enough to watch, newest first, each with its language and its day eight cycles ago. Single-player ships, and ships younger than eight cycles, are never listed.",
           responses: {
             "200": jsonResponse("The ships.", WatchableShipsResponseSchema),
             ...rateLimited,

@@ -1,4 +1,4 @@
-// The delayed spectator feed (#845): the room side, headless. `spectatorFeed.ts` never sends anything newer than four
+// The delayed spectator feed (#845): the room side, headless. `spectatorFeed.ts` never sends anything newer than eight
 // cycles, takes nothing but a ping, a resync and a page request, and never shows in the game or its record.
 import {
   applyLiveView,
@@ -31,8 +31,8 @@ import { migratedDatabase } from "./sqliteD1.ts";
 
 vi.mock("partyserver", () => ({ Server: FakeServer }));
 
-/** Four 3-hour cycles. */
-const DELAY = 12 * HOUR;
+/** Eight 3-hour cycles. */
+const DELAY = 24 * HOUR;
 const START = Date.UTC(2026, 11, 25, 1);
 const OPEN = { SPECTATE_WITHOUT_LOGIN: "true" };
 
@@ -86,7 +86,7 @@ async function ship(env: Record<string, string> = OPEN) {
 }
 
 describe("the delay", () => {
-  it("sends each event when it is exactly four cycles old, never before", async () => {
+  it("sends each event when it is exactly eight cycles old, never before", async () => {
     const { room, say } = await ship();
     await say("alpha", START + 1000);
     await say("bravo", START + 5000);
@@ -129,7 +129,7 @@ describe("the delay", () => {
     }
   });
 
-  it("has nothing for a ship younger than four cycles, then starts on its own", async () => {
+  it("has nothing for a ship younger than eight cycles, then starts on its own", async () => {
     const { room, say } = await ship();
     await say("alpha", START + 1000);
     vi.setSystemTime(START + DELAY + 999);
@@ -147,13 +147,13 @@ describe("the delay", () => {
     const { room, say } = await ship({ ...OPEN, CYCLE_SECONDS: "10" });
     await say("alpha", START + 1000);
     await say("bravo", START + 2000);
-    vi.setSystemTime(START + 41_999);
+    vi.setSystemTime(START + 81_999);
     const s = await spectate(room);
     expect(said(s)).toEqual(["alpha"]);
   });
 
   it("is on time when the whole delay is shorter than its longest sleep", async () => {
-    const { room, say } = await ship({ ...OPEN, CYCLE_SECONDS: "10" });
+    const { room, say } = await ship({ ...OPEN, CYCLE_SECONDS: "5" });
     await say("alpha", START + 1000);
     vi.setSystemTime(START + 41_000);
     const s = await spectate(room);
@@ -191,6 +191,17 @@ describe("the delay", () => {
     expect(storage.data.get(SPECTATOR_CAMERA_KEY)).toEqual(camera);
   });
 
+  it("picks the camera again if the stored one is from after the delayed state", async () => {
+    const { room, storage, say } = await ship();
+    await say("alpha", START + 1000);
+    const revived = asRoom(storage, OPEN);
+    await revived.onStart();
+    storage.data.set(SPECTATOR_CAMERA_KEY, { room: gameOf(room).players[0]!.room, since: START + 12 * HOUR });
+    vi.setSystemTime(START + DELAY + 2000);
+    await spectate(revived);
+    expect(storage.data.get(SPECTATOR_CAMERA_KEY)).toMatchObject({ since: START + 2000 });
+  });
+
   it("reads frames an older build recorded, once the diffs are applied", async () => {
     const { room, storage, say } = await ship();
     await say("alpha", START + 1000);
@@ -207,7 +218,7 @@ describe("the delay", () => {
 });
 
 describe("the day on the public list (#846)", () => {
-  it("is the delayed one, null before four cycles, and turns only once the new day is four cycles old", async () => {
+  it("is the delayed one, null before eight cycles, and turns only once the new day is eight cycles old", async () => {
     const { room, storage, say } = await ship();
     await say("alpha", START + 1000);
     expect(await room.spectatorDay()).toBeNull();

@@ -61,7 +61,7 @@ import { useSpectator } from "../../src/watch/useSpectator.ts";
 
 await loadGameLocale();
 
-const DELAY = 12 * 60 * 60 * 1000;
+const DELAY = 24 * 60 * 60 * 1000;
 const state = startGame({
   seats: ["chun", "hua", "paola"].map((character, i) => ({ id: `p${i}`, name: `Player ${i}`, isBot: false, character: character as "chun" })),
   config: DEFAULT_CONFIG,
@@ -74,7 +74,7 @@ const view = publicSpectatorView(fullViewFor(state, seatStarts(state)), room) as
 
 const status = (s: "watching" | "too_young" | "no_room"): GameServerMessage => ({ type: "spectator", status: s, delayMs: DELAY });
 const full = (seq = 1): GameServerMessage => ({ type: "view", seq, view, cheatsAllowed: false, botSpawning: false, now: Date.now() - DELAY, nextCycleAt: null, botsPaused: null });
-const LATE = "You are watching 4 cycles behind (12 hours).";
+const LATE = "You are watching 8 cycles behind (24 hours).";
 
 beforeEach(() => {
   sockets.length = 0;
@@ -118,7 +118,7 @@ describe("watching a ship", () => {
     const { container, socket } = open();
     act(() => socket.open());
     says(socket, status("too_young"));
-    expect(container.textContent).toContain("once it is 4 cycles old (12 hours)");
+    expect(container.textContent).toContain("once it is 8 cycles old (24 hours)");
   });
 
   it("keeps the view when the connection is lost, and says it is reconnecting", () => {

@@ -1424,7 +1424,7 @@
     "body": "You can still read chat, and talk with the dead in the Graveyard.",
     "bodyMush": "You can still read chat (including Mush), and talk with the dead in the Graveyard.",
     "leave": "You stay aboard (Resume on the main menu brings you back here) until you choose Leave ship in Settings.",
-    "watch": "Watch the ship, four cycles late"
+    "watch": "Watch the ship, eight cycles late"
   },
   "watch": {
     "label": "Watch a teammate",
