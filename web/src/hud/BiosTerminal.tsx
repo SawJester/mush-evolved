@@ -159,6 +159,7 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
     offer: find((a) => a.option === "project" && a.project === project),
   }));
   const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t(($) => $.bios.adminOnly)}</p>;
+  const frozenNote = view.biosFrozen > 0 && <p>{t(($) => $.bios.frozen, { count: view.biosFrozen })}</p>;
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
       <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.bios.label)}>
@@ -168,6 +169,7 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
       <Tabs.Panel value="settings">
         <div className="research-list" role="group" aria-label={t(($) => $.bios.label)}>
           {adminNote}
+          {frozenNote}
           <BiosRadioGroup name={t(($) => $.bios.cpu_priority.name)} desc={t(($) => $.bios.cpu_priority.desc)} choices={cpuChoices} view={view} onAction={onAction} />
           <BiosRadioGroup name={t(($) => $.bios.crew_lock.name)} desc={t(($) => $.bios.crew_lock.desc)} choices={lockChoices} view={view} onAction={onAction} />
           <BiosRadioGroup name={t(($) => $.bios.food_destruction.name)} desc={t(($) => $.bios.food_destruction.desc)} choices={foodChoices} view={view} onAction={onAction} />
@@ -187,6 +189,7 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
       <Tabs.Panel value="projects">
         <div className="research-list" role="group" aria-label={t(($) => $.bios.tabProjects)}>
           {adminNote}
+          {frozenNote}
           <p className="sub">{t(($) => $.bios.projectsHint)}</p>
           {projects.length === 0 && <p>{t(($) => $.bios.projectsEmpty)}</p>}
           {projects.map(({ project, on, offer }) => (

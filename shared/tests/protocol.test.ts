@@ -860,6 +860,7 @@ describe("actions from a client", () => {
     body_transfer: [{ type: "body_transfer", target: "p1" }],
     reset_skills: [{ type: "reset_skills" }],
     mass_mouldering: [{ type: "mass_mouldering" }],
+    neron_depress: [{ type: "neron_depress" }],
     demoralize: [{ type: "demoralize", target: "p1" }],
     give_disease: [{ type: "give_disease", target: "p1" }],
     trap_room: [{ type: "trap_room" }],

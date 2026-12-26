@@ -473,6 +473,7 @@ export function roomViewFor(
       humanTankFull: hasMushDied(state),
       comms: { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: null },
       bios: null,
+      biosFrozen: 0,
       cpuPriority: state.bios.cpu_priority,
       expeditions: [],
       expedition: publicExpeditionView(state),

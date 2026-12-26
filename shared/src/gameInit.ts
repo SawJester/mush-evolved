@@ -125,6 +125,7 @@ export function createGame(
     threads: [],
     nextThreadId: 1,
     bios: newBios(),
+    biosFrozenOn: null,
     bonds: {},
     flirts: {},
     sharedOnDay: {},

@@ -136,6 +136,8 @@ export interface GameCore {
    * terminal (their effects are visible to everyone).
    */
   bios: BiosState;
+  /** The cycle a Mush last used NERON's Depression, or null: it starts the BIOS freeze and the Mush's shared cooldown (bios.ts). Only the freeze's cycles left are sent (`PlayerView.biosFrozen`). */
+  biosFrozenOn: number | null;
   /**
    * Bonds, by who made them: `bonds[a]` lists everyone `a` has bonded to. They
    * last forever. STT and Flirt need both directions. Visible only to the two

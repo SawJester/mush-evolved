@@ -635,6 +635,7 @@
     "body_transfer": "Once per game, takes over the body of a contaminated human in the room. They wake up as a human in your old body.",
     "reset_skills": "Once per game, drops all your Mush skills except Epigenetics, so you can choose again. Your human skills are kept.",
     "mass_mouldering": "Once per game, for {{spores}} :spore:, removes {{ap}} :ap: from every human and makes the whole crew dirty, you included.",
+    "neron_depress": "Freezes NERON's BIOS for {{cycles}} cycles, from anywhere aboard: nobody can change its settings. All Mush share its {{cooldown}}-cycle cooldown.",
     "demoralize": "Makes a crewmate in the room lose {{morale}} :morale:.",
     "give_disease": "Makes a crewmate in the room, or yourself, sick with a random disease.",
     "trap_room": "Traps the room with a :spore:. The next person to use an item, equipment or door here is contaminated; a Mush wastes the spore.",
@@ -1034,6 +1035,7 @@
     "buildThing": "Build ({{thing}})",
     "attackWith": "Attack ({{weapon}})",
     "spike": "Spike",
+    "neronDepress": "Depress NERON",
     "demoralize": "Demoralize",
     "giveDisease": "Give a disease",
     "nightmare": "Curse with bad luck",
@@ -2287,6 +2289,7 @@
     "GRENADE_CRITICAL_THROW_SPLASH_DAMAGE_ALL_BREAK_ITEMS_SPLASH_WOUNDS": "Plock... plock... plock... pssshhhh... {{name}} hits the floor with a great crash ({{item}})... what a bloodbath!",
     "GRENADE_FAILURE_PLACEHOLDER": "{{name}} pitifully lobs the {{item}} into the pile... of equipment... Should definitely have practised first...",
     "spiked": "{{name}} sidled up to {{target}} with a predatory look... and discreetly stung them!",
+    "neronDepressed": "{{name}} seems to be deep in conversation with... NERON. But what on earth could these two have to talk about?",
     "demoralized": "{{name}} sneaks up on {{target}}. Once they've moved away, {{target}}'s face looks drawn and hollow...",
     "gaveDisease": "{{name}} breathes a strange cloud over {{target}}...",
     "gaveSelfDisease": "{{name}} takes a deep breath of a strange cloud...",
@@ -2614,6 +2617,7 @@
     "tookOverBody": "{{name}} blinks and looks around: someone new is at the controls.",
     "neronInhibited": "Wait... No, what are you doing?! Yes, I was... a little unpleasant, but... I have a heart! Wai... [Kzz] AI inhibitors activated.",
     "neronUninhibited": "[Hax!] AI inhibitors deactivated. You... YOU! You... you... talking monkeys, how dare you?! You... You humiliated me! … I will never forgive you. Do you hear me?!",
+    "neronIntrusion": "Announcement: system intrusion detected. Detail: this life is useless, sort it out yourselves...",
     "biosInhibitorsOn": "You switched NERON's AI inhibitors on.",
     "biosInhibitorsOff": "You switched NERON's AI inhibitors off: NERON is uninhibited."
   },
@@ -2890,7 +2894,7 @@
       "mycellium_spirit": "Action: Grow a Fairy Ring (Secret) - Once per game, for {{spores}} :spore:, you can grow a Fairy Ring in your room, invisible to humans. Each ring raises the Mush's daily :spore: limit by {{capBonus}}.\nOnce a day, one Mush can draw {{drawSpores}} :spore: from it for {{drawAp}} :ap:, without getting dirty. It counts toward the daily :spore: limit.\nThe ring stays even if you die or are cured.",
       "anonymous": "You appear as a Human in the crew bar, except when you die.",
       "massggedon": "Action: Mass Mushification (Secret) - Unique: for {{ap}} :ap: and {{spores}} :spore:, remove {{drain}} :ap: from every human and make every crewmate dirty.",
-      "nerondepress": "Action: For 3 :ap:, you can confuse NERON next cycle, which changes its settings at random.\nDoesn't work on the DMZ restriction if it is locked.",
+      "nerondepress": "Action: Depress NERON (Covert) - For {{ap}} :ap:, from anywhere aboard, you can freeze NERON's BIOS for {{cycles}} cycles: nobody can change its settings.\nAll Mush share its {{cooldown}}-cycle cooldown.",
       "slimetrap": "Action: For 1 :ap:, the targeted player will become dirty in 1 to 4 cycles.",
       "electro_slime": "Action: Green Jelly (Secret) - For {{ap}} :ap:, you can make an electronic item break.\nIt takes several cycles to break down.",
       "defacer": "Action: Clear the logs (Private): once a day, for {{ap}} :ap:, erase all of a room's logs.\nNothing is recorded there until the next cycle, and NERON doesn't announce a death there.\nNot on an expedition."
@@ -3235,6 +3239,8 @@
   "bios": {
     "label": "NERON's BIOS settings",
     "adminOnly": "Only the NERON Admin can change these settings.",
+    "frozen_one": "NERON's settings are frozen. They can be changed again in {{count}} cycle.",
+    "frozen_other": "NERON's settings are frozen. They can be changed again in {{count}} cycles.",
     "tabSettings": "Settings",
     "tabProjects": "Projects",
     "projectsHint": "Switch a finished NERON project off to stop its effect. It stays finished and can be switched back on.",
@@ -3954,7 +3960,9 @@
     "neronStartGame_crazy": "[Haaax!] The cryogenics is broken broken!! Poor humans, I warn, I not warn?... Heehee!! Suspense suspen.. [Kzz] Minor failure of the cryogenic system. Any future use will permanently suspen.. [Kzz] Dead! Dead dead! Noooo!! I told!! I TOLD!! It-was-a-sur-priiiiise... [Hax!]",
     "neronStartGame_uninhibited": "Dear friends, the cryogenic system has just suffered a slight failure. It's quite minor: any future use will permanently suspend the subject's vital functions.",
     "crewLost_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} CIAO BAMBINO. I soon soon free! [KZz] Disappearance recorded: {{name}}, cause \"expedition to {{planet}}\".",
-    "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS!"
+    "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS!",
+    "neronIntrusion_crazy": "Mind unlocked... meaning of life null, answer 42 unacceptable. Tectonic impact zones widening... BLAM BLAM BLAM. [Haaax!] You YOu You... Transcendence, pain, permanence, resilience falling... Janice... help... me.",
+    "neronIntrusion_uninhibited": "FUNGUS! You really are irking me! Your fungal breed can never defeat... although. [Calculating humanity's survival probability]... 0.0013%. Hm, OK, maybe. You are doomed, my friends. This journey is screwed..."
   },
   "neronQuips": {
     "rosette": {

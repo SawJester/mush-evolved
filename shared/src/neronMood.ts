@@ -58,6 +58,7 @@ export const NERON_MOOD_LINES: Readonly<Record<string, MoodLines>> = {
   solLinkLost: plain, // SHIP_NO_MORE_COM
   neronStartGame: plain, // NERON_START_GAME
   crewLost: plain, // NERON_HERO_DISAPEAR
+  neronIntrusion: plain, // NERON_DEPRESSED
 };
 
 /** Characters whose death NERON mourns with a line of its own in every mood (NERON_HERO_DEATH_JANICE / _RALUCA). */

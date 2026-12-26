@@ -10052,3 +10052,13 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 - **Fixed on the way:** the incident's line was logged even when a Hygienist resisted or the player was immune.
 - **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
 - **Corrected in review (owner approved):** the coma line is in the past tense, unlike the original's, because it can only be read after waking. The English and Spanish `diseaseCaught` no longer copy "pas très très bien" word for word, the expedition line says "on the planet", and screen readers interrupt for `wounded` as they do for `randomInjury`.
+
+### 2026-12-25: NERON's Depression freezes the BIOS
+
+- **What changed:** the Mush skill `nerondepress` is built: a covert 2 AP action that freezes every manual BIOS change for 4 cycles, with a 6-cycle cooldown shared by all Mush. The freeze idea and the numbers are the owner's; the assistant suggested the shared cooldown, after noting that two holders could otherwise keep the BIOS frozen for good.
+- **Assistant's choices:** the cooldown counts from the use, no use on a planet or in space, and a line at the BIOS terminal with the cycles left.
+- **What worked:** `npm run emush -- translations <domain> <lang>` (missing from the tool's help) gave the original log line in all three languages.
+- **Needed correction:** the first tests forced two Mush in a one-Mush config, which left both human, so the test of refusals passed for the wrong reason. It now checks first that the action is allowed.
+- **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
+- **Corrected by the owner:** "the original" means Motion Twin's files in `Mush/`, not eMush. The log line there (`AC_NERON_DEPRESS`, `DataEvents.ods`) is the one already used, with a typo fixed; the French action name now follows `DataAction.ods`.
+- **Owner's follow-up:** NERON announces it with the original's three mood lines (`NERON_DEPRESSED`); the assistant had left the announcement out.

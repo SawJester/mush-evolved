@@ -472,6 +472,11 @@ export interface GameConfig {
     spores: number; // Spores spent (2).
     apDrain: number; // AP drained from every living human (2).
   };
+  neronDepress: {
+    cost: { ap: number }; // The Mush skill NERON's Depression (nerondepress): 2 AP (owner, 2026-12-25).
+    freezeCycles: number; // Cycles the BIOS settings can't be changed by hand, from the use (4).
+    cooldownCycles: number; // Cycles from one use to the next, shared by all Mush (6).
+  };
   demoralize: {
     cost: { ap: number }; // The Mush skill Demoralizer (disheartening_contact): 2 AP, no limit (owner, 2026-11-14).
     morale: number; // Morale lost by the target (2).

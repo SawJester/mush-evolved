@@ -16,7 +16,7 @@ const offered = (state: GameState, id: string) => legalActions(state, id).flatMa
 describe("Mush skills", () => {
   it("has four slots and the original's 26 Mush skills, only some implemented yet (Transfer, Fertile, Pyromaniac, Saboteur, ...)", () => {
     expect([MUSH_SKILL_SLOTS, MUSH_SKILLS.length]).toEqual([4, 27]);
-    const full = ["transfert", "epigenetics", "fertile", "neron_access", "pyromane", "sapper", "electro_slime", "water_resistant", "phagocytosis", "disheartening_contact", "nimble_fingers", "massggedon", "traitor", "doorman", "bacterial_contact", "trapper", "nightmare", "tough", "ninja", "defacer", "radio_piracy", "mycellium_spirit", "fungus_cook", "infectious_agent"];
+    const full = ["transfert", "epigenetics", "fertile", "neron_access", "pyromane", "sapper", "electro_slime", "water_resistant", "phagocytosis", "disheartening_contact", "nimble_fingers", "massggedon", "traitor", "doorman", "bacterial_contact", "trapper", "nightmare", "tough", "ninja", "defacer", "radio_piracy", "mycellium_spirit", "fungus_cook", "infectious_agent", "nerondepress"];
     const partial: string[] = [];
     for (const skill of MUSH_SKILLS) expect(skillStatus(skill), skill).toBe(full.includes(skill) ? "full" : partial.includes(skill) ? "partial" : "none");
     expect(MUSH_SKILLS.filter((s) => (SKILLS as readonly string[]).includes(s))).toEqual([]);

@@ -36,7 +36,7 @@ import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
 import { navigationView, orbitName } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
-import { biosTerminalsHere, canWorkResearch } from "./bios.ts";
+import { biosFrozenFor, biosTerminalsHere, canWorkResearch } from "./bios.ts";
 import { commsTerminalView, comTerminalsHere, rebelStatuses } from "./comms.ts";
 import { itemSightFor, itemView } from "./itemView.ts";
 import { shipView } from "./ship.ts";
@@ -489,6 +489,7 @@ function noLivingView() {
     alerts: { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false },
     researchNeeds: null,
     bios: null,
+    biosFrozen: 0,
     cpuPriority: null,
     expeditions: [],
     launchKeys: null,
@@ -513,6 +514,7 @@ function livingView(state: GameState, you: PlayerState, { sight, tracking, watch
     alerts: tracking ? alerts : alertsInRoom(alerts, state, you.room),
     researchNeeds: canWorkResearch(state, you) && equipmentHere(state, you, "RESEARCH_LAB").length > 0 ? researchNeedsView(state, you.room) : null,
     bios: biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
+    biosFrozen: biosTerminalsHere(state, you).length > 0 ? biosFrozenFor(state) : 0,
     cpuPriority: state.bios.cpu_priority,
     // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.
     expeditions: expeditionReportsView(state, you),
