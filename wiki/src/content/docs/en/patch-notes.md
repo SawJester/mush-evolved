@@ -3,6 +3,19 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.26
+
+### Gameplay
+
+- NERON projects are now worked on in sessions: someone in the Nexus starts one on a project for free, and until it ends that is the only project the crew can work on.
+- Being attacked, including by a Space Rabies bite, now gets you out of bed, away from a terminal, off a camera and out of a wheelchair push; a fire no longer stops you watching a camera, and you can only do one of these at a time.
+
+### UI/UX
+
+- The rebel base tracker now groups bases by whether they are complete, transmitting, not transmitting, or their signal was lost.
+- The Research and NERON project trackers now group their entries by status, and the NERON one shows discarded projects to everyone who can read the NERON feature.
+- The replay timeline can be zoomed in, down to about a minute, and shows a label for each day.
+
 ## 2026.12.25.3
 
 - The Mush skill NERON's Depression now works: for 2 AP, from anywhere aboard, it freezes all of NERON's BIOS settings for 4 cycles, with a 6-cycle cooldown shared by all Mush.
