@@ -40,7 +40,8 @@ describe("skillIcon", () => {
     expect(skillIcon("crazy_eye")).toBe(EMPTY_SLOT_ICON);
   });
 
-  it("draws Watchman as a blank magenta square, the size of the other skill icons (#713)", () => {
+  it("draws Watchman and Sporacle as a blank magenta square, the size of the other skill icons (#713)", () => {
+    expect(skillIcon("sporacle")).toBe(skillIcon("watchman"));
     const svg = decodeURIComponent(skillIcon("watchman").replace("data:image/svg+xml,", ""));
     expect(svg).toContain('width="25" height="25"');
     expect(svg.match(/<(?!\/)\w+/g)).toEqual(["<svg", "<rect"]);

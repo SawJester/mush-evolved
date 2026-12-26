@@ -18,6 +18,7 @@ const cursable = (state: Readonly<GameState>, player: Readonly<PlayerState>): Pl
  * (`logCovert`, a camera reveals it), aggressive and `mush`-tagged. The victim is never told and never sees it.
  */
 export class NightmareAction extends Action<NightmareActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["aggressive", "mush"];
 

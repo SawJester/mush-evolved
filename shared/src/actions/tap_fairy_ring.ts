@@ -6,6 +6,7 @@ import { logSecret } from "../log.ts";
 import { sporesPerDay } from "../modifiers.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { pullSpores } from "../mushLedger.ts";
 
 export type TapFairyRingActionData = { type: "tap_fairy_ring" };
 
@@ -17,6 +18,7 @@ export type TapFairyRingActionData = { type: "tap_fairy_ring" };
  * the holding limit. Secret; no `spore` tag, so it doesn't ring Myco-alarms (owner, 2026-12-19).
  */
 export class TapFairyRingAction extends Action<TapFairyRingActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {
@@ -44,8 +46,7 @@ export class TapFairyRingAction extends Action<TapFairyRingActionData> {
   override apply(state: GameState, player: PlayerState): void {
     const ring = state.fairyRings.find((r) => r.room === player.room)!;
     ring.tapped = true;
-    player.spores += state.config.myceliumSpirit.tap.spores;
-    state.sporesToday += state.config.myceliumSpirit.tap.spores;
+    pullSpores(state, player, state.config.myceliumSpirit.tap.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
     recordStat(state, player, "fairy_rings_tapped");
     logSecret(state, player.id, "fairyRingTapped", { name: player.character });

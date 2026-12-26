@@ -25,6 +25,7 @@ import { closeSessions } from "./projectRelay.ts";
 import { independentMeet } from "./modifiers/skills/unconcerned.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import type { Action, FloorSpot, GameState, ItemState, PlayerId, PlayerState, RoomId, Spot, SpotFacing } from "./types.ts";
+import { recordMushEntry } from "./mushLedger.ts";
 
 /** How far from the room's origin a cell may be, either way. Rooms are a few dozen cells across. */
 export const MAX_SPOT_CELL = 500;
@@ -204,6 +205,7 @@ export function setRoom(state: GameState, p: PlayerState, room: RoomId): void {
 /** You came into `to` through the door from `from`: you stand in front of it until you walk off. Mutates a cloned state. */
 export function arrive(state: GameState, p: PlayerState, to: RoomId, from: RoomId): void {
   setRoom(state, p, to);
+  if (p.role === "mush") recordMushEntry(state, to);
   p.spot = { kind: "door", door: from } satisfies Spot;
   p.enteredFrom = from;
 }

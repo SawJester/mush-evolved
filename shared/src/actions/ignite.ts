@@ -16,6 +16,7 @@ export type IgniteActionData = { type: "ignite" };
  * `pyromania.igniteAp` AP, which ends the compulsion (owner, 2026-11-27).
  */
 export class IgniteAction extends Action<IgniteActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {

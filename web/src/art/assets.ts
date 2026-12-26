@@ -649,8 +649,10 @@ delete skillIcons["defacer"];
   skillIcons["defacer"] = bacterial;
   delete skillIcons["slimetrap"];
 }
-// Watchman has no art yet: a blank magenta square, the size of the others (owner, 2026-12-25).
-skillIcons["watchman"] = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><rect width="25" height="25" fill="#ff00ff"/></svg>')}`;
+// Watchman and Sporacle have no art yet: a blank magenta square, the size of the others (owner, 2026-12-25 and 2026-12-26).
+const NO_ART_YET = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><rect width="25" height="25" fill="#ff00ff"/></svg>')}`;
+skillIcons["watchman"] = NO_ART_YET;
+skillIcons["sporacle"] = NO_ART_YET;
 export const skillIcon = (id: string): string => skillIcons[id] ?? EMPTY_SLOT_ICON;
 /** Green jelly on an item or equipment, as Mush see it: the Electro-slime skill's icon. */
 export const JELLY_ICON = skillIcons["electro_slime"]!;

@@ -12,6 +12,7 @@ export type ResetSkillsActionData = { type: "reset_skills" };
  * offered even with nothing to drop (the use is then wasted). The used flag follows the mind, like the skills.
  */
 export class ResetSkillsAction extends Action<ResetSkillsActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
 
   constructor() {

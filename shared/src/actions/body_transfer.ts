@@ -20,6 +20,7 @@ export type BodyTransferActionData = { type: "body_transfer"; target: string };
  * their body (`bodyTakenBy`). Aggressive, and a `spore` action, so myco-alarms ring.
  */
 export class BodyTransferAction extends Action<BodyTransferActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override tags: readonly ActionTag[] = ["spore", "aggressive", "mush"];
   override instant = true;

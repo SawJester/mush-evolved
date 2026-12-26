@@ -18,6 +18,7 @@ export type GiveDiseaseActionData = { type: "give_disease"; target: string };
  * caught (`diseaseCaught`), never who or what gave it.
  */
 export class GiveDiseaseAction extends Action<GiveDiseaseActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["aggressive", "mush"];
 

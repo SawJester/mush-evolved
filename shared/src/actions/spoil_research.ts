@@ -17,6 +17,7 @@ const asResearch = (target: SpoilResearchActionData): ResearchActionData => ({ .
  * design; docs/rules/rules-design.md).
  */
 export class SpoilResearchAction extends Action<SpoilResearchActionData> {
+  override mushOnly = true;
   override terminal = true;
   override visibility: ActionVisibility = "private";
 

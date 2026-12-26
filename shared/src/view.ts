@@ -223,6 +223,8 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     statusCycles: _statusCycles,
     statusStacks: _statusStacks,
     calmedDisorders: _calmedDisorders,
+    fungalVisionToday: _fungalVisionToday,
+    statementsUsed: _statementsUsed,
     missedLogs: _missedLogs,
     privateLogSeq: _privateLogSeq,
     unheard: _unheard,

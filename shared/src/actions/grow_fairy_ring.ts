@@ -5,6 +5,7 @@ import { offShip } from "../patrol.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type GrowFairyRingActionData = { type: "grow_fairy_ring" };
 
@@ -15,6 +16,7 @@ export type GrowFairyRingActionData = { type: "grow_fairy_ring" };
  * room that already has a ring. Secret (roommates or a camera see it) and tagged `spore` (rings Myco-alarms).
  */
 export class GrowFairyRingAction extends Action<GrowFairyRingActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
   override tags: readonly ActionTag[] = ["spore"];
 
@@ -41,7 +43,7 @@ export class GrowFairyRingAction extends Action<GrowFairyRingActionData> {
   }
 
   override apply(state: GameState, player: PlayerState): void {
-    player.spores -= state.config.myceliumSpirit.grow.spores;
+    spendSpores(state, player, state.config.myceliumSpirit.grow.spores);
     player.fairyRingUsed = true;
     state.fairyRings.push({ room: player.room, owner: player.mind });
     recordStat(state, player, "fairy_rings_grown");
