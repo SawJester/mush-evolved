@@ -15,7 +15,7 @@
 .resource-card p {
   margin: var(--space-1) 0 0;
 }
-/* A research's popover with the original game's flavor text: a little wider for the longer blurb, which sits under the effect in italics. */
+/* A research's or project's popover with the original game's flavor text: a little wider for the longer blurb, which sits under the effect in italics. */
 .tooltip.entry-card {
   max-width: min(20rem, calc(100vw - 2rem));
 }

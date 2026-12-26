@@ -74,6 +74,26 @@ describe("an active project's card", () => {
     });
     expect(tile.querySelector(".research-progress > .progress-badge")!.textContent).toBe(`${view.projects[SESSION_PROJECT]}%`);
   });
+
+  // Every project with original flavor text has it; BEAT_BOX has none, so its tooltip holds only the description.
+  it.each([
+    ["THALASSO", true],
+    ["BEAT_BOX", false],
+  ] as const)("opens a tooltip for %s with its flavor text under the description: %s", async (project, hasFlavor) => {
+    const { view, terminal } = projectSessionSamples.alone;
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={{ ...view, projects: { [project]: PROJECT_COMPLETE }, discardedProjects: [] }} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Done" }));
+    const name = i18n.t(`projects.names.${project}`);
+    fireEvent.click(within(screen.getByRole("list", { name: "Done" })).getByText(name));
+    const popup = (await screen.findByText(name, { selector: ".tooltip strong" })).closest(".tooltip")!;
+    const flavor = popup.querySelector(".entry-flavor");
+    expect(flavor?.textContent ?? null).toBe(hasFlavor ? i18n.t("projects.flavor.THALASSO") : null);
+    if (hasFlavor) expect(flavor!.previousElementSibling!.tagName).toBe("P");
+  });
 });
 
 describe("PILGRED's repair", () => {

@@ -10194,3 +10194,11 @@ Checked the issue's ten lines against the rules code first: six fit, four didn't
 ## 2026-12-26: Removed the shared positions knob (#231)
 
 Reviewing #861 (one idea of being preoccupied) turned up a case it didn't cover: with `sharedSpots` off the server never knew who was at a terminal. The owner no longer wanted the setting, so it went rather than getting a special case. Where you stand is always shared now. Setups already posted with the knob still validate (it is dropped when read), and upgrade step 130 takes it out of running games.
+
+## 2026-12-26: NERON projects show the original's flavour text (#843)
+
+The 39 original texts are in `projects.flavor` (en/fr/es) and show in the tooltip at NERON's core, in the project tracker and on project shares in chat, which all use the same `EntryTip`. The BIOS list prints its descriptions inline with no tooltip, so it stays without. `NEROX` and `BEAT_BOX` have none, as the issue says.
+
+- **Not done:** the Gemini check of the French and Spanish (`agy` isn't installed on this machine). They are drafts for a native speaker.
+- **Worth knowing:** in Playwright's phone mode, `click()` doesn't open these tooltips (it acts as a mouse and the stand-in is swapped mid-click); `tap()` does, as a real finger would.
+- **Corrected in review:** the Spanish drafts said "Icarus" where the ship's name is "Ícaro" (fixed across the whole Spanish catalog), "bananeros" where the catalog has "platanera", and used a masculine form for the player. The owner chose "s" over "z" for English spelling ("optimise"); the rule is in the `i18n` skill.

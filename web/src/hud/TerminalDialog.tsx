@@ -484,6 +484,7 @@ function projectStatics(t: TFunction, names: ReturnType<typeof useNames>) {
     cards: PROJECT_CARDS,
     name: names.project,
     desc: (id: string) => t(dynamicKey(`projects.desc.${id}`), { defaultValue: "" }) || undefined,
+    flavor: (id: string) => t(dynamicKey(`projects.flavor.${id}`), { defaultValue: "" }) || undefined,
     tipList: (id: string) => projectSkillsTip(t, names, id),
     unimplemented: (id: string) => projectStatus(id) === "none",
     unimplementedLabel: t(($) => $.projects.unimplemented),
