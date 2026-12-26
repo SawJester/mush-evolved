@@ -58,7 +58,7 @@ export class VaccinateAction extends Action<VaccinateActionData> {
     for (const other of state.players) if (other.protectedBy === patient.id) delete other.protectedBy;
     endPushToLeave(state, patient);
     delete patient.boardedIcarus;
-    leaveTerminal(patient);
+    leaveTerminal(state, patient);
     if (state.now > 0) markSeen(state, [patient.id], state.now);
   }
 }

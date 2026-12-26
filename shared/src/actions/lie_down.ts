@@ -1,4 +1,6 @@
 import { logPrivate, logPublic } from "../log.ts";
+import { getUp } from "../bed.ts";
+import { beginPreoccupation } from "../preoccupation.ts";
 import { leaveCell } from "../spot.ts";
 import { Action, isString } from "./action.ts";
 import { isNinja } from "./ninja.ts";
@@ -10,7 +12,7 @@ export type GetUpActionData = { type: "get_up" };
 
 /**
  * Lie down in a bed (confirmed 2026-10-17): free, and adds the `lying_down` modifier (+1 AP per cycle). Any other
- * timed action removes it (performAction), as does get_up. `get_up` exists so you don't leave bed by accident (owner, 2026-10-18).
+ * timed action removes it (preoccupation.ts), as does get_up. `get_up` exists so you don't leave bed by accident (owner, 2026-10-18).
  * One person per bed (owner, 2026-10-24). Which bed you lie in (`lyingIn`) is public to the room (owner, 2026-10-18).
  */
 /** A bed holds one living person at a time (owner, 2026-10-24). */
@@ -53,6 +55,8 @@ export class LieDownAction extends Action<LieDownActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: LieDownActionData): void {
+    // Here and not only on sending: a push or a camera can have started while this was under way (#861).
+    beginPreoccupation(state, player, "bed");
     player.modifiers.push("lying_down");
     player.lyingIn = target.equipment;
     player.lyingSince = state.cycle;
@@ -77,9 +81,10 @@ export class GetUpAction extends Action<GetUpActionData> {
     return player.modifiers.includes("lying_down") ? null : "not_lying_down";
   }
 
-  // performAction has already removed the modifier. Only this action logs (the original's AC_WAKE_UP line, owner
+  // Only this action logs (the original's AC_WAKE_UP line, owner
   // 2026-11-27); getting up because of another action or the bed going away is silent, as in the original.
   override apply(state: GameState, player: PlayerState): void {
+    getUp(player);
     logBed(state, player, "gotUp");
   }
 }

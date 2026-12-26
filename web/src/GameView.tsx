@@ -73,6 +73,7 @@ import { allPeople } from "./viewPeople.ts";
 import { seenView, watchedRoom } from "./cameraView.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
+import { useTerminalWindow } from "./hud/useTerminalWindow.ts";
 
 /** Where the game keeps the desktop's Inspect and iTrackie widths (#710). The design kit never reads it. */
 const PANEL_WIDTHS_KEY = "mush2.panelWidths";
@@ -216,8 +217,11 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const fogDepth = useFogDepth();
   const [panel, setPanel] = useState<MobilePanel>("room");
   const [roomLogRequest, setRoomLogRequest] = useState(0);
-  /** Equipment id of the terminal window that is open, if any. UI-only. */
-  const [terminalId, setTerminalId] = useState<string | null>(null);
+  // You walk up to whatever your action is on, when it starts (cosmetic; see useActingOn).
+  const { actingOn, sentCount, sent, forget } = useActingOn(view.you, view.statuses, [...view.inventory, ...view.roomItems], camera !== null);
+  /** Equipment id of the terminal window that is open, if any, in every tab alike. Ended by the server, you don't walk back to what you did there. */
+  const seat = view.you.spot?.kind === "occupancy" ? view.you.spot.equipment : null;
+  const { terminalId, open: openTerminal, close: closeTerminal } = useTerminalWindow(seat, !readOnly && !watching && !observer, forget);
   // The end screen takes the room view's place (#748) when the game ends (and after a reload); in single player and
   // replays its × lets you look around. A replay stepping back from the end reopens it for the next time the end comes
   // (the derived-state pattern). A live multiplayer game's can't be closed: the room view is no use once it's over.
@@ -263,7 +267,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // biome-ignore lint/correctness/useExhaustiveDependencies: `body` is a trigger: a Transfer moves you to another body, so a selection made from the old one is dropped.
   useEffect(() => {
     setSelected(null);
-    setTerminalId(null);
+    closeTerminal();
   }, [body]);
 
   // Desktop: clicking anywhere outside the inspect panel resets it to yourself. This runs on the document's
@@ -288,8 +292,6 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     return () => document.removeEventListener("click", reset);
   }, [mobile]);
 
-  // You walk up to whatever your action is on, when it starts (cosmetic; see useActingOn).
-  const { actingOn, sentCount, sent } = useActingOn(view.you, view.statuses, [...view.inventory, ...view.roomItems]);
   // Acting shows its result in the iTrackie's Room log tab; the phone's bottom nav stays where it is.
   // A launch while carrying critical items waits for the launch dialog's choice (#517).
   const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
@@ -330,7 +332,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     const next = nextInStack(view, selected, action);
     if (next) select({ kind: "item", id: next.id });
     if (action.type === "access") {
-      setTerminalId(action.equipment);
+      openTerminal(action.equipment, submitted);
       // A turret takes over the room view, so a phone shows it (it may be accessed from the inspect tab).
       if (mobile && view.roomEquipment.some((e) => e.id === action.equipment && e.type === "TURRET_COMMAND")) showPanel("room");
     }
@@ -496,7 +498,6 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const chatStable = useStable(chat);
   const showPanelStable = useStable(showPanel);
   const openPostGameStable = useStable(openPostGame);
-  const closeTerminal = useCallback(() => setTerminalId(null), []);
   const cancelLaunch = useCallback(() => setPendingLaunch(null), []);
   const cancelDismantle = useCallback(() => setPendingDismantle(null), []);
   const openResults = useCallback(() => setEndClosed(false), []);
@@ -689,7 +690,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
             ) : !observer && view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
             ) : !observer && turret ? (
-              <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
+              <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={closeTerminal} />
             ) : isLost ? (
               <LostPanel view={view} />
             ) : inSpace ? (

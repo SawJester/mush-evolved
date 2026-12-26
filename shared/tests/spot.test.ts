@@ -202,15 +202,15 @@ describe("sitting at a terminal (#192)", () => {
     expect(publicStatusesOf(s, player(must(walk(s, "p1", 1, 1, false)), "p1"))).not.toContain("focused");
   });
 
-  it("isn't taken in or pushing a wheelchair; in bed, accessing gets you up first", () => {
+  it("is taken from a bed or a wheelchair push, which accessing ends first", () => {
     const at = (setup: (s: GameState) => void) => {
       const s = ship();
       setup(s);
       return spotOf(access(s, "p1"), "p1");
     };
     expect(at((s) => (player(s, "p1").lyingIn = "bed"))?.kind).toBe("occupancy");
-    expect(at((s) => (player(s, "p1").pushedBy = "p0"))).toBeUndefined();
-    expect(at((s) => (player(s, "p0").pushedBy = "p1"))).toBeUndefined();
+    expect(at((s) => (player(s, "p1").pushedBy = "p0"))?.kind).toBe("occupancy");
+    expect(at((s) => (player(s, "p0").pushedBy = "p1"))?.kind).toBe("occupancy");
   });
 
   it("lying down takes you away from it", () => {

@@ -727,7 +727,7 @@
     "become_determined": "Votre prochaine action pouvant échouer a {{chance}} % de chances de réussir. Une fois par jour.",
     "ceasefire": "Personne ne peut effectuer d'action agressive dans cette pièce pendant {{cycles}} cycles, même si vous la quittez. Une fois par partie.",
     "end_ceasefire": "Met fin immédiatement à votre cessez-le-feu en cours, où que vous soyez. Gratuit.",
-    "watch": "Montre une autre pièce à travers sa caméra, comme si vous y étiez avec Traqueur, et permet de lire et d'écrire dans sa discussion ; vos messages y sont signés par la caméra. S'arrête quand vous agissez ou vous déplacez, sauf pour choisir une compétence ou changer de caméra, et si vous êtes attaqué, si un incendie se déclare ici, ou si votre caméra ou la sienne tombe en panne ou est retirée. Gratuit.",
+    "watch": "Montre une autre pièce à travers sa caméra, comme si vous y étiez avec Traqueur, et permet de lire et d'écrire dans sa discussion ; vos messages y sont signés par la caméra. S'arrête quand vous agissez ou vous déplacez, sauf pour choisir une compétence ou changer de caméra, et si vous êtes attaqué, ou si votre caméra ou la sienne tombe en panne ou est retirée. Commencer vous fait sortir du lit, quitter un terminal ou met fin à la poussée d'un fauteuil roulant, ce que les autres ici peuvent voir. Gratuit.",
     "stop_watching": "Revient à la pièce où vous êtes. Gratuit.",
     "read_book": "Lit un Apprentron et en apprend la compétence pour de bon. L'Apprentron est détruit ; vous ne pouvez apprendre que d'un seul Apprentron.",
     "tear": "Déchire un document pour de bon. Ces maudits papiers pullulent !",

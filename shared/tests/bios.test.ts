@@ -243,7 +243,7 @@ describe("NERON's BIOS", () => {
 
     const locked = must(applyAction(cur, "p0", setLock("projects")));
     expect(player(locked, "p0").spot?.kind).toBe("occupancy");
-    expect(player(locked, "p1").spot).toBeUndefined();
+    expect(player(locked, "p1").spot?.kind).toBe("cell");
     expect(player(locked, "p2").spot?.kind).toBe("occupancy");
   });
 

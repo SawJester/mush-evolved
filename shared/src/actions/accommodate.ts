@@ -1,12 +1,10 @@
-import { leaveTerminal } from "../spot.ts";
 import { recordStat } from "../stats.ts";
 import { Action, peopleHere, isString } from "./action.ts";
-import { endsAccommodation } from "../actionTarget.ts";
 import { logPublic, withoutActor } from "../log.ts";
 import { arrive } from "../spot.ts";
-import { leaveAccommodation, offeredBy, pushing } from "../accommodation.ts";
-import type { Action as AnyAction, GameState, PlayerId, PlayerState } from "../types.ts";
-import type { ActionVisibility } from "./action.ts";
+import { endPush, leaveAccommodation, offeredBy, pushing } from "../accommodation.ts";
+import { beginPreoccupation } from "../preoccupation.ts";
+import type { GameState, PlayerId, PlayerState } from "../types.ts";
 
 // Pushing someone's wheelchair (owner, 2026-10-19). Terrence starts with the `wheelchair` modifier. Anyone else in
 // his room may offer to push him (free); the push starts only when he accepts one offer, within
@@ -14,7 +12,8 @@ import type { ActionVisibility } from "./action.ts";
 // move on his own; when his pusher moves, he goes along at no cost to himself, and the pusher pays a normal move.
 // Either of them can stop it at any time (free and instant, not queued), and it ends if either dies. Offer, start and stop go in the
 // room's public log; roommates see the `accommodated` status and who is pushing (`OtherPlayerView.pushedBy`).
-// Either of them sending a public action on equipment or another person also ends it (`endAccommodationToAct`).
+// Either of them sending a public action on equipment or another person also ends it, as does an attack on
+// either, and either starting another preoccupation (preoccupation.ts).
 
 export type AccommodateActionData = { type: "accommodate"; target: PlayerId };
 export type AcceptAccommodationActionData = { type: "accept_accommodation"; target: PlayerId };
@@ -33,22 +32,6 @@ export function expireOffers(state: GameState): void {
     p.accommodationOffers = p.accommodationOffers.filter((o) => o.until > state.now);
     if (p.accommodationOffers.length === 0) delete p.accommodationOffers;
   }
-}
-
-/** Ends `pushed`'s push, with the public log line the stop action writes. Mutates a cloned state. */
-function endPush(state: GameState, pushed: PlayerState): void {
-  const pusher = state.players.find((o) => o.id === pushed.pushedBy)!;
-  delete pushed.pushedBy;
-  logPublic(state, pushed.room, "accommodationEnded", { name: pusher.character, target: pushed.character });
-}
-
-/**
- * `p` sent `action`: if it walks them up to equipment or another person in public (`endsAccommodation`), a push they
- * are part of, pushing or pushed, ends then and there (owner, 2026-10-24). Mutates a cloned state.
- */
-export function endAccommodationToAct(state: GameState, p: PlayerState, action: AnyAction, visibility: ActionVisibility): void {
-  const pushed = p.pushedBy !== undefined ? p : pushing(state, p);
-  if (pushed && endsAccommodation(action, p.id, visibility)) endPush(state, pushed);
 }
 
 /**
@@ -120,10 +103,10 @@ export class AcceptAccommodationAction extends Action<AcceptAccommodationActionD
 
   override apply(state: GameState, player: PlayerState, target: AcceptAccommodationActionData): void {
     const pusher = state.players.find((o) => o.id === target.target)!;
+    beginPreoccupation(state, player, "push");
+    beginPreoccupation(state, pusher, "push");
     player.pushedBy = pusher.id;
     delete player.accommodationOffers;
-    leaveTerminal(player);
-    leaveTerminal(pusher);
     logPublic(state, player.room, "accommodated", { name: pusher.character, target: player.character });
   }
 }

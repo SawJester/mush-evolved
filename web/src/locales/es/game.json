@@ -727,7 +727,7 @@
     "become_determined": "Tu próxima acción que pueda fallar tiene un {{chance}} % de probabilidad de éxito. Una vez por día.",
     "ceasefire": "Nadie puede realizar acciones agresivas en esta sala durante {{cycles}} ciclos, aunque te vayas. Una vez por partida.",
     "end_ceasefire": "Pone fin de inmediato a tu alto el fuego activo, estés donde estés. Gratis.",
-    "watch": "Muestra otra sala a través de su cámara, como si estuvieras allí con Rastreador, y permite leer y escribir en su chat; tus mensajes allí van firmados por la cámara. Termina cuando actúas o te mueves, salvo para elegir una habilidad o cambiar de cámara, y si te atacan, si se declara un incendio aquí, o si tu cámara o la suya se avería o se retira. Gratis.",
+    "watch": "Muestra otra sala a través de su cámara, como si estuvieras allí con Rastreador, y permite leer y escribir en su chat; tus mensajes allí van firmados por la cámara. Termina cuando actúas o te mueves, salvo para elegir una habilidad o cambiar de cámara, y si te atacan, o si tu cámara o la suya se avería o se retira. Al empezar, te levantas de la cama, dejas la terminal o se deja de empujar la silla de ruedas, y los demás aquí pueden verlo. Gratis.",
     "stop_watching": "Vuelve a la sala en la que estás. Gratis.",
     "read_book": "Lee un Libro de habilidad y aprende su habilidad para siempre. El libro se destruye; solo puedes aprender de uno.",
     "tear": "Rompe un documento para siempre. ¡Estos malditos papeles están por todas partes!",

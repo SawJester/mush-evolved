@@ -329,7 +329,7 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
 - **Free exit:** the helper must be an active, non-comatose roommate who has **stood in the room for at least 30 seconds**. This prevents infinite pursuit evasion. The exit still waives heavy items and Broken Ribs, and a public room log names the helper. The −2 MP conversion penalty stays.
 - **Accommodate (pushing):** any roommate can offer to push Terrence without waiting 30 seconds. Offering, accepting and stopping all cost 0 AP, and offers expire after 5 minutes.
   - While pushed, Terrence moves with and is steered by his pusher for 0 MP.
-  - Any public action on equipment or another person ends the push.
+  - Any public action on equipment or another person ends the push, and so does a public attack on either of them.
 
 ---
 

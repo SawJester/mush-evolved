@@ -12,12 +12,11 @@ import { canAct } from "./actionOptions.ts";
 import { bindExpoPerform } from "./expoPlan.ts";
 import { grantCarePoints } from "./gameInit.ts";
 import { gravityCycle } from "./gravity.ts";
-import { stopWatching } from "./watching.ts";
 import { expirePlans, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, type ActionDef, doorTo } from "./actions.ts";
-import { wasAttacked } from "./attacked.ts";
+import { endByActing, wasAttacked } from "./preoccupation.ts";
 import { getUp } from "./bed.ts";
 import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
@@ -115,8 +114,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const dirtyOdds = dirtyChance > 0 ? skillOdds(actor, "oddsDirty", (p) => def.dirtChanceMods(next, p, action)) : [];
   const injuryChance = def.injuryChanceMods(next, actor, action);
   const injuryOdds = injuryChance > 0 ? skillOdds(actor, "oddsInjury", (p) => def.injuryChanceMods(next, p, action)) : [];
-  if (def.timed && action.type !== "lie_down") getUp(actor);
-  if (def.endsWatching) stopWatching(actor);
+  endByActing(next, actor, { action, def, visibility: def.visibility }, "performed");
   next.apSpentToday += apCounted(next, actor, def, action, cost);
   const moveMp = doorTo(action) !== null ? movementRules(next, actor).mpPerMove : cost.mp;
   actor.ap -= cost.ap;
@@ -210,10 +208,9 @@ export function cycleEndsByReady(state: Readonly<GameState>): boolean {
 
 /**
  * An aggressive action the room sees (public) puts a targeted victim off the docked Icarus (owner, 2026-11-21, #469)
- * and drags them out of bed (owner, 2026-11-29), whether it succeeded or not. An area attack (grenade) also drags every
- * other lying person in the room out of bed. Being attacked also ends a Watchman's watching (owner, 2026-12-25, #713),
- * for the target or, by an area attack, everyone else in the room. Covert and private aggressive actions do none of it:
- * the victim leaving the Icarus or bed, or their view changing, would give them away.
+ * and ends what they are preoccupied with (`wasAttacked`; owner, 2026-12-25, #861), whether it succeeded or not; an
+ * area attack (grenade) does so to everyone else in the room. Covert and private aggressive actions do none of it: the
+ * victim leaving the Icarus or bed, or their view changing, would give them away.
  */
 function knockOffTarget(next: GameState, def: ActionDef<Action>, action: Action, actor: Readonly<PlayerState>, room: string): void {
   if (def.visibility !== "public" || !def.tagsFor(next, action).includes("aggressive")) return;

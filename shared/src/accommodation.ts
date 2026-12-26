@@ -1,3 +1,4 @@
+import { logPublic } from "./log.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
 
 // The wheelchair push's state helpers (see actions/accommodate.ts for the rules). They live outside the actions so
@@ -21,6 +22,13 @@ export function leaveAccommodation(state: GameState, p: PlayerState): void {
       if (o.accommodationOffers.length === 0) delete o.accommodationOffers;
     }
   }
+}
+
+/** Ends `pushed`'s push, with the public log line the stop action writes. Mutates a cloned state. */
+export function endPush(state: GameState, pushed: PlayerState): void {
+  const pusher = state.players.find((o) => o.id === pushed.pushedBy)!;
+  delete pushed.pushedBy;
+  logPublic(state, pushed.room, "accommodationEnded", { name: pusher.character, target: pushed.character });
 }
 
 /** Ends a push when either side dies (death.ts). No log line: the death line says enough. */

@@ -57,7 +57,7 @@ export function perceivedRooms(state: Readonly<GameState>, p: Readonly<PlayerSta
 export const perceives = (state: Readonly<GameState>, p: Readonly<PlayerState>, room: RoomId): boolean => p.room === room || watchedRoom(state, p) === room;
 
 /**
- * Ends `p`'s watching, if any: they acted, they were attacked, a fire started in their room, they died or their body changed hands.
+ * Ends `p`'s watching, if any: they acted, were attacked or got preoccupied otherwise (preoccupation.ts), died or their body changed hands.
  * Silent, so nobody learns they were watching. Mutates a state the caller already cloned.
  */
 export function stopWatching(p: PlayerState): void {

@@ -3,7 +3,7 @@ import { recordStat } from "../stats.ts";
 import { CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM } from "../itemIds.ts";
 import { hasSkill, withoutSkill, type SkillId } from "../skills.ts";
 import type { StatId } from "../statIds.ts";
-import { wasAttacked } from "../attacked.ts";
+import { wasAttacked } from "../preoccupation.ts";
 import { breakItem, breakRandomThings } from "../breakage.ts";
 import { alive, asHostile, asPlayer, canInjure, combatantArmor, combatantRoom, dropHeld, hurt, injure, kill, killerOf, loseAp, type Combatant } from "../combatant.ts";
 import { damage } from "../death.ts";

@@ -52,4 +52,24 @@ describe("useActingOn", () => {
     expect(party({ type: "repair", equipment: "e1" } as Action)).toBe("leave");
     expect(party({ type: "take", item: "i1" })).toBe("stay");
   });
+
+  it("while watching a camera, asks only for what ends the watching (#861)", () => {
+    const you = { id: "p1", current: null, queue: [] } as unknown as PlayerView["you"];
+    const { result } = renderHook(() => useActingOn(you, [], [], true));
+    act(() => result.current.sent({ type: "drop", item: "i1" }));
+    expect(result.current.actingOn).toBeNull();
+    act(() => result.current.sent({ type: "repair", equipment: "e1" } as Action));
+    expect(result.current.actingOn?.target).toEqual({ kind: "equipment", id: "e1" });
+  });
+
+  it("forgets the last request, and numbers the next one after it", () => {
+    const you = { id: "p1", current: null, queue: [] } as unknown as PlayerView["you"];
+    const { result } = renderHook(() => useActingOn(you));
+    act(() => result.current.sent(heal));
+    const n = result.current.actingOn!.n;
+    act(() => result.current.forget());
+    expect(result.current.actingOn).toBeNull();
+    act(() => result.current.sent(heal));
+    expect(result.current.actingOn!.n).toBeGreaterThan(n);
+  });
 });

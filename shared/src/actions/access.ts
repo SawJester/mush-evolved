@@ -1,8 +1,8 @@
 import { Action, isString } from "./action.ts";
-import { getUp } from "../bed.ts";
 import { canAccessTerminal } from "../bios.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "../equipment.ts";
 import { logPublic } from "../log.ts";
+import { beginPreoccupation } from "../preoccupation.ts";
 import { occupy } from "../spot.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -35,11 +35,11 @@ export class AccessAction extends Action<AccessActionData> {
       .map((equipment) => ({ type: "access", equipment: equipment.id }));
   }
 
-  // Gets you out of bed first, since no terminal can be used lying down (owner, 2026-12-02; instant, so performAction
-  // doesn't do it). Sits you at it, on a free chair if there is one, until you close its window (#192, spot.ts). Every
+  // Ends what else you were busy with first (preoccupation.ts): no terminal can be used lying down (owner, 2026-12-02) or
+  // in a wheelchair push (#861). Sits you at it, on a free chair if there is one, until you close its window (#192, spot.ts). Every
   // access is a public room log line naming the terminal, reopening one you're already at included (owner, 2026-11-27).
   override apply(next: GameState, player: PlayerState, target: AccessActionData): void {
-    getUp(player);
+    beginPreoccupation(next, player, "terminal");
     const equip = next.equipment[player.room]?.find((eq) => eq.id === target.equipment);
     if (equip) logPublic(next, player.room, "accessedTerminal", { name: player.character, equipment: equip.type });
     occupy(next, player, target.equipment);

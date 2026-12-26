@@ -14,16 +14,15 @@
 
 import { ACTIONS, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
 import { expeditionStep } from "./expeditions.ts";
-import { endAccommodationToAct, expireOffers } from "./actions/accommodate.ts";
+import { expireOffers } from "./actions/accommodate.ts";
 import { nextWheelchairHelpAt } from "./modifiers/traits/wheelchair.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { dropped, emptyQueue } from "./queueCore.ts";
-import { getUp } from "./actions/lie_down.ts";
+import { endByActing } from "./preoccupation.ts";
 import { applyAction, canAct, performAction } from "./rules.ts";
 import { standUp } from "./spot.ts";
 import { isComatose } from "./statuses.ts";
-import { stopWatching } from "./watching.ts";
 import type { Action, GameState, PlayerId, PlayerState, QueuedAction } from "./types.ts";
 
 /** A player asks to act: an untimed action happens now; a timed one starts if they are idle, or waits its turn. */
@@ -39,11 +38,9 @@ export function queueAction(state: GameState, playerId: PlayerId, action: Action
   if (p.current && p.queue.length >= state.config.action.queueCap) return fail("queue_full");
   const next = cloneState(state);
   const actor = findPlayer(next, playerId)!;
-  if (action.type !== "lie_down" && action.type !== "get_up") getUp(actor);
-  if (def.endsWatching) stopWatching(actor);
   const visibility = actionVisibility(action.type, actor, actionItemType(next.items, action));
   standUp(next, actor, { visibility });
-  endAccommodationToAct(next, actor, action, visibility);
+  endByActing(next, actor, { action, def, visibility }, "queued");
   // Priced against things as they are now, like the button the player pressed.
   const queued: QueuedAction = { action, adjustment: def.adjustment(state, p, action) };
   if (actor.current) actor.queue.push(queued);
@@ -60,7 +57,7 @@ export function actNow(state: GameState, playerId: PlayerId, action: Action): Ac
     const actor = findPlayer(done.state, playerId)!;
     const visibility = actionVisibility(action.type, actor, actionItemType(done.state.items, action));
     standUp(done.state, actor, { visibility });
-    endAccommodationToAct(done.state, actor, action, visibility);
+    endByActing(done.state, actor, { action, def, visibility }, "doneAtOnce");
   }
   return done;
 }

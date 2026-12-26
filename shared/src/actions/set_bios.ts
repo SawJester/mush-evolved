@@ -137,7 +137,7 @@ export class SetBiosAction extends Action<SetBiosActionData> {
         const spot = p.spot;
         if (spot?.kind !== "occupancy") continue;
         const eq = state.equipment[p.room]?.find((e) => e.id === spot.equipment);
-        if (eq && !canAccessTerminal(state, p, eq)) leaveTerminal(p);
+        if (eq && !canAccessTerminal(state, p, eq)) leaveTerminal(state, p);
       }
       logPrivate(state, player.id, CREW_LOCK_LOG_KEYS[target.value]);
       return;

@@ -1,6 +1,7 @@
 import { Action, BROKEN, isString, type ActionVisibility } from "./action.ts";
 import { CHEAT_ROOM } from "../cheatRoom.ts";
 import { CAMERA_EQUIPMENT, hasCamera } from "../equipment.ts";
+import { beginPreoccupation } from "../preoccupation.ts";
 import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState, RoomId } from "../types.ts";
 import { stopWatching, watchedRoom } from "../watching.ts";
@@ -21,7 +22,9 @@ const cameraIn = (state: Readonly<GameState>, room: RoomId): boolean =>
 /**
  * Watchman (owner, 2026-12-25, #713): watch another room through its camera, from a room with a working one. Free,
  * instant and private; choosing another room while watching switches to it. Leaves no log line and no history, so
- * nothing shows it. What ends it is in watching.ts; which of their own actions do is `Action.endsWatching`.
+ * nothing shows it, but starting from a bed, a terminal or a wheelchair push ends that, as roommates see (owner,
+ * 2026-12-25, #861). What ends it is in preoccupation.ts and watching.ts; which of their own actions do is
+ * `Action.endsWatching`.
  */
 export class WatchAction extends Action<WatchActionData> {
   override visibility: ActionVisibility = "private";
@@ -51,7 +54,8 @@ export class WatchAction extends Action<WatchActionData> {
     return hasCamera(state, room) ? null : CAMERA_BROKEN;
   }
 
-  override apply(_state: GameState, player: PlayerState, { room }: WatchActionData): void {
+  override apply(state: GameState, player: PlayerState, { room }: WatchActionData): void {
+    beginPreoccupation(state, player, "camera");
     player.watching = { from: player.room, room, seen: 0 };
   }
 }

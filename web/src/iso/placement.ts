@@ -7,7 +7,7 @@ import type { RoomLayout, ShipLayout } from "@mush2/shared";
 // By module, not the package's index: the index imports ship-rooms.json, which plain Node (`npm run
 // ship-render`) can't load without an import attribute.
 import { placedEquipment } from "@mush2/shared/src/shipLayout.ts";
-import { chairCells, openFloor, spreadActors, standSpots, walkableCells } from "@mush2/shared/src/floorGeometry.ts";
+import { chairCells, openFloor, spreadActors, standSpots, walkableCells, walkPath } from "@mush2/shared/src/floorGeometry.ts";
 import { gridToPx, type PlacedSprite, R } from "./grid.ts";
 import type { PreparedScene } from "./paintOrder.ts";
 
@@ -27,7 +27,7 @@ export {
   type SlotCell,
 } from "./paintOrder.ts";
 // The floor itself is worked out in shared, where the rules use it too (#800).
-export { chairCells, isWalkway, offFloorStep, openFloor, spreadActors, standSpots, walkableCells } from "@mush2/shared/src/floorGeometry.ts";
+export { chairCells, isWalkway, offFloorStep, openFloor, spreadActors, standSpots, walkableCells, walkPath } from "@mush2/shared/src/floorGeometry.ts";
 export { createSceneCache, type SceneCache, type SceneCacheStats } from "./sceneCache.ts";
 
 const spreadOn = new WeakMap<readonly { x: number; y: number }[], Map<number, { x: number; y: number }[]>>();
@@ -183,58 +183,6 @@ export function stepsOnto(from: { x: number; y: number }, to: { x: number; y: nu
   while (x !== to.x) steps.push({ x: (x += Math.sign(to.x - x)), y });
   while (y !== to.y) steps.push({ x, y: (y += Math.sign(to.y - y)) });
   return steps;
-}
-
-/**
- * The shortest walk from `from` to `to` over walkable cells, both ends included, stepping along the
- * grid axes only: a stylistic choice, like the original's staircase walks (`diagonal` allows
- * diagonal steps too). Of the equally short walks, it takes one over the most walkway cells
- * (`walkway`, from `walkableCells`). Undefined when either end is off the floor or there is no way
- * through. Display only, like walking itself.
- */
-export function walkPath(
-  cells: readonly { x: number; y: number; walkway?: boolean }[],
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  diagonal = false,
-): { x: number; y: number }[] | undefined {
-  const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
-  const walkable = new Set(cells.map(key));
-  if (!walkable.has(key(from)) || !walkable.has(key(to))) return undefined;
-  const walkway = new Set(cells.filter((c) => c.walkway).map(key));
-  const cameFrom = new Map<string, { x: number; y: number } | null>([[key(from), null]]);
-  // Breadth first, so every cell at one distance is done before the next: a cell's distance and
-  // its walkway count are settled before it is taken from the queue, and a later cell the same
-  // distance away that would reach a neighbour over more walkway takes it over.
-  const dist = new Map<string, number>([[key(from), 0]]);
-  const score = new Map<string, number>([[key(from), walkway.has(key(from)) ? 1 : 0]]);
-  const queue = [from];
-  for (let i = 0; i < queue.length; i++) {
-    const c = queue[i]!;
-    if (c.x === to.x && c.y === to.y) {
-      const path = [];
-      for (let p: { x: number; y: number } | null | undefined = c; p; p = cameFrom.get(key(p))) path.push({ x: p.x, y: p.y });
-      return path.reverse();
-    }
-    const steps = [{ x: c.x + 1, y: c.y }, { x: c.x - 1, y: c.y }, { x: c.x, y: c.y + 1 }, { x: c.x, y: c.y - 1 }];
-    if (diagonal) steps.push({ x: c.x + 1, y: c.y + 1 }, { x: c.x + 1, y: c.y - 1 }, { x: c.x - 1, y: c.y + 1 }, { x: c.x - 1, y: c.y - 1 });
-    const d = dist.get(key(c))! + 1, sc = score.get(key(c))!;
-    for (const n of steps) {
-      const k = key(n);
-      if (!walkable.has(k)) continue;
-      const through = sc + (walkway.has(k) ? 1 : 0);
-      if (!cameFrom.has(k)) {
-        cameFrom.set(k, c);
-        dist.set(k, d);
-        score.set(k, through);
-        queue.push(n);
-      } else if (dist.get(k) === d && through > score.get(k)!) {
-        cameFrom.set(k, c);
-        score.set(k, through);
-      }
-    }
-  }
-  return undefined;
 }
 
 /**

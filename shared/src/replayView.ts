@@ -784,7 +784,9 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
               p.spot.kind === "cell" &&
               prevP.spot.sitting === true &&
               !p.spot.sitting);
-          if (!stoodUpOnReady) {
+          // Something took them away from a terminal (`leaveTerminal`): not their doing. Closing its window is a `walk`, which leaves `now`.
+          const tookSeat = now !== prevNow && prevP.spot?.kind === "occupancy" && p.spot.kind === "cell";
+          if (!stoodUpOnReady && !tookSeat) {
             if (p.pushedBy !== undefined) {
               seats.add(preMind(p.pushedBy));
               if (p.alive) rooms.add(p.room);

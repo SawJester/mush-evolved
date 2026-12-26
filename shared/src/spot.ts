@@ -17,7 +17,7 @@ import { leaveAccommodation } from "./accommodation.ts";
 import type { ActionDef } from "./actions.ts";
 import { getUp } from "./bed.ts";
 import { freeCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "./floor.ts";
-import { cellKey, sameCell, type Cell } from "./floorGeometry.ts";
+import { cellKey, sameCell, walkPath, type Cell } from "./floorGeometry.ts";
 import type { HostileState } from "./hostiles/hostile.ts";
 import { CORPSE_ITEM, SUPPORT_DRONE_ITEM } from "./itemIds.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
@@ -238,9 +238,31 @@ export function occupy(state: GameState, p: PlayerState, equipment: string): voi
   p.spot = { kind: "occupancy", equipment, ...(stand > 0 && { stand }) };
 }
 
-/** Losing its use, or a wheelchair push, takes you away from a terminal (its window can't stay open): no spot, as before you walked. Mutates a cloned state. */
-export function leaveTerminal(p: PlayerState): void {
-  if (p.spot?.kind === "occupancy") delete p.spot;
+/**
+ * Something other than closing its window takes you away from a terminal (preoccupation.ts, or losing its use): you end
+ * up as if you had closed it, which is a `walk` the client sends (IsoRoom.tsx). From a chair, on the terminal's first
+ * free standing place, or the free floor nearest it, turned the way you'd have come; standing, where you are, with no
+ * facing (the rules don't know it, so the client leaves it out too). Roommates see the spot, and one that looked
+ * different would tell them the server moved you, as when you start watching a camera. No spot if the map can't say where that is. The client closes the window. Mutates a cloned state.
+ */
+export function leaveTerminal(state: Readonly<GameState>, p: PlayerState): void {
+  if (p.spot?.kind !== "occupancy") return;
+  const { equipment, chair } = p.spot;
+  const at = cellOf(state, p.room, p.spot);
+  delete p.spot;
+  const floor = roomFloor(state, p.room);
+  if (!at || !floor) return;
+  const held = heldCells(state, p.room, (o) => o.id === p.id);
+  const places = chair === undefined ? [at] : standingPlaces(state, p.room, equipment);
+  const cell = places.find((c) => !held.some((h) => sameCell(c, h))) ?? freeCellNear(state, p.room, places[0] ?? at, held);
+  if (!cell) return;
+  if (chair === undefined) {
+    p.spot = { kind: "cell", x: cell.x, y: cell.y };
+    return;
+  }
+  const [from, to] = walkPath(floor.cells, at, cell)?.slice(-2) ?? [];
+  const facing: SpotFacing = !from || !to ? "+x" : to.x > from.x ? "+x" : to.x < from.x ? "-x" : to.y > from.y ? "+y" : "-y";
+  p.spot = { kind: "cell", x: cell.x, y: cell.y, facing };
 }
 
 /** Lying down gives up the cell or terminal you had (#800): someone else can take it, so you don't get it back by getting up. Mutates a cloned state. */

@@ -10202,3 +10202,26 @@ The 39 original texts are in `projects.flavor` (en/fr/es) and show in the toolti
 - **Not done:** the Gemini check of the French and Spanish (`agy` isn't installed on this machine). They are drafts for a native speaker.
 - **Worth knowing:** in Playwright's phone mode, `click()` doesn't open these tooltips (it acts as a mouse and the stand-in is swapped mid-click); `tap()` does, as a real finger would.
 - **Corrected in review:** the Spanish drafts said "Icarus" where the ship's name is "Ícaro" (fixed across the whole Spanish catalog), "bananeros" where the catalog has "platanera", and used a masculine form for the player. The owner chose "s" over "z" for English spelling ("optimise"); the rule is in the `i18n` skill.
+
+## 2026-12-26: One idea of being preoccupied (#861)
+
+Being in a bed, at a terminal, watching a camera and in a wheelchair push now start and end through one file, `shared/src/preoccupation.ts`, whose table says what ends each (owner's decisions 1 to 7 in the issue). The kind is worked out from the existing fields, so there is no stored change and nothing new for a view to leak. Attacks end all four, a bite included; fires end none; nobody is in two at once. The client closes a terminal's window when the server takes you away from it, and no longer walks back to an old target after watching ends.
+
+- **Worked:** the issue listed every cell of the behaviour table, so the tests are that table, plus random sequences of starting kinds that check nobody is ever in two.
+- **Worth knowing:** the window closes only once the server had you at that terminal and its answer to the latest opening has come. "It was there and is gone" alone would shut a window closed and reopened at once, when the first closing's walk comes back.
+- **Worth knowing:** a bite used to call `wasAttacked` before its damage. It now does so after, as other attacks do, so someone a bite kills in bed still leaves their body beside it.
+- **Caught by the leak check:** the first version put someone taken from a terminal on the nearest free cell with no facing, unlike the walk that closing the window sends, so a roommate reading the raw view could tell a Watchman had started watching. It now gives the same cell and facing, and a client test compares the two at every terminal with a chair.
+- **Changed along the way:** losing a terminal to the crew lock or a coma puts you on the floor beside it too, instead of leaving you with no place.
+
+## 2026-12-26: Review fixes to being preoccupied (#861)
+
+A code review of the uncommitted #861 work found three problems, all fixed before the commit.
+
+- **Two tabs:** going from terminal A to B in one tab made the other close A's window and send a walk, which ended the seat at B. The owner asked why the window doesn't simply open in both; it now does, since `useTerminalWindow` follows the server's seat. That removed the bug rather than patching it.
+- **Leak:** someone taken from a terminal they stood at got a made-up facing, unlike the one closing the window sends. Now neither has one. The earlier test compared only chairs; it now covers standing at every terminal.
+- **Seat order:** a bite drags its victim out of bed in the middle of the cycle change's hooks, so a sleeper seated after the biter lost their Shrink morale. AP was safe because the refill runs for everyone before any hook.
+
+A second review pass, later the same day, checked the work after those fixes.
+
+- **Two tabs, again (fixed):** reopening a terminal the server never took you from (its closing walk was refused) left the opening waiting for a change of seat that never came, so that tab stopped following the other one. The answer now clears it, with a test.
+- **Known, not fixed:** the closing walk avoids roommates the server leaves out on purpose (at a door, or with no spot yet), so the cell someone gets when the server takes them from a terminal can differ from the one closing it gives. The owner chose to fix only the first finding.

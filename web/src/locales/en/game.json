@@ -711,7 +711,7 @@
     "become_determined": "Your next action with a chance of failure has a {{chance}}% chance to succeed. Once per day.",
     "ceasefire": "Nobody can take aggressive actions in this room for {{cycles}} cycles, even if you leave. Once per game.",
     "end_ceasefire": "Ends your active Ceasefire at once, wherever you are. Free.",
-    "watch": "Shows another room through its camera, as if you stood there with Tracker, and lets you read and write in its chat; your messages there are signed by the camera. It ends when you act or move, except to pick a skill or change cameras, and if you are attacked, a fire starts here, or your camera or that room's breaks or is removed. Free.",
+    "watch": "Shows another room through its camera, as if you stood there with Tracker, and lets you read and write in its chat; your messages there are signed by the camera. It ends when you act or move, except to pick a skill or change cameras, and if you are attacked, or your camera or that room's breaks or is removed. Starting it gets you out of bed, away from a terminal or out of a wheelchair push, which others here can see. Free.",
     "stop_watching": "Goes back to your own room. Free.",
     "read_book": "Reads a Skill book and learns its skill for good. The book is destroyed; you can learn from only one book.",
     "tear": "Tears up a document for good. These cursed papers are everywhere!",

@@ -1,5 +1,5 @@
 import type { AttackActionData } from "./actions/attack.ts";
-import { wasAttacked } from "./attacked.ts";
+import { wasAttacked } from "./preoccupation.ts";
 import { damage } from "./death.ts";
 import { addDisease, canHaveSpecialLogs, chainOf } from "./diseases.ts";
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileWho, type HostileState } from "./hostiles.ts";
@@ -21,8 +21,8 @@ export const SPACE_RABIES = "space_rabies_disease";
  * A hit (weight 90) removes `damage` (2) after Plastenite Armor and Hard-boiled, with `hitRabiesChance` (50%) of Space
  * Rabies (passed down the carrier's own disease chain, as a spread); a critical hit (weight 2) adds `critDamageBonus` (2), goes through armor, and always gives Space Rabies. A miss
  * (weight 90) does nothing; a fumble (weight 2) hurts the biter `fumbleSelfDamage` (1, raised by their own Space
- * Rabies). A hit gives the target's Cold Blooded a stack; a hostile may answer as to any melee attack. It doesn't drag a
- * lying target out of bed (owner). All lines are public room history.
+ * Rabies). A hit gives the target's Cold Blooded a stack; a hostile may answer as to any melee attack. Hit or
+ * miss, it ends what the target is preoccupied with, bed included (owner, 2026-12-25, #861). All lines are public room history.
  */
 export function rabiesBite(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player) || isStunned(player) || (state.ceasefires[player.room] ?? 0) > 0) return;
@@ -36,7 +36,6 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
   const victim: PlayerState | undefined = players[pick];
   const hostile: HostileState | undefined = victim ? undefined : hostiles[pick - players.length];
   const who: LogParams = victim ? { name: player.character, target: victim.character } : { name: player.character, ...hostileWho(hostile!) };
-  if (victim) wasAttacked(state, victim, { staysInBed: true });
   const suffix = victim ? "" : "Hostile";
   const bite = cfg.bite;
 
@@ -66,5 +65,7 @@ export function rabiesBite(state: GameState, player: PlayerState): void {
     logPublic(state, player.room, fumble ? `biteHurtSelf${suffix}` : `biteMissed${suffix}`, who);
     if (fumble) damage(state, player, bite.fumbleSelfDamage, "injury");
   }
+  // After the bite, like any attack: someone it kills in bed leaves their body beside it.
+  if (victim) wasAttacked(state, victim);
   if (hostile && player.alive) hostileAttacked(state, hostile.id, player, true);
 }
