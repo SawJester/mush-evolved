@@ -10176,3 +10176,11 @@ The timeline now shows a range of the game, from all of it down to a minute, wit
 
 - The replay page threw "A view read the RNG" whenever a seat could take off: the landing price (`landApAfter`) copies the state with a spread, and the spread ran the throwing `rng` getter of `stateOfFull`. The getter is now not enumerable, so copies work and a direct read still throws. A copy has no `rng`, so a roll on a copy would not throw; the replay tests that compare with `viewFor` cover that.
 - What was missed: the every-step comparison that could catch this runs only in the slow CI suite. `landingWarning.test.ts` now checks the replay's prices in the normal run.
+
+## 2026-12-26: A Mush gains a spore from a Mush trap (#888)
+
+The owner answered the issue's four open questions with "copy the original". Motion Twin's data holds only the log line, so the numbers come from eMushpedia: a separate roll per member, 1 spore, holding limit 2, protection from Antique Perfume and Hygienist, and a daily limit on extractions only.
+
+- **Inferred, not found:** the Mush odds. The wiki gives one unnumbered chance for every member, so Mush use the humans' 50%. `npm run emush -- spec` could not confirm it: it needs `agy`, which isn't installed here.
+- **Kept from the issue over eMush:** only the player who gained the spore is told; eMush posts the line in the Mush channel.
+- **Needed correction:** the new tests' setup cleared every skill, the pilot's included, so the expedition couldn't take off.

@@ -65,11 +65,21 @@ function record(state: GameState, field: "pulled" | "used" | "ap", amount: numbe
   if (today) today[field] += amount;
 }
 
-/** A Mush pulls spores, by extraction or from a Fairy Ring: held by them, and counted in the faction's day. The one place spores are gained. */
+/** A Mush pulls spores, by extraction or from a Fairy Ring: held by them, and counted in the faction's day. */
 export function pullSpores(state: GameState, mush: PlayerState, amount: number): void {
   mush.spores += amount;
   state.sporesToday += amount;
   record(state, "pulled", amount);
+}
+
+/**
+ * A Mush finds a spore in an expedition's Mush trap (#888). Not an extraction, so it counts toward neither the
+ * faction's daily limit nor the day's record. Returns false, with nothing gained, at the holding limit.
+ */
+export function findSpore(state: GameState, mush: PlayerState): boolean {
+  if (mush.spores >= state.config.spores.max) return false;
+  mush.spores += 1;
+  return true;
 }
 
 /** A Mush uses spores, whatever for. The one place spores are spent (a cure just drops them, infection.ts). */

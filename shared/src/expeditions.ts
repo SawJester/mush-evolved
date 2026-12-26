@@ -53,6 +53,7 @@ import { addDisease } from "./diseases.ts";
 import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { grantGlory } from "./glory.ts";
+import { findSpore } from "./mushLedger.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { neronAnnounce } from "./chat.ts";
 import { isTraveling } from "./navigation.ts";
@@ -68,6 +69,7 @@ import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { recordGroupStat, recordShipStat, recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
+import { isImmune } from "./statuses.ts";
 import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
@@ -807,8 +809,12 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       sicken(ctx, event, living());
       break;
     case "mushTrap":
-      // Each human member, independently, may gain a spore. Secret: the report only says the crew walked into a trap.
-      for (const p of living()) if (p.role === "human" && rollFloat(state) < rules.mushTrapChance) contaminate(state, p);
+      // Each member, independently, may gain a spore. Secret: the report only says the crew walked into a trap.
+      for (const p of living()) {
+        if (rollFloat(state) >= rules.mushTrapChance) continue;
+        if (p.role === "human") contaminate(state, p);
+        else collectTrapSpore(state, p);
+      }
       break;
     case "lost":
       // A compass bearer can't get lost (owner, 2026-11-08).
@@ -820,6 +826,16 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       break;
   }
   return event;
+}
+
+/**
+ * A Mush member's spore from a Mush trap (owner, 2026-12-26, #888: as in the original). Immunity and Hygienist stop
+ * it as they do a human's. Only that player is told, and only if they gained it.
+ */
+function collectTrapSpore(state: GameState, mush: PlayerState): void {
+  if (isImmune(mush)) return;
+  if (hasSkill(mush, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) return;
+  if (findSpore(state, mush)) logPrivate(state, mush.id, "mushTrapSpore", { name: mush.character });
 }
 
 /**

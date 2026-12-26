@@ -2504,6 +2504,7 @@
     "becamePregnant": "Vous attendez un heureux évènement !",
     "partnerBecamePregnant": "{{name}} attend un heureux évènement !",
     "sporeExtracted": "{{name}} s'extirpe un spore. C'est vraiment répugnant. Et l'odeur...",
+    "mushTrapSpore": "Profitant de la confusion de l'attaque dans le champ de cristalite, {{name}} a récupéré un spore.",
     "ignited": "Tiens... ça va se réchauffer par ici... {{name}} a aspergé un mur de microspores...",
     "sabotaged": "Étrange, {{name}} s'affaire sur l'équipement « {{equipment}} », qui émet une petite fumée...",
     "greenJelly": "{{name}} projette rapidement une infâme gelée sur l'équipement « {{equipment}} ». Il sera cassé d'ici {{cycles}} cycle(s)...",

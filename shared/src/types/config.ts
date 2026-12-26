@@ -1162,7 +1162,7 @@ export interface GameConfig {
     // artifacts an Artifact event or a fight's loot picks among, uniformly.
     loot: { harvest: ItemTypeId[]; provision: ItemTypeId; starmap: ItemTypeId; artifacts: ItemTypeId[] };
     survivalProvision: number; // Extra steaks per Provision for each living Survival holder in the crew.
-    mushTrapChance: number; // Chance each human member gains a spore in a Mush trap.
+    mushTrapChance: number; // Chance each member, human or Mush, gains a spore in a Mush trap.
     combatDiseaseChance: number; // Chance each surviving member catches one of `diseases.expeditionCombatDiseases` after a lost fight.
     creatures: Record<string, { strength: number[]; loot: CreatureLoot }>; // Fight opponents: a strength drawn uniformly from the list.
     // Event tables by sector tag, plus LANDING (drawn first). A tag with no table explores with nothing happening. A
