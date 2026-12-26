@@ -9970,3 +9970,9 @@ Follow-up (owner): only the Mush are marked. After seeing it built, the owner dr
 ## 2026-12-25: Release notes edits lost with `EDITOR=code`
 
 `npm run release` opened the notes in VS Code, which returned at once without `--wait`, so the script read the notes back unedited and deleted the file under the open tab. `waitingEditor` (`tools/src/ops/releaseInfo.ts`) now adds `--wait` for VS Code and its forks. Found from the script and `$EDITOR`; no correction needed.
+
+## 2026-12-25: One entry point and a defined contract for the room view (#856)
+
+`GameView` now renders `RoomView` (was `LeavingIsoRoom`) with `RoomViewProps`: six groups instead of 45 loose props. `IsoRoom` unpacks the groups on its first lines, so every memo keeps the keys it had. `seatFor`, `chairAt` and `ScenePoint` moved out of `IsoRoom.tsx`. A script moved the props with their comments and checked that none was dropped.
+
+What needed care: the first draft spread the frozen room over the live one, so an optional value the old room left out (`onFire`) would have shown the new room's; it now starts from the frozen room, and a test covers it. An omitted `hostiles` got a new empty array every render, which rebuilt the scene, and so did walking out; both now keep one array. `npm run perf` with 3 moves suggested leaving a room had slowed down; 8 moves each way showed no difference.

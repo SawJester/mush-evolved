@@ -44,10 +44,9 @@ import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
 import { ServerClockContext, serverTime, type ServerClock } from "./hud/serverClock.ts";
-import { shipPace, type Corpse, type Drone, type Hostile, type Occupant } from "./iso/scene.ts";
+import { shipPace, type Corpse, type Drone, type Hostile, type Occupant, type ScenePoint } from "./iso/scene.ts";
 import { FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
-import { LeavingIsoRoom } from "./iso/LeavingRoom.tsx";
-import type { ScenePoint } from "./iso/IsoRoom.tsx";
+import { RoomView } from "./iso/RoomView.tsx";
 import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
@@ -711,58 +710,62 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 leave={leaveIcarus}
               />
             ) : layout ? (
-              <LeavingIsoRoom
+              <RoomView
                 layout={layout}
-                room={you.room}
-                onFire={view.roomOnFire}
-                gas={gas}
-                defaced={view.roomDefaced}
                 titleId={roomTitleId}
-                occupants={allPeople(view, observer)
-                  .filter((p) => p.alive && p.room === you.room)
-                  .sort((a, b) => a.id.localeCompare(b.id))
-                  .map(occupant)}
-                nearby={nearby}
-                corpses={corpses}
-                drones={drones}
-                hostiles={hostiles}
-                fogDepth={fogDepth}
-                zoom={zoom}
-                onZoomStep={(dir) => setZoom((z) => stepZoom(z, dir) ?? z)}
-                pan={pan}
-                onPan={setPan}
-                equipment={view.roomEquipment}
-                reachable={reachable}
-                brokenDoors={brokenDoors}
-                reportedBroken={reportedBroken}
-                burningNeighbors={burningRooms}
-                selected={selectedOrNull}
-                selectedDoor={selectedDoor}
-                actingOn={observer ? null : actingOn}
-                sentCount={observer ? 0 : sentCount}
-                atTerminal={!observer && terminalId !== null}
-                teleport={!observer && you.cheats.includes("instantActions")}
                 snap={snapWalks}
-                doorMoves={doorMoves}
-                // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
-                onMove={onWatchRoom ? ignoreMove : move}
-                onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) })}
-                onSitAtTurret={sitAtTurret}
-                refusedWalk={refusedWalk}
-                onSelect={toggleSelect}
-                onClear={() => select(null)}
-                onDoorTap={tapDoor}
-                onOpenInventory={() => openChange.inventory(true)}
-                inventoryOpen={focus === "inventory"}
-                bubbles={bubbles}
-                pilgredRepaired={view.pilgredRepaired}
-                humanTankFull={view.humanTankFull}
-                projects={view.projects}
-                research={view.research}
-                pace={shipPace(view.navigation, view.launched !== null)}
-                planet={view.launched ? null : orbitImage(view.navigation.orbitPicture)}
-                turn={view.navigation.lastTurn}
-                flashes={flashes}
+                room={{
+                  id: you.room,
+                  occupants: allPeople(view, observer)
+                    .filter((p) => p.alive && p.room === you.room)
+                    .sort((a, b) => a.id.localeCompare(b.id))
+                    .map(occupant),
+                  nearby,
+                  corpses,
+                  drones,
+                  hostiles,
+                  equipment: view.roomEquipment,
+                  onFire: view.roomOnFire,
+                  gas,
+                  defaced: view.roomDefaced,
+                  brokenDoors,
+                  doorMoves,
+                  bubbles,
+                  flashes,
+                }}
+                ship={{
+                  reportedBroken,
+                  burningRooms,
+                  pilgredRepaired: view.pilgredRepaired,
+                  humanTankFull: view.humanTankFull,
+                  projects: view.projects,
+                  research: view.research,
+                  pace: shipPace(view.navigation, view.launched !== null),
+                  planet: view.launched ? null : orbitImage(view.navigation.orbitPicture),
+                  turn: view.navigation.lastTurn,
+                }}
+                you={{
+                  reachable,
+                  actingOn: observer ? null : actingOn,
+                  sentCount: observer ? 0 : sentCount,
+                  atTerminal: !observer && terminalId !== null,
+                  teleport: !observer && you.cheats.includes("instantActions"),
+                  refusedWalk,
+                }}
+                camera={{ zoom, pan, fogDepth }}
+                selection={{ target: selectedOrNull, door: selectedDoor, inventoryOpen: focus === "inventory" }}
+                on={{
+                  // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
+                  move: onWatchRoom ? ignoreMove : move,
+                  walk: observer || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) }),
+                  sitAtTurret,
+                  select: toggleSelect,
+                  clear: () => select(null),
+                  doorTap: tapDoor,
+                  openInventory: () => openChange.inventory(true),
+                  zoomStep: (dir) => setZoom((z) => stepZoom(z, dir) ?? z),
+                  pan: setPan,
+                }}
               />
             ) : (
               <section className="iso-room loading">{t(($) => $.common.loadingShip)}</section>

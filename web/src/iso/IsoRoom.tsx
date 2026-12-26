@@ -21,8 +21,7 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
-import { CORPSE_ITEM, EQUIPMENT_TYPES, SUPPORT_DRONE_ITEM, doorOtherRoom, placedEquipment, presumedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
-import type { Bubble } from "../scene/useSpeechBubbles.ts";
+import { CORPSE_ITEM, EQUIPMENT_TYPES, SUPPORT_DRONE_ITEM, doorOtherRoom, placedEquipment, presumedEquipment, type RoomId, type Spot } from "@mush2/shared";
 import { useNames } from "../i18n/names.ts";
 import { LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
 import { gasCells } from "./gas.ts";
@@ -33,7 +32,8 @@ import { endFacing, facingOf, gridFacing, useWalkers } from "./useWalkers.ts";
 import { CLAIM, cellKey, heldByOthers, nearestFree, ownCells as placeApart, sameCell, type Kept } from "./ownCells.ts";
 import { companionOf, followerOf, leaderOf, steer } from "./party.ts";
 import { doorWays, standingClaims, walkGoals, type DoorTrip, type Leaver } from "./walkGoals.ts";
-import type { ActingOn } from "./useActingOn.ts";
+import type { RoomViewProps } from "./roomViewProps.ts";
+import { chairAt, seatFor } from "./seats.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
 import { timed } from "../perfMarks.ts";
@@ -52,16 +52,11 @@ import {
   doorOpenMs,
   FADE_MS,
   imageOf,
-  type Corpse,
-  type Drone,
   type Hostile,
   type FrameTarget,
-  type Occupant,
+  type ScenePoint,
   type Seat,
-  type ShipPace,
-  type ShipTurn,
 } from "./scene.ts";
-import type { DoorMove } from "./doorMoves.ts";
 import {
   bounds,
   cellAtPoint,
@@ -114,30 +109,6 @@ interface IsoProbe {
 }
 
 /**
- * The seat for a chair that faces the given way. The art has two sitting poses, facing down-right
- * (+x) and up-left (-x); the other two directions mirror them. Chairs without a direction (stools)
- * are sat on facing down-right.
- */
-export function seatFor(dir: string | undefined): Seat {
-  if (dir === "left") return { facing: "back", flip: false };
-  if (dir === "up") return { facing: "back", flip: true };
-  if (dir === "down") return { facing: "face", flip: true };
-  return { facing: "face", flip: false };
-}
-
-/**
- * The direction of the chair on a cell of the room, "" for one without a direction (a stool), or undefined
- * if there's no chair there.
- */
-export function chairAt(layout: ShipLayout, room: RoomLayout | undefined, cell: { x: number; y: number }): string | undefined {
-  const t = room?.tiles.find((t) => t.kind === "entity" && t.x === cell.x && t.y === cell.y && layout.slices[t.slice]?.flags.includes("chair"));
-  return t ? layout.slices[t.slice]?.dir ?? "" : undefined;
-}
-
-/** A point in the room's scene, in room pixels from its top-left corner. */
-export type ScenePoint = { x: number; y: number };
-
-/**
  * How far from the room's middle a pan can pin the camera, in half-widths (and half-heights) of the room's art: 1 would
  * stop at its edges; 2.5 goes 150% further (owner, 2026-12-05), out over the neighbours.
  */
@@ -157,153 +128,22 @@ interface Wish {
   seat?: Seat | undefined;
 }
 
+/** Kept as one array, so leaving hostiles out doesn't look like a change on every render. */
+const NO_HOSTILES: Hostile[] = [];
 
-export function IsoRoom({
-  layout,
-  room,
-  occupants,
-  nearby,
-  fogDepth,
-  corpses,
-  drones,
-  hostiles = [],
-  equipment,
-  reachable,
-  brokenDoors,
-  reportedBroken,
-  burningNeighbors,
-  selected,
-  selectedDoor,
-  actingOn,
-  sentCount,
-  atTerminal = false,
-  teleport,
-  snap = false,
-  leaving,
-  onLeft,
-  doorMoves,
-  onMove,
-  onWalk,
-  onSitAtTurret,
-  refusedWalk = null,
-  onSelect,
-  onClear,
-  onDoorTap,
-  onOpenInventory,
-  inventoryOpen = false,
-  bubbles,
-  zoom: zoomLevel,
-  onZoomStep,
-  pan = null,
-  onPan,
-  pilgredRepaired,
-  humanTankFull,
-  projects,
-  research,
-  pace,
-  planet,
-  turn,
-  flashes,
-  onFire,
-  gas = null,
-  defaced,
-  titleId,
-}: {
-  layout: ShipLayout;
-  room: RoomId;
-  occupants: Occupant[];
-  /** People the view places in other rooms, by room. Only the rooms behind this room's doors are drawn. */
-  nearby: Partial<Record<RoomId, Occupant[]>>;
-  /** How many rooms out from this one are drawn (fogged): 1 is just those behind its doors, "all" is the whole ship. */
-  fogDepth: 1 | 2 | "all";
-  /** The zoom step (`ZOOM_STEPS`, a viewer setting): 1 is one device pixel per art pixel at 100%, `cssZoom` at other ratios. */
-  zoom: number;
-  /** One zoom step in (1) or out (-1), from the + and - keys while the room view has focus. */
-  onZoomStep: (dir: 1 | -1) => void;
-  /** Where a middle-button drag pinned the camera (the scene point at the panel's centre), or null to follow you. */
-  pan?: ScenePoint | null;
-  /** A middle-button drag ended here. Without it, the room can't be panned. */
-  onPan?: (pan: ScenePoint) => void;
-  /** Corpses on this room's floor (items, drawn lying down). A carried corpse isn't on the floor, so isn't here. */
-  corpses: Corpse[];
-  /** Support drones on this room's floor (items, #411). A carried one isn't on the floor, so isn't here. */
-  drones: Drone[];
-  /** Hostile NPCs in this room (shared/src/hostiles.ts), drawn standing; clicking one selects it (`Target` kind `hostile`). */
-  hostiles?: Hostile[];
-  /** Equipment in this room, from the view. Only these sprites are clickable. */
-  equipment: EquipmentView[];
-  reachable: Set<RoomId>;
-  /** Rooms whose door from this room is broken (drawn shut and marked). */
-  brokenDoors?: ReadonlySet<RoomId>;
-  /** Ids of broken equipment on the alert bar (reported, or found by the Anomaly detector): smoking in the rooms next door too. */
-  reportedBroken?: ReadonlySet<string>;
-  /** Rooms with a reported fire (PlayerView.burningRooms): the ones next door burn in view too. */
-  burningNeighbors?: ReadonlySet<RoomId>;
-  selected: Target | null;
-  /** The door whose target is shown in the peek bar, if any. */
-  selectedDoor: RoomId | null;
-  /** Whether the room is currently on fire (PlayerView.roomOnFire). */
-  onFire?: boolean;
-  /** When a Mass Mushification's gas started, by `performance.now()` (`useGas`), while it lasts. */
-  gas?: number | null;
-  /** Whether the room is defaced this cycle (PlayerView.roomDefaced): its floor, walls, doors and equipment glitch. */
-  defaced?: boolean;
-  /** The id of the room's name, on the location plate over the room view (GameView): it labels the scene. */
-  titleId: string;
-  /** What your latest action is on: you walk up to it when this changes (useActingOn). */
-  actingOn: ActingOn | null;
-  /** Changes whenever you send an action: you get up from your chair. */
-  sentCount: number;
-  /** A terminal's window is open: you stay at it (the server's `occupancy` spot, #192); once it closes, you get up. */
-  atTerminal?: boolean;
-  /** The instant actions cheat is on: you jump wherever you'd walk (others still walk), except going about with someone (party.ts): then you both walk. */
-  teleport: boolean;
-  /** Everyone jumps to where they should be this render, nobody walks (a replay's jump back or across cycles). */
-  snap?: boolean;
-  /** You've already moved there: walk to the door to it, then `onLeft` (LeavingIsoRoom shows the next room). */
+/** Only `RoomView` renders this; everything outside this folder uses that. */
+export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, you, camera, selection, on, leaving, onLeft }: RoomViewProps & {
+  /** You've already moved there: walk to the door to it, then `onLeft` (RoomView shows the next room). */
   leaving: DoorTrip | null;
   onLeft: () => void;
-  /** Where people last came in from or went out to, if just now (by player id): they walk through that door, or fade in or out where they stand. */
-  doorMoves: ReadonlyMap<string, DoorMove>;
-  onMove: (to: RoomId) => void;
-  /**
-   * You walked to a cell (sitting if it's a chair), ending turned `facing`: the server tells your roommates (spot.ts in
-   * shared) and keeps both, so a reload draws you there turned the same way. Following someone, the cell is where they
-   * go and `behind` where you end up. `crowded`: no cell was free, so you share this one (#799). Absent in a read-only view (a replay): clicking the floor then walks nowhere.
-   */
-  onWalk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing, crowded?: boolean) => void) | undefined;
-  /** A turret's chair was clicked: accesses that turret, as its Access button does. False if you can't: you then just sit. */
-  onSitAtTurret?: (equipment: string) => boolean;
-  /** The last walk the server refused because a roommate holds the cell (#799), `n` new each time: you walk to another. */
-  refusedWalk?: { x: number; y: number; n: number } | null;
-  onSelect: (target: Target) => void;
-  /** Bare floor was tapped: drop the selection (and any peeked door). */
-  onClear: () => void;
-  /** A single click or tap on any door, reachable or not. */
-  onDoorTap: (to: RoomId) => void;
-  /** The room's shelf/locker was clicked: open the inventory overlay. */
-  onOpenInventory?: () => void;
-  /** Whether the inventory overlay is currently open (highlights the room's shelf/locker). */
-  inventoryOpen?: boolean;
-  /** Recent global chat per sender, oldest first, shown as speech bubbles over their heads. */
-  bubbles: ReadonlyMap<string, Bubble[]>;
-  /** PILGRED works (public): its core in the engine room is drawn as the animated globe. */
-  pilgredRepaired: boolean;
-  /** A Mush has died on the ship (public): the sick bay's human_tank shows a person in it. */
-  humanTankFull?: boolean;
-  /** Visible NERON projects (percent done); completed ones swap bay doors, plasma shield coils and auxiliary terminals. */
-  projects?: Readonly<Record<string, number>>;
-  /** Visible researches (percent done); completed ones swap equipment looks such as the coffee machine. */
-  research?: Readonly<Record<string, number>>;
-  /** How fast the ship is going: the stars behind it stream at that rate. */
-  pace: ShipPace;
-  /** The planet the ship orbits, as an image URL (public), or null. */
-  planet: string | null;
-  /** The ship's latest turn (public): the stars turn the other way. */
-  turn: ShipTurn | null;
-  /** Damage flash counts by actor id (`SceneInput.flashes`, #708). */
-  flashes?: ReadonlyMap<string, number>;
 }) {
+  // Unpacked, so the memos below depend on the values and not on the groups, which may be new objects every render.
+  const { id: room, occupants, nearby, corpses, drones, hostiles = NO_HOSTILES, equipment, onFire, gas = null, defaced, brokenDoors, doorMoves, bubbles, flashes } = roomView;
+  const { reportedBroken, burningRooms: burningNeighbors, pilgredRepaired, humanTankFull, projects, research, pace, planet, turn } = ship;
+  const { reachable, actingOn, sentCount, atTerminal = false, teleport, refusedWalk = null } = you;
+  const { zoom: zoomLevel, pan = null, fogDepth } = camera;
+  const { target: selected, door: selectedDoor, inventoryOpen = false } = selection;
+  const { move: onMove, walk: onWalk, sitAtTurret: onSitAtTurret, select: onSelect, clear: onClear, doorTap: onDoorTap, openInventory: onOpenInventory, zoomStep: onZoomStep, pan: onPan } = on;
   const names = useNames();
   const { t } = useTranslation();
   // The CSS scale that puts each art pixel on whole device pixels (#696); everything below works in CSS pixels.
