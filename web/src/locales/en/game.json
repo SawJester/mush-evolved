@@ -307,7 +307,22 @@
     "open": "Open tracker",
     "nothingShared": "Nothing shared yet.",
     "projectsSharedBy": "Progress last shared: {{by}}",
-    "finalReport": "Final report"
+    "finalReport": "Final report",
+    "sections": {
+      "research": {
+        "started": "Started",
+        "done": "Completed",
+        "notStarted": "Not yet started",
+        "unfinished": "Not complete"
+      },
+      "projects": {
+        "active": "Active",
+        "done": "Completed",
+        "notStarted": "Not yet started",
+        "unfinished": "Not complete",
+        "discarded": "Discarded"
+      }
+    }
   },
   "notes": {
     "button": "Notes",
@@ -3006,7 +3021,6 @@
       "ANTISPORE_GAZ": "Injecting vanilla compounds at high pressure into the oxygen compressor, we noticed that it kills the fungi in the ventilation ducts. Why not spread it everywhere? It might hurt our hated parasite, and on top of that the ship will smell of vanilla.",
       "SUPER_CALC": "NERON may be a sensitive soul, but number-crunching isn't its strong suit… Analysing the crystallite's molecular structure, you think you can rig something up that lets it interpolate the data stored inside."
     },
-    "notDone": "Not complete",
     "basics": "Research basics",
     "basicsWhat": "Research is how the crew invents new tools, medicines and weapons against the Mush. Each research has a bar that fills from 0% to 100%. When it reaches 100%, the research is complete and its effect works for the whole ship from then on.",
     "basicsWork": "To help, come to the Laboratory and press the button under a research's bar. It costs {{ap}} AP and hands in a sample that moves the bar forward. Lab work is messy: you might get dirty, and you can't research again until you've showered.",

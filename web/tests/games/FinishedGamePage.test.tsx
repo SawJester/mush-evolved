@@ -63,7 +63,7 @@ const END: FinishedGameEnd = {
   cyclesPerDay: 8,
   crew: [member(0), member(1), member(2, { isBot: true })],
   shipStats: {},
-  finalTrackers: { research: {}, projects: {}, plants: [], pilgred: 40, planets: [] },
+  finalTrackers: { research: {}, projects: {}, discardedProjects: [], plants: [], pilgred: 40, planets: [] },
   rebels: {},
   postGame: { p0: { commentary: "Great teamwork on day 2!", upvotes: 3 }, p1: { commentary: null, upvotes: 0 } },
   singlePlayer: false,

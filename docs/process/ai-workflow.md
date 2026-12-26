@@ -10076,3 +10076,10 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Assistant's choice:** it shows even while the link with Sol is down, when NERON does not announce the call; the lost status already ignored the link.
 - **Not done:** the French and Spanish labels have had no native review.
 - **Owner's follow-up:** showing it while the link is down is confirmed. The tracker now groups the bases under a labelled section per status, instead of a caption on every row. The Comms tracker is now a `layout-check` screen (`tracker-comms`).
+
+## 2026-12-26: Sections in the Research and NERON trackers
+
+- **What changed:** at the owner's request, both trackers group their entries under a labelled section per status, like the rebel base tracker. Asked first, since away from the terminals the client doesn't know what is started, on offer or discarded: the owner kept research progress hidden (sharing research comes later) and chose to derive the project sections from shares.
+- **Assistant's choice:** the server remembers which projects were ever shared and names the discarded ones among them. Guessing on the client from a completed card would be wrong after a NERON update, which completes one project without discarding the others.
+- **Not done:** the French and Spanish headings have had no native review.
+- **Owner's correction:** remembering which projects were ever shared was clunky. Discarded projects are now visible to everyone who can read the NERON feature (`view.discardedProjects`), and that extra state is gone.

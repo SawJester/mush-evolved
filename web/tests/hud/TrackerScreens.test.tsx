@@ -62,77 +62,104 @@ function renderTab(view: PlayerView, tab: TrackedFeature, planet: SharedPlanetId
 
 const rowName = (li: HTMLElement) => li.querySelector(".research-title")?.textContent;
 
+/** The open tracker's sections, in order: heading and entry names. */
+const trackerSections = (name: string) =>
+  within(screen.getByRole("region", { name }))
+    .getAllByRole("region")
+    .map((r) => [within(r).getByRole("heading").textContent, [...r.querySelectorAll<HTMLElement>("li.research-item")].map(rowName)] as const);
+const headings = (name: string) => trackerSections(name).map(([heading]) => heading);
+
 describe("Research tracker", () => {
   const implemented = RESEARCH_IDS.filter((id) => researchStatus(id) !== "none");
+  const target = { waiting: 0, gain: { min: 6, max: 9 }, tokens: [] };
 
-  it("is the research lab's list, completed first, the rest not complete, without tabs", () => {
-    const view = makeView({ research: { MYCOSCAN: RESEARCH_COMPLETE, PATULINE_SCRAMBLER: 40 }, relay: { research: {}, projects: {}, pilgred: null } });
-    renderTab(view, "research");
+  it("away from the lab tells only the completed ones apart, with no progress and no tabs", () => {
+    renderTab(makeView({ research: { MYCOSCAN: RESEARCH_COMPLETE }, relay: { research: {}, projects: {}, pilgred: null } }), "research");
     expect(screen.queryByRole("tablist", { name: "Research" })).toBeNull();
-    const items = within(screen.getByRole("list", { name: "Research" })).getAllByRole("listitem");
-    expect(items).toHaveLength(implemented.length);
-    expect(items[0]!.className).toContain("research-item-done");
-    expect(within(items[0]!).getByText("Complete")).toBeTruthy();
-    // Progress away from the lab is not in the view (40% here is only in the test's state): no bar or percent, just "Not complete".
-    const list = screen.getByRole("list", { name: "Research" });
-    expect(within(list).queryByRole("progressbar")).toBeNull();
-    expect(within(list).queryByText("40%")).toBeNull();
-    expect(within(list).getAllByText("Not complete")).toHaveLength(implemented.length - 1);
+    const sections = trackerSections("Research");
+    expect(sections.map(([heading, names]) => [heading, names.length])).toEqual([["Completed", 1], ["Not complete", implemented.length - 1]]);
+    expect(sections[0]![1]).toEqual(["Mycoscan creation"]);
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("shows progress where the view has it (at the lab) and never offers a button", () => {
+  it("in the lab has Started, a pending sample included, Completed and Not yet started, and never offers a button", () => {
     const option = { action: { type: "research", equipment: "LABORATORY:RESEARCH_LAB", research: "MYCOSCAN" }, cost: 1, chance: 1 } as unknown as ActionOption;
     const view = makeView({
-      research: { MYCOSCAN: 45 },
-      relay: { research: { MYCOSCAN: { waiting: 0, gain: [6, 9], tokens: [] } }, projects: {}, pilgred: null },
+      research: { MYCOSCAN: 45, STEROIDS: RESEARCH_COMPLETE },
+      relay: { research: Object.fromEntries(RESEARCH_IDS.map((id) => [id, id === "PHEROMODEM" ? { ...target, pending: 5 } : target])), projects: {}, pilgred: null },
       actions: [option],
     });
     renderTab(view, "research");
-    const list = screen.getByRole("list", { name: "Research" });
-    expect(within(list).getByRole("progressbar", { name: /Mycoscan/ }).getAttribute("aria-valuenow")).toBe("45");
-    expect(within(list).queryByRole("button", { name: /Progress/ })).toBeNull();
+    const sections = trackerSections("Research");
+    expect(sections.map(([heading]) => heading)).toEqual(["Started", "Completed", "Not yet started"]);
+    expect([...sections[0]![1]].sort()).toEqual(["Mycoscan creation", "Pheromodem"]);
+    expect(screen.getByRole("progressbar", { name: /Mycoscan/ }).getAttribute("aria-valuenow")).toBe("45");
+    expect(screen.getAllByRole("progressbar")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Progress/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Spoil/i })).toBeNull();
   });
 
   it("opens the research's description from its name", () => {
     renderTab(makeView(), "research");
-    fireEvent.click(within(screen.getByRole("list", { name: "Research" })).getAllByRole("button", { name: "Mycoscan creation" })[0]!);
+    fireEvent.click(within(screen.getByRole("region", { name: "Research" })).getAllByRole("button", { name: "Mycoscan creation" })[0]!);
     expect(document.querySelector(".resource-card")?.textContent).toContain("are in their own body.");
   });
 });
 
 describe("NERON projects tracker", () => {
-  it("lists every implemented project, completed first, the rest not complete, with no share button", () => {
-    const view = makeView({ projects: { PLASMA_SHIELD: PROJECT_COMPLETE }, relay: { research: {}, projects: {}, pilgred: null }, canShareProjects: true });
-    renderTab(view, "neron");
-    const items = within(screen.getByRole("list", { name: "NERON projects" })).getAllByRole("listitem");
-    expect(items).toHaveLength(PROJECT_IDS.filter((id) => projectStatus(id) !== "none").length);
-    expect(rowName(items[0]!)).toBe("Plasma shield");
-    expect(items[0]!.className).toContain("research-item-done");
-    expect(within(items[1]!).getByText("Not complete")).toBeTruthy();
+  const away = { relay: { research: {}, projects: {}, pilgred: null }, discardedProjects: [] };
+
+  it("with nothing shared tells only the completed ones apart, listing every implemented project, with no share button", () => {
+    renderTab(makeView({ ...away, projects: { PLASMA_SHIELD: PROJECT_COMPLETE }, sharedProjects: null, canShareProjects: true }), "neron");
+    const sections = trackerSections("NERON projects");
+    expect(sections.map(([heading]) => heading)).toEqual(["Completed", "Not complete"]);
+    expect(sections[0]![1]).toEqual(["Plasma shield"]);
+    expect(sections.flatMap(([, names]) => names)).toHaveLength(PROJECT_IDS.filter((id) => projectStatus(id) !== "none").length);
     expect(screen.queryByRole("button", { name: /Share/ })).toBeNull();
   });
 
-  it("shows progress for a project the view has it for", () => {
+  it("at the core has the live projects on offer as Active, those at 0% included, and the discarded last", () => {
+    const target = { waiting: 0, gain: { min: 6, max: 9 }, tokens: [] };
     const view = makeView({
       projects: { FIRE_SENSOR: 45 },
-      relay: { research: {}, projects: { FIRE_SENSOR: { waiting: 0, gain: [6, 9], tokens: [] } }, pilgred: null },
+      discardedProjects: ["DISMANTLING"],
+      sharedProjects: null,
+      relay: { research: {}, projects: { FIRE_SENSOR: target, NOISE_REDUCER: target }, pilgred: null },
     });
     renderTab(view, "neron");
-    expect(screen.getByRole("progressbar", { name: "Fire detectors" }).getAttribute("aria-valuenow")).toBe("45");
+    expect(headings("NERON projects")).toEqual(["Active", "Not yet started", "Discarded"]);
+    expect(trackerSections("NERON projects")[0]![1]).toHaveLength(2);
+    expect(screen.getAllByRole("progressbar").map((b) => b.getAttribute("aria-valuenow")).sort()).toEqual(["0", "45"]);
   });
 
-  it("shows the latest share's percentages, and who shared them, where the view has no live progress", () => {
+  it("away from the core takes Active from the latest share, and says who shared the percentages", () => {
     const view = makeView({
+      ...away,
       projects: { PLASMA_SHIELD: PROJECT_COMPLETE },
-      relay: { research: {}, projects: {}, pilgred: null },
+      discardedProjects: ["DISMANTLING"],
       sharedProjects: { cards: [{ project: "FIRE_SENSOR", percent: 30 }, { project: "PLASMA_SHIELD", percent: 60 }], by: SAMPLE_SEAT, day: 2, cycleOfDay: 3 },
     });
     renderTab(view, "neron");
-    expect(screen.getByRole("progressbar", { name: "Fire detectors" }).getAttribute("aria-valuenow")).toBe("30");
+    const sections = trackerSections("NERON projects");
+    expect(sections.map(([heading]) => heading)).toEqual(["Active", "Completed", "Not yet started", "Discarded"]);
+    expect(sections[0]![1]).toEqual(["Fire detectors"]);
     // Completed since the share: the view's own progress wins.
-    expect(screen.queryByRole("progressbar", { name: "Plasma shield" })).toBeNull();
+    expect(sections[1]![1]).toEqual(["Plasma shield"]);
+    expect(sections[3]![1]).toHaveLength(1);
+    expect(screen.getByRole("progressbar", { name: "Fire detectors" }).getAttribute("aria-valuenow")).toBe("30");
     expect(screen.getByText(/^Progress last shared: .+, day 2, cycle 3$/)).toBeTruthy();
+  });
+
+  it("doesn't call the rest not started once the shared batch is over", () => {
+    const view = makeView({
+      ...away,
+      projects: { PLASMA_SHIELD: PROJECT_COMPLETE },
+      discardedProjects: ["FIRE_SENSOR"],
+      sharedProjects: { cards: [{ project: "FIRE_SENSOR", percent: 30 }, { project: "PLASMA_SHIELD", percent: 60 }], by: SAMPLE_SEAT, day: 2, cycleOfDay: 3 },
+    });
+    renderTab(view, "neron");
+    expect(headings("NERON projects")).toEqual(["Completed", "Not complete", "Discarded"]);
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });
 

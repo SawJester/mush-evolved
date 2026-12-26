@@ -30,6 +30,10 @@ export function offeredProjects(
   return state.projectDeck.filter((id) => !projectDone(state, id)).slice(0, state.config.project.offerCount);
 }
 
+/** Unfinished projects out of the proposal deck for good: a completed project's batch-mates, or taken by a merchant. */
+export const retiredProjects = (state: Readonly<Pick<GameCore, "projects" | "projectDeck">>): ProjectId[] =>
+  PROJECT_IDS.filter((id) => !projectDone(state, id) && !state.projectDeck.includes(id));
+
 /** Runs once when `project` reaches 100%. Mutates a state the caller already cloned. */
 function onProjectCompleted(state: GameState, project: ProjectId): void {
   // The AP cap goes up by 2; current AP doesn't (eMushpedia: only the maximum).

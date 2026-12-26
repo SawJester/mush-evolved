@@ -565,7 +565,8 @@ export interface PlayerView {
   projects: Record<string, number>;
   /**
    * NERON projects that will never be offered again though unfinished: the other offered ones when one completes, and
-   * those a merchant took. Ids only (no progress), in project order, to the same viewers as the offered ones; otherwise empty.
+   * those a merchant took. Ids only (no progress), in project order, to whoever can read the NERON feature (owner, 2026-12-26)
+   * and the living who can work at a NERON core; otherwise empty.
    */
   discardedProjects: string[];
   /** PILGRED's repair, percent done, only while you are alive in a room with its terminal (owner, 2026-10-21); otherwise null. */
@@ -854,6 +855,8 @@ export interface FinalTrackers {
   research: Record<string, number>;
   /** Real progress of every offered project at the end, completed project, and any other project with progress. */
   projects: Record<string, number>;
+  /** Unfinished projects that could never be offered again, with or without progress. */
+  discardedProjects: string[];
   /** Real planted hydropots in the garden room, with true status and fruit effects. */
   plants: FinalPlantRow[];
   /** Real PILGRED repair percentage. */

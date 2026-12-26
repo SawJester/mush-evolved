@@ -787,7 +787,7 @@ button.research-need-skill:focus-visible {
   column-gap: 0.75rem;
 }
 
-/* A blocked research or project row (or, in its tracker, one not complete): greyed out, with its checklist left
+/* A blocked research or project row (or, in its tracker, one not started or not known to be): greyed out, with its checklist left
    legible so you can see what's missing. */
 li.research-item-blocked .research-card,
 li.research-item-discarded .research-card {

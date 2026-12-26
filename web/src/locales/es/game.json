@@ -317,7 +317,22 @@
     "open": "Abrir el seguimiento",
     "nothingShared": "Todavía no se ha compartido nada.",
     "projectsSharedBy": "Último progreso compartido: {{by}}",
-    "finalReport": "Informe final"
+    "finalReport": "Informe final",
+    "sections": {
+      "research": {
+        "started": "Empezadas",
+        "done": "Completadas",
+        "notStarted": "Sin empezar",
+        "unfinished": "Sin completar"
+      },
+      "projects": {
+        "active": "Activos",
+        "done": "Completados",
+        "notStarted": "Sin empezar",
+        "unfinished": "Sin completar",
+        "discarded": "Descartados"
+      }
+    }
   },
   "notes": {
     "button": "Notas",
@@ -3097,7 +3112,6 @@
       "ANTISPORE_GAZ": "Inyectando compuestos de vainilla a alta presión en el compresor de oxígeno, vemos que mata los hongos de los conductos de ventilación. ¿Por qué no difundirlo por todas partes? Quizá perjudique a nuestro odiado parásito, y encima la nave olerá a vainilla.",
       "SUPER_CALC": "NERON será un ser sensible, pero en cálculo no es ninguna maravilla… Analizando la estructura molecular de la cristalita, crees que puedes apañar algo que le permita interpolar los datos almacenados dentro."
     },
-    "notDone": "Sin completar",
     "basics": "Nociones de investigación",
     "basicsWhat": "La investigación es la forma en que la tripulación inventa nuevas herramientas, medicinas y armas contra los Mush. Cada investigación tiene una barra que se llena del 0 % al 100 %. Al llegar al 100 %, la investigación se completa y su efecto se aplica a toda la nave desde ese momento.",
     "basicsWork": "Para ayudar, ve al Laboratorio y pulsa el botón bajo la barra de una investigación. Cuesta {{ap}} PA y entrega una muestra que hace avanzar la barra. El trabajo de laboratorio ensucia: puedes ensuciarte, y no podrás volver a investigar hasta que te hayas duchado.",

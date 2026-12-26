@@ -7,8 +7,8 @@ import { canWorkProject, canWorkResearch, cpuPriorityBonus, neronFriendAboard } 
 import { equipmentHere } from "./equipment.ts";
 import { dayOf } from "./helpers.ts";
 import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgred.ts";
-import { offeredProjects } from "./projectEffects.ts";
-import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
+import { offeredProjects, retiredProjects } from "./projectEffects.ts";
+import { PROJECT_COMPLETE, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
 import { contributionGain, poolProgress, repeatPenalized, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
 import { planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
@@ -138,8 +138,8 @@ function progressView(progress: Readonly<Record<string, number>>, here: boolean,
   return Object.fromEntries(Object.entries(progress).filter(([, percent]) => here || percent >= complete));
 }
 
-/** The view's research, project and PILGRED fields for `you`. */
-export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>) {
+/** The view's research, project and PILGRED fields for `you`. `readsNeron`: whether they can read the NERON feature. */
+export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>, readsNeron: boolean) {
   const inLab = you.alive && canWorkResearch(state, you) && equipmentHere(state, you, "RESEARCH_LAB").length > 0;
   const atCore = you.alive && canWorkProject(state, you) && equipmentHere(state, you, "NERON_CORE").length > 0;
   const atPilgred = you.alive && pilgredTerminalsHere(state, you).length > 0;
@@ -156,8 +156,8 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     research: progressView(state.research, inLab, RESEARCH_COMPLETE),
     projects: Object.fromEntries(Object.entries(state.projects).filter(([id, percent]) => percent >= PROJECT_COMPLETE || (atCore && offeredSet.has(id)))),
     // Unfinished projects out of the proposal deck for good (a completed project's batch-mates, or taken by a merchant),
-    // to the same viewers as the offered ones; ids only, so a retired project's partial progress stays hidden.
-    discardedProjects: atCore ? PROJECT_IDS.filter((id) => !projectDone(state, id) && !offeredSet.has(id) && !state.projectDeck.includes(id)) : [],
+    // to whoever reads the NERON feature or works at the core; ids only, so a retired project's partial progress stays hidden.
+    discardedProjects: atCore || readsNeron ? retiredProjects(state).filter((id) => !offeredSet.has(id)) : [],
     pilgred: atPilgred ? state.pilgred.progress : null,
     relay: {
       research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state, state.relay.research[id], researchProgressConfig(research, id), you, 0, researchFlat)])) : {},

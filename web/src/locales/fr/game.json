@@ -317,7 +317,22 @@
     "open": "Ouvrir le suivi",
     "nothingShared": "Rien n'a encore été partagé.",
     "projectsSharedBy": "Dernière progression partagée : {{by}}",
-    "finalReport": "Rapport final"
+    "finalReport": "Rapport final",
+    "sections": {
+      "research": {
+        "started": "Commencées",
+        "done": "Terminées",
+        "notStarted": "Pas encore commencées",
+        "unfinished": "Non terminées"
+      },
+      "projects": {
+        "active": "Actifs",
+        "done": "Terminés",
+        "notStarted": "Pas encore commencés",
+        "unfinished": "Non terminés",
+        "discarded": "Abandonnés"
+      }
+    }
   },
   "notes": {
     "button": "Notes",
@@ -3146,7 +3161,6 @@
       "ANTISPORE_GAZ": "En injectant des composants vanillés à haute pression dans le compresseur à oxygène, on s'aperçoit que ça tue les champignons des conduites de ventilation. Pourquoi ne pas en diffuser partout ? Ça nuira peut-être à notre parasite détesté, et puis en plus le vaisseau sentira la vanille.",
       "SUPER_CALC": "NERON est certes un être sensible, mais niveau calcul c'est pas trop ça… En analysant la structure moléculaire de la cristallite, vous pensez pouvoir bricoler de quoi lui permettre d'interpoler les données stockées à l'intérieur."
     },
-    "notDone": "Non terminée",
     "basics": "Bases de la recherche",
     "basicsWhat": "La recherche permet à l'équipage d'inventer de nouveaux outils, médicaments et armes contre les Mush. Chaque recherche a une barre qui se remplit de 0 % à 100 %. À 100 %, la recherche est terminée et son effet s'applique à tout le vaisseau à partir de ce moment.",
     "basicsWork": "Pour aider, venez au Laboratoire et appuyez sur le bouton sous la barre d'une recherche. Cela coûte {{ap}} PA et dépose un échantillon qui fait avancer la barre. Le travail en labo est salissant : vous pouvez vous salir, et vous ne pourrez plus faire de recherche avant de vous être douché.",

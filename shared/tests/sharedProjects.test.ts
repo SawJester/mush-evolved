@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { offeredProjects } from "../src/projectEffects.ts";
+import { completeProject, offeredProjects } from "../src/projectEffects.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
@@ -86,6 +86,26 @@ describe("sharing NERON project progress", () => {
     second.items = second.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));
     expect(viewFor(second, "p0").sharedProjects).toBeNull();
     expect(s.sharedProjects).toBeNull();
+  });
+
+  it("tells NERON feature readers anywhere which projects were discarded, shared or not, ids only", () => {
+    const s = game();
+    const [a, b, c] = offeredProjects(s);
+    s.projects[b!] = 15;
+    completeProject(s, a!, [a!, b!, c!]);
+    player(s, "p0").room = "BRIDGE";
+    const away = viewFor(s, "p0");
+    expect([...away.discardedProjects].sort()).toEqual([b, c].sort());
+    expect(away.projects).toEqual({ [a!]: PROJECT_COMPLETE });
+    // Without the feature, and away from the core: nothing.
+    s.items = s.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));
+    expect(viewFor(s, "p0").discardedProjects).toEqual([]);
+  });
+
+  it("discards nothing when an offered project is completed on its own (a NERON update)", () => {
+    const s = game();
+    completeProject(s, offeredProjects(s)[0]!);
+    expect(viewFor(s, "p0").discardedProjects).toEqual([]);
   });
 
   it("needs a living player with an iTrackie at a working NERON core", () => {

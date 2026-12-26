@@ -44,6 +44,7 @@ import { emptyResources } from "./resources.ts";
 import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
+import { retiredProjects } from "./projectEffects.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
 import { shipView } from "./ship.ts";
@@ -463,7 +464,7 @@ export function roomViewFor(
       hunters: huntersView(state, false),
       research: Object.fromEntries(Object.entries(state.research).filter(([, p]) => p >= RESEARCH_COMPLETE)),
       projects: Object.fromEntries(Object.entries(state.projects).filter(([, p]) => p >= PROJECT_COMPLETE)),
-      discardedProjects: [],
+      discardedProjects: retiredProjects(state),
       pilgred: null,
       relay: { research: {}, projects: {}, pilgred: null },
       yourTokens: { research: {}, pilgred: 0 },

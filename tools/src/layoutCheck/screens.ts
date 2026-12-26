@@ -47,6 +47,17 @@ const tab = (name: string, seat: Seat = "human", then: (page: Page) => Promise<v
   },
 });
 
+/** The tracker panel on one feature's tab, once `ready` is on it. */
+const tracker = (name: string, ready: string): Screen => ({
+  seat: "human",
+  open: async (page) => {
+    await page.getByRole("button", { name: /^Trackers/ }).filter({ visible: true }).first().click();
+    await page.locator(".trackers-card").waitFor();
+    await page.getByRole("tab", { name: new RegExp(`^${name}`) }).filter({ visible: true }).click();
+    await page.locator(`.trackers-card ${ready}`).waitFor();
+  },
+});
+
 const row = (name: string) => async (page: Page) => {
   await page.locator(".thread-row", { hasText: name }).filter({ visible: true }).click();
   await page.locator(".itrackie-title", { hasText: name }).waitFor();
@@ -121,15 +132,9 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".terminal-popup").waitFor();
     },
   },
-  "tracker-comms": {
-    seat: "human",
-    open: async (page) => {
-      await page.getByRole("button", { name: /^Trackers/ }).filter({ visible: true }).first().click();
-      await page.locator(".trackers-card").waitFor();
-      await page.getByRole("tab", { name: /^Comms/ }).filter({ visible: true }).click();
-      await page.locator(".rebel-bases").waitFor();
-    },
-  },
+  "tracker-comms": tracker("Comms", ".rebel-bases"),
+  "tracker-research": tracker("Research", ".signal-groups"),
+  "tracker-neron": tracker("NERON", ".signal-groups"),
   settings: {
     seat: "human",
     open: async (page, size) => {

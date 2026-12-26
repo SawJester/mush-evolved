@@ -456,7 +456,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     // How many, to everyone; each hunter's hp and every turret's charges, to the living in a turret room (owner, 2026-10-24);
     // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
     hunters: huntersView(state, gunner),
-    ...relayView(state, you),
+    ...relayView(state, you, readable.has("neron")),
     pilgredRepaired: isPilgredRepaired(state),
     edenComputed: state.eden.computed,
     humanTankFull: hasMushDied(state),

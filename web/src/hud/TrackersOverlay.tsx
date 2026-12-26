@@ -173,7 +173,7 @@ export function FinalTrackerBody({
     case "research":
       return <FinalResearchScreen research={final.research} />;
     case "neron":
-      return <FinalProjectScreen projects={final.projects} />;
+      return <FinalProjectScreen projects={final.projects} discarded={final.discardedProjects} />;
     case "comms":
       return <RebelBasesScreen rebels={rebels} />;
     case "botany":

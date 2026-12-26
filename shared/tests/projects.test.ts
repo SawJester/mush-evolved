@@ -230,10 +230,10 @@ describe("NERON projects", () => {
     expect(coreView.projects).toEqual({ [chosen]: PROJECT_COMPLETE });
     expect(coreView.projects[retiredA]).toBeUndefined();
     expect(Object.keys(coreView.relay.projects)).toEqual(secondBatch);
-    // The retired ones are listed as discarded at the core (ids only, in project order), and nowhere else.
+    // The retired ones are listed as discarded (ids only, in project order), at the core and to NERON feature readers anywhere.
     expect(coreView.discardedProjects).toEqual(PROJECT_IDS.filter((id) => id === retiredA || id === retiredB));
     s.players[2]!.room = "REFECTORY";
-    expect(viewFor(s, "p2").discardedProjects).toEqual([]);
+    expect(viewFor(s, "p2").discardedProjects).toEqual(coreView.discardedProjects);
     s.players[2]!.room = s.players[0]!.room;
     // Exhausting all remaining batches never draws retiredA or retiredB again.
     const seen = new Set<string>(firstBatch);
