@@ -311,11 +311,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* The Comms tracker's rebel bases: the ones not decoded dimmed like an ended signal, the lost ones fainter still. */
-.rebel-bases > .signal-entry[data-status="pending"] {
+/* The Comms tracker's rebel bases: the ones still to call dimmed like an ended signal, the lost ones fainter still. */
+.rebel-bases .signal-entry[data-status="pending"] {
   opacity: 0.7;
 }
-.rebel-bases > .signal-entry[data-status="lost"] {
+.rebel-bases .signal-entry[data-status="lost"] {
   opacity: 0.45;
 }
 .notes-popup {

@@ -3409,8 +3409,9 @@
     "neronUpgrade": "Mejorar",
     "rebelStatus": {
       "complete": "Completada",
-      "notComplete": "No completada",
-      "lost": "Perdida"
+      "transmitting": "Transmitiendo",
+      "pending": "Sin transmitir",
+      "lost": "Señal perdida"
     },
     "merchants": {
       "dealsLabel": "Tratos",

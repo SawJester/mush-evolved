@@ -586,8 +586,9 @@ export interface PlayerView {
   /**
    * The communication center. `linked` (the link with Sol) is public; `terminal`, what the Com center terminal shows
    * read-only to anyone, only while you are alive in a room with one (owner, 2026-10-21), otherwise null. `rebels`, for
-   * the iTrackie's rebel base tracker (owner, 2026-12-03), is public like completed research: each base that was reached
-   * or lost (`rebelStatuses`), no progress; a base not listed is not complete (not called yet, or its call still open).
+   * the iTrackie's rebel base tracker (owner, 2026-12-03), is public like completed research: each base that was reached,
+   * is transmitting (its call is open; owner, 2026-12-26) or was lost (`rebelStatuses`), no progress; a base not listed
+   * has not called yet.
    */
   comms: { linked: boolean; rebels: RebelStatuses; terminal: CommsTerminalView | null };
   /** NERON's BIOS settings, read-only, only while you are alive in a room with a BIOS terminal (owner, 2026-10-21); otherwise null. */

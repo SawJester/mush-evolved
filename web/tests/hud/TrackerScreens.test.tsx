@@ -137,16 +137,25 @@ describe("NERON projects tracker", () => {
 });
 
 describe("Comms tracker", () => {
-  it("lists every rebel base with its outcome, decoded first and lost last", () => {
-    const [first, second] = REBEL_BASES;
-    const view = makeView({ comms: { ...makeView().comms, rebels: { [first!]: "lost", [second!]: "complete" } } });
-    renderTab(view, "comms");
-    const items = within(screen.getByRole("list", { name: "Rebel base tracker" })).getAllByRole("listitem");
-    expect(items).toHaveLength(REBEL_BASES.length);
-    expect(items[0]!.getAttribute("aria-label")).toMatch(/: Complete$/);
-    expect(items[1]!.getAttribute("aria-label")).toMatch(/: Not complete$/);
-    expect(items.at(-1)!.getAttribute("aria-label")).toMatch(/: Lost$/);
-    expect(items.at(-1)!.dataset.status).toBe("lost");
+  const sections = () =>
+    within(screen.getByRole("region", { name: "Rebel base tracker" }))
+      .getAllByRole("region")
+      .map((r) => [within(r).getByRole("heading").textContent, within(r).getAllByRole("listitem").length]);
+
+  it("lists every rebel base under its status: decoded, transmitting, still to call, lost", () => {
+    const [first, second, third] = REBEL_BASES;
+    renderTab(makeView({ comms: { ...makeView().comms, rebels: { [first!]: "lost", [second!]: "complete", [third!]: "transmitting" } } }), "comms");
+    expect(sections()).toEqual([
+      ["Complete", 1],
+      ["Transmitting", 1],
+      ["Not transmitting", REBEL_BASES.length - 3],
+      ["Signal lost", 1],
+    ]);
+  });
+
+  it("leaves out a section with no bases", () => {
+    renderTab(makeView({ comms: { ...makeView().comms, rebels: {} } }), "comms");
+    expect(sections()).toEqual([["Not transmitting", REBEL_BASES.length]]);
   });
 });
 

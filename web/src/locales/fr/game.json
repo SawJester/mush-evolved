@@ -3458,8 +3458,9 @@
     "neronUpgrade": "Améliorer",
     "rebelStatus": {
       "complete": "Terminée",
-      "notComplete": "Non terminée",
-      "lost": "Perdue"
+      "transmitting": "Transmet",
+      "pending": "Ne transmet pas",
+      "lost": "Signal perdu"
     },
     "merchants": {
       "dealsLabel": "Affaires",

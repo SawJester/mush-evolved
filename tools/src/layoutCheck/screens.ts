@@ -121,6 +121,15 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".terminal-popup").waitFor();
     },
   },
+  "tracker-comms": {
+    seat: "human",
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Trackers/ }).filter({ visible: true }).first().click();
+      await page.locator(".trackers-card").waitFor();
+      await page.getByRole("tab", { name: /^Comms/ }).filter({ visible: true }).click();
+      await page.locator(".rebel-bases").waitFor();
+    },
+  },
   settings: {
     seat: "human",
     open: async (page, size) => {

@@ -540,7 +540,7 @@ export const FinishedGameEndSchema = named(
     crew: z.array(z.record(z.string(), z.unknown()).meta({ description: "One seat's reveal (shared `CrewReveal`), in seat order." })),
     shipStats: z.record(z.string(), z.number()),
     finalTrackers: z.record(z.string(), z.unknown()).meta({ description: "The ship's real tracker state at the end (shared `FinalTrackers`)." }),
-    rebels: z.record(z.string(), z.enum(["complete", "lost"])),
+    rebels: z.record(z.string(), z.enum(["complete", "transmitting", "lost"])),
     postGame: z.record(z.string(), z.object({ commentary: z.string().nullable(), upvotes: z.int().min(0) })).nullable(),
     singlePlayer: z.boolean(),
   }),

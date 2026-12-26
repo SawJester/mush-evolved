@@ -10069,3 +10069,10 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
 - **Corrected by the owner:** "the original" means Motion Twin's files in `Mush/`, not eMush. The log line there (`AC_NERON_DEPRESS`, `DataEvents.ods`) is the one already used, with a typo fixed; the French action name now follows `DataAction.ods`.
 - **Owner's follow-up:** NERON announces it with the original's three mood lines (`NERON_DEPRESSED`); the assistant had left the announcement out.
+
+### 2026-12-26: Rebel base tracker shows transmitting bases
+
+- **What changed:** at the owner's request, the iTrackie's rebel base tracker tells an open call ("Transmitting") from a base that has not called ("Not transmitting"), and "Lost" now reads "Signal lost". `rebelStatuses` sends the open call to every view, with no decode progress.
+- **Assistant's choice:** it shows even while the link with Sol is down, when NERON does not announce the call; the lost status already ignored the link.
+- **Not done:** the French and Spanish labels have had no native review.
+- **Owner's follow-up:** showing it while the link is down is confirmed. The tracker now groups the bases under a labelled section per status, instead of a caption on every row. The Comms tracker is now a `layout-check` screen (`tracker-comms`).
