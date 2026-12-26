@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isNimble } from "../src/actions/nimble.ts";
 import { jump } from "../src/actions/travel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { arriveMerchant, type MerchantDeal, merchantsCycle, merchantsInOrbit, merchantsInSpace, openEvents } from "../src/merchants.ts";
@@ -131,10 +132,24 @@ describe("merchant ships", () => {
       expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule") + 9);
       expect(merchantsInOrbit(next)).toEqual([]);
       expect(player(next, "p0").ap).toBe(player(s, "p0").ap - cfg.deal.cost.ap);
-      // Only the officer's private line in the log (plus any private glory gain); NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
+      // The goods' line in the delivery room (#869) and the officer's private one (plus any private glory gain); NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
       const added = next.log.slice(logBefore).filter((e) => e.key !== "gloryGained");
-      expect(added.map((e) => [e.key, e.visibleTo])).toEqual([["merchantDealClosed", ["p0"]]]);
+      expect(added).toHaveLength(2);
+      expect(added).toContainEqual(expect.objectContaining({ key: "goodsDelivered", params: { item: "fuel_capsule", count: 9, room: cfg.deliveryRoom }, room: cfg.deliveryRoom, visibleTo: "all" }));
+      expect(added).toContainEqual(expect.objectContaining({ key: "merchantDealClosed", visibleTo: ["p0"] }));
+      // Read where the goods landed, not on the bridge.
+      expect(viewFor(next, "p1").log.some((e) => e.key === "goodsDelivered")).toBe(false);
       expect(next.chat.slice(chatBefore).map((msg) => msg.system)).toEqual([{ key: "tradedHuman", params: { name: player(s, "p3").character } }, { key: "merchantTraded" }]);
+    });
+
+    it("logs one line per kind of goods, even when a Nimble officer closes the deal unseen (#869)", () => {
+      const s = ship();
+      Object.assign(player(s, "p0"), { role: "mush", skills: ["nimble_fingers"] });
+      player(s, "p0").statuses.push("nimble");
+      expect(isNimble(player(s, "p0"))).toBe(true);
+      const m = withMerchant(s, [{ give: [{ kind: "fuel", count: 1 }], receive: [{ kind: "item", item: "oxy_capsule", count: 4 }, { kind: "item", item: "tree_pot", count: 1 }] }]);
+      const next = must(applyAction(s, "p0", close(m.id, 0)));
+      expect(next.log.filter((e) => e.key === "goodsDelivered").map((e) => [e.params?.item, e.params?.count, e.visibleTo])).toEqual([["oxy_capsule", 4, "all"], ["tree_pot", 1, "all"]]);
     });
 
     it("an active player is never traded; with too few inactive crew the deal is shown blocked", () => {

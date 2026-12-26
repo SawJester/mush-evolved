@@ -71,6 +71,7 @@ export function joinShip(state: GameState, seat: Seat, doubled?: readonly Player
     updateMaxValues(next, player); // `newPlayer` stores the configured caps; fold in starting skills and modifiers (#267)
     startLogSeen(next, player);
     for (const item of [...startInventory(next.config, seat.id), ...catArrival(next.config, seat.character, seat.id)]) next.items.push({ id: newItemId(next), ...item });
+    logPublic(next, player.room, "crewAwoke", { name: player.character }); // NEW_CREW_MEMBER (#869); a takeover has its own line
   }
   if (claimedPlayers(next).length >= rules.seats) selectMush(next, doubled);
   return { ok: true, state: next };

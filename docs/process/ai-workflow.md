@@ -10151,3 +10151,10 @@ The owner asked for sessions to be started on a chosen project, which is then th
 - **What worked:** an open batch may now have no tokens, so the stored shape didn't change and live games need no upgrade step. Tokens already waiting count in the project's next session, and an older game with several open sessions takes them one at a time.
 - **Needed correction:** a paused session was held by whoever held it open. With a starter who never contributed, that could be someone other than its only contributor, so pausing now hands it to the contributor.
 - Most project tests called the action directly; they now go through one helper, `mustWork`, that starts the session first.
+
+## 2026-12-26: Ship log lines from the original (#869)
+
+Nine candidate lines, matched to our features by name only, were checked against the rules code first. Four events got lines (joining, the liquid map, deleting a planet, goods from a merchant); three lines had no feature behind them, and one waits for drone pilots.
+
+- **Decided by the owner:** the liquid map line is public, as in eMush, though Claude suggested private because it tells the room the scan worked; deleting a planet is no longer silent; the goods line names Front Storage; the oxygen capsule and Mush trap lines get stories of their own.
+- **Needed correction:** Claude's first test for a Nimble officer gave the player a skill id that doesn't exist, so it passed without testing anything. It now asserts that the officer is Nimble.

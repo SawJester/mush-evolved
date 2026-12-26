@@ -121,6 +121,7 @@ describe("taking over an unclaimed body", () => {
     // The iTrackie it kept, and no second start inventory.
     expect(carried(s, "p1").map((i) => i.type)).toEqual([ITRACKIE_ITEM]);
     const line = s.log.at(-1)!;
+    expect(s.log.filter((e) => e.key === "crewAwoke" && e.params?.name === p.character)).toHaveLength(1); // only from the first join
     expect([line.key, line.params, line.room, line.visibleTo]).toEqual(["tookOverBody", { name: p.character }, p.room, "all"]);
   });
 

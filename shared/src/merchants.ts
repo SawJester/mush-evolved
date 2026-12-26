@@ -20,6 +20,7 @@ import { killPlayer } from "./death.ts";
 import { dropDebris } from "./hunters.ts";
 import { isInactive } from "./inactivity.ts";
 import { spawnInRoom } from "./items.ts";
+import { logPublic, withoutActor } from "./log.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import type { CharacterId } from "./characters.ts";
 import { FORGOTTEN_SOUL_ITEM, type ItemTypeId } from "./itemIds.ts";
@@ -350,6 +351,8 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
     switch (asset.kind) {
       case "item":
         spawnInRoom(state, room, asset.item, asset.count);
+        // The merchant's doing, not the officer's: a Nimble officer doesn't hide it (#869).
+        withoutActor(() => logPublic(state, room, "goodsDelivered", { item: asset.item, count: asset.count, room }));
         break;
       case "project":
         // Any unfinished project (owner, 2026-11-21); `completeProject` announces each in global chat.

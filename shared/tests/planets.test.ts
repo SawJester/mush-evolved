@@ -201,7 +201,7 @@ describe("Astro terminal planets", () => {
     expect(offered(s, "p0").some((a) => a.type === "scan_planet")).toBe(true);
   });
 
-  it("deletes only at the Astro terminal, for free, silently, and only your own planets", () => {
+  it("deletes only at the Astro terminal, for free, telling only you, and only your own planets", () => {
     let s = forcedScan(game(), "p0", true);
     const id = s.planets.p0![0]!.id;
     s.players[0]!.ap = 0;
@@ -214,7 +214,8 @@ describe("Astro terminal planets", () => {
     const logs = s.log.length;
     s = must(applyAction(s, "p0", del(id)));
     expect(s.planets.p0).toEqual([]);
-    expect(s.log).toHaveLength(logs);
+    expect(s.log.slice(logs).map((e) => [e.key, e.params, e.visibleTo])).toEqual([["planetDeleted", undefined, ["p0"]]]);
+    expect(viewFor(s, "p1").log.some((e) => e.key === "planetDeleted")).toBe(false);
   });
 
   it("analysis reveals exactly one sector of your own planet, only to you, and names the planet in the room log", () => {

@@ -19,9 +19,10 @@ export type ScanPlanetActionData = { type: "scan_planet"; equipment: string };
  * in a row multiplies the player's next chance by 1.25 until a success resets it. A found planet is the scanner's alone
  * (`GameState.planets`), at most 2 each, at a direction and distance no other planet on the ship holds, sized by the day
  * (owner, 2026-10-22; planets.ts), and never while the ship is in orbit. Living, not-dirty players, Mush included. The room log says only that someone scanned,
- * success or not; the scanner learns the result and the planet's name privately.
+ * success or not (but see the maps below); the scanner learns the result and the planet's name privately.
  * Magellan Liquid Maps (owner, 2026-11-29): each working one lying visible on the Bridge floor (`config.liquidMap.room`)
  * reveals its own roll of `config.liquidMap.sectors` (1 or 2) of the found planet's sectors, picked like an analysis.
+ * When one does, a public line says so, which tells the room this scan found a planet (owner, 2026-12-26, #869).
  */
 export class ScanPlanetAction extends Action<ScanPlanetActionData> {
   override terminal = true;
@@ -70,6 +71,8 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
     recordStat(state, player, "sectors_revealed", revealed);
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetFound", { planet: planet.name });
+    // Public (owner, 2026-12-26, #869), though it tells the room the scan found a planet.
+    if (revealed > 0) logPublic(state, player.room, "liquidMapHelped", { name: player.character });
     grantGlory(state, "PLANET_SEARCHER", player.id); // #548: Frieda's
   }
 

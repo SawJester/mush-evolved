@@ -75,6 +75,16 @@ describe("Magellan Liquid Map", () => {
     expect(scanned(s)).toBe(0);
   });
 
+  it("tells the room once that the map helped, however many there are, and only when one did (#869)", () => {
+    const lines = (s: GameState) => s.log.filter((e) => e.key === "liquidMapHelped");
+    const s = ship();
+    expect(lines(mustApply(s, "p0", scan))).toEqual([]);
+    map(s, "m1");
+    map(s, "m2");
+    const helped = lines(mustApply(s, "p0", scan));
+    expect(helped.map((e) => [e.params, e.room, e.visibleTo])).toEqual([[{ name: player(s, "p0").character }, BRIDGE, "all"]]);
+  });
+
   it("reveals only the scanner's new planet, never more than it has", () => {
     const s = ship();
     for (let i = 0; i < 20; i++) map(s, `m${i}`);
