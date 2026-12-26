@@ -16,6 +16,7 @@ export type DemoralizeActionData = { type: "demoralize"; target: string };
  * `loseMorale` line from `gainMorale`.
  */
 export class DemoralizeAction extends Action<DemoralizeActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["aggressive", "mush"];
 

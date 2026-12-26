@@ -4,6 +4,7 @@ import { CAT_ITEM } from "../itemIds.ts";
 import { logCovert } from "../log.ts";
 import { recordStat } from "../stats.ts";
 import { MUSH_CHANNEL, type GameState, type LogParams, type PlayerState } from "../types.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 export type MushCaressActionData = { type: "mush_caress"; item: string };
 
@@ -13,6 +14,7 @@ export type MushCaressActionData = { type: "mush_caress"; item: string };
  * Schrödinger as Mush (`item.mush = true`) once only and posts a system notice in the Mush channel.
  */
 export class MushCaressAction extends Action<MushCaressActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["spore"];
 
@@ -43,7 +45,7 @@ export class MushCaressAction extends Action<MushCaressActionData> {
 
   override apply(state: GameState, player: PlayerState, target: MushCaressActionData): void {
     const item = state.items.find((i) => i.id === target.item)!;
-    player.spores -= state.config.schrodinger.mushCaress.cost.spores;
+    spendSpores(state, player, state.config.schrodinger.mushCaress.cost.spores);
     item.mush = true;
     item.mushBy = player.mind;
     recordStat(state, player, "schrodinger_mush_caresses");

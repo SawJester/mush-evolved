@@ -9,6 +9,7 @@ import { dayOf } from "../helpers.ts";
 import { rollFloat } from "../rng.ts";
 import { addStatus } from "../statuses.ts";
 import { recordShipStat, recordStat } from "../stats.ts";
+import { spendSpores } from "../mushLedger.ts";
 
 /** Reason code: STT with someone you aren't bonded with both ways. Shown disabled (owner, 2026-12-16). */
 export const NOT_BONDED = "not_bonded";
@@ -78,7 +79,7 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
     }
     // The spore is kept when the human is immune or resists (owner, 2026-12-24), unlike a spike's.
     if (contaminating && contaminate(state, human, 1, [mush.mind])) {
-      mush.spores -= 1;
+      spendSpores(state, mush, 1);
       recordStat(state, mush, "spores_placed");
     }
     // Owner, 2026-11-21: on DTT, each living non-pregnant partner rolls independently for pregnancy (everyone eligible).

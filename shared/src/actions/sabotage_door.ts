@@ -14,6 +14,7 @@ export type SabotageDoorActionData = { type: "sabotage_door"; door: DoorId };
  * `config.doorman.cost.ap` (2 AP). Covert.
  */
 export class SabotageDoorAction extends Action<SabotageDoorActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "covert";
 
   constructor() {

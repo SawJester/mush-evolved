@@ -18,6 +18,7 @@ export const isNimble = (p: Readonly<PlayerState>): boolean =>
  * While active, room-level public actions (including movement) are logged as secret instead.
  */
 export class EnterNimbleAction extends Action<EnterNimbleActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
 
@@ -46,6 +47,7 @@ export class EnterNimbleAction extends Action<EnterNimbleActionData> {
 
 /** Exit Nimble mode (owner, 2026-11-14). 0 AP, instant, private. */
 export class ExitNimbleAction extends Action<ExitNimbleActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
   override instant = true;
 

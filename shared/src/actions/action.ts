@@ -135,6 +135,11 @@ export class Action<T extends { type: string }> {
   }
   /** Kept in the actor's action history (history.ts), which Interrogate and Chitchat reveal. False for the few eMush leaves out, and for moving. */
   recorded: boolean = true;
+  /**
+   * Only a Mush does it: the AP a Mush pays for it counts as spent on Mush actions (mushLedger.ts). Apart from the `mush`
+   * tag, which also makes an action free on a Black Bite carrier.
+   */
+  mushOnly: boolean = false;
   /** Done in a terminal's window (web TerminalDialog), so the inspect panel leaves it out. Fixed per type, like visibility. */
   terminal: boolean = false;
   /**

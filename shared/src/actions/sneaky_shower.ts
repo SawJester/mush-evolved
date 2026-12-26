@@ -29,6 +29,7 @@ function showerIn(state: Readonly<GameState>, to: RoomId): ShowerActionData | nu
 const inRoom = (player: Readonly<PlayerState>, to: RoomId): Readonly<PlayerState> => ({ ...player, room: to });
 
 export class SneakyShowerAction extends Action<SneakyShowerActionData> {
+  override mushOnly = true;
   // Others see a Move (useActingOn shares the walk, the busy bar shows); the shower's own log line is private.
   override visibility: ActionVisibility = "public";
   override tags: readonly ActionTag[] = ["mush"];

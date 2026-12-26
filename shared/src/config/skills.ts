@@ -48,6 +48,8 @@ export const SKILLS_CONFIG = {
   // Owner, 2026-11-13 (eMushpedia Pressentiment): Premonition costs 1 morale and no AP, and shows a crewmate's last action.
   // Owner, 2026-12-20: +1 morale per Terrible visions stack (one per use, one wears off per cycle).
   premonition: { moraleCost: 1, moralePerStack: 1 },
+  // Owner, 2026-12-26: Sporacle's Fungal Vision costs 2 morale, once a day. A false statement's number is at most this far from the real one.
+  fungalVision: { moraleCost: 2, falseSpread: { spores: 3, ap: 4, messages: 5, uses: 3, mush: 2, humans: 3, cycles: 3 } },
   // Shrink (owner, 2026-10-26, eMushpedia Psy): Comfort costs 1 AP and gives a roommate 2 morale; lying in a bed with a Shrink in the room gives 1 morale a cycle.
   comfort: { cost: { ap: 1 }, morale: 2, disorderPauseCycles: { min: 2, max: 8 } },
   // Owner, 2026-11-28: the Optimist (skill id `optimistic`). Tell joke: 2 AP, once a day; the listener

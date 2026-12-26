@@ -53,7 +53,7 @@ describe("emote list", () => {
 
   it("has a bundled asset for every emote, and every asset is a file in Mush/", () => {
     for (const e of EMOTES) {
-      // Watchman has no art yet: its icon is a drawn blank square (#713).
+      // Watchman and Sporacle have no art yet: their icon is a drawn blank square (#713).
       if (e.url === skillIcon("watchman")) continue;
       expect(e.url, e.id).toMatch(/\/Mush\/www\/img\/icons\/.+\.png$/);
       const path = fileURLToPath(new URL(`../../..${e.url.replace(/^.*\/Mush\//, "/Mush/")}`, import.meta.url));

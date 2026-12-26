@@ -13,6 +13,7 @@ export type RadioPiracyRoomActionData = { type: "radio_piracy_room"; target: str
  * name for players; it sits on the target's own panel.
  */
 export class RadioPiracyRoomAction extends Action<RadioPiracyRoomActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "private";
 
   constructor() {

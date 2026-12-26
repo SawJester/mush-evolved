@@ -7,6 +7,7 @@ import { hasSkill } from "../skills.ts";
 import { addStatus } from "../statuses.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
+import { pullSpores } from "../mushLedger.ts";
 
 export type ExtractSporeActionData = { type: "extract_spore" };
 
@@ -21,6 +22,7 @@ export function extractionExtraAp(state: Readonly<GameState>): number {
 }
 
 export class ExtractSporeAction extends Action<ExtractSporeActionData> {
+  override mushOnly = true;
   override visibility: ActionVisibility = "secret";
 
   constructor() {
@@ -47,8 +49,7 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
 
   override apply(state: GameState, player: PlayerState, target: ExtractSporeActionData): void {
     if (freeExtraction(player)) player.fertileToday = true;
-    player.spores += state.config.spores.effect.spores;
-    state.sporesToday += state.config.spores.effect.spores;
+    pullSpores(state, player, state.config.spores.effect.spores);
     recordStat(state, player, "spores_extracted", state.config.spores.effect.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
     const wasDirty = player.statuses.includes("dirty");
