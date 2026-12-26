@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveConfig } from "../src/config.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { queueAction } from "../src/queue.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
-import { STANDARD_KNOBS, setupOverrides } from "../src/setups.ts";
 import { normalizeSpot } from "../src/normalizeState.ts";
 import { publicStatusesOf } from "../src/statuses.ts";
 import { terminalChairs, terminalStand } from "../src/floor.ts";
@@ -121,31 +119,6 @@ describe("where you stand", () => {
     expect(viewFor(examined, "p0").players.find((o) => o.id === "p1")?.spot).toEqual({ kind: "cell", x: 3, y: 4, sitting: true });
   });
 
-  it("can be switched off: walks are refused and nobody's spot is sent", () => {
-    const s = must(walk(ship(), "p1", 3, 4, false));
-    s.config = { ...s.config, sharedSpots: false };
-    expect(walk(s, "p1", 5, 6, false)).toEqual({ ok: false, error: "cant_walk" });
-    expect(viewFor(s, "p0").players.find((o) => o.id === "p1")?.spot).toBeUndefined();
-    expect(viewFor(s, "p0").config.sharedSpots).toBe(false);
-  });
-
-  it("off by a setup, no seat's view has anyone else's spot, but yours is still yours", () => {
-    const off = resolveConfig(setupOverrides({ ...STANDARD_KNOBS, sharedSpots: false }));
-    const s = createGame(makeSeats(4, "others"), { ...config, sharedSpots: off.sharedSpots }, 3);
-    s.players.forEach((p, i) => {
-      p.room = "LABORATORY";
-      p.spot = { kind: "cell", x: i, y: i, sitting: i % 2 === 0 };
-    });
-    player(s, "p3").alive = false;
-    expect(walk(s, "p1", 5, 6, false)).toEqual({ ok: false, error: "cant_walk" });
-    for (const p of s.players) {
-      const view = viewFor(s, p.id);
-      expect(view.players.filter((o) => o.spot !== undefined)).toEqual([]);
-      expect(view.you.spot).toEqual(p.spot);
-      expect(view.config.sharedSpots).toBe(false);
-    }
-  });
-
   it("goes through applyInput, so replays have it", () => {
     const s = must(applyInput(ship(), { type: "walk", x: 2, y: 3, sitting: false, by: "p1" }));
     expect(player(s, "p1").spot).toEqual({ kind: "cell", x: 2, y: 3 });
@@ -229,7 +202,7 @@ describe("sitting at a terminal (#192)", () => {
     expect(publicStatusesOf(s, player(must(walk(s, "p1", 1, 1, false)), "p1"))).not.toContain("focused");
   });
 
-  it("isn't taken in or pushing a wheelchair, or with shared spots off; in bed, accessing gets you up first", () => {
+  it("isn't taken in or pushing a wheelchair; in bed, accessing gets you up first", () => {
     const at = (setup: (s: GameState) => void) => {
       const s = ship();
       setup(s);
@@ -238,7 +211,6 @@ describe("sitting at a terminal (#192)", () => {
     expect(at((s) => (player(s, "p1").lyingIn = "bed"))?.kind).toBe("occupancy");
     expect(at((s) => (player(s, "p1").pushedBy = "p0"))).toBeUndefined();
     expect(at((s) => (player(s, "p0").pushedBy = "p1"))).toBeUndefined();
-    expect(at((s) => (s.config = { ...s.config, sharedSpots: false }))).toBeUndefined();
   });
 
   it("lying down takes you away from it", () => {
@@ -341,7 +313,6 @@ describe("a cell of your own (#799)", () => {
     expect(probe((s) => (player(s, "p0").alive = false))).toBe(false);
     expect(probe((s) => (player(s, "p0").lyingIn = "bed"))).toBe(false);
     expect(probe((s) => (player(s, "p0").pushedBy = "p2"))).toBe(false);
-    expect(probe((s) => (s.config = { ...s.config, sharedSpots: false }))).toBe(false);
   });
 
   it("the dead and people in bed hold no cell", () => {

@@ -217,7 +217,7 @@ describe("GameRoom joining (pre-selection)", () => {
     text: { en: { name: "Quick", description: "" } },
     ownerName: "Ann",
     createdAt: 1,
-    knobs: { seats: 6, preselectionDays: 2, mushCount: 3, cycleHours: 1, sharedSpots: false },
+    knobs: { seats: 6, preselectionDays: 2, mushCount: 3, cycleHours: 1 },
   };
 
   it("launches with the first join's setup, and records only its id beside the knobs", async () => {
@@ -229,7 +229,7 @@ describe("GameRoom joining (pre-selection)", () => {
     expect(first).toMatchObject({ seats: 6, closesAt: Date.UTC(2026, 9, 20, 23), setupId: "s1" });
     expect(room.status().setupId).toBe("s1");
     const config = gameOf(room).config;
-    expect(config).toMatchObject({ setupId: "s1", cycleHours: 1, cyclesPerDay: 24, sharedSpots: false });
+    expect(config).toMatchObject({ setupId: "s1", cycleHours: 1, cyclesPerDay: 24 });
     expect(config.preselection).toMatchObject({ seats: 6, mushCount: 3, endsOn: { day: 2, cycle: 24 } });
     const recorded = (await storage.get<GameSetup>("setup"))!;
     expect(recorded.overrides).toEqual({ ...setupOverrides(custom.knobs), setupId: "s1" });
@@ -243,7 +243,7 @@ describe("GameRoom joining (pre-selection)", () => {
     await joinOk(room, "Ann", "chao");
     const second = await room.join("Bob", "chun", custom);
     expect(second).toMatchObject({ ok: true, seats: PRESELECTION.seats, setupId: "standard" });
-    expect(gameOf(room).config).toMatchObject({ setupId: "standard", cycleHours: 3, sharedSpots: true });
+    expect(gameOf(room).config).toMatchObject({ setupId: "standard", cycleHours: 3 });
   });
 
   it("launches with the standard setup when the one it's given doesn't validate", async () => {
@@ -252,11 +252,11 @@ describe("GameRoom joining (pre-selection)", () => {
     const bad = { ...custom, knobs: { ...custom.knobs, seats: 40 } };
     // The matchmaker is told the setup it really has (#236).
     expect(await room.join("Ann", "chao", bad)).toMatchObject({ ok: true, seats: PRESELECTION.seats, setupId: "standard" });
-    expect(gameOf(room).config).toMatchObject({ setupId: "standard", cycleHours: 3, sharedSpots: true });
+    expect(gameOf(room).config).toMatchObject({ setupId: "standard", cycleHours: 3 });
     // Claiming the standard id doesn't bring other knobs along.
     const impostor = asRoom(new FakeStorage());
     await impostor.join("Ann", "chao", { ...custom, id: "standard" });
-    expect(gameOf(impostor).config).toMatchObject({ setupId: "standard", cycleHours: 3, sharedSpots: true });
+    expect(gameOf(impostor).config).toMatchObject({ setupId: "standard", cycleHours: 3 });
     expect(gameOf(impostor).config.preselection?.seats).toBe(PRESELECTION.seats);
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();

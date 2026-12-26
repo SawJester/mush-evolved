@@ -111,7 +111,7 @@ import { UPGRADE_STEPS, type UpgradeStep } from "./upgradeSteps.ts";
  * from an override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 129;
+export const STATE_VERSION = 130;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -1226,7 +1226,6 @@ export function normalizeOverrides(raw: Partial<ConfigOverrides>): ConfigOverrid
     manualCycles: raw.manualCycles,
     instantExpeditions: raw.instantExpeditions,
     cycleHours: raw.cycleHours,
-    sharedSpots: raw.sharedSpots,
     setupId: raw.setupId,
     cheatRoom: raw.cheatRoom,
     preselection: opt(raw.preselection, normalizePreselection),
@@ -1470,7 +1469,6 @@ export function overridesOf(config: Partial<DeepReadonly<GameConfig>>): ConfigOv
     manualCycles: config.manualCycles,
     instantExpeditions: config.instantExpeditions,
     cycleHours: config.cycleHours,
-    sharedSpots: config.sharedSpots,
     // False in the config means no cheat room, which the overrides say by leaving the key out.
     cheatRoom: config.cheatRoom || undefined,
     // Null in the config means no setup or no pre-selection, which the overrides say by leaving the key out.

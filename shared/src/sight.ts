@@ -147,7 +147,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
     ...(here && o.boardedIcarus ? { boarded: true as const } : {}),
     // Where they stand, and whether they sit, is visible to the room (owner, 2026-10-20). Standing at the door they
     // came in by would say where they came from: only a Tracker sees that spot (owner, 2026-11-21, `moveLineFor`).
-    ...(here && o.spot && state.config.sharedSpots && (o.spot.kind !== "door" || sight.doorSpots) ? { spot: { ...o.spot } } : {}),
+    ...(here && o.spot && (o.spot.kind !== "door" || sight.doorSpots) ? { spot: { ...o.spot } } : {}),
     // Who pushes whose wheelchair is public to the room (owner, 2026-10-19).
     ...(here && o.pushedBy !== undefined ? { pushedBy: o.pushedBy } : {}),
     // Who protects whom (Bodyguard) is public to the room (owner, 2026-11-14).

@@ -730,7 +730,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 on={{
                   // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
                   move: onWatchRoom || camera ? ignoreMove : move,
-                  walk: selfless || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) }),
+                  walk: selfless || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) }),
                   sitAtTurret,
                   select: toggleSelect,
                   clear: () => select(null),

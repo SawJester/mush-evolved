@@ -41,7 +41,7 @@ export const isSpotFacing = (f: unknown): f is SpotFacing => SPOT_FACINGS.includ
 /** Whether `p` can walk around their room at all: not dead, comatose, in bed or pushed in a wheelchair. */
 const canWalk = (state: GameState, p: PlayerState): boolean =>
   // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
-  state.config.sharedSpots && p.alive && !isComatose(p) && state.phase === "playing" && p.lyingIn === undefined && p.pushedBy === undefined;
+  p.alive && !isComatose(p) && state.phase === "playing" && p.lyingIn === undefined && p.pushedBy === undefined;
 
 /** The cell someone's spot puts them on, as far as the rules can say: none for a door, nor for a chair or place the map lacks. */
 function cellOf(state: Readonly<GameState>, room: RoomId, spot: Spot | undefined): Cell | undefined {
@@ -109,7 +109,6 @@ function besideBed(state: Readonly<GameState>, room: RoomId, bed: string): Cell 
  * Call it once they no longer count as alive.
  */
 export function bodySpot(state: Readonly<GameState>, p: Readonly<PlayerState>): FloorSpot | undefined {
-  if (!state.config.sharedSpots) return undefined;
   const at = cellOf(state, p.room, p.spot);
   const cell = p.lyingIn !== undefined ? besideBed(state, p.room, p.lyingIn) : at && freeCellNear(state, p.room, at, heldCells(state, p.room));
   return cell && { room: p.room, ...cell };
@@ -217,7 +216,7 @@ export function arrive(state: GameState, p: PlayerState, to: RoomId, from: RoomI
  * Staying where you are if you're already at it. Not while you can't walk (in bed, in or pushing a wheelchair). Mutates a cloned state.
  */
 export function occupy(state: GameState, p: PlayerState, equipment: string): void {
-  if (!state.config.sharedSpots || !p.alive || p.lyingIn !== undefined || p.pushedBy !== undefined) return;
+  if (!p.alive || p.lyingIn !== undefined || p.pushedBy !== undefined) return;
   if (state.players.some((o) => o.pushedBy === p.id)) return;
   if (p.spot?.kind === "occupancy" && p.spot.equipment === equipment) return;
   const held = heldCells(state, p.room, (o) => o.id === p.id);

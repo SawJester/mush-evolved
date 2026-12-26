@@ -915,7 +915,6 @@ export function roomPublicStep(
   for (const p of prior.players ?? []) prevById.set(p.id, p);
   const now = view.now ?? 0;
   const prevNow = prior.now ?? 0;
-  const sharedSpots = view.config?.sharedSpots !== false;
   const busyCandidates: PlayerId[] = [];
 
   for (const p of viewPlayers) {
@@ -935,7 +934,6 @@ export function roomPublicStep(
 
     // Visible walk in this room (covert door-listening spots are omitted in room-public view).
     if (
-      sharedSpots &&
       p.alive &&
       p.spot !== undefined &&
       p.spot.kind !== "door" &&

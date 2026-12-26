@@ -10190,3 +10190,7 @@ The owner answered the issue's four open questions with "copy the original". Mot
 Checked the issue's ten lines against the rules code first: six fit, four didn't (already covered, or the event can't happen here). The owner decided the Outcast endings and who sees `HERO_IMMUNE`.
 
 - **Found while building:** someone with the Immunity trait can also hold the temporary immunity, so "you have lost your immunity" would have been false for them. And a sabotaged sector can draw a poor find of oxygen or fuel, which isn't an "unfortunate incident"; neither case logs a line.
+
+## 2026-12-26: Removed the shared positions knob (#231)
+
+Reviewing #861 (one idea of being preoccupied) turned up a case it didn't cover: with `sharedSpots` off the server never knew who was at a terminal. The owner no longer wanted the setting, so it went rather than getting a special case. Where you stand is always shared now. Setups already posted with the knob still validate (it is dropped when read), and upgrade step 130 takes it out of running games.

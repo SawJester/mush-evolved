@@ -77,9 +77,9 @@ describe("parseSetupKnobs", () => {
     for (const cycleHours of [0, 5, 8, 12, 24, 2.5, "3"]) expect(parseSetupKnobs(knobs({ cycleHours }))).toBeNull();
   });
 
-  it("takes only a boolean for shared positions", () => {
-    expect(parseSetupKnobs(knobs({ sharedSpots: false }))?.sharedSpots).toBe(false);
-    for (const sharedSpots of [0, 1, "true", null]) expect(parseSetupKnobs(knobs({ sharedSpots }))).toBeNull();
+  it("still reads a setup posted with the retired shared positions knob, and drops the knob", () => {
+    for (const sharedSpots of [true, false]) expect(parseSetupKnobs(knobs({ sharedSpots, seats: 8 }))).toEqual(knobs({ seats: 8 }));
+    expect(validateSetup(setup({ knobs: knobs({ sharedSpots: false }) }))).toEqual(setup());
   });
 
   it("rejects unknown and missing keys, and non-objects", () => {
@@ -250,10 +250,6 @@ describe("setupOverrides", () => {
     }
   });
 
-  it("sets shared positions", () => {
-    for (const sharedSpots of [true, false]) expect(resolveConfig(setupOverrides(knobs({ sharedSpots }) as SetupKnobs)).sharedSpots).toBe(sharedSpots);
-  });
-
   it("gives today's ship from the standard knobs, apart from 16 seats", () => {
     const config = resolveConfig(setupOverrides(STANDARD_KNOBS));
     expect(config).toEqual({ ...DEFAULT_CONFIG, preselection: { ...PRESELECTION, seats: 16 } });
@@ -263,7 +259,7 @@ describe("setupOverrides", () => {
 describe("knobsDiff", () => {
   it("is empty for the standard and lists the changed knobs in order", () => {
     expect(knobsDiff(STANDARD_KNOBS)).toEqual([]);
-    expect(knobsDiff(knobs({ sharedSpots: false, seats: 8 }) as SetupKnobs)).toEqual(["seats", "sharedSpots"]);
+    expect(knobsDiff(knobs({ cycleHours: 1, seats: 8 }) as SetupKnobs)).toEqual(["seats", "cycleHours"]);
   });
 });
 

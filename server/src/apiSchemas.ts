@@ -403,7 +403,6 @@ const SetupKnobsSchema = named(
     preselectionDays: z.int().min(MIN_PRESELECTION_DAYS).max(MAX_PRESELECTION_DAYS),
     mushCount: z.literal(MUSH_COUNTS).meta({ description: "`auto`: 2 Mush above 8 players, otherwise 1." }),
     cycleHours: z.literal(CYCLE_HOURS),
-    sharedSpots: z.boolean().meta({ description: "Off: where a player stands or sits is only on their own screen." }),
   }),
 );
 
