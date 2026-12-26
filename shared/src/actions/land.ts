@@ -2,7 +2,7 @@ import { Action, type ActionVisibility, isString } from "./action.ts";
 import { board, manoeuvre } from "./takeoff.ts";
 import { retargetHunters } from "../hunters.ts";
 import { sameContainer } from "../items.ts";
-import { logSecret } from "../log.ts";
+import { logPublic } from "../log.ts";
 import { commandId, onPlanet, type PatrolShip, shipAboard, shipsInFlight } from "../patrol.ts";
 import { projectActive } from "../projects.ts";
 import { recordStat } from "../stats.ts";
@@ -13,13 +13,13 @@ export type LandActionData = { type: "land"; equipment: string };
 
 /**
  * Land a patrol ship or the Pasiphae back in its bay, from its command (owner, 2026-10-24, docs/plans/archive/patrol.md): 2 AP,
- * always works, with the same clean or rough manoeuvre as a takeoff. Whoever flies it can land it. Secret: the line goes
- * in the bay once the pilot is back, so whoever is there (or a camera) sees it. Hunters aiming at the ship turn to the
+ * always works, with the same clean or rough manoeuvre as a takeoff. Whoever flies it can land it. Public: the line
+ * goes in the bay's history, seen or not (owner, 2026-12-26; it was secret). Hunters aiming at the ship turn to the
  * Daedalus (eMush). Whatever lies in the ship's room (collected debris, things dropped aboard) is unloaded into the bay,
- * with a second secret line saying how many items (owner, 2026-10-28); hidden ones stay hidden and aren't counted.
+ * with a second public line saying how many items (owner, 2026-10-28); hidden ones stay hidden and aren't counted.
  */
 export class LandAction extends Action<LandActionData> {
-  override visibility: ActionVisibility = "secret";
+  override visibility: ActionVisibility = "public";
 
   constructor() {
     super("land", { equipment: isString });
@@ -65,17 +65,17 @@ export function dock(state: GameState, player: PlayerState | null, ship: PatrolS
   shipState.out = false;
   shipState.onPlanet = null;
   retargetHunters(state, ship, { kind: "ship" });
-  if (player) logSecret(state, player.id, "patrolLanded", { name: player.character, room: ship.id });
+  if (player) logPublic(state, ship.bay, "patrolLanded", { name: player.character, room: ship.id });
   const cargo = state.items.filter((item) => sameContainer(item.at, { kind: "room", id: ship.id }));
   for (const item of cargo) item.at = { kind: "room", id: ship.bay };
   const count = cargo.filter((item) => item.hiddenBy === undefined).length;
-  if (player && count > 0) logSecret(state, player.id, "patrolUnloaded", { name: player.character, count });
+  if (player && count > 0) logPublic(state, ship.bay, "patrolUnloaded", { name: player.character, count });
 }
 
 /**
  * The Daedalus jumps with Magnetic net done (owner, 2026-11-12): every patrol ship in flight docks in its bay at once
  * instead of being lost, always cleanly (no manoeuvre roll), as in the original. No switch. Seen only as a landing: the
- * usual secret line in the bay, nothing ship-wide. Ships on a planet are Magnetic return's (expeditions.ts). Mutates a
+ * usual public line in the bay, nothing ship-wide. Ships on a planet are Magnetic return's (expeditions.ts). Mutates a
  * cloned state.
  */
 export function pullShipsAboard(state: GameState): void {

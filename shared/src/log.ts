@@ -23,7 +23,7 @@ import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import type { GameState, LogEntry, LogLevel, LogParams, PlayerId, PlayerState, RoomId } from "./types.ts";
 import { DELOGGED_KEY, SOMEONE } from "./logSentinels.ts";
-import { perceives } from "./watching.ts";
+import { perceives, tracksOwnRoom } from "./watching.ts";
 
 export { DELOGGED_KEY, SOMEONE };
 
@@ -120,11 +120,11 @@ export function seesLine(
 }
 
 /**
- * How many cycles of room log `you` see (#365): `logWindow.tracker` with the Tracker skill (`hunt`, picked or from a
- * book), else `logWindow.cycles`. A room line shows while its cycle is within the window (`inLogWindow`).
+ * How many cycles of your own room's log `you` see (#365): `logWindow.tracker` with the Tracker skill (`hunt`, picked or
+ * from a book) or as a Watchman in a room with a working camera (`tracksOwnRoom`), else `logWindow.cycles`. A room line shows while its cycle is within the window (`inLogWindow`).
  */
 export function logWindowOf(state: Readonly<GameState>, you: Readonly<PlayerState>): number {
-  return hasSkill(you, "hunt") ? state.config.logWindow.tracker : state.config.logWindow.cycles;
+  return tracksOwnRoom(state, you) ? state.config.logWindow.tracker : state.config.logWindow.cycles;
 }
 
 /**
@@ -158,7 +158,7 @@ const UNDIRECTED_MOVE_KEYS: Readonly<Record<string, string>> = {
  * `e` as `you` see it: a crew move or ship takeoff/landing line keeps where they came from, went to, or which ship
  * they flew only with the Tracker skill (`hunt`). Decided when the view is built, so a Tracker learned from a book
  * shows it on the older lines still in the window. No exception for your own moves, and a camera shows no direction
- * or ship (owner, 2026-11-21, 2026-11-22). The state keeps the room.
+ * or ship (owner, 2026-11-21, 2026-11-22), except to a Watchman (`publicLogLine`'s `tracked`). The state keeps the room.
  */
 export function moveLineFor(e: LogEntry, you: Readonly<PlayerState> | null): LogEntry {
   const key = UNDIRECTED_MOVE_KEYS[e.key];

@@ -23,7 +23,7 @@ import { activeHack, inReadableBounds, readableCount, readableFrom, type Readabl
 import { clone, dayOf, findPlayer } from "./helpers.ts";
 import { watchTargets } from "./spectator.ts";
 import { hasMushDied } from "./death.ts";
-import { perceivedRooms, type PerceivedRoom } from "./watching.ts";
+import { perceivedRooms, tracksOwnRoom, type PerceivedRoom } from "./watching.ts";
 import { inReaderWindow, logWindowOf, privateLogWindow, seesLine } from "./log.ts";
 import { otherPlayerView, placePeople, protectingOf, publicLogLine, roomContentsView, unseenRoomContents, type Sight } from "./sight.ts";
 import { planetsOf } from "./planets.ts";
@@ -412,6 +412,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
   // At a turret or flying a ship: sees what is in space to shoot at.
   const gunner = you.alive && (turretsHere(state, you).length > 0 || shipAboard(you) !== undefined);
   const logWindow = logWindowOf(state, you);
+  const tracksHere = tracksOwnRoom(state, you);
   const drugEffects = drugEffectsSeenBy(state, you);
   const fruitEffects = fruitEffectsSeenBy(state, you);
   return {
@@ -436,10 +437,11 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
     // `kind` and `leaked` go with every line you see (#366). A crew move's direction only with Tracker (`moveLineFor`).
     // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
-    // A line of the room you watch (#713) keeps a Tracker's window and directions, whether or not you have the skill.
+    // A line of the room you watch (#713), or of your own as a Watchman with a working camera there (`tracksOwnRoom`),
+    // keeps a Tracker's window and directions, whether or not you have the skill.
     log: state.log.flatMap((e) => {
       const viaCamera = camera !== undefined && e.room === camera.room && e.visibleTo === "all";
-      return seesLine(state, e, you) && inReaderWindow(state, e, viaCamera ? state.config.logWindow.tracker : logWindow) ? [publicLogLine(e, you, viaCamera)] : [];
+      return seesLine(state, e, you) && inReaderWindow(state, e, viaCamera ? state.config.logWindow.tracker : logWindow) ? [publicLogLine(e, you, viaCamera || (tracksHere && e.room === you.room))] : [];
     }),
     // A channel read through a hack is listed too, marked `tapped` (its plans stay its members').
     privateChannels: state.channels

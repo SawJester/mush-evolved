@@ -214,7 +214,7 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
 /**
  * Strips server-only log fields (`maskedActor`, `defaced`, `actor`, `privateSeq`), hides co-recipients of private
  * lines, marks `own` for the actor, and drops move directions unless `reader` is a Tracker (`moveLineFor`) or
- * `tracked` (a line of the room they watch through a camera, seen as a Tracker sees it, #713).
+ * `tracked` (a line a Watchman sees as a Tracker does: of the room they watch, or their own with a working camera, #713).
  * Pass `null` for a plain public observer (no Tracker skill, no private lines, never `own`).
  */
 export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null, tracked = false): LogEntry {

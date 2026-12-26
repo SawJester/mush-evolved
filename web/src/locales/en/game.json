@@ -2817,7 +2817,7 @@
       "persistent": "Action: Determination (Private) - Once per day, for free, your next action with a chance of failure has a {{chance}}% chance to succeed.",
       "robotics": "You start with a drone blueprint.\nYou can upgrade drones using metal scraps.",
       "paranoid": "You start with a Camera.\nYou can install and uninstall cameras for free.",
-      "watchman": "Action: Watch a camera (Private) - From a room with a working camera, you can watch any other room with one and use its chat. Your messages there are signed by the camera.",
+      "watchman": "In rooms with a working camera, you can see logs from up to {{cycles}} cycles ago.\nIn rooms with a working camera, you can see where crewmates move to and from.\nIn rooms with a working camera, you can see what ships crewmates use to takeoff and land.\nAction: Watch a camera (Private) - From a room with a working camera, you can watch any other room with one.\n  When watching a room, you can chat in that room, your messages there are signed by the camera.",
       "caffeinomaniac": "You gain {{ap}} extra :ap: when you drink a Coffee.",
       "physicist": "You get +{{points}} :pilgred_ap: per day.\nYou get a bonus for PILGRED repairs.",
       "apprentice": "Action: Apprenticeship (Private) - Once per game, for {{ap}} :ap:, copy a skill from a crewmate in the room.",

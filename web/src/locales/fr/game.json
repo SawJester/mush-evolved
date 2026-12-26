@@ -2954,7 +2954,7 @@
       "persistent": "Action : Détermination (Privée) - Une fois par jour, gratuitement, votre prochaine action pouvant échouer a {{chance}} % de chances de réussir.",
       "robotics": "Commence avec le plan d'un drone.\nPeut améliorer les drones avec des Débris métalliques.",
       "paranoid": "Commence avec une Caméra.\nPeut installer et désinstaller les caméras gratuitement.",
-      "watchman": "Action : Regarder une caméra (Privée) - Depuis une pièce équipée d'une caméra en état de marche, vous pouvez observer toute autre pièce qui en a une et utiliser sa discussion. Vos messages y sont signés par la caméra.",
+      "watchman": "Dans les pièces équipées d'une caméra en état de marche, vous voyez les logs jusqu'à {{cycles}} cycles en arrière.\nDans les pièces équipées d'une caméra en état de marche, vous voyez d'où viennent et où vont les équipiers.\nDans les pièces équipées d'une caméra en état de marche, vous voyez quels vaisseaux les équipiers utilisent pour décoller et atterrir.\nAction : Regarder une caméra (Privée) - Depuis une pièce équipée d'une caméra en état de marche, vous pouvez observer toute autre pièce qui en a une.\n  Quand vous observez une pièce, vous pouvez utiliser sa discussion ; vos messages y sont signés par la caméra.",
       "caffeinomaniac": "Vous gagnez {{ap}} :ap: supplémentaires quand vous buvez un Café.",
       "physicist": "+{{points}} :pilgred_ap: par jour.\nBonus pour les réparations de PILGRED.",
       "apprentice": "Action : Apprentissage (Privée) - Une fois par partie, pour {{ap}} :ap:, copie une compétence d'un équipier présent dans la pièce.",
