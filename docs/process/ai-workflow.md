@@ -10009,3 +10009,10 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 ### 2026-12-25: Flaky back-button dialog test
 
 `backButtonDialogs.test.tsx` sometimes failed in a full run with the closed dialog still on screen. The hook was right: the test's `settle` waited a fixed 30ms, too short on a busy machine for the pop, the render and Base UI's frame before it unmounts the popup. Running it beside 64 CPU-burning loops reproduced it (5 of 6 runs failed). `settle` now waits five rounds of an animation frame and a timer, in both back-button test files, and 6 of 6 runs passed under the same load.
+
+### 2026-12-25: Log lines for going inactive and coming back (#875)
+
+- **Decision (owner, 2026-12-25):** the original's "falls asleep" and "wakes up" lines are added as public room log lines. The issue had assumed we lacked the feature, since its audit searched by name only; eMush's use of the same French text showed they belong to the Inactive status, which we have.
+- **Assistant's choices:** no line for going super inactive, for a dead player reconnecting, or for a body left in pre-selection (it already logs `leftShip`). A ban logs the same line as going inactive. English is translated from the French original; Spanish follows eMush.
+- **Leaks:** the status was already public to the room, so the lines name nothing new; a test checks other rooms don't get them. Reviewed by the assistant alone.
+- **Not added:** the cryo half of the issue, since we have no such feature.

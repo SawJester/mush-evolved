@@ -8,6 +8,7 @@ The record of answered rule decisions and the design for the rules that are not 
 
 ## Decisions received
 
+- **Going inactive and coming back are logged** (2026-12-25, owner, [#875](https://github.com/nearbear/mush-evolved/issues/875); built): the original's `FALLS_ASLEEP` and `WAKE_UP_FROM_SLEEP` are public room log lines for a player going inactive and becoming active again, as in eMush. This replaces "never announced" from #145. The issue's cryo lines (`CRYO_FAKE_DEATH`, `SELF_CRYO_FAKE_DEATH`) are not added: we have no such feature.
 - **NERON project relay sessions** (2026-12-23, owner, [#830](https://github.com/nearbear/mush-evolved/issues/830); rules, view and interface ([#831](https://github.com/nearbear/mush-evolved/issues/831)) built the same day); supersedes the per-player streak of 2026-11-14 below. Contributions to a project pool as relay tokens, −2 per repeat, with the people who overlap in the Nexus:
   - Only a contribution in the Nexus opens a session or makes you a holder. It lasts while a living holder is in the Nexus, online or not; contributions from auxiliary terminals join it. Tokens and holding belong to the body.
   - Progress counts live and never falls; a late partner wins back what the penalty took.

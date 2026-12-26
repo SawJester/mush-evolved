@@ -2216,6 +2216,8 @@
     "ceasefireEnded": "{{name}} ha levantado el alto el fuego en la sala.",
     "laidDown": "{{name}} se recuesta... El descanso le hará bien. ¡Rumbo al país de los sueños!",
     "gotUp": "{{name}} se levanta lentamente...",
+    "fellAsleep": "{{name}} duerme como un bebé en un rincón, pero ronca como un león...",
+    "wokeUp": "{{name}} despierta lentamente de su sueño...",
     "draggedFromBed": "A {{name}} le arrastran violentamente de su cama.",
     "draggedFromBed_male": "{{name}} es arrastrado violentamente de su cama.",
     "draggedFromBed_female": "{{name}} es arrastrada violentamente de su cama.",
