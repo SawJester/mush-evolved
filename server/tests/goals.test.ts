@@ -1588,16 +1588,23 @@ describe("project order (#428)", () => {
   }
   const chosen = (game: GameState, id: string) => {
     const option = pickProject(viewFor(game, id));
-    return option?.action.type === "project" ? option.action.project : undefined;
+    return option?.action.type === "start_project_session" ? option.action.project : undefined;
   };
 
-  it("works only in the Nexus, even beside a working auxiliary terminal, where a contribution may add nothing (#830)", () => {
+  it("works only in the Nexus, even beside a working auxiliary terminal, which can't start a session (#830)", () => {
     const { game, id } = atCore({ AUXILIARY_TERMINAL: 100 });
     const seen = (room: "SICK_BAY" | "NEXUS_ROOM") => viewFor(edit(game, id, (p) => void (p.room = room)), id);
     expect(pickProject(seen("SICK_BAY"))).toBeDefined();
     for (const room of ["SICK_BAY", "NEXUS_ROOM"] as const) {
       expect(projectOptions(seen(room), memory()).map((goal) => goal.key)).toEqual(["project:NEXUS_ROOM"]);
     }
+  });
+
+  it("works on the open session's project, whatever its order", () => {
+    const { game, id } = atCore();
+    const started = applyAction(game, id, { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: "PLASMA_SHIELD" });
+    if (!started.ok) throw new Error(started.error);
+    expect(pickProject(viewFor(started.state, id))?.action).toMatchObject({ type: "project", project: "PLASMA_SHIELD" });
   });
 
   it("works on Fire Detector ahead of unimplemented projects at 0%", () => {
@@ -1618,7 +1625,7 @@ describe("project order (#428)", () => {
 
   it("falls back to the most advanced when Fire Detector isn't offered", () => {
     const { game, id } = atCore({ PLASMA_SHIELD: 20 }, ["PATROL_SHIP_LAUNCHER", "PLASMA_SHIELD", "BRIC_BROC"]);
-    expect(viewFor(game, id).actions.some((o) => o.action.type === "project" && o.action.project === "FIRE_SENSOR")).toBe(false);
+    expect(viewFor(game, id).actions.some((o) => o.action.type === "start_project_session" && o.action.project === "FIRE_SENSOR")).toBe(false);
     expect(chosen(game, id)).toBe("PLASMA_SHIELD");
   });
 });

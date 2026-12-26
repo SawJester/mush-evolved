@@ -7,7 +7,7 @@ import { tokenBase } from "../src/relay.ts";
 import { RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, researchProgressConfig } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { clone, makeSeats, must, noHunters, noIncidents, player } from "./support.ts";
+import { clone, makeSeats, must, noHunters, noIncidents, player, mustWork } from "./support.ts";
 
 const TERMINAL = "NEXUS_ROOM:NERON_BIOS_TERM";
 const CORE = "NEXUS_ROOM:NERON_CORE";
@@ -88,12 +88,12 @@ describe("NERON's Only Friend", () => {
       const top = (min: number) => min + (min >> 1);
       expect(viewFor(s, "p0").relay.projects[proj]?.gain).toEqual({ min: top(b), max: top(b) });
 
-      const first = must(applyAction(s, "p0", { type: "project", equipment: CORE, project: proj }));
+      const first = mustWork(s, "p0", { type: "project", equipment: CORE, project: proj });
       expect(first.projects[proj]).toBe(top(b));
       // The same player again: the range drops by the streak penalty, and the gain is still its top.
       const penalized = Math.max(0, b - cfg.relayPenalty);
       expect(viewFor(first, "p0").relay.projects[proj]?.gain).toEqual({ min: top(penalized), max: top(penalized) });
-      const second = must(applyAction(first, "p0", { type: "project", equipment: CORE, project: proj }));
+      const second = mustWork(first, "p0", { type: "project", equipment: CORE, project: proj });
       expect(second.projects[proj]).toBe(top(b) + top(penalized));
       // No RNG drawn for the maxed roll.
       expect(second.rng).toBe(s.rng);
@@ -104,9 +104,9 @@ describe("NERON's Only Friend", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const s = ship(seed);
       const proj = offeredProjects(s)[0]!;
-      const plain = must(applyAction(s, "p0", { type: "project", equipment: CORE, project: proj })).projects[proj]!;
+      const plain = mustWork(s, "p0", { type: "project", equipment: CORE, project: proj }).projects[proj]!;
       s.bios.cpu_priority = "projects";
-      const boosted = must(applyAction(s, "p0", { type: "project", equipment: CORE, project: proj })).projects[proj]!;
+      const boosted = mustWork(s, "p0", { type: "project", equipment: CORE, project: proj }).projects[proj]!;
       const bonus = s.config.bios.cpuPriorityBonus + s.config.bios.friendCpuPriorityBonus;
       expect(boosted - plain).toBe(bonus);
       expect(viewFor(s, "p0").relay.projects[proj]?.gain).toEqual({ min: boosted, max: boosted });

@@ -22,7 +22,7 @@ import { offeredProjects } from "../src/projectEffects.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { endGame } from "../src/victory.ts";
 import type { GameState, ItemState, RoomId } from "../src/types.ts";
-import { makeSeats, mustApply, noCharacterModifiers, player, testConfig, withoutDrugs } from "./support.ts";
+import { makeSeats, mustApply, noCharacterModifiers, player, testConfig, withoutDrugs, mustWork } from "./support.ts";
 
 /** p0 Mush, p1–p3 human, no character modifiers so costs and chances are predictable. */
 function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
@@ -343,11 +343,11 @@ describe("Engineering, Science & Botany stats (v2)", () => {
     // Projects: normal AP counts; core point (0 AP) does not.
     player(s, "p1").room = core.room;
     const proj = offeredProjects(s)[0]!;
-    s = mustApply(s, "p1", { type: "project", equipment: core.id, project: proj });
+    s = mustWork(s, "p1", { type: "project", equipment: core.id, project: proj });
     expect(player(s, "p1").stats.projects_ap_contributed).toBe(s.config.project.cost.ap);
 
     player(s, "p1").resources.core = 1;
-    s = mustApply(s, "p1", { type: "project", equipment: core.id, project: proj });
+    s = mustWork(s, "p1", { type: "project", equipment: core.id, project: proj });
     expect(player(s, "p1").stats.projects_ap_contributed).toBe(s.config.project.cost.ap);
 
     // PILGRED: normal AP counts; pilgred point (0 AP) does not.

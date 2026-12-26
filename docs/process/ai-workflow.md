@@ -10142,3 +10142,12 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 ## 2026-12-26: Project card titles sized to fit
 
 "Armoured corridors" wrapped at every card size, because the title grew with the card and always had 7.5em of room. Measured the names in Kanit SemiBold (9.15em for this one) and lowered the multiplier from 5.6 to 4.2 art pixels, which gives 10em: 36 of 41 English names fit on 3x cards and larger, up from 20. The 0.7rem minimum stays, so 2x cards still wrap.
+
+## 2026-12-26: NERON project sessions started by hand
+
+The owner asked for sessions to be started on a chosen project, which is then the only one that can be worked on, with Start session replacing Progress while none is open and the session's project shown alone as a research row.
+
+- **Decided by the owner before coding:** it ends when the last participant leaves (no End button), auxiliary terminals only join, starting is free, and a lone contributor's session still pauses.
+- **What worked:** an open batch may now have no tokens, so the stored shape didn't change and live games need no upgrade step. Tokens already waiting count in the project's next session, and an older game with several open sessions takes them one at a time.
+- **Needed correction:** a paused session was held by whoever held it open. With a starter who never contributed, that could be someone other than its only contributor, so pausing now hands it to the contributor.
+- Most project tests called the action directly; they now go through one helper, `mustWork`, that starts the session first.

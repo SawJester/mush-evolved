@@ -2,7 +2,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { canWorkProject, cpuPriorityBonus, friendCpuBonus, neronFriendsAboard } from "../bios.ts";
 import { equipmentHere } from "../equipment.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "../projects.ts";
-import { applyPlan, gainShares, planContribution, plannedGain } from "../projectRelay.ts";
+import { applyPlan, gainShares, planContribution, plannedGain, sessionProject } from "../projectRelay.ts";
 import { makeToken, tokenWith, TOP_ROLL, type RelayToken } from "../relay.ts";
 import { logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
@@ -15,10 +15,9 @@ export type ProjectActionData = { type: "project"; equipment: string; project: s
 
 /**
  * Work on a NERON project at NERON's core (2 AP; free with a Designer or Computer point, which is spent; the Designer
- * point goes first since it works nowhere else, owner 2026-10-24). Only 3 randomly drawn projects are offered at a time
- * (or all unfinished ones with unrestricted terminals). Each contribution is a relay token in the project's session in the
- * Nexus; from an auxiliary terminal with no session open it waits, adding nothing yet (projectRelay.ts; owner,
- * 2026-12-23). Completing one offered project retires the other two offered alongside it. On completion the project's effects start (projectEffects.ts). Public room log.
+ * point goes first since it works nowhere else, owner 2026-10-24). Only the project whose session is open can be worked on,
+ * from any core (start_project_session.ts; owner, 2026-12-26), and each contribution is a relay token in that session
+ * (projectRelay.ts; owner, 2026-12-23). Completing one offered project retires the other two offered alongside it. On completion the project's effects start (projectEffects.ts). Public room log.
  */
 export class ProjectAction extends Action<ProjectActionData> {
   override terminal = true;
@@ -37,10 +36,9 @@ export class ProjectAction extends Action<ProjectActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): ProjectActionData[] {
     if (!canWorkProject(state, player)) return [];
-    const offered = offeredProjects(state, player);
-    return equipmentHere(state, player, "NERON_CORE").flatMap((core) =>
-      offered.map((project): ProjectActionData => ({ type: "project", equipment: core.id, project })),
-    );
+    const project = sessionProject(state);
+    if (project === null) return [];
+    return equipmentHere(state, player, "NERON_CORE").map((core): ProjectActionData => ({ type: "project", equipment: core.id, project }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: ProjectActionData): string | null {
@@ -48,7 +46,8 @@ export class ProjectAction extends Action<ProjectActionData> {
     if (!canWorkProject(state, player)) return "crew_lock";
     if (!(PROJECT_IDS as readonly string[]).includes(target.project)) return "no_such_project";
     if (projectDone(state, target.project as ProjectId)) return "project_done";
-    if (!offeredProjects(state, player).includes(target.project as ProjectId)) return "invalid_project";
+    // Whoever started the session was offered its project, so it isn't checked again.
+    if (sessionProject(state) !== target.project) return "no_project_session";
     if (player.statuses.includes("dirty")) return "dirty";
     return null;
   }
@@ -60,11 +59,10 @@ export class ProjectAction extends Action<ProjectActionData> {
     // Genius (owner, 2026-11-05): the next project finishes at once, and the status is used up.
     const genius = player.statuses.includes("genius");
     if (genius) removeStatus(player, "genius");
-    // Pooled in the project's relay session, or waiting for one (projectRelay.ts; #830, owner, 2026-12-23).
+    // Pooled in the project's relay session (projectRelay.ts; #830, owner, 2026-12-23).
     const config = projectProgressConfig(state.config.project.progress, project);
     const skills = projectSkillsFor(project, player);
     const plan = planContribution(state.relay.projects[project], player.id, player.room);
-    const waits = !genius && plan.batch.status === "waiting";
     const before = state.projects[project] ?? 0;
     const left = PROJECT_COMPLETE - before;
     // NERON's Only Friend aboard: every new token gets the top roll (owner, 2026-12-08).
@@ -80,9 +78,9 @@ export class ProjectAction extends Action<ProjectActionData> {
       applyPlan(state, project, plan, token);
     }
     const progress = before + gain;
-    // Waiting tokens that count now credit whoever made them, not the player who opened the session (owner, 2026-12-24).
+    // Waiting tokens that count now credit whoever made them, not the player who brought them in (owner, 2026-12-24).
     for (const p of state.players) recordStat(state, p, "projects_progress_added", shares.get(p.id) ?? 0);
-    if (friends.length > 0 && !waits) {
+    if (friends.length > 0) {
       // #761 (owner, 2026-12-20): with no roll to compare, the Friend is credited the progress over the middle of the
       // range the contribution would have had without it (its CPU priority bonus left out). Waiting tokens it gave the top
       // roll are compared the same way now that they count (owner, 2026-12-24).
@@ -91,10 +89,6 @@ export class ProjectAction extends Action<ProjectActionData> {
       const without = (roll: number) => plannedGain({ ...plan, absorbed: plan.absorbed.map((t) => plain(t, roll)) }, config, tokenWith(roll, config, player, skills, 0, flat - friendCpuBonus(state, "projects")), left);
       const typical = before + Math.floor((without(0) + without(TOP_ROLL)) / 2);
       for (const holder of friends) recordStat(state, holder, "skill_neron_only_friend_projects_progress", progress - typical);
-    }
-    if (waits) {
-      logPublic(state, player.room, "projectWaiting", { name: player.character, project });
-      return;
     }
     logPublic(state, player.room, progress >= PROJECT_COMPLETE ? "projectCompleted" : "projectWorked", { name: player.character, project, percent: progress });
     if (progress >= PROJECT_COMPLETE) {

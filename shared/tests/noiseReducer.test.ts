@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "../src/projects.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { clone, makeSeats, mustApply, nextCycle, pickSkill, player, setProgress } from "./support.ts";
+import { clone, makeSeats, nextCycle, pickSkill, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const bonus = config.project.noiseReducer.maxAp;
@@ -23,7 +23,7 @@ describe("Noise Reducer", () => {
   it("raises everyone's AP cap by 2 when worked to completion, added after Lethargy's doubling (14 and 26), but not their AP", () => {
     const s = ship();
     const before = s.players.map((p) => p.ap);
-    const done = mustApply(s, "p0", work);
+    const done = mustWork(s, "p0", work);
     expect(done.projects.NOISE_REDUCER).toBe(PROJECT_COMPLETE);
     expect(player(done, "p0").maxAp).toBe(config.maxAp + bonus);
     expect(player(done, "p2").maxAp).toBe(config.maxAp + bonus);
@@ -34,7 +34,7 @@ describe("Noise Reducer", () => {
   });
 
   it("lets AP refill past the old cap, up to the new one", () => {
-    let s = mustApply(ship(), "p0", work);
+    let s = mustWork(ship(), "p0", work);
     player(s, "p2").ap = config.maxAp;
     for (let i = 0; i < 4; i++) s = nextCycle(s);
     expect(player(s, "p2").ap).toBe(config.maxAp + bonus);

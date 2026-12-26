@@ -713,7 +713,7 @@ export interface PlayerView {
 export interface RelayTargetView {
   /** Progress held back only for lack of other contributors (docs/plans/archive/relay-tokens.md). */
   waiting: number;
-  /** How much the target goes up if you contribute now, over your token's roll (or once it counts, with `gainWaits`). */
+  /** How much the target goes up if you contribute now (for a NERON project, in a session on it), over your token's roll. */
   gain: { min: number; max: number };
   /** Contributing now would take a relay penalty (already in `gain`). */
   penalized?: true;
@@ -729,13 +729,11 @@ export interface RelayTargetView {
   pending?: number;
   /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. */
   batches?: ResearchBatchView[];
-  /** NERON projects only: its open relay session, or your own paused one (#830; at most one today). `tokens` stays empty. */
+  /** NERON projects only: the ship's open session if it is on this project (then only it can be worked on), or your own paused one (#830; at most one). `tokens` stays empty. */
   sessions?: ProjectSessionView[];
-  /** NERON projects only: contributions from auxiliary terminals that count for nothing until someone contributes in the Nexus, each at what it would then be worth. */
+  /** NERON projects only: contributions made with no session open, in games from before sessions were started by hand; they count from the project's next contribution, each shown at what the waiting ones are worth together. */
   waitingTokens?: { by: PlayerId; room: RoomId; value: number; penalty?: number; day?: number }[];
-  /** NERON projects only: your contribution would wait too, so `gain` is what it would add once someone contributes in the Nexus. */
-  gainWaits?: true;
-  /** NERON projects only: you can work on it only through the unrestricted terminals cheat; the crew isn't offered it. */
+  /** NERON projects only: the crew isn't offered it. It is here through your unrestricted terminals cheat, or because someone with that cheat started the open session on it. */
   cheat?: true;
 }
 
@@ -780,7 +778,7 @@ export interface ActionOption {
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
    * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Consume on a drug, "drugTaken" (one drug per cycle), or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today), or for Watch, "broken" (the camera here), "cameraBroken" (the one in that room) or "noOtherCamera" (none in any other room). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "notInNexus" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
   /** On an action a skill point pays for (`cost.paidBy`): the AP it costs you once you have no skill points left. */

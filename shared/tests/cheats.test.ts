@@ -15,7 +15,7 @@ import { gainMorale } from "../src/adjustStats.ts";
 import { burnOxygen, damageShip } from "../src/ship.ts";
 import { applyAction, createGame, setCheat, setRoleCheat, viewFor } from "../src/rules.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
-import { makeSeats, nextCycle, player, offered } from "./support.ts";
+import { makeSeats, nextCycle, player, offered, mustApply } from "./support.ts";
 
 const seats = makeSeats(3);
 const fresh = () => createGame(seats, DEFAULT_CONFIG, 7);
@@ -193,7 +193,7 @@ describe("relay and title cheats", () => {
     const unoffered = PROJECT_IDS.find((id) => !batch.includes(id))!;
     s.projects[unoffered] = 10;
     expect(viewFor(s, "p1").projects[unoffered]).toBeUndefined();
-    expect(applyAction(s, "p0", { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered }).ok).toBe(false);
+    expect(applyAction(s, "p0", { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered }).ok).toBe(false);
 
     s = cheat(s, "p0", "freeHacking");
     const coreView = viewFor(s, "p0");
@@ -201,10 +201,14 @@ describe("relay and title cheats", () => {
     expect(Object.keys(coreView.relay.projects).sort()).toEqual([...PROJECT_IDS].sort());
     // The ones the crew isn't offered are marked, for the core's Cheat tab.
     expect(PROJECT_IDS.filter((id) => !coreView.relay.projects[id]!.cheat).sort()).toEqual([...batch].sort());
-    expect(offered(s, "p0").filter((a) => a.type === "project").map((a) => a.project).sort()).toEqual([...PROJECT_IDS].sort());
+    expect(offered(s, "p0").filter((a) => a.type === "start_project_session").map((a) => a.project).sort()).toEqual([...PROJECT_IDS].sort());
 
     // Completing an unoffered project with the cheat removes only that project from the deck.
     s.projects[unoffered] = PROJECT_COMPLETE - 1;
+    s = mustApply(s, "p0", { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered });
+    // The crew sees the session's project and can work on it, though it was never offered to them.
+    expect(viewFor(s, "p1").relay.projects[unoffered]!.sessions).toMatchObject([{ status: "open" }]);
+    expect(offered(s, "p1").filter((a) => a.type === "project").map((a) => a.project)).toEqual([unoffered]);
     const afterUnoffered = applyAction(s, "p0", { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered });
     if (!afterUnoffered.ok) throw new Error(afterUnoffered.error);
     expect(afterUnoffered.state.projects[unoffered]).toBe(PROJECT_COMPLETE);

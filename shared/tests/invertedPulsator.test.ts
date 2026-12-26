@@ -6,7 +6,7 @@ import { PATROL_SHIPS } from "../src/patrol.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, nextCycle, noIncidents, player, setProgress } from "./support.ts";
+import { makeSeats, nextCycle, noIncidents, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const workCore = (project: string): Action => ({ type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project });
@@ -78,7 +78,7 @@ describe("Inverted pulsator (TURRET_EXTRA_FIRERATE)", () => {
     player(s, "p0").room = "NEXUS_ROOM";
     setProgress(s, { project: "TURRET_EXTRA_FIRERATE" }, PROJECT_COMPLETE - 1);
 
-    const done = mustApply(s, "p0", workCore("TURRET_EXTRA_FIRERATE"));
+    const done = mustWork(s, "p0", workCore("TURRET_EXTRA_FIRERATE"));
     expect(done.projects.TURRET_EXTRA_FIRERATE).toBe(PROJECT_COMPLETE);
     expect(turretCharges(nextCycle(done), turret.id)).toBe(2);
 

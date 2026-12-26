@@ -17,7 +17,7 @@ import { grantTimedBuff } from "../src/statuses.ts";
 import type { GameState, PlayerId, RoomId } from "../src/types.ts";
 import { DRUG_ITEMS } from "../src/itemIds.ts";
 import { interfaceId, PATROL_SHIPS } from "../src/patrol.ts";
-import { giveITrackies, makeSeats, must, mustApply, nextCycle, noCharacterModifiers, player, testConfig, withoutDrugs } from "./support.ts";
+import { giveITrackies, makeSeats, must, mustApply, nextCycle, noCharacterModifiers, player, testConfig, withoutDrugs, mustWork } from "./support.ts";
 
 /** p0 Mush, p1–p3 human, clean slate without character modifiers. */
 function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
@@ -72,7 +72,7 @@ describe("progress from the skill", () => {
     player(s, "p3").skills.push("neron_only_friend");
     putIn(s, core.room, "p1");
     const project = s.projectDeck[0]!;
-    s = mustApply(s, "p1", { type: "project", equipment: core.id, project });
+    s = mustWork(s, "p1", { type: "project", equipment: core.id, project });
     const added = player(s, "p1").stats.projects_progress_added!;
     const credited = player(s, "p3").stats.skill_neron_only_friend_projects_progress!;
     // The top of [min, min + min/2] less its middle: a quarter of min, about a sixth of the top.

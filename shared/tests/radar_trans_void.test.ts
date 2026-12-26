@@ -5,7 +5,7 @@ import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts
 import { applyAction, createGame } from "../src/rules.ts";
 import { addSignal, type Signal } from "../src/signals.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { clone, costOf, makeSeats, must, mustApply, player, setProgress } from "./support.ts";
+import { clone, costOf, makeSeats, must, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const TERMINAL = "COMMAND_CENTER:COM_CENTER";
@@ -146,7 +146,7 @@ describe("Spatial wave radar (RADAR_TRANS_VOID)", () => {
     const s = ship(false);
     for (const p of s.players) p.room = "NEXUS_ROOM";
     setProgress(s, { project: "RADAR_TRANS_VOID" }, PROJECT_COMPLETE - 1);
-    const done = mustApply(s, "p0", workCore);
+    const done = mustWork(s, "p0", workCore);
     expect(done.projects.RADAR_TRANS_VOID).toBe(PROJECT_COMPLETE);
     for (const p of done.players) p.room = "COMMAND_CENTER";
     expect(costOf(done, "p0", contactSol)!.ap).toBe(1);

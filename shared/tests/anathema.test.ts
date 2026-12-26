@@ -3,7 +3,7 @@ import { killPlayer } from "../src/death.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, nextDay, offered, player, pickSkill, setProgress, testConfig } from "./support.ts";
+import { makeSeats, nextDay, offered, player, pickSkill, setProgress, testConfig, inSession } from "./support.ts";
 
 // MP starts empty, so each move converts AP.
 const base = testConfig({ startMp: 0 });
@@ -143,7 +143,7 @@ describe("Designer", () => {
     player(s, "p0").resources.core = 2;
     player(s, "p0").resources.comp = 1;
     const ap = player(s, "p0").ap;
-    const r = applyAction(s, "p0", work("PLASMA_SHIELD"));
+    const r = applyAction(inSession(s, "p0", work("PLASMA_SHIELD")), "p0", work("PLASMA_SHIELD"));
     if (!r.ok) throw new Error(r.error);
     expect(player(r.state, "p0").ap).toBe(ap);
     expect([player(r.state, "p0").resources.core, player(r.state, "p0").resources.comp]).toEqual([1, 1]);

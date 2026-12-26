@@ -11,7 +11,7 @@ import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, re
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { BiosOption, CpuPriority, CrewLock, FoodDestruction } from "../src/bios.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { clone, costOf, makeSeats, must, nextDay, noHunters, noIncidents, offered, player } from "./support.ts";
+import { clone, costOf, makeSeats, must, nextDay, noHunters, noIncidents, offered, player, mustWork } from "./support.ts";
 
 const TERMINAL = "NEXUS_ROOM:NERON_BIOS_TERM";
 const set = (option: BiosOption, value: boolean): Action => ({ type: "set_bios", equipment: TERMINAL, option, value });
@@ -379,7 +379,7 @@ describe("NERON's BIOS", () => {
         player(trial, "p0").skills = [];
         trial.bios.cpu_priority = "projects";
         trial.projectDeck = [proj, ...trial.projectDeck.filter((id) => id !== proj)];
-        const after = must(applyAction(trial, "p0", { type: "project", equipment: core, project: proj }));
+        const after = mustWork(trial, "p0", { type: "project", equipment: core, project: proj });
         const gain = after.projects[proj] ?? 0;
         expect(gain).toBeGreaterThanOrEqual(unboostedBase + bonus);
         expect(gain).toBeLessThanOrEqual(top + bonus);

@@ -4,7 +4,7 @@ import { TREE_POT_ITEM } from "../src/itemIds.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { makeSeats, mustApply, setProgress } from "./support.ts";
+import { makeSeats, setProgress, mustWork } from "./support.ts";
 
 // Extra hydropots (EXTRA_HYDROPONPOTS; owner, 2026-11-14): completing it puts 3 empty hydropots on the Hydroponic Garden floor.
 const work = { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: "EXTRA_HYDROPONPOTS" } as const;
@@ -28,7 +28,7 @@ describe("Extra hydropots project", () => {
     const s = ship();
     const before = gardenPots(s);
     const beforeIds = new Set(before.map((i) => i.id));
-    const done = mustApply(s, "p0", work);
+    const done = mustWork(s, "p0", work);
     const after = gardenPots(done);
     const added = after.filter((i) => !beforeIds.has(i.id));
     expect(added).toHaveLength(s.config.project.extraHydropots.count);
@@ -39,7 +39,7 @@ describe("Extra hydropots project", () => {
   it("spawns none before it is complete", () => {
     const s = ship(0);
     const before = gardenPots(s).length;
-    const after = mustApply(s, "p0", work);
+    const after = mustWork(s, "p0", work);
     expect(gardenPots(after)).toHaveLength(before);
   });
 });

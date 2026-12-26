@@ -11,6 +11,7 @@ import { carriesITrackie, produceItem } from "../src/items.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { ANY_CONSUMABLE, RESEARCH_REQUIRES, type ResearchId } from "../src/research.ts";
 import { PROJECT_COMPLETE, type ProjectId } from "../src/projects.ts";
+import { sessionProject } from "../src/projectRelay.ts";
 import { type ActionResult, applyAction, legalIn, newCycle, viewFor } from "../src/rules.ts";
 import type { RelayPool } from "../src/relay.ts";
 import type { Action, ActionOption, GameConfig, GameState, PlayerId, PlayerState, Seat } from "../src/types.ts";
@@ -118,6 +119,17 @@ export function mustApply(s: GameState, id: PlayerId, ...actions: Action[]): Gam
   for (const a of actions) s = must(applyAction(s, id, a));
   return s;
 }
+
+type ProjectWork = Extract<Action, { type: "project" }>;
+
+/** `s` with a session open for the `project` action `work`, started by `id` in the Nexus unless one is open already. */
+export function inSession(s: GameState, id: PlayerId, work: Action): GameState {
+  const { equipment, project } = work as ProjectWork;
+  return sessionProject(s) !== null ? s : mustApply(s, id, { type: "start_project_session", equipment, project });
+}
+
+/** `id` does the `project` action `work`, starting its session first if none is open. */
+export const mustWork = (s: GameState, id: PlayerId, work: Action): GameState => mustApply(inSession(s, id, work), id, work);
 
 /**
  * `id` picks `skill` whether or not it is on their character's list (the `anySkill` cheat is on for the pick only),

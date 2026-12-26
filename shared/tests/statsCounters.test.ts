@@ -19,7 +19,7 @@ import { createGame } from "../src/rules.ts";
 import { burnOxygen, damageShip } from "../src/ship.ts";
 import type { GameState, RoomId } from "../src/types.ts";
 import { endGame } from "../src/victory.ts";
-import { giveITrackies, makeSeats, must, mustApply, nextCycle, nextDay, noCharacterModifiers, player, testConfig } from "./support.ts";
+import { giveITrackies, makeSeats, must, mustApply, nextCycle, nextDay, noCharacterModifiers, player, testConfig, mustWork } from "./support.ts";
 
 /** p0 Mush, p1–p3 human, no character modifiers so costs/chances are predictable. */
 function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
@@ -216,7 +216,7 @@ describe("Science, Research, Projects, PILGRED & Botany stats", () => {
     player(s, "p1").statuses.push("genius");
     s.titles.neron_admin = "p1";
     const proj = s.projectDeck[0]!;
-    s = mustApply(s, "p1", { type: "project", equipment: core.id, project: proj });
+    s = mustWork(s, "p1", { type: "project", equipment: core.id, project: proj });
     expect(player(s, "p1").stats.projects_progress_added).toBe(100);
     expect(player(s, "p1").stats.projects_completed).toBe(1);
 

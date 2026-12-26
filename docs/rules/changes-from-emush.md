@@ -140,12 +140,13 @@ In eMush, lab research adds progress immediately, with no sample spoilage or sab
 
 ### 🟠 NERON Project Relaying
 
-In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, contributions **pool among people in the Nexus at the same time**:
+In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, projects are worked on in **sessions**, and contributions **pool among people in the Nexus at the same time**:
 
-- **Session:** it lasts while someone who contributed there is still there.
+- **Starting a session:** someone in the Nexus picks one of the offered projects, for free. Until the session ends, it is the only project anyone can work on.
+- **Ending:** it lasts while someone who started it or contributed to it there is still there, or until the project is finished.
 - **Late partners:** a partner who joins later wins back progress lost to the penalty.
 - **Working alone:** leaving and returning does not clear your penalty.
-- **Auxiliary terminals:** contributions from one join an open session, or wait without counting until someone contributes in the Nexus.
+- **Auxiliary terminals:** they can contribute to an open session, but not start one.
 
 ### Other Research & Tracking Changes
 

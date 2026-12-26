@@ -5,7 +5,7 @@ import { patrolShip } from "../src/patrol.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, noIncidents, option, player, setProgress } from "./support.ts";
+import { makeSeats, noIncidents, option, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const TURRET_ROOM = "LASER_TURRET_A_0";
@@ -92,7 +92,7 @@ describe("Heuristic targeting (NERON_TARGETING_ASSIST)", () => {
     player(s, "p0").room = "NEXUS_ROOM";
     setProgress(s, { project: "NERON_TARGETING_ASSIST" }, PROJECT_COMPLETE - 1);
 
-    const done = mustApply(s, "p0", workCore("NERON_TARGETING_ASSIST"));
+    const done = mustWork(s, "p0", workCore("NERON_TARGETING_ASSIST"));
     expect(done.projects.NERON_TARGETING_ASSIST).toBe(PROJECT_COMPLETE);
     expect(turretChance(done, "p1")).toBeCloseTo(config.turrets.chance * config.gunner.accuracyFactor * config.project.neronTargetingAssist.accuracyFactor);
 

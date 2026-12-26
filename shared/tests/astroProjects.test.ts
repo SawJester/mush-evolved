@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { applyAction, createGame } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, must, mustApply, option, player, setProgress } from "./support.ts";
+import { makeSeats, must, option, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const terminal = "COMMAND_CENTER:ASTRO_MODULE";
@@ -68,7 +68,7 @@ describe("Quantum Sensors and CPU Overclocking projects", () => {
       const s = game();
       for (const p of s.players) p.room = "NEXUS_ROOM";
       setProgress(s, { project: "CHIPSET_ACCELERATION" }, PROJECT_COMPLETE - 1);
-      const done = mustApply(s, "p0", workCore("CHIPSET_ACCELERATION"));
+      const done = mustWork(s, "p0", workCore("CHIPSET_ACCELERATION"));
       expect(done.projects.CHIPSET_ACCELERATION).toBe(PROJECT_COMPLETE);
 
       for (const p of done.players) p.room = "COMMAND_CENTER";

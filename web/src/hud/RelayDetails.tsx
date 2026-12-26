@@ -41,8 +41,8 @@ export function openSessionShare(target: RelayTargetView | undefined): number {
  * A target's tokens (who made each and what it is worth now, as a floppy-disk chip with their
  * bust that opens its details), in the order they were made. A research shows only its pending samples as chips, and
  * each verified batch as one chip that opens its details (#722). The chips stay on one line, which scrolls sideways. A NERON project (#831) shows each ended session as one chip and its open session's tokens
- * as the rest, then whether your session is paused, what the session holds back, and the contributions still waiting for
- * someone in the Nexus. Only the view's own numbers; nothing is computed here.
+ * as the rest, then whether your session is paused, what the session holds back, and an older game's contributions still
+ * waiting for the project's next session. Only the view's own numbers; nothing is computed here.
  * `chipsOnly` leaves the two lines out, for a project tile's panel: its tile shows them (`RelayLines`).
  */
 export function RelayDetails({ target, view, chipsOnly = false }: { target: RelayTargetView | undefined; view: PlayerView; chipsOnly?: boolean }) {
@@ -69,7 +69,7 @@ export function RelayDetails({ target, view, chipsOnly = false }: { target: Rela
           ))}
         </ul>
       )}
-      {sessions.map((session) => (
+      {sessions.map((session) => session.tokens.length > 0 && (
         // At most one session per room.
         <TokenList key={session.room} label={t(($) => $.relay.sessionTokens)} tokens={session.tokens} who={who} />
       ))}

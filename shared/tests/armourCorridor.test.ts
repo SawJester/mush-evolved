@@ -5,7 +5,7 @@ import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts
 import { createGame } from "../src/rules.ts";
 import { damageShip } from "../src/ship.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, nextCycle, noIncidents, player, setProgress } from "./support.ts";
+import { makeSeats, nextCycle, noIncidents, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const workCore = (project: string): Action => ({ type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project });
@@ -88,7 +88,7 @@ describe("Armoured corridors (ARMOUR_CORRIDOR)", () => {
     const s = game(false);
     player(s, "p0").room = "NEXUS_ROOM";
     setProgress(s, { project: "ARMOUR_CORRIDOR" }, PROJECT_COMPLETE - 1);
-    const done = mustApply(s, "p0", workCore("ARMOUR_CORRIDOR"));
+    const done = mustWork(s, "p0", workCore("ARMOUR_CORRIDOR"));
     expect(done.projects.ARMOUR_CORRIDOR).toBe(PROJECT_COMPLETE);
     const hullBefore = done.ship.hull;
     damageShip(done, 3);

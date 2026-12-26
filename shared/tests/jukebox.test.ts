@@ -8,7 +8,7 @@ import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { publicSpectatorView } from "../src/publicSpectator.ts";
 import { applyAction, createGame, unaffordableActions, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerId, PlayerView } from "../src/types.ts";
-import { makeSeats, mustApply, offered, player, setProgress } from "./support.ts";
+import { makeSeats, mustApply, offered, player, setProgress, mustWork } from "./support.ts";
 
 const ROOM = "REFECTORY";
 const JUKEBOX_ID = `${ROOM}:${JUKEBOX_EQUIPMENT}`;
@@ -25,7 +25,7 @@ function ship(progress = PROJECT_COMPLETE - 1): GameState {
   return s;
 }
 
-const builtShip = (): GameState => mustApply(ship(), "p0", work);
+const builtShip = (): GameState => mustWork(ship(), "p0", work);
 
 /** Picks a jukebox seed whose song this cycle is `id`'s, so the tests don't depend on one seed's draws. */
 function playing(s: GameState, id: PlayerId): GameState {

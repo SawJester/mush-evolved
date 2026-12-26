@@ -5,7 +5,7 @@ import { PATROL_SHIPS, patrolMaxCharges, patrolShip } from "../src/patrol.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, must, mustApply, nextCycle, player, setProgress } from "./support.ts";
+import { makeSeats, must, nextCycle, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const LONGANE = patrolShip("PATROL_SHIP_A_0")!;
@@ -67,7 +67,7 @@ describe("Teslatron reservoir (PATROLSHIP_EXTRA_AMMO)", () => {
     s.patrolShips[destroyed.id]!.charges = 0;
 
     setProgress(s, { project: "PATROLSHIP_EXTRA_AMMO" }, PROJECT_COMPLETE - 1);
-    const done = mustApply(s, "p0", workCore("PATROLSHIP_EXTRA_AMMO"));
+    const done = mustWork(s, "p0", workCore("PATROLSHIP_EXTRA_AMMO"));
 
     expect(done.projects.PATROLSHIP_EXTRA_AMMO).toBe(PROJECT_COMPLETE);
     expect(done.patrolShips[LONGANE.id]!.charges).toBe(extra);

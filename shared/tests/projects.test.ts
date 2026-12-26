@@ -9,10 +9,11 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, setCheat, viewFor } from "../src/rules.ts";
 import { addStatus } from "../src/statuses.ts";
 import type { Action } from "../src/types.ts";
-import { makeSeats, must, mustApply, nextCycle, offered, pickSkill, setProgress } from "./support.ts";
+import { makeSeats, must, nextCycle, offered, pickSkill, setProgress, mustWork, inSession } from "./support.ts";
 
 const seats = makeSeats(3, "others");
 const work = (project: string): Action => ({ type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project });
+const start = (project: string) => ({ type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project }) as const;
 const AP = DEFAULT_CONFIG.project.cost.ap;
 
 function game(room = "NEXUS_ROOM", seed = 7) {
@@ -29,7 +30,8 @@ describe("NERON projects", () => {
   it("starts with nothing done and 3 randomly drawn projects offered at NERON's core, and not at the BIOS terminal", () => {
     const s = game();
     expect(s.projects).toEqual({});
-    const actions = offered(s, "p0").filter((a) => a.type === "project");
+    const actions = offered(s, "p0").filter((a) => a.type === "start_project_session");
+    expect(offered(s, "p0").some((a) => a.type === "project")).toBe(false);
     expect(actions).toHaveLength(DEFAULT_CONFIG.project.offerCount);
     expect(actions.map((a) => a.project)).toEqual(s.projectDeck.slice(0, 3));
     expect(actions.every((a) => a.equipment === "NEXUS_ROOM:NERON_CORE")).toBe(true);
@@ -38,8 +40,8 @@ describe("NERON projects", () => {
     expect(game("NEXUS_ROOM", 99).projectDeck).not.toEqual(s.projectDeck);
     const drawn = actions.map((a) => a.project);
     const unoffered = PROJECT_IDS.find((id) => !drawn.includes(id))!;
-    expect(applyAction(s, "p0", work(unoffered)).ok).toBe(false);
-    expect(applyAction(s, "p0", { type: "project", equipment: "NEXUS_ROOM:NERON_BIOS_TERM", project: drawn[0]! }).ok).toBe(false);
+    expect(applyAction(s, "p0", start(unoffered)).ok).toBe(false);
+    expect(applyAction(s, "p0", { ...start(drawn[0]!), equipment: "NEXUS_ROOM:NERON_BIOS_TERM" }).ok).toBe(false);
   });
 
   it("pins eMush per-project efficiencies (1 to 18) and uses them in view gain ranges and work rolls", () => {
@@ -101,7 +103,7 @@ describe("NERON projects", () => {
       const s = game();
       setProgress(s, { project: id }, 0);
       expect(viewFor(s, "p0").relay.projects[id]!.gain).toEqual(range);
-      const after = mustApply(s, "p0", work(id));
+      const after = mustWork(s, "p0", work(id));
       expect(after.projects[id]).toBeGreaterThanOrEqual(range.min);
       expect(after.projects[id]).toBeLessThanOrEqual(range.max);
     }
@@ -109,10 +111,10 @@ describe("NERON projects", () => {
     // Repeating an efficiency-1 project without skills clamps the penalized gain to 0–0%.
     const plasma = game();
     setProgress(plasma, { project: "PLASMA_SHIELD" }, 0);
-    const first = mustApply(plasma, "p0", work("PLASMA_SHIELD"));
+    const first = mustWork(plasma, "p0", work("PLASMA_SHIELD"));
     expect(first.projects.PLASMA_SHIELD).toBe(1);
     expect(viewFor(first, "p0").relay.projects.PLASMA_SHIELD!.gain).toEqual({ min: 0, max: 0 });
-    const repeat = mustApply(first, "p0", work("PLASMA_SHIELD"));
+    const repeat = mustWork(first, "p0", work("PLASMA_SHIELD"));
     expect(repeat.projects.PLASMA_SHIELD).toBe(1);
   });
 
@@ -120,7 +122,7 @@ describe("NERON projects", () => {
     const s = game();
     setProgress(s, { project: "FIRE_SENSOR" }, 0);
     const ap = s.players[1]!.ap;
-    const r = applyAction(s, "p1", work("FIRE_SENSOR"));
+    const r = applyAction(inSession(s, "p1", work("FIRE_SENSOR")), "p1", work("FIRE_SENSOR"));
     if (!r.ok) throw new Error(r.error);
     const first = r.state.projects.FIRE_SENSOR!;
     expect(first).toBeGreaterThanOrEqual(6);
@@ -153,13 +155,13 @@ describe("NERON projects", () => {
     const you = s.players[0]!;
     you.skills = ["engineer", "physicist"];
     expect(viewFor(s, "p0").relay.projects.PLASMA_SHIELD!.gain.min).toBe(projectEfficiency("PLASMA_SHIELD") + 2 * cfg.skillBoost);
-    const r = mustApply(s, "p0", work("PLASMA_SHIELD"));
+    const r = mustWork(s, "p0", work("PLASMA_SHIELD"));
     expect(r.projects.PLASMA_SHIELD).toBeGreaterThanOrEqual(projectEfficiency("PLASMA_SHIELD") + 2 * cfg.skillBoost);
     you.skills = ["biologist", "medic"];
-    const plain = mustApply(s, "p0", work("PLASMA_SHIELD")).projects.PLASMA_SHIELD!;
+    const plain = mustWork(s, "p0", work("PLASMA_SHIELD")).projects.PLASMA_SHIELD!;
     expect(plain).toBeLessThanOrEqual(projectEfficiency("PLASMA_SHIELD") + (projectEfficiency("PLASMA_SHIELD") >> 1));
     you.skills = ["designer"];
-    expect(mustApply(s, "p0", work("BRIC_BROC")).projects.BRIC_BROC).toBeGreaterThanOrEqual(projectEfficiency("BRIC_BROC") + cfg.skillBoost);
+    expect(mustWork(s, "p0", work("BRIC_BROC")).projects.BRIC_BROC).toBeGreaterThanOrEqual(projectEfficiency("BRIC_BROC") + cfg.skillBoost);
   });
 
   it("gives the 'plus' projects, tagged ALL in the original, eMush's bonus skills", () => {
@@ -193,7 +195,7 @@ describe("NERON projects", () => {
     expect(min("PLASMA_SHIELD")).toBe(projectEfficiency("PLASMA_SHIELD"));
     you.skills = ["skilful", "botanic"];
     expect(min("HEAT_LAMP")).toBe(projectEfficiency("HEAT_LAMP") + cfg.skillBoost);
-    const r = mustApply(s, "p0", work("HEAT_LAMP"));
+    const r = mustWork(s, "p0", work("HEAT_LAMP"));
     expect(r.projects.HEAT_LAMP).toBeLessThanOrEqual(projectEfficiency("HEAT_LAMP") + cfg.skillBoost + ((projectEfficiency("HEAT_LAMP") + cfg.skillBoost) >> 1));
   });
 
@@ -201,7 +203,7 @@ describe("NERON projects", () => {
     const s = game();
     s.rng = 7;
     const [first] = offeredProjects(s);
-    const r = applyAction(s, "p0", work(first!));
+    const r = applyAction(inSession(s, "p0", work(first!)), "p0", work(first!));
     if (!r.ok) throw new Error(r.error);
     expect(r.state.players[0]!.statuses).not.toContain("dirty");
   });
@@ -215,7 +217,7 @@ describe("NERON projects", () => {
     s.projects[retiredA] = 15;
     s.projects[chosen] = PROJECT_COMPLETE - 1;
     s.players[0]!.ap = 12;
-    s = mustApply(s, "p0", work(chosen));
+    s = mustWork(s, "p0", work(chosen));
     expect(s.projects[chosen]).toBe(PROJECT_COMPLETE);
     expect(s.log.at(-1)?.key).toBe("projectCompleted");
     const secondBatch = offeredProjects(s);
@@ -223,7 +225,8 @@ describe("NERON projects", () => {
     for (const id of firstBatch) {
       expect(secondBatch).not.toContain(id);
       expect(s.projectDeck).not.toContain(id);
-      expect(offered(s, "p0")).not.toContainEqual(work(id));
+      expect(offered(s, "p0")).not.toContainEqual(start(id));
+      expect(applyAction(s, "p0", start(id)).ok).toBe(false);
       expect(applyAction(s, "p0", work(id)).ok).toBe(false);
     }
     const coreView = viewFor(s, "p0");
@@ -243,7 +246,7 @@ describe("NERON projects", () => {
       for (const id of offeredProjects(s)) seen.add(id);
       s.projects[next] = PROJECT_COMPLETE - 1;
       s.players[0]!.ap = 12;
-      s = mustApply(s, "p0", work(next));
+      s = mustWork(s, "p0", work(next));
     }
     expect(s.projectDeck).toEqual([]);
     expect(s.projects[retiredA]).toBe(15);
@@ -292,7 +295,7 @@ describe("NERON projects", () => {
     for (const id of PROJECT_IDS) {
       setProgress(s, { project: id }, PROJECT_COMPLETE - 1);
       s.players[0]!.ap = 12;
-      const r = applyAction(s, "p0", work(id));
+      const r = applyAction(inSession(s, "p0", work(id)), "p0", work(id));
       if (!r.ok) throw new Error(`${id}: ${r.error}`);
       s = r.state;
     }
@@ -301,8 +304,9 @@ describe("NERON projects", () => {
   });
 
   it("is refused when dirty, too poor, in another room, or for an unknown project, leaving state unchanged", () => {
-    const s = game();
+    let s = game();
     const first = offeredProjects(s)[0]!;
+    s = inSession(s, "p2", work(first));
     addStatus(s.players[0]!, "dirty");
     expect(applyAction(s, "p0", work(first)).ok).toBe(false);
     expect(offered(s, "p0").some((a) => a.type === "project")).toBe(false);
@@ -320,7 +324,7 @@ describe("NERON projects", () => {
     s = pickSkill(s, "p0", "computer");
     const ap = s.players[0]!.ap;
     const comp = s.players[0]!.resources.comp;
-    const r = applyAction(s, "p0", work(first));
+    const r = applyAction(inSession(s, "p0", work(first)), "p0", work(first));
     if (!r.ok) throw new Error(r.error);
     expect(r.state.players[0]!.ap).toBe(ap);
     expect(r.state.players[0]!.resources.comp).toBe(comp - 1);
@@ -329,16 +333,17 @@ describe("NERON projects", () => {
   });
 
   it("tells the view which point pays: a Designer point before a Computer point, none once both are spent", () => {
-    const s = game();
+    let s = game();
     const first = offeredProjects(s)[0]!;
+    s = inSession(s, "p0", work(first));
     const paidBy = (state: typeof s) => viewFor(state, "p0").actions.find((o) => o.action.type === "project")!.cost.paidBy;
     s.players[0]!.resources.comp = 1;
     s.players[0]!.resources.core = 1;
     expect(paidBy(s)).toBe("core");
-    const firstStep = mustApply(s, "p0", work(first));
+    const firstStep = mustWork(s, "p0", work(first));
     expect(firstStep.players[0]!.resources).toMatchObject({ core: 0, comp: 1 });
     expect(paidBy(firstStep)).toBe("comp");
-    const secondStep = mustApply(firstStep, "p0", work(first));
+    const secondStep = mustWork(firstStep, "p0", work(first));
     expect(secondStep.players[0]!.resources.comp).toBe(0);
     expect(paidBy(secondStep)).toBeUndefined();
   });
@@ -347,7 +352,7 @@ describe("NERON projects", () => {
     let s = game();
     setProgress(s, { project: "FLOOR_HEATING" }, 0);
     s.players[2]!.room = "REFECTORY";
-    s = mustApply(s, "p0", work("FLOOR_HEATING"));
+    s = mustWork(s, "p0", work("FLOOR_HEATING"));
     for (const id of ["p0", "p1"]) {
       expect(viewFor(s, id).projects).toEqual(s.projects);
       expect(viewFor(s, id).relay.projects.FLOOR_HEATING).toEqual({
@@ -371,7 +376,7 @@ describe("NERON projects", () => {
     expect(viewFor(s, "p1").projects).toEqual({});
     setProgress(s, { project: "FLOOR_HEATING" }, PROJECT_COMPLETE - 1);
     s.players[0]!.ap = 12;
-    s = mustApply(s, "p0", work("FLOOR_HEATING"));
+    s = mustWork(s, "p0", work("FLOOR_HEATING"));
     expect(viewFor(s, "p2").projects).toEqual({ FLOOR_HEATING: PROJECT_COMPLETE });
     expect(viewFor(s, "p2").relay.projects).toEqual({});
   });
@@ -464,7 +469,7 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
     const [target] = offeredProjects(s) as [ProjectId];
     s.projects[target] = PROJECT_COMPLETE - 1;
     const chatBefore = s.chat.length;
-    s = must(applyAction(s, "p0", work(target)));
+    s = mustWork(s, "p0", work(target));
     expect(s.projects[target]).toBe(PROJECT_COMPLETE);
     const added = s.chat.slice(chatBefore).filter((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted");
     expect(added).toHaveLength(1);
@@ -474,8 +479,9 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
 
 describe("BIOS projects crew lock", () => {
   it("blocks non-Designers from accessing NERON's core and working projects, hides in-progress project data, allows Designers and freeHacking, and leaves coup and become_genius unaffected", () => {
-    const s = game();
+    let s = game();
     const [first, second] = offeredProjects(s);
+    s = inSession(s, "p2", work(first!));
     s.projects[first!] = 25;
     s.projects[second!] = PROJECT_COMPLETE;
     s.bios.crew_lock = "projects";
@@ -523,7 +529,7 @@ describe("BIOS projects crew lock", () => {
 
     // Non-projects locks do not block non-Designers.
     for (const lock of ["piloting", "research"] as const) {
-      const unlocked = game();
+      const unlocked = inSession(game(), "p2", act);
       unlocked.bios.crew_lock = lock;
       expect(offered(unlocked, "p1").some((a) => a.type === "access" && a.equipment === "NEXUS_ROOM:NERON_CORE")).toBe(true);
       expect(offered(unlocked, "p1").some((a) => a.type === "project")).toBe(true);

@@ -11,7 +11,7 @@ import { offeredProjects, retiredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
 import { contributionGain, poolProgress, repeatPenalized, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
-import { planContribution, plannedGain, waitingGain } from "./projectRelay.ts";
+import { planContribution, plannedGain, sessionProject } from "./projectRelay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
 import type { GameState, PlayerState, ProjectSessionView, RelayTargetView } from "./types.ts";
@@ -70,10 +70,10 @@ function targetView(state: Readonly<GameState>, pool: Readonly<RelayPool> | unde
 
 /**
  * A project as seen from a NERON core (#830): your gain, with any progress won back, its session, its ended sessions
- * (`batches`) and its waiting tokens. Waiting tokens, and your gain where yours would only wait (`gainWaits`), are shown
- * at what they would be worth together once someone opens a session (owner, 2026-12-23). NERON's Only Friend aboard
+ * (`batches`) and its waiting tokens, at what they are worth together (owner, 2026-12-23). With no session on it, the
+ * gain is what you would add in one you started or resumed. NERON's Only Friend aboard
  * (`maxed`) pins the gain to its top (owner, 2026-12-08). A paused session is shown only to its own contributor.
- * `cheat`: on offer only through your unrestricted terminals.
+ * `cheat`: not offered to the crew, only through your unrestricted terminals or the open session of someone who has them.
  */
 function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<PlayerState>, flat: number, maxed: boolean, cheat: boolean): RelayTargetView {
   const config = projectProgressConfig(state.config.project.progress, id);
@@ -84,12 +84,9 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
   const batches = relay?.batches ?? [];
   const waitingBatches = batches.filter((b) => b.status === "waiting");
   const waitingPool = waitingBatches.flatMap((b) => b.tokens);
-  const waits = plan.batch.status === "waiting";
   const yours = (roll: number) => tokenWith(roll, config, you, projectSkillsFor(id, you), 0, flat);
-  const gain = (roll: number) => {
-    const token = yours(roll);
-    return waits ? waitingGain(waitingPool, config, token, left) : plannedGain(plan, config, token, left);
-  };
+  const gain = (roll: number) => plannedGain(plan, config, yours(roll), left);
+  const current = sessionProject(state) === id;
   const withWorth = (tokens: readonly RelayToken[]) => {
     const { values, penalties } = poolProgress({ tokens: [...tokens] }, config, Number.POSITIVE_INFINITY);
     return tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...(penalties[i]! > 0 && { penalty: penalties[i]! }), ...madeOn(state, t) }));
@@ -97,7 +94,7 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
   const waitingRooms = waitingBatches.flatMap((b) => b.tokens.map(() => b.room));
   let waiting = 0;
   const sessions = batches.flatMap((batch): ProjectSessionView[] => {
-    if (batch.status === "waiting" || batch.status === "ended" || (batch.status === "paused" && !batch.holders.includes(you.id))) return [];
+    if (batch.status === "waiting" || batch.status === "ended" || (batch.status === "paused" && !batch.holders.includes(you.id)) || (batch.status === "open" && !current)) return [];
     const worth = poolProgress(batch, config, Number.POSITIVE_INFINITY);
     waiting += worth.waiting;
     return [{
@@ -110,8 +107,7 @@ function projectEntry(state: Readonly<GameState>, id: ProjectId, you: Readonly<P
   return {
     waiting: Math.min(left, waiting),
     gain: { min: gain(maxed ? TOP_ROLL : 0), max: gain(TOP_ROLL) },
-    ...(repeatPenalized(waits ? waitingPool : [...plan.batch.tokens, ...plan.absorbed], config, yours(0)) && { penalized: true as const }),
-    ...(waits && { gainWaits: true as const }),
+    ...(repeatPenalized([...plan.batch.tokens, ...plan.absorbed], config, yours(0)) && { penalized: true as const }),
     ...(cheat && { cheat: true as const }),
     tokens: [],
     sessions,
@@ -147,7 +143,9 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
   const researchFlat = researchBonus(state);
   const projectBonus = cpuPriorityBonus(state, "projects");
   const friendAboard = neronFriendAboard(state);
-  const offered = atCore ? offeredProjects(state, you) : [];
+  // The session's project too, when only its starter's unrestricted terminals offered it: everyone can work on it.
+  const session = sessionProject(state);
+  const offered = atCore ? [...new Set([...offeredProjects(state, you), ...(session ? [session] : [])])] : [];
   const offeredSet = new Set<string>(offered);
   const onOffer = new Set<string>(atCore ? offeredProjects(state) : []);
   const count = (pool: Readonly<RelayPool | ResearchPool> | undefined) => (pool ? [...pool.tokens, ...("pending" in pool ? pool.pending : [])].filter((t) => t.by === you.id).length : 0);

@@ -5,7 +5,7 @@ import { interfaceId, patrolShip } from "../src/patrol.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { applyAction, createGame } from "../src/rules.ts";
 import type { Action, GameState, Planet } from "../src/types.ts";
-import { makeSeats, must, mustApply, option, player, setProgress } from "./support.ts";
+import { makeSeats, must, option, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const LONGANE = patrolShip("PATROL_SHIP_A_0")!;
@@ -89,7 +89,7 @@ describe("Takeoff thruster (PATROL_SHIP_LAUNCHER)", () => {
   it("activates when worked to 100% at the core or completed by a NERON update", () => {
     const s = pilotGame("NEXUS_ROOM");
     setProgress(s, { project: "PATROL_SHIP_LAUNCHER" }, PROJECT_COMPLETE - 1);
-    const done = mustApply(s, "p0", workCore("PATROL_SHIP_LAUNCHER"));
+    const done = mustWork(s, "p0", workCore("PATROL_SHIP_LAUNCHER"));
     expect(done.projects.PATROL_SHIP_LAUNCHER).toBe(PROJECT_COMPLETE);
     player(done, "p0").room = "SPACESHIP_BAY_A";
     expect(option(done, "p0", patrolTakeoff())!.cost.ap).toBe(

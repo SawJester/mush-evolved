@@ -6,7 +6,7 @@ import { hasSpace } from "../src/items.ts";
 import { PROJECT_COMPLETE, projectEfficiency, projectSkills } from "../src/projects.ts";
 import { applyAction, createGame, unaffordableActions, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, offered, player, setProgress } from "./support.ts";
+import { makeSeats, mustApply, offered, player, setProgress, mustWork } from "./support.ts";
 
 const ROOM = DEFAULT_CONFIG.project.nerox.room;
 const NEROX_ID = `${ROOM}:${NEROX_EQUIPMENT}`;
@@ -21,7 +21,7 @@ function ship(progress = PROJECT_COMPLETE - 1): GameState {
   return s;
 }
 
-const builtShip = (): GameState => mustApply(ship(), "p0", work);
+const builtShip = (): GameState => mustWork(ship(), "p0", work);
 
 /** Advances `s.cycle` to cycle `cycleOfDay` (1-based) of `day` (1-based). */
 function atDay(s: GameState, day: number, cycleOfDay = 1): GameState {

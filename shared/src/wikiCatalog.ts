@@ -117,7 +117,7 @@ export const EQUIPMENT_ACTIONS: Readonly<Partial<Record<string, readonly WikiAct
   KITCHEN: [{ action: "cook" }],
   MYCOSCAN: [{ action: "check_spores" }],
   NERON_BIOS_TERM: [{ action: "access" }, { action: "set_bios" }],
-  NERON_CORE: [{ action: "access" }, { action: "project" }, { action: "coup", requires: { skill: "politician" } }],
+  NERON_CORE: [{ action: "access" }, { action: "start_project_session" }, { action: "project" }, { action: "coup", requires: { skill: "politician" } }],
   NEROX_MACHINE: [{ action: "print_blueprint" }],
   PATROL_INTERFACE: [{ action: "takeoff" }],
   PATROL_COMMAND: [{ action: "patrol_attack" }, { action: "land" }],

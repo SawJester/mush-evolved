@@ -187,6 +187,10 @@
   line-height: 1.2;
   white-space: nowrap;
 }
+/* Start session has no short form for a phone's narrow tile, so it wraps there. */
+.terminal-body .project-tiles > .project-tile > button[data-action="start_project_session"] {
+  white-space: normal;
+}
 .project-card-skills > ul {
   flex: 1;
   justify-content: space-evenly;

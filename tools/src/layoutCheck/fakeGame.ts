@@ -87,7 +87,17 @@ function cameras(from: GameState): { watchman: PlayerView; watching: PlayerView 
   return { watchman: viewFor(state, HUMAN), watching: viewFor(on, HUMAN) };
 }
 
+/** The human at NERON's core, with no project session open, and in one two people have contributed to. */
+function projects(from: GameState): { projects: PlayerView; session: PlayerView } {
+  const state = structuredClone(from);
+  for (const p of state.players) if (p.id === HUMAN || p.id === "p3") p.room = "NEXUS_ROOM";
+  const work = { equipment: "NEXUS_ROOM:NERON_CORE", project: state.projectDeck[0]! };
+  let on = ok(applyAction(state, HUMAN, { type: "start_project_session", ...work }));
+  for (const by of [HUMAN, "p3", HUMAN]) on = ok(applyAction(on, by, { type: "project", ...work }));
+  return { projects: viewFor(state, HUMAN), session: viewFor(on, HUMAN) };
+}
+
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { ...cameras(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+  return { ...cameras(state), ...projects(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }

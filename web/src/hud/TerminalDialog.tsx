@@ -404,8 +404,11 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
   const onOffer = (id: string) => (id in view.relay.projects ? !view.relay.projects[id]!.cheat || (view.projects[id] ?? 0) > 0 : id in sharedProgress);
   // With no project known to be on offer (nothing shared, or that batch is over), one of the rest may well be under way.
   const offerKnown = PROJECT_IDS.some((id) => onOffer(id) && !discarded.has(id) && (view.projects[id] ?? 0) < PROJECT_COMPLETE);
+  // The ship's open session, if any: its project is the only one that can be worked on, so the others on offer are hidden.
+  const session = terminal ? Object.keys(view.relay.projects).find((id) => view.relay.projects[id]!.sessions?.some((s) => s.status === "open")) : undefined;
+  const listed = (id: string) => id in view.relay.projects && (session === undefined || id === session);
   const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view);
-  const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
+  const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || listed(id) || discarded.has(id));
   // Shown whenever a project is on offer, at the end of the Active tab; disabled with the reason when you
   // can't share (no iTrackie).
   const share = terminal && onShareProjects && Object.keys(view.relay.projects).length > 0 && (
@@ -436,15 +439,15 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
       ids={ids}
       progress={{ ...sharedProgress, ...view.projects }}
       relay={terminal ? view.relay.projects : {}} // The tracker shows no session details, even beside a core (#831).
-      columns
-      cheat={(id) => view.relay.projects[id]?.cheat ?? false}
+      columns={session === undefined} // A session's one project is a row, like a research.
+      cheat={(id) => id !== session && (view.relay.projects[id]?.cheat ?? false)}
       discarded={(id) => discarded.has(id)}
       needs={(id) => {
         const skills = PROJECTS.find((p) => p.id === id)?.skills ?? [];
         // Only the worker's own skills speed up their work (relay.ts), so yours are the ones checked.
         return skills.length ? { items: skills.map((skill) => ({ label: names.skill(skill), met: hasSkill(view.you, skill), skill })) } : null;
       }}
-      option={(id) => (terminal ? view.actions.find(({ action: a }) => a.type === "project" && a.equipment === terminal.id && a.project === id) : undefined)}
+      option={(id) => (terminal ? view.actions.find(({ action: a }) => (a.type === "project" || a.type === "start_project_session") && a.equipment === terminal.id && a.project === id) : undefined)}
       view={view}
       onAction={onAction}
     />
@@ -943,6 +946,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  */
 function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, lightCards = false, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, cheat, columns = false, needs, option: optionFor, work, more, view, onAction, trackerSection, sectionLabels }: ProgressListProps) {
   const { t } = useTranslation();
+  const names = useNames();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
   // The tile whose contributions are open under the tiles: one at a time.
@@ -1013,8 +1017,8 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
 
   /**
    * The Active tab's entries as tiles (projectTiles.css): a card with the name in its top band, the art's picture, and the
-   * skills that speed it up in its bottom band; then the bar with the percent as a badge, the work button with what it
-   * would add, its session's status lines, and a plus button that opens its contributions in a panel under all the tiles,
+   * skills that speed it up in its bottom band; then the bar with the percent as a badge, the Start session button, whether
+   * your session on it is paused, and a plus button that opens its contributions in a panel under all the tiles,
    * where the chips have the window's whole width.
    */
   function renderTiles(list: typeof rows, listLabel: string) {
@@ -1033,9 +1037,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
               <ProjectCard art={card} tip={tip} skills={skills} />
               {/* Striped for the open session's share (#831). */}
               <TallProgressBar label={name(id)} percent={percent} complete={complete} solid={solid} stripes={stripes} pending={stripesText} />
-              {option && view && (
-                <ProgressButton view={view} option={option} onAction={onAction} text={t(($) => $.research.work)} hideText={!!target} target={target} hint={workHint(id, option.chance)} />
-              )}
+              {option && view && startButton(option)}
               {target && (
                 <div className="project-tile-lines">
                   <RelayLines target={target} />
@@ -1067,11 +1069,21 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
     );
   }
 
-  /** The work button's tooltip: what it adds, its odds, whether your repeat penalty applies, and whether it waits for a session (#831). */
+  /** Start session, on a project with none open (owner, 2026-12-26). */
+  function startButton(option: ActionOption) {
+    return (
+      view && (
+        <ActionButton key={option.action.type} view={view} option={option} onAction={onAction}>
+          <ActionLabel text={names.action(option.action.type)} cost={option.cost} chance={option.chance} />
+        </ActionButton>
+      )
+    );
+  }
+
+  /** The work button's tooltip: what it adds, its odds and whether your repeat penalty applies. */
   function workHint(id: string, chance: number) {
     const target = relay[id];
-    const notes = [target?.penalized && t(($) => $.relay.gainPenalized), target?.gainWaits && t(($) => $.relay.waitingNote)];
-    return gainHint(t, target?.gain, chance, notes.filter(Boolean).join(" "));
+    return gainHint(t, target?.gain, chance, target?.penalized && t(($) => $.relay.gainPenalized));
   }
 
   /** `section`: the tracker's, whose heading says the state, so its rows show a bar only for progress and no state text. */
@@ -1093,7 +1105,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 // A spoil adds nothing real, so only the true work button shows its gain; a spoil keeps its text instead.
                 const gainOf = button?.option === option ? relay[id] : undefined;
-                const workButton = button && view && (
+                const workButton = button && view && (button.option.action.type === "start_project_session" ? startButton(button.option) : (
                   <ProgressButton
                     key={button.option.action.type}
                     view={view}
@@ -1106,7 +1118,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                     showChance={!!work}
                     hint={gainOf ? workHint(id, button.option.chance) : gainHint(t, undefined, button.option.chance)}
                   />
-                );
+                ));
                 const { solid, stripes, text: stripesText } = striped(id, percent);
                 // The tracker's rows show a bar only for progress, a finished entry's none.
                 const showBar = !finished && (!section || inProgress);

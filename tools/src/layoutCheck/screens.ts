@@ -10,9 +10,11 @@ export const THREAD_NAME = "Filler thread with quite a long name";
 export const CHANNEL_NAME = "Filler channel name";
 /** The terminal the terminal screen opens, in the room the made-up game is in. */
 const TERMINAL = "Research lab";
+/** NERON's core, in the Nexus. */
+const CORE = "NERON's core";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead" | "watchman" | "watching";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 
@@ -33,6 +35,17 @@ export interface Screen {
 }
 
 const stay = async () => {};
+
+/** The window of the room's terminal called `name`. */
+const terminal = (name: string, seat: Seat = "human"): Screen => ({
+  seat,
+  open: async (page, size) => {
+    await selectInRoom(page, "equipment", name);
+    const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
+    await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
+    await page.locator(".terminal-popup").waitFor();
+  },
+});
 
 async function panel(page: Page, size: Size, name: "Inspect" | "iTrackie"): Promise<void> {
   if (size === "phone") await page.locator(".bottom-nav").getByRole("button", { name: new RegExp(name) }).click();
@@ -123,15 +136,10 @@ export const SCREENS: Record<string, Screen> = {
   "tab-search": tab("Search"),
   thread: tab("Threads", "human", row(THREAD_NAME)),
   "private-channel": tab("Private", "human", row(CHANNEL_NAME)),
-  terminal: {
-    seat: "human",
-    open: async (page, size) => {
-      await selectInRoom(page, "equipment", TERMINAL);
-      const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
-      await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
-      await page.locator(".terminal-popup").waitFor();
-    },
-  },
+  terminal: terminal(TERMINAL),
+  // NERON's core with no project session open, then with one that has contributions.
+  "terminal-projects": terminal(CORE, "projects"),
+  "terminal-session": terminal(CORE, "session"),
   "tracker-comms": tracker("Comms", ".rebel-bases"),
   "tracker-research": tracker("Research", ".signal-groups"),
   "tracker-neron": tracker("NERON", ".signal-groups"),
