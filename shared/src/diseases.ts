@@ -1,7 +1,7 @@
 import { roll, rollFloat, rollInt } from "./rng.ts";
 import type { CurseId } from "./curses.ts";
 import { diseaseRecovery, skillPicked } from "./modifiers.ts";
-import { addStatus, hasTimedStatus, removeStack, removeStatus, setStatusCycles, type StatusId } from "./statuses.ts";
+import { addStatus, hasImmunityTrait, hasTimedStatus, removeStack, removeStatus, setStatusCycles, type StatusId } from "./statuses.ts";
 import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts";
 import { grantGloryToMind } from "./glory.ts";
 import { updateMaxValues } from "./adjustStats.ts";
@@ -285,6 +285,8 @@ export function statusCycleChange(next: GameState): void {
     for (const [name, remaining] of updates) {
       if (remaining <= 0) {
         delete player.statusCycles[name];
+        // #868: Antique Perfume's or a Resistance fruit's; someone with the Immunity trait is still immune.
+        if (name === "immune" && !hasImmunityTrait(player)) logPrivate(next, player.id, "immunityLost");
         if (player.modifiers.includes(name)) {
           removeDisease(next, player, name);
           if (next.config.diseases.allDiseases.includes(name)) {

@@ -131,7 +131,7 @@ function vacate(state: GameState, body: PlayerState, inactiveFrom: number): void
   body.queue = [];
   body.unclaimed = true;
   // A super inactive player kicked for inactivity (#714) stays super inactive.
-  goInactive(body, body.inactivity ?? "inactive", inactiveFrom);
+  goInactive(state, body, body.inactivity ?? "inactive", inactiveFrom);
   logPublic(state, body.room, "leftShip", { name: body.character });
 }
 

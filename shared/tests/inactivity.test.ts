@@ -349,6 +349,8 @@ describe("inactivity's effects", () => {
     s = must(applyInput(s, { type: "inactivate", player: "p1" }));
     expect(player(s, "p1").outcastBy).toBeUndefined();
     expect(viewFor(s, "p1").statuses).not.toContain("outcast");
+    // Only they are told (#868).
+    expect(s.log.filter((e) => e.key === "outcastEnded").map((e) => e.visibleTo)).toEqual([["p1"]]);
   });
 
   it("makes a punch on an inactive target land 90% of the time", () => {

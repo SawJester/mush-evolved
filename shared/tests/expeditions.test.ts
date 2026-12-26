@@ -1909,6 +1909,13 @@ describe("expeditions, phase 4, slice D: skills", () => {
     const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
     const others = ["p0", "p2", "p3"];
 
+    it("only the saboteur is told, when the sector went badly (#868)", () => {
+      const told = (t: GameState) => t.log.filter((e) => e.key === "sabotagePaidOff").map((e) => e.visibleTo);
+      expect(told(sabotagedSector("fatigue", 1))).toEqual([["p1"]]);
+      expect(told(sabotagedSector("nothing", 1))).toEqual([]);
+      expect(told(sabotagedSector("fuel", 1))).toEqual([]);
+    });
+
     /** What `id` carries that a Lost item can take (never a spacesuit). */
     const carried = (t: GameState, id: PlayerId) => t.items.filter((i) => i.at.kind === "player" && i.at.id === id && i.type !== expedition.gear.spacesuit).length;
 

@@ -10184,3 +10184,9 @@ The owner answered the issue's four open questions with "copy the original". Mot
 - **Inferred, not found:** the Mush odds. The wiki gives one unnumbered chance for every member, so Mush use the humans' 50%. `npm run emush -- spec` could not confirm it: it needs `agy`, which isn't installed here.
 - **Kept from the issue over eMush:** only the player who gained the spore is told; eMush posts the line in the Mush channel.
 - **Needed correction:** the new tests' setup cleared every skill, the pilot's included, so the expedition couldn't take off.
+
+## 2026-12-26: Skill and status log lines from the original (#868)
+
+Checked the issue's ten lines against the rules code first: six fit, four didn't (already covered, or the event can't happen here). The owner decided the Outcast endings and who sees `HERO_IMMUNE`.
+
+- **Found while building:** someone with the Immunity trait can also hold the temporary immunity, so "you have lost your immunity" would have been false for them. And a sabotaged sector can draw a poor find of oxygen or fuel, which isn't an "unfortunate incident"; neither case logs a line.

@@ -68,4 +68,26 @@ describe("antic_perfume", () => {
     expect(JSON.stringify(viewFor(s, "p2"))).not.toContain("immune");
     expect(JSON.stringify(viewFor(s, "p0"))).not.toContain("immune");
   });
+
+  const lines = (s: GameState, key: string) => s.log.filter((e) => e.key === key).map((e) => e.visibleTo);
+
+  it("tells only its owner when the immunity is gained and lost (#868)", () => {
+    let s = showered(ship());
+    expect(lines(s, "anticPerfumeImmune")).toEqual([["p1"]]);
+    // A second shower that adds nothing isn't told again.
+    s = showered(s);
+    expect(lines(s, "anticPerfumeImmune")).toHaveLength(1);
+    s = nextCycle(s);
+    expect(lines(s, "immunityLost")).toEqual([]);
+    s = nextCycle(s);
+    expect(lines(s, "immunityLost")).toEqual([["p1"]]);
+  });
+
+  it("says nothing to someone with the Immunity trait, who is immune all along (#868)", () => {
+    let s = ship();
+    player(s, "p1").modifiers.push("immunity");
+    s = nextCycle(nextCycle(showered(s)));
+    expect(player(s, "p1").statusCycles.immune).toBeUndefined();
+    expect([...lines(s, "anticPerfumeImmune"), ...lines(s, "immunityLost")]).toEqual([]);
+  });
 });

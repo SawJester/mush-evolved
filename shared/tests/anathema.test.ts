@@ -19,6 +19,9 @@ function ship(config = base): GameState {
   return pick(s, "p0", "juge");
 }
 
+/** The players whose view has a log line with this key. */
+const whoSees = (s: GameState, key: string) => s.players.filter((p) => viewFor(s, p.id).log.some((e) => e.key === key)).map((p) => p.id);
+
 describe("Persecutor's Anathema", () => {
   it("is offered only to a Persecutor, once per roommate, never for people elsewhere", () => {
     const s = ship();
@@ -58,6 +61,9 @@ describe("Persecutor's Anathema", () => {
     if (!b.ok) throw new Error(b.error);
     expect(player(b.state, "p1").outcastBy).toBeUndefined();
     expect(player(b.state, "p3").outcastBy).toBe("p0");
+    // Only the one let go is told (#868).
+    expect(whoSees(a.state, "outcastEnded")).toEqual([]);
+    expect(whoSees(b.state, "outcastEnded")).toEqual(["p1"]);
   });
 
   it("has no daily limit", () => {
@@ -111,6 +117,8 @@ describe("Persecutor's Anathema", () => {
     const b = structuredClone(r.state);
     killPlayer(b, player(b, "p0"), "injury");
     expect(player(b, "p1").outcastBy).toBeUndefined();
+    expect(whoSees(b, "outcastEndedDeath")).toEqual(["p1"]);
+    expect(whoSees(b, "outcastEnded")).toEqual([]);
     expect(viewFor(b, "p3").players.find((o) => o.id === "p1")?.statuses ?? []).not.toContain("outcast");
   });
 

@@ -10,7 +10,7 @@ import { getUp } from "./bed.ts";
 import { leaveBehind } from "./critical.ts";
 import { endIfAllInactive } from "./death.ts";
 import { fail, findPlayer, cloneState, type ActionResult } from "./helpers.ts";
-import { logPublic } from "./log.ts";
+import { logPrivate, logPublic } from "./log.ts";
 import { refreshTitles } from "./titles.ts";
 import type { GameState, Inactivity, PlayerId, PlayerState } from "./types.ts";
 
@@ -38,11 +38,14 @@ export function inactivityOf(p: Readonly<PlayerState>): Inactivity | null {
  * cycle just begun at a cycle change, the next one otherwise. Mutates a state the caller already cloned; the caller
  * refreshes titles, and logs it: `fellAsleep`, or the `leftShip` line of someone leaving in pre-selection.
  */
-export function goInactive(p: PlayerState, level: Inactivity, from: number): void {
+export function goInactive(state: GameState, p: PlayerState, level: Inactivity, from: number): void {
   p.inactivity = level;
   p.inactiveFrom = from;
   // An Outcast's curse ends when they go inactive (eMush; owner, 2026-10-31).
-  delete p.outcastBy;
+  if (p.outcastBy !== undefined) {
+    delete p.outcastBy;
+    logPrivate(state, p.id, "outcastEnded");
+  }
   // Free any bed they were lying in (abdication, ban, or cycle inactivity; owner, 2026-11-28).
   getUp(p);
 }
@@ -64,7 +67,7 @@ export function inactivityCycle(state: GameState, at: number): void {
     const away = at - p.lastSeenAt;
     if (p.inactivity === undefined) {
       if (away < inactiveAfterHours * HOUR_MS) continue;
-      goInactive(p, "inactive", state.cycle);
+      goInactive(state, p, "inactive", state.cycle);
       logPublic(state, p.room, "fellAsleep", { name: p.character });
       changed = true;
     }
@@ -122,7 +125,7 @@ export function inactivate(state: GameState, id: PlayerId): ActionResult {
   if (!p.alive || isInactive(p)) return fail("unchanged");
   const next = cloneState(state);
   const body = findPlayer(next, id)!;
-  goInactive(body, "inactive", next.cycle + 1);
+  goInactive(next, body, "inactive", next.cycle + 1);
   logPublic(next, body.room, "fellAsleep", { name: body.character });
   refreshTitles(next);
   endIfAllInactive(next);

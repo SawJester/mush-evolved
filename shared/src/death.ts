@@ -199,7 +199,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   delete state.contamination[player.id];
   endAccommodationOnDeath(state, player);
   delete player.outcastBy;
-  for (const other of state.players) if (other.outcastBy === player.id) delete other.outcastBy;
+  for (const other of state.players) {
+    if (other.outcastBy !== player.id) continue;
+    delete other.outcastBy;
+    logPrivate(state, other.id, "outcastEndedDeath");
+  }
   delete player.protectedBy;
   for (const other of state.players) if (other.protectedBy === player.id) delete other.protectedBy;
   delete player.hackedEquipment;

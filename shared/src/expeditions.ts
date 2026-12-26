@@ -286,6 +286,9 @@ export const needsSpacesuit = (planet: Readonly<Planet>): boolean => !planet.sec
 /** Whether the player carries a working spacesuit. */
 export const hasSpacesuit = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => carries(state, p, state.config.expedition.gear.spacesuit);
 
+/** What a sabotaged sector can draw that hurts nobody: no line for the saboteur. */
+const SABOTAGE_NO_HARM: ReadonlySet<ExpeditionEvent["kind"]> = new Set<ExpeditionEvent["kind"]>(["nothing", "oxygen", "fuel"]);
+
 /**
  * The next sector of the expedition under way (marked explored). Then the crew comes back if that was the last one or
  * nobody is left with the crew; otherwise the next step is `stepMs` later. Mutates a cloned state; the caller checked
@@ -303,6 +306,9 @@ export function expeditionStep(state: GameState): void {
     recordShipStat(state, "ship_sectors_explored");
     for (const p of members()) if (withCrew(state, p)) recordStat(state, p, "sectors_explored");
     const event = resolve(ctx, sector.tag, rules.events[sector.tag] ?? []);
+    // The saboteur alone is told it brought trouble (#868): not for Nothing, or a poor find of oxygen or fuel.
+    const saboteur = away.sabotageNext ? state.players.find((p) => p.id === away.saboteur) : undefined;
+    if (saboteur?.alive && !SABOTAGE_NO_HARM.has(event.kind)) logPrivate(state, saboteur.id, "sabotagePaidOff");
     // A Traitor's Sabotage covers this one sector (owner, 2026-11-17).
     away.sabotageNext = false;
     // Divert is once per sector (owner, 2026-12-07).
