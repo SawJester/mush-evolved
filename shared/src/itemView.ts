@@ -4,6 +4,7 @@ import { visibleItemsIn } from "./items.ts";
 import { copyDocument } from "./lostAnalysis.ts";
 import { hasSkill } from "./skills.ts";
 import { seesSpoil } from "./spoilage.ts";
+import { itemCell } from "./spot.ts";
 import { shownListSize } from "./theList.ts";
 import type { DroneState, GameState, ItemState, ItemView, PlayerId, PlayerState } from "./types.ts";
 
@@ -65,9 +66,11 @@ function listSizeField(state: Readonly<GameState>): { listSize?: number } {
 
 export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
   const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
+  const cell = itemCell(item);
   return {
     id,
     type,
+    ...(cell && { cell }),
     ...(broken && { broken }),
     ...(installed && { installed }),
     ...(spoil !== undefined && sight.spoil && { spoil }),
@@ -119,11 +122,11 @@ function canonical(value: unknown): unknown {
 }
 
 /**
- * Key identifying an item by everything the viewer can see on it, ignoring `id`.
+ * Key identifying an item by everything the viewer can see on it, ignoring `id` and where it lies.
  * Two items with the same key are indistinguishable to this viewer and stack into one UI slot.
  */
 export function itemViewKey(item: Readonly<ItemView>): string {
-  const { id: _id, ...visible } = item;
+  const { id: _id, cell: _cell, ...visible } = item;
   return JSON.stringify(canonical(visible));
 }
 

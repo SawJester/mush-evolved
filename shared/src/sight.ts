@@ -14,6 +14,7 @@ import { iTrackieRoom, itemsIn } from "./items.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
 import { activitySeen, isDefaced, moveLineFor } from "./log.ts";
 import { isLostPlace, isSpacePlace } from "./patrol.ts";
+import { hostileCell } from "./spot.ts";
 import { publicStatusesOf } from "./statuses.ts";
 import { isRoomTrapped } from "./traps.ts";
 import type { GameState, InvalidMarker, ItemState, LogEntry, OtherPlayerView, PlayerId, PlayerState, RoomId, SeatView } from "./types.ts";
@@ -185,12 +186,14 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
     roomEquipment: (state.equipment[room] ?? []).map((e) => projectEquipment(state, e, sight.equipment)),
     hostiles: state.hostiles
       .filter((h) => h.room === room)
-      .map(({ id, kind, name, hp, maxHp, mush }) => ({
+      .map((h) => ({ ...h, cell: hostileCell(h) }))
+      .map(({ id, kind, name, hp, maxHp, mush, cell }) => ({
         id,
         kind,
         ...(name !== undefined && { name }),
         hp,
         maxHp,
+        ...(cell && { cell }),
         ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
         // A Mush vermin (owner, 2026-12-08): only a Mush sees it.
         ...(mush && sight.roomSecrets && { mush: true as const }),

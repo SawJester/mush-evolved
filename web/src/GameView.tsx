@@ -394,15 +394,15 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // Corpses on the floor here, drawn lying down. Whose body each is comes from the view (`ItemView.of`).
   const corpses: Corpse[] = seen.roomItems
     .filter((i) => i.type === CORPSE_ITEM)
-    .map((i) => ({ id: i.id, character: allPeople(view, observer).find((p) => p.id === i.of)?.character }));
+    .map((i) => ({ id: i.id, character: allPeople(view, observer).find((p) => p.id === i.of)?.character, ...(i.cell && { cell: i.cell }) }));
   // Support drones on the floor here (#411), floating over their shadows.
-  const drones: Drone[] = seen.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
+  const drones: Drone[] = seen.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id, ...(i.cell && { cell: i.cell }) }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
   const flashes = useDamageFlashes(seen, snapWalks, selfless);
   // A Mass Mushification fills your room with gas for a few seconds.
   const gas = useGas(seenLog, clock, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
-  const hostiles: Hostile[] = seen.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
+  const hostiles: Hostile[] = seen.hostiles.map(({ id, kind, name, statuses, cell }) => ({ id, kind, ...(cell && { cell }), ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
   // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
   // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.

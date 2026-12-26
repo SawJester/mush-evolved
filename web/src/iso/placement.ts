@@ -7,12 +7,13 @@ import type { RoomLayout, ShipLayout } from "@mush2/shared";
 // By module, not the package's index: the index imports ship-rooms.json, which plain Node (`npm run
 // ship-render`) can't load without an import attribute.
 import { placedEquipment } from "@mush2/shared/src/shipLayout.ts";
-import { gridToPx, type PlacedSprite, R, walkableCells } from "./grid.ts";
+import { chairCells, openFloor, spreadActors, standSpots, walkableCells } from "@mush2/shared/src/floorGeometry.ts";
+import { gridToPx, type PlacedSprite, R } from "./grid.ts";
 import type { PreparedScene } from "./paintOrder.ts";
 
 // Paint order, the scene cache and the shared grid basics live in their own modules (#788); callers
 // keep importing them from here.
-export { ACTOR_OFFSET, type Actor, frameRect, gridToPx, isWalkway, type PlacedSprite, WALL_RUNS, walkableCells, wallRuns } from "./grid.ts";
+export { ACTOR_OFFSET, type Actor, frameRect, gridToPx, type PlacedSprite, WALL_RUNS, wallRuns } from "./grid.ts";
 export {
   type CellSlot,
   placeActors,
@@ -25,6 +26,8 @@ export {
   type SceneRooms,
   type SlotCell,
 } from "./paintOrder.ts";
+// The floor itself is worked out in shared, where the rules use it too (#800).
+export { chairCells, isWalkway, offFloorStep, openFloor, spreadActors, standSpots, walkableCells } from "@mush2/shared/src/floorGeometry.ts";
 export { createSceneCache, type SceneCache, type SceneCacheStats } from "./sceneCache.ts";
 
 const spreadOn = new WeakMap<readonly { x: number; y: number }[], Map<number, { x: number; y: number }[]>>();
@@ -39,39 +42,6 @@ export function spreadActorsKept(cells: readonly { x: number; y: number }[], cou
   let spots = byCount.get(count);
   if (!spots) byCount.set(count, (spots = spreadActors(cells, count)));
   return spots;
-}
-
-/**
- * Deterministic standing spots, one per actor in the order given: prefer open
- * floor (cells far from anything blocking), then the middle of that floor.
- * Display only; where people stand isn't game state.
- */
-export function spreadActors(cells: readonly { x: number; y: number }[], count: number): { x: number; y: number }[] {
-  if (cells.length === 0) return [];
-  const walkable = new Set(cells.map((c) => `${c.x},${c.y}`));
-  const clearance = (c: { x: number; y: number }) => {
-    for (let r = 1; r <= MAX_CLEARANCE; r++) {
-      for (let dy = -r; dy <= r; dy++)
-        for (let dx = -r; dx <= r; dx++) if (!walkable.has(`${c.x + dx},${c.y + dy}`)) return r - 1;
-    }
-    return MAX_CLEARANCE;
-  };
-  const cx = cells.reduce((s, c) => s + c.x, 0) / cells.length;
-  const cy = cells.reduce((s, c) => s + c.y, 0) / cells.length;
-  const ranked = cells
-    .map((c) => ({ x: c.x, y: c.y, clear: clearance(c), dist: Math.hypot(c.x - cx, c.y - cy) }))
-    .sort((a, b) => b.clear - a.clear || a.dist - b.dist || a.x - b.x || a.y - b.y);
-
-  // Greedy: best-ranked cell not next to anyone already placed. If the room
-  // is too crowded for that, fall back to any free cell, then to sharing.
-  const picked: { x: number; y: number }[] = [];
-  const near = (c: { x: number; y: number }, gap: number) =>
-    picked.some((p) => Math.max(Math.abs(p.x - c.x), Math.abs(p.y - c.y)) <= gap);
-  for (let i = 0; i < count; i++) {
-    const spot = ranked.find((c) => !near(c, 1)) ?? ranked.find((c) => !near(c, 0)) ?? ranked[i % ranked.length]!;
-    picked.push({ x: spot.x, y: spot.y });
-  }
-  return picked;
 }
 
 /**
@@ -97,41 +67,6 @@ export const floorCenter = (c: { x: number; y: number }) => {
   const a = gridToPx(c.x, c.y);
   return { x: a.x, y: a.y + FLOOR_CENTER_Y };
 };
-
-/**
- * The cells to stand on to use the thing drawn by `room.tiles[tile]`, best first: the middle of
- * its wider edge (the x-run if at least as wide as deep, else the y-run),
- * camera-facing side first, then outward along that edge, then the far
- * side of the same edge, then the narrow edges; only walkable ones. With none, the nearest walkable cell alone.
- * Footprints extend from the anchor toward -x/-y (see walkableCells). People standing at a terminal take one each
- * (the `stand` of an `occupancy` spot). Display only; empty for a room with no floor.
- */
-export function standSpots(
-  layout: ShipLayout,
-  room: RoomLayout,
-  tile: number,
-  cells: readonly { x: number; y: number }[],
-): { x: number; y: number }[] {
-  const t = room.tiles[tile];
-  if (!t || cells.length === 0) return [];
-  const [w, h] = layout.slices[t.slice]!.footprint ?? [1, 1];
-  const x0 = t.x - w + 1, y0 = t.y - h + 1;
-  /** Cells of one edge, middle first (for an even edge, the lower-index middle cell first). */
-  const edge = (len: number, at: (i: number) => { x: number; y: number }) =>
-    Array.from({ length: len }, (_, i) => i)
-      .sort((a, b) => Math.abs(a - (len - 1) / 2) - Math.abs(b - (len - 1) / 2) || a - b)
-      .map(at);
-  const frontY = edge(w, (i) => ({ x: x0 + i, y: t.y + 1 }));
-  const frontX = edge(h, (j) => ({ x: t.x + 1, y: y0 + j }));
-  const backY = edge(w, (i) => ({ x: x0 + i, y: y0 - 1 }));
-  const backX = edge(h, (j) => ({ x: x0 - 1, y: y0 + j }));
-  const order = w >= h ? [...frontY, ...backY, ...frontX, ...backX] : [...frontX, ...backX, ...frontY, ...backY];
-  const walkable = new Set(cells.map((c) => `${c.x},${c.y}`));
-  const found = order.filter((c) => walkable.has(`${c.x},${c.y}`));
-  if (found.length > 0) return found;
-  const cx = (x0 + t.x) / 2, cy = (y0 + t.y) / 2;
-  return [[...cells].sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0]!];
-}
 
 /**
  * Where to stand to use the thing drawn by `room.tiles[tile]`: the first of its standing cells (`standSpots`).
@@ -241,16 +176,6 @@ export function lyingPose(layout: ShipLayout, room: RoomLayout, tile: number): {
   return { cell: { x: t.x - Math.floor((w - 1) / 2), y: t.y - Math.floor((h - 1) / 2) }, ...((shift.x !== 0 || shift.y !== 0) && { shift }), flip };
 }
 
-/**
- * Getting to a cell off the floor (a seat inside a turret, under its footprint, #192): the floor cell nearest it, to
- * walk to, from which you climb in (`stepsOnto`). Undefined for a cell on the floor, or a room with none.
- */
-export function offFloorStep(cells: readonly { x: number; y: number }[], cell: { x: number; y: number }): { x: number; y: number } | undefined {
-  if (cells.some((c) => c.x === cell.x && c.y === cell.y)) return undefined;
-  const dist = (c: { x: number; y: number }) => Math.abs(c.x - cell.x) + Math.abs(c.y - cell.y);
-  return [...cells].sort((a, b) => dist(a) - dist(b) || a.x - b.x || a.y - b.y)[0];
-}
-
 /** The cells from `from` (left out) to `to`, a step at a time along x and then y: a way across what isn't floor. */
 export function stepsOnto(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] {
   const steps: { x: number; y: number }[] = [];
@@ -324,11 +249,12 @@ export function doorSpot(
 ): { x: number; y: number } | undefined {
   const door = room.tiles.find((t) => t.door?.target === target);
   if (!door || cells.length === 0) return undefined;
+  const open = openFloor(cells, chairCells(layout, room));
   // The middle of its footprint, which extends from the anchor toward -x/-y.
   const [w, h] = layout.slices[door.slice]?.footprint ?? [1, 1];
   const cx = door.x - (w - 1) / 2, cy = door.y - (h - 1) / 2;
   const dist = (c: { x: number; y: number }) => Math.hypot(c.x - cx, c.y - cy);
-  return [...cells].sort((a, b) => dist(a) - dist(b) || a.x - b.x || a.y - b.y)[0];
+  return [...open].sort((a, b) => dist(a) - dist(b) || a.x - b.x || a.y - b.y)[0];
 }
 
 /** A step of a walk through a door: `door` marks the doorway's cells, with the key of the door sprite drawn there. */
@@ -416,8 +342,6 @@ export function neighborRooms(
   return result;
 }
 
-/** Clearance beyond this many cells doesn't make a spot any better. */
-const MAX_CLEARANCE = 3;
 
 /** Bounding box of placed sprites, for sizing the view. */
 export function bounds(sprites: readonly PlacedSprite[]) {

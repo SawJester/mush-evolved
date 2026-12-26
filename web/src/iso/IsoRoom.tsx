@@ -29,7 +29,7 @@ import { roomAppearance } from "./roomAppearance.ts";
 import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
 import { endFacing, facingOf, gridFacing, useWalkers } from "./useWalkers.ts";
-import { CLAIM, cellKey, heldByOthers, nearestFree, ownCells as placeApart, sameCell, type Kept } from "./ownCells.ts";
+import { CLAIM, cellKey, heldByOthers, ownCells as placeApart, pickCell, sameCell, type Claim, type Kept, type Wish as CellWish } from "./ownCells.ts";
 import { companionOf, followerOf, leaderOf, steer } from "./party.ts";
 import { doorWays, standingClaims, walkGoals, type DoorTrip, type Leaver } from "./walkGoals.ts";
 import type { RoomViewProps } from "./roomViewProps.ts";
@@ -60,6 +60,7 @@ import {
 import {
   bounds,
   cellAtPoint,
+  chairCells,
   createSceneCache,
   doorPassage,
   floorCenter,
@@ -67,7 +68,6 @@ import {
   hitTest,
   neighborRooms,
   placeWithSlots,
-  spreadActors,
   spreadActorsKept,
   lyingPose,
   standSpots,
@@ -119,9 +119,7 @@ const WHEEL_STEP = 100;
 const WHEEL_PAUSE_MS = 200;
 
 /** A walk you ask for: to the first free one of `cells`, or else the free cell nearest `around` (by default the first). */
-interface Wish {
-  cells: readonly { x: number; y: number }[];
-  around?: { x: number; y: number };
+interface Wish extends Omit<CellWish, "sits"> {
   /** Never this cell (what you're walking up to lies there). */
   notOn?: { x: number; y: number };
   /** How you sit, if you get the first cell. */
@@ -130,6 +128,8 @@ interface Wish {
 
 /** Kept as one array, so leaving hostiles out doesn't look like a change on every render. */
 const NO_HOSTILES: Hostile[] = [];
+
+const NO_SPOTS: readonly { x: number; y: number }[] = [];
 
 /** Only `RoomView` renders this; everything outside this folder uses that. */
 export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, you, camera, selection, on, leaving, onLeft }: RoomViewProps & {
@@ -159,8 +159,6 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     return r && roomAsBuilt(r, equipment);
   }, [layout, room, builtKey]);
   const occupantKey = occupants.map((o) => `${o.id}${o.lying ?? ""}`).join(",");
-  const corpseKey = corpses.map((c) => c.id).join(",");
-  const droneKey = drones.map((d) => d.id).join(",");
   const hostileKey = hostiles.map((h) => `${h.id}${h.kind}`).join(",");
   const viewportRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<FrameTarget | null>(null);
@@ -180,14 +178,15 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   useEffect(() => {
     if (mySpot?.kind !== "occupancy") setWalk((w) => (w?.seat ? { ...w, seat: undefined } : w));
   }, [sentCount]);
-  const spots = useMemo(
-    () => spreadActors(cells, occupants.length + corpses.length + drones.length + hostiles.length),
-    [cells, occupants.length, corpses.length, drones.length, hostiles.length],
-  );
-  /** Where the `i`th drone sits: the spots after the people's and the bodies'. */
-  const droneSpot = (i: number) => spots[occupants.length + corpses.length + i];
-  /** Where the `i`th hostile NPC stands: the spots after the drones'. */
-  const hostileSpot = (i: number) => spots[occupants.length + corpses.length + drones.length + i];
+  const chairs = useMemo(() => (roomLayout ? chairCells(layout, roomLayout) : new Set<string>()), [layout, roomLayout]);
+  // The bodies, drones and hostile NPCs here, by actor id, with the cells the server gave them (#800).
+  const things = [
+    ...corpses.map((c) => ({ id: `${CORPSE_PREFIX}${c.id}`, cell: c.cell })),
+    ...drones.map((d) => ({ id: `${DRONE_PREFIX}${d.id}`, cell: d.cell })),
+    ...hostiles.map((h) => ({ id: `${HOSTILE_PREFIX}${h.id}`, cell: h.cell })),
+  ];
+  // Where to draw whoever nobody can place: the people first, then things from a game before they had cells.
+  const spots = roomLayout ? spreadActorsKept(sceneCache.openCells(roomLayout), occupants.length + things.length) : NO_SPOTS;
 
   // The tiles of this room and the rooms behind its doors, sorted once; people walking only re-place the people.
   // Rooms you aren't in draw what completed researches and projects built there (`presumedEquipment`, shared).
@@ -340,27 +339,31 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
    */
   const facingAt = (spot: Spot | undefined) =>
     spot?.kind === "cell" ? spot.facing && facingOf(spot.facing) : spot?.kind === "door" ? endFacing(doorsHere.into(spot.door, false)) : undefined;
-  // Everyone who isn't in bed (or, you, on your way out) has a cell of their own (#799).
-  const chairCells = useMemo(
-    () => new Set((roomLayout?.tiles ?? []).filter((t) => t.kind === "entity" && layout.slices[t.slice]?.flags.includes("chair")).map(cellKey)),
-    [layout, roomLayout],
-  );
-  const claims = standingClaims({
+  // Everyone who isn't in bed (or, you, on your way out) has a cell of their own (#799), and so has everything on the floor (#800).
+  const people = standingClaims({
     people: occupants,
     inBed: (id) => beds.has(id),
     leaving,
     came: visit.current.came,
     walk: here,
+    chairs,
     doors: doorsHere,
     spotClaim: (spot) => {
       const cell = spotCell(spot);
-      const rank = spot?.kind === "cell" ? CLAIM.cell : spot?.kind === "door" ? CLAIM.door : atTerminalOf(spot)?.chair !== undefined ? CLAIM.chair : CLAIM.stand;
-      return cell && { cell, rank };
+      const seated = atTerminalOf(spot)?.chair !== undefined;
+      const rank = spot?.kind === "cell" ? CLAIM.cell : spot?.kind === "door" ? CLAIM.door : seated ? CLAIM.chair : CLAIM.stand;
+      return cell && { cell, rank, sits: seated || (spot?.kind === "cell" && !!spot.sitting) };
     },
     spread: (i) => spots[i],
   });
+  const claims: Claim[] = [
+    ...people,
+    ...things.map(({ id, cell }, i): Claim =>
+      cell && floorKeys.has(cellKey(cell)) ? { id, want: cell, rank: CLAIM.thing } : { id, want: spots[occupants.length + i] ?? { x: 0, y: 0 }, rank: CLAIM.none },
+    ),
+  ];
   const placed = useRef<{ visit: number; cells: ReadonlyMap<string, Kept> }>({ visit: -1, cells: new Map() });
-  const standing = placeApart(claims, cells, chairCells, !snap && placed.current.visit === visit.current.n ? placed.current.cells : undefined);
+  const standing = placeApart(claims, cells, chairs, !snap && placed.current.visit === visit.current.n ? placed.current.cells : undefined);
   useLayoutEffect(() => {
     placed.current = { visit: visit.current.n, cells: new Map(claims.map((c) => [c.id, { want: c.want, cell: standing.get(c.id)! }])) };
   });
@@ -414,7 +417,10 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   // This room and the rooms behind its doors, each with its people, drawn as one scene so that
   // whichever is in front covers the other. Display only: where people stand isn't game state.
   const nearbyKey = JSON.stringify(Object.entries(nearby).map(([r, os]) => [r, os?.map((o) => o.id)]));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, walkersKey, flownKey and leavers stand in for occupants, corpses, drones, hostiles, nearby, walkers, flown ships and those walking out: positions only change when who or what is where changes.
+  /** Where a body, drone or hostile NPC is, by actor id. */
+  const thingAt = (id: string) => standing.get(id) ?? { x: 0, y: 0 };
+  const thingsKey = things.map(({ id }) => `${id}@${cellKey(thingAt(id))}`).join(";");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: occupantKey, hostileKey, thingsKey, nearbyKey, walkersKey, flownKey and leavers stand in for occupants, corpses, drones, hostiles, nearby, walkers, flown ships and those walking out: positions only change when who or what is where changes.
   const { scene, sprites, spriteKeys, neighborSprites, neighbors, box, ownCells, fireSlots, gasSlots } = useMemo(() => {
     if (!roomLayout || !prepared) return { scene: [], sprites: [], spriteKeys: new Set<string>(), neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined, gasSlots: undefined };
     const flown = new Set(flownKey.split(","));
@@ -425,16 +431,16 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
         ...(o.lying ? { ...LYING_SIZE, onTop: true, shift: beds.get(o.id)?.shift } : { width: 32, height: 48 }),
       })),
       // A corpse is placed like a person (so paint order and walls treat it the same) but drawn lying down.
-      ...corpses.map((c, i) => ({ id: `${CORPSE_PREFIX}${c.id}`, cell: spots[occupants.length + i] ?? { x: 0, y: 0 }, ...LYING_SIZE })),
+      ...corpses.map((c) => ({ id: `${CORPSE_PREFIX}${c.id}`, cell: thingAt(`${CORPSE_PREFIX}${c.id}`), ...LYING_SIZE })),
       // So is a drone, its shadow on the cell's centre.
-      ...drones.map((d, i) => ({ id: `${DRONE_PREFIX}${d.id}`, cell: droneSpot(i) ?? { x: 0, y: 0 }, ...DRONE_SIZE, shift: DRONE_SHIFT })),
-      // A hostile NPC stands like a person, on a spot of its own.
-      ...hostiles.map((h, i) => ({ id: `${HOSTILE_PREFIX}${h.id}`, cell: hostileSpot(i) ?? { x: 0, y: 0 }, width: 32, height: 48 })),
+      ...drones.map((d) => ({ id: `${DRONE_PREFIX}${d.id}`, cell: thingAt(`${DRONE_PREFIX}${d.id}`), ...DRONE_SIZE, shift: DRONE_SHIFT })),
+      // A hostile NPC stands like a person.
+      ...hostiles.map((h) => ({ id: `${HOSTILE_PREFIX}${h.id}`, cell: thingAt(`${HOSTILE_PREFIX}${h.id}`), width: 32, height: 48 })),
     ];
-    const neighbors = prepared.rooms.map(({ room: n, ring, cells }) => {
+    const neighbors = prepared.rooms.map(({ room: n, ring }) => {
       // Someone still walking out of this room isn't drawn where they went yet.
       const people = (nearby[n.id as RoomId] ?? []).filter((o) => !walkingOut.some((l) => l.person.id === o.id));
-      const spots = spreadActorsKept(cells, people.length);
+      const spots = spreadActorsKept(sceneCache.openCells(n), people.length);
       const actors = people.map((o, i) => ({ id: o.id, cell: spots[i] ?? { x: 0, y: 0 }, width: 32, height: 48 }));
       return { actors, id: n.id as RoomId, people, ring };
     });
@@ -471,7 +477,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     // For looking up whether a drawn sprite is this room's (`anchors`) without scanning `sprites` each time (#196).
     const spriteKeys = new Set(sprites.map((s) => s.key));
     return { scene, sprites, spriteKeys, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots.slice(0, burning.length) : undefined, gasSlots: clouds.length ? placed.slots.slice(burning.length) : undefined };
-  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hidden, flownKey, leavers, onFire, burningNeighbors, gas]);
+  }, [prepared, spots, walkersKey, occupantKey, hostileKey, thingsKey, nearbyKey, hidden, flownKey, leavers, onFire, burningNeighbors, gas]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
   // The camera keeps you centred, even near a room's edges (the neighbours fill the space around it,
@@ -573,10 +579,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
       const key = [...equipmentByKey].find(([, e]) => e.id === target.id)?.[0];
       if (key) wish = { cells: standSpots(layout, roomLayout, Number(key.slice(1)), cells) };
     } else {
-      const i = corpses.findIndex((c) => c.id === target.id);
-      const d = drones.findIndex((c) => c.id === target.id);
-      const h = target.kind === "hostile" ? hostiles.findIndex((c) => c.id === target.id) : -1;
-      const onFloor = i >= 0 ? spots[occupants.length + i] : d >= 0 ? droneSpot(d) : h >= 0 ? hostileSpot(h) : undefined;
+      const onFloor = (target.kind === "hostile" ? [HOSTILE_PREFIX] : [CORPSE_PREFIX, DRONE_PREFIX]).map((prefix) => standing.get(`${prefix}${target.id}`)).find((c) => c);
       const at = target.kind === "player" ? (target.id === me?.id ? undefined : walkers.get(target.id)?.cell) : onFloor;
       const path = at && walkPath(cells, myWalker.cell, at);
       if (at && path && path.length > 1) wish = { cells: [path[path.length - 2]!], around: at, notOn: at };
@@ -800,11 +803,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     const led = !alone && myWalker ? myLeader && walkers.get(myLeader.id) : undefined;
     const steered = (to: { x: number; y: number }) => (led && myWalker ? steer(cells, led.cell, myWalker.cell, to) : undefined);
     const held = new Set([...heldByOthers(standing, me?.id, led && myLeader?.id), ...tried, ...(wish.notOn ? [cellKey(wish.notOn)] : [])]);
-    const fits = (cell: { x: number; y: number }) => {
-      const s = steered(cell);
-      return !s || !held.has(cellKey(s.behind));
-    };
-    const free = wish.cells.find((c) => !held.has(cellKey(c)) && fits(c)) ?? nearestFree(cells, wish.around ?? first, held, chairCells, fits);
+    const free = pickCell({ ...wish, sits: !!wish.seat && !led }, cells, held, chairs, (to) => steered(to)?.behind);
     const cell = free ?? first;
     const seat = !led && free && sameCell(cell, first) ? wish.seat : undefined;
     const way = steered(cell);

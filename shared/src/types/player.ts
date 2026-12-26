@@ -98,6 +98,13 @@ export interface DeathCutoff {
   chat: number;
 }
 
+/** The floor cell a body, support drone or hostile NPC has in `room` (spot.ts, #800). Void once it is in another room. */
+export interface FloorSpot {
+  room: RoomId;
+  x: number;
+  y: number;
+}
+
 export interface PlayerState extends Seat {
   /**
    * The seat (the player: account, seat token, bot) playing this body, by the id of the body it started in. Equal to

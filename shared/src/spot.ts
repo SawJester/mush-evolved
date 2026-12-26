@@ -1,8 +1,8 @@
 // Where you stand in your room (issues #17 and #21, decided 2026-10-20): a floor cell, or a chair on one, set by the
 // free `walk` input, or the door you came in by until you walk off. Mostly cosmetic, but real state: roommates see
 // it (`OtherPlayerView.spot`), so it can give away what you walk up to. The client decides which walks to share: floor
-// and chair clicks, and walking up to the target of a public action (owner, 2026-10-20). The rules know rooms, not
-// cells, so a cell is only checked for size; the client stands someone on a cell it can't walk to in the usual spot.
+// and chair clicks, and walking up to the target of a public action (owner, 2026-10-20). The rules know the
+// map's floor (floor.ts) but only check a walk's cell for size; the client stands someone on a cell it can't walk to in the usual spot.
 // Pushing a wheelchair (owner, 2026-10-24), your walks steer it: the cell is where the person you push goes, and you
 // stand at `behind`, the cell the client puts you in behind them (it draws you following their trail there).
 // Opening a terminal's window (`access`) sits you on a free chair at it, or stands you there (#192, owner 2026-11-08):
@@ -10,16 +10,21 @@
 // walk, as it does for any walk, and moving rooms does too. Roommates see it as the Focused status.
 // Each person has their own cell (#799, owner 2026-12-22): the server refuses a walk to a cell a roommate holds
 // (`cellTaken`), and the client then picks another. `walk` itself never refuses one, so older records still replay.
+// Bodies, support drones and hostile NPCs have cells too (#800, owner 2026-12-25), kept as their `spot` (`settleSpots`),
+// and nobody and nothing is put on a chair's cell but to sit, unless only chairs are free.
 
 import { leaveAccommodation } from "./accommodation.ts";
 import type { ActionDef } from "./actions.ts";
 import { getUp } from "./bed.ts";
-import { SHIP_ROOMS } from "./config.ts";
+import { freeCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "./floor.ts";
+import { cellKey, sameCell, type Cell } from "./floorGeometry.ts";
+import type { HostileState } from "./hostiles/hostile.ts";
+import { CORPSE_ITEM, SUPPORT_DRONE_ITEM } from "./itemIds.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
 import { closeSessions } from "./projectRelay.ts";
 import { independentMeet } from "./modifiers/skills/unconcerned.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
-import type { Action, GameState, PlayerId, PlayerState, RoomId, Spot, SpotFacing } from "./types.ts";
+import type { Action, FloorSpot, GameState, ItemState, PlayerId, PlayerState, RoomId, Spot, SpotFacing } from "./types.ts";
 
 /** How far from the room's origin a cell may be, either way. Rooms are a few dozen cells across. */
 export const MAX_SPOT_CELL = 500;
@@ -37,24 +42,109 @@ const canWalk = (state: GameState, p: PlayerState): boolean =>
   // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
   state.config.sharedSpots && p.alive && !isComatose(p) && state.phase === "playing" && p.lyingIn === undefined && p.pushedBy === undefined;
 
+/** The cell someone's spot puts them on, as far as the rules can say: none for a door, nor for a chair or place the map lacks. */
+function cellOf(state: Readonly<GameState>, room: RoomId, spot: Spot | undefined): Cell | undefined {
+  if (spot?.kind === "cell") return { x: spot.x, y: spot.y };
+  if (spot?.kind !== "occupancy") return undefined;
+  return spot.chair !== undefined ? terminalChairs(room, spot.equipment)[spot.chair] : terminalStand(state, room, spot.equipment, spot.stand ?? 0);
+}
+
+/** The room whose floor an item lies on with a cell of its own: a body's or a support drone's, unless someone hid it. */
+const floorRoom = (item: Readonly<ItemState>): RoomId | undefined =>
+  item.at.kind === "room" && item.hiddenBy === undefined && (item.type === CORPSE_ITEM || item.type === SUPPORT_DRONE_ITEM) ? item.at.id : undefined;
+
+/** The cell a body, drone or hostile NPC has in `room`; none if its `spot` is from another room. */
+const thingCell = (thing: { spot?: FloorSpot }, room: RoomId): Cell | undefined => (thing.spot?.room === room ? { x: thing.spot.x, y: thing.spot.y } : undefined);
+
+/** The cell to show for an item on a floor (`ItemView.cell`), if it has one of its own. */
+export function itemCell(item: Readonly<ItemState>): Cell | undefined {
+  const room = floorRoom(item);
+  return room === undefined ? undefined : thingCell(item, room);
+}
+
+/** The cell to show for a hostile NPC (`HostileView.cell`). */
+export const hostileCell = (h: Readonly<HostileState>): Cell | undefined => thingCell(h, h.room);
+
 /**
- * Whether a roommate holds the cell `playerId` asks to walk to (#799), or, pushing a wheelchair, the one they'd stand
- * in behind it. The server asks this before applying a `walk`, so the first to pick a cell keeps it; it is not part of
- * `walk`, since games recorded before it hold walks it would refuse.
- *
- * Only cells the walker can see held count: a cell walked to, or a chair at a terminal. Never someone standing at the
- * door they came in by, which only a Tracker may know (`Sight.doorSpots`), and always false for someone who can't walk,
- * so the dead can't probe for people.
+ * The cells held in `room` by the living, bodies, drones and hostile NPCs, leaving out the people `but`. Only cells
+ * everyone in the room can see held count: never those of someone standing at the door they came in by, which only a
+ * Tracker may know (`Sight.doorSpots`), nor of anything hidden, so nothing worked out from these gives either away.
+ */
+function heldCells(state: Readonly<GameState>, room: RoomId, but: (p: Readonly<PlayerState>) => boolean = () => false): Cell[] {
+  return [
+    ...state.players.filter((o) => o.alive && o.room === room && o.lyingIn === undefined && !but(o)).map((o) => cellOf(state, room, o.spot)),
+    ...state.items.filter((i) => floorRoom(i) === room).map(itemCell),
+    ...state.hostiles.filter((h) => h.room === room).map(hostileCell),
+  ].filter((c) => c !== undefined);
+}
+
+/**
+ * Whether someone or something in the room holds the cell `playerId` asks to walk to (#799, #800), or, pushing a
+ * wheelchair, the one they'd stand in behind it. The server asks this before applying a `walk`, so the first to have a
+ * cell keeps it; it is not part of `walk`, since games recorded before it hold walks it would refuse. Always false for
+ * someone who can't walk, so the dead can't probe for people.
  */
 export function cellTaken(state: GameState, playerId: PlayerId, to: { x: number; y: number; behind?: { x: number; y: number } }): boolean {
   const p = findPlayer(state, playerId);
   if (!p || !canWalk(state, p)) return false;
-  const wanted = to.behind ? [to, to.behind] : [to];
-  return state.players.some((o) => {
-    if (o.id === p.id || o.pushedBy === p.id || !o.alive || o.room !== p.room || o.lyingIn !== undefined) return false;
-    const held = o.spot?.kind === "cell" ? o.spot : o.spot?.kind === "occupancy" && o.spot.chair !== undefined ? terminalChairs(o.room, o.spot.equipment)[o.spot.chair] : undefined;
-    return !!held && wanted.some((c) => c.x === held.x && c.y === held.y);
-  });
+  const held = heldCells(state, p.room, (o) => o.id === p.id || o.pushedBy === p.id);
+  return (to.behind ? [to, to.behind] : [to]).some((c) => held.some((h) => sameCell(c, h)));
+}
+
+/**
+ * The free floor beside a bed, where the body of someone who dies in it lies (owner, 2026-12-25). Undefined for a bed the
+ * map has no place for.
+ */
+function besideBed(state: Readonly<GameState>, room: RoomId, bed: string): Cell | undefined {
+  const places = standingPlaces(state, room, bed);
+  const held = heldCells(state, room);
+  return places.find((c) => !held.some((h) => sameCell(c, h))) ?? (places[0] && freeCellNear(state, room, places[0], held));
+}
+
+/**
+ * Where the body of someone dying now lies: the cell they had, or the free floor nearest their chair or beside their bed.
+ * Undefined when their roommates couldn't tell where they stood (at a door, or never moved): `settleSpots` then puts it
+ * in the open.
+ * Call it once they no longer count as alive.
+ */
+export function bodySpot(state: Readonly<GameState>, p: Readonly<PlayerState>): FloorSpot | undefined {
+  if (!state.config.sharedSpots) return undefined;
+  const at = cellOf(state, p.room, p.spot);
+  const cell = p.lyingIn !== undefined ? besideBed(state, p.room, p.lyingIn) : at && freeCellNear(state, p.room, at, heldCells(state, p.room));
+  return cell && { room: p.room, ...cell };
+}
+
+/**
+ * Gives every body, drone and hostile NPC on a floor a cell of its own (#800), and forgets the cell of any that left
+ * its room. Runs after every input (replay.ts), so nothing that moves or drops one has to think of it; one that has a
+ * cell keeps it, or gets the nearest free one if something was built on it. No randomness, and nothing else reads these cells, so games recorded before this replay as they did.
+ * A new one goes in the open part of the room, wherever it came in from.
+ */
+export function settleSpots(state: GameState): GameState {
+  const settled = (thing: { spot?: FloorSpot }, room: RoomId | undefined): boolean => {
+    const floor = room === undefined ? undefined : roomFloor(state, room);
+    if (!floor) return thing.spot === undefined;
+    const cell = thingCell(thing, room!);
+    return !!cell && floor.has(cell);
+  };
+  if (state.items.every((i) => settled(i, floorRoom(i))) && state.hostiles.every((h) => settled(h, h.room))) return state;
+  const next: GameState = { ...state, items: [...state.items], hostiles: [...state.hostiles] };
+  const settle = <T extends { spot?: FloorSpot }>(list: T[], roomOf: (t: T) => RoomId | undefined) => {
+    for (const [i, thing] of list.entries()) {
+      const room = roomOf(thing);
+      if (settled(thing, room)) continue;
+      const { spot: _, ...rest } = thing;
+      list[i] = rest as T;
+      const people = next.players.filter((p) => p.alive && p.room === room).length;
+      const had = room === undefined ? undefined : thingCell(thing, room);
+      const held = room === undefined ? [] : heldCells(next, room);
+      const cell = room === undefined ? undefined : ((had && freeCellNear(next, room, had, held)) ?? openCell(next, room, held, people));
+      if (cell) list[i] = { ...(rest as T), spot: { room: room!, x: cell.x, y: cell.y } };
+    }
+  };
+  settle(next.items, floorRoom);
+  settle(next.hostiles, (h) => h.room);
+  return next;
 }
 
 /**
@@ -81,10 +171,14 @@ export function walk(state: GameState, playerId: PlayerId, x: number, y: number,
 /**
  * Sending a public action gets you up from a chair (owner, 2026-10-20). Other actions leave you seated as your roommates
  * see it, since standing up would tell them you just did something they can't otherwise see; your own screen stands
- * you up for any action. Mutates a cloned state.
+ * you up for any action. You step to the nearest free floor cell (owner, 2026-12-25, #800); with only chairs free, you
+ * stand on yours. Mutates a cloned state.
  */
-export function standUp(p: PlayerState, action: Pick<ActionDef<Action>, "visibility">): void {
-  if (action.visibility === "public" && p.spot?.kind === "cell") delete p.spot.sitting;
+export function standUp(state: Readonly<GameState>, p: PlayerState, action: Pick<ActionDef<Action>, "visibility">): void {
+  if (action.visibility !== "public" || p.spot?.kind !== "cell" || !p.spot.sitting) return;
+  delete p.spot.sitting;
+  if (!roomFloor(state, p.room)?.chairs.has(cellKey(p.spot))) return;
+  Object.assign(p.spot, freeCellNear(state, p.room, p.spot, heldCells(state, p.room, (o) => o.id === p.id)));
 }
 
 /**
@@ -114,41 +208,41 @@ export function arrive(state: GameState, p: PlayerState, to: RoomId, from: RoomI
   p.enteredFrom = from;
 }
 
-/** The cells of the chairs at a terminal, from the map (`ShipRoom` equipment's `chairs`); none for most equipment. */
-export function terminalChairs(room: RoomId, equipment: string): readonly { x: number; y: number }[] {
-  return SHIP_ROOMS.find((r) => r.id === room)?.equipment.find((e) => e.id === equipment)?.chairs ?? [];
-}
-
 /**
- * Sit at the terminal `equipment` in your room (its window opened): on the first of its chairs nobody else in the room
- * has, by a terminal or by sitting down on it, or standing at it if they're all taken or it has none: at the first of
- * its standing places nobody else at it has, so several people at one terminal (NERON's core) each get their own.
+ * Sit at the terminal `equipment` in your room (its window opened): on the first of its chairs nobody and nothing else
+ * in the room is on, or standing at it if they're all taken or it has none: at the first of its standing places that is
+ * free, so several people at one terminal (NERON's core) each get their own. With none free, they share.
  * Staying where you are if you're already at it. Not while you can't walk (in bed, in or pushing a wheelchair). Mutates a cloned state.
  */
 export function occupy(state: GameState, p: PlayerState, equipment: string): void {
   if (!state.config.sharedSpots || !p.alive || p.lyingIn !== undefined || p.pushedBy !== undefined) return;
   if (state.players.some((o) => o.pushedBy === p.id)) return;
   if (p.spot?.kind === "occupancy" && p.spot.equipment === equipment) return;
-  const others = state.players.filter((o) => o.id !== p.id && o.alive && o.room === p.room);
-  const taken = (cell: { x: number; y: number }, chair: number) =>
-    others.some(({ spot }) =>
-      spot?.kind === "occupancy"
-        ? spot.equipment === equipment && spot.chair === chair
-        : spot?.kind === "cell" && spot.sitting === true && spot.x === cell.x && spot.y === cell.y,
-    );
-  const chair = terminalChairs(p.room, equipment).findIndex((cell, i) => !taken(cell, i));
+  const held = heldCells(state, p.room, (o) => o.id === p.id);
+  const free = (cell: Cell) => !held.some((h) => sameCell(cell, h));
+  const chair = terminalChairs(p.room, equipment).findIndex(free);
   if (chair >= 0) {
     p.spot = { kind: "occupancy", equipment, chair };
     return;
   }
-  // Standing: the first place at it nobody else stands at (the client draws place n on the terminal's nth standing cell).
-  const standing = new Set(others.flatMap(({ spot }) => (spot?.kind === "occupancy" && spot.equipment === equipment && spot.chair === undefined ? [spot.stand ?? 0] : [])));
-  let stand = 0;
-  while (standing.has(stand)) stand++;
+  // Standing: the first free place at it (the client draws place n on the terminal's nth standing cell).
+  let stand = standingPlaces(state, p.room, equipment).findIndex(free);
+  if (stand < 0) {
+    // All taken: the first number nobody else at it has, which shares a place in turn.
+    const others = state.players.filter((o) => o.id !== p.id && o.alive && o.room === p.room);
+    const standing = new Set(others.flatMap(({ spot }) => (spot?.kind === "occupancy" && spot.equipment === equipment && spot.chair === undefined ? [spot.stand ?? 0] : [])));
+    stand = 0;
+    while (standing.has(stand)) stand++;
+  }
   p.spot = { kind: "occupancy", equipment, ...(stand > 0 && { stand }) };
 }
 
-/** Lying down or a wheelchair push takes you away from a terminal (its window can't stay open): no spot, as before you walked. Mutates a cloned state. */
+/** Losing its use, or a wheelchair push, takes you away from a terminal (its window can't stay open): no spot, as before you walked. Mutates a cloned state. */
 export function leaveTerminal(p: PlayerState): void {
   if (p.spot?.kind === "occupancy") delete p.spot;
+}
+
+/** Lying down gives up the cell or terminal you had (#800): someone else can take it, so you don't get it back by getting up. Mutates a cloned state. */
+export function leaveCell(p: PlayerState): void {
+  if (p.spot?.kind !== "door") delete p.spot;
 }

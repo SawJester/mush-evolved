@@ -780,8 +780,6 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
             (now !== prevNow &&
               prevP.spot?.kind === "cell" &&
               p.spot.kind === "cell" &&
-              prevP.spot.x === p.spot.x &&
-              prevP.spot.y === p.spot.y &&
               prevP.spot.sitting === true &&
               !p.spot.sitting);
           if (!stoodUpOnReady) {
@@ -947,8 +945,6 @@ export function roomPublicStep(
         (now !== prevNow &&
           prevP.spot?.kind === "cell" &&
           p.spot.kind === "cell" &&
-          prevP.spot.x === p.spot.x &&
-          prevP.spot.y === p.spot.y &&
           prevP.spot.sitting === true &&
           !p.spot.sitting);
       if (!stoodUpOnReady) return true;

@@ -1,5 +1,5 @@
 import { logPrivate, logPublic } from "../log.ts";
-import { leaveTerminal } from "../spot.ts";
+import { leaveCell } from "../spot.ts";
 import { Action, isString } from "./action.ts";
 import { isNinja } from "./ninja.ts";
 import { EQUIPMENT_TYPES } from "../equipment.ts";
@@ -56,7 +56,7 @@ export class LieDownAction extends Action<LieDownActionData> {
     player.modifiers.push("lying_down");
     player.lyingIn = target.equipment;
     player.lyingSince = state.cycle;
-    leaveTerminal(player);
+    leaveCell(player);
     logBed(state, player, "laidDown"); // the original's AC_LAY_DOWN line
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RoomId } from "@mush2/shared";
+import type { RoomId, Spot } from "@mush2/shared";
 import { CLAIM } from "../../src/iso/ownCells.ts";
 import type { DoorStep } from "../../src/iso/placement.ts";
 import { doorWays, standingClaims, walkGoals } from "../../src/iso/walkGoals.ts";
@@ -42,7 +42,22 @@ describe("walkGoals", () => {
 
 describe("standingClaims", () => {
   it("claims where you steer your leader for them, and the cell behind for you", () => {
-    const claims = standingClaims({ people: pair("back"), inBed: () => false, leaving: null, came: null, walk: { cell: { x: 2, y: 0 }, steer: { x: 3, y: 0 } }, doors, spotClaim: () => undefined, spread: () => undefined });
+    const claims = standingClaims({ people: pair("back"), inBed: () => false, leaving: null, came: null, walk: { cell: { x: 2, y: 0 }, steer: { x: 3, y: 0 } }, chairs: new Set(), doors, spotClaim: () => undefined, spread: () => undefined });
     expect(claims.map((c) => [c.id, c.want.x, c.rank])).toEqual([["back", 2, CLAIM.mine], ["front", 3, CLAIM.mine]]);
+  });
+
+  const mine = (spot: Spot | undefined, seat?: object) => {
+    const spotClaim = (s: Spot | undefined) => (s?.kind === "cell" ? { cell: { x: s.x, y: s.y }, rank: CLAIM.cell, sits: !!s.sitting } : undefined);
+    const [claim] = standingClaims({ people: [{ id: "me", you: true, ...(spot && { spot }) }], inBed: () => false, leaving: null, came: null, walk: { cell: { x: 2, y: 0 }, ...(seat && { seat }) }, chairs: new Set(["2,0"]), doors, spotClaim, spread: () => undefined });
+    return [claim!.want.x, claim!.sits];
+  };
+
+  it("up from a chair, you no longer sit there on your own screen, and go where the server says once it does (#800)", () => {
+    const seated: Spot = { kind: "cell", x: 2, y: 0, sitting: true };
+    expect(mine(seated, {})).toEqual([2, true]);
+    expect(mine(seated)).toEqual([2, false]);
+    expect(mine({ kind: "cell", x: 3, y: 0 })).toEqual([3, false]);
+    // A newer click on the chair isn't undone by the older spot.
+    expect(mine({ kind: "cell", x: 3, y: 0 }, {})).toEqual([2, true]);
   });
 });

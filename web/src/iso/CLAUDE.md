@@ -40,9 +40,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   desktop, so does any press outside the Inspect panel). A single tap on a reachable door opens it
   in the peek bar; a double-click sends a move. Clicking a faded room acts like its door.
 - One person to a cell (`ownCells.ts`, pure, #799): every walk of yours goes through `goTo`, which picks the asked-for cell if it's
-  free or else the nearest free one (`nearestFree`), and tries another if the server answers `walkRefused` (`refusedWalk`).
+  free or else the nearest free one (`pickCell`), a chair only to sit on, and tries another if the server answers `walkRefused` (`refusedWalk`).
   Where everyone is drawn comes from `ownCells`: ranked claims (`CLAIM`), so two people never share a cell while one is
-  free. Bodies, drones and hostile NPCs don't take part yet (#800).
+  free. Bodies, drones and hostile NPCs take part with the `cell` the server gives them (#800), which people make way for;
+  nobody is drawn on a chair's cell without sitting (`Claim.sits`) while a floor cell is free.
 - Walking (`useWalkers.ts`): nobody jumps. Everyone in your room walks to their spot (you to where
   you clicked) at `CELLS_PER_SECOND`, along `walkPath`, stepping along the grid axes (a deliberate staircase, not straightened). React re-renders
   only when someone enters another cell or turns (paint order, strip); between those, a

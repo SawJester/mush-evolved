@@ -1,5 +1,6 @@
 import type { CharacterId } from "./characters.ts";
 import type { DoorId } from "./types/state.ts";
+import type { FloorSpot } from "./types/player.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 
 export * from "./types/chat.ts";
@@ -129,6 +130,8 @@ export interface ItemState {
    * body in a Transfer). Only they see it or touch it, wherever it lies; to everyone else it isn't there. Never sent.
    */
   privateTo?: PlayerId;
+  /** For a body or support drone on a floor: its cell there (spot.ts `settleSpots`). Shown to whoever sees the item there (`ItemView.cell`). */
+  spot?: FloorSpot;
   /** For a hydropot with something growing in it (botany.ts). An empty pot has none. */
   plant?: PlantState;
   /** Broken (breakage.ts `breakItem`): it can't be used until repaired. It can still be carried, dropped, given, examined and dismantled. */

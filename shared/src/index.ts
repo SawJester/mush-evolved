@@ -85,6 +85,7 @@ export * from "./paths.ts";
 export * from "./situation.ts";
 export * from "./doors.ts";
 export * from "./spot.ts";
+export { terminalChairs } from "./floor.ts";
 export * from "./titles.ts";
 export * from "./comms.ts";
 export * from "./signals.ts";

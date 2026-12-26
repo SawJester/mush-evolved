@@ -42,7 +42,7 @@ export function queueAction(state: GameState, playerId: PlayerId, action: Action
   if (action.type !== "lie_down" && action.type !== "get_up") getUp(actor);
   if (def.endsWatching) stopWatching(actor);
   const visibility = actionVisibility(action.type, actor, actionItemType(next.items, action));
-  standUp(actor, { visibility });
+  standUp(next, actor, { visibility });
   endAccommodationToAct(next, actor, action, visibility);
   // Priced against things as they are now, like the button the player pressed.
   const queued: QueuedAction = { action, adjustment: def.adjustment(state, p, action) };
@@ -59,7 +59,7 @@ export function actNow(state: GameState, playerId: PlayerId, action: Action): Ac
   if (done.ok) {
     const actor = findPlayer(done.state, playerId)!;
     const visibility = actionVisibility(action.type, actor, actionItemType(done.state.items, action));
-    standUp(actor, { visibility });
+    standUp(done.state, actor, { visibility });
     endAccommodationToAct(done.state, actor, action, visibility);
   }
   return done;

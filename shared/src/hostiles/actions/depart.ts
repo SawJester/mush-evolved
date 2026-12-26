@@ -39,7 +39,7 @@ class DepartAction extends HostileAction<DepartHostileData> {
     const ship = shipFor(state, self)!; // a candidate, so there is one
     const held = state.items.filter((i) => i.at.kind === "hostile" && i.at.id === self.id);
     // Only a hydropot holds a plant; it goes as an empty pot, as when its plant dies (botany.ts).
-    for (const { at: _at, hiddenBy: _hiddenBy, privateTo: _privateTo, installed: _installed, plant: _plant, ...item } of held) (ship.loot ??= []).push(item);
+    for (const { at: _at, hiddenBy: _hiddenBy, privateTo: _privateTo, installed: _installed, spot: _spot, plant: _plant, ...item } of held) (ship.loot ??= []).push(item);
     state.items = state.items.filter((i) => !held.includes(i));
     state.hostiles = state.hostiles.filter((h) => h.id !== self.id);
     logPublic(state, self.room, "hostileDeparted", hostileWho(self));
