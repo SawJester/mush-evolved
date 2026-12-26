@@ -1,7 +1,8 @@
 // Watchman (#713; owner, 2026-12-25): watching one room with a camera from another. A living player with the `watchman`
 // skill, in a room with a working installed camera, watches one other room that has one (actions/watch.ts). They see and
 // hear it as a Tracker standing there would, and post in its chat as "the camera" (`ChatMessage.viaCamera`), while their
-// character stays put. Nobody else can tell: no log line, status or sprite change, in any other seat's view.
+// character stays put. In a room with a working camera they see that room as a Tracker too, watching or not
+// (`tracksOwnRoom`). Nobody else can tell: no log line, status or sprite change, in any other seat's view.
 //
 // Always read who watches what with `watchedRoom`, which checks everything again, never `PlayerState.watching` alone:
 // that field can be out of date until `settleWatching` runs, at the end of every input (replay.ts `applyInput`).
@@ -22,6 +23,15 @@ export function watchedRoom(state: Readonly<GameState>, p: Readonly<PlayerState>
   return hasCamera(state, p.room) && hasCamera(state, watching.room) ? watching.room : undefined;
 }
 
+/**
+ * Whether `p` sees the room they stand in as a Tracker does: with the Tracker skill (`hunt`), or as a Watchman where the
+ * camera works (owner, 2026-12-26). The camera counts only for the living and conscious, so a dead Watchman can't tell
+ * from their old log what became of it.
+ */
+export function tracksOwnRoom(state: Readonly<GameState>, p: Readonly<PlayerState>): boolean {
+  return hasSkill(p, "hunt") || (p.alive && !isComatose(p) && hasSkill(p, "watchman") && hasCamera(state, p.room));
+}
+
 /** A room someone sees and hears now (`perceivedRooms`). */
 export interface PerceivedRoom {
   room: RoomId;
@@ -38,7 +48,7 @@ export interface PerceivedRoom {
  * being dead or comatose: callers handle those.
  */
 export function perceivedRooms(state: Readonly<GameState>, p: Readonly<PlayerState>): PerceivedRoom[] {
-  const own: PerceivedRoom = { room: p.room, tracker: hasSkill(p, "hunt"), viaCamera: false };
+  const own: PerceivedRoom = { room: p.room, tracker: tracksOwnRoom(state, p), viaCamera: false };
   const watched = watchedRoom(state, p);
   return watched === undefined ? [own] : [own, { room: watched, tracker: true, viaCamera: true }];
 }

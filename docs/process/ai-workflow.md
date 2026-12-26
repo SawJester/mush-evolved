@@ -10009,3 +10009,11 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 ### 2026-12-25: Flaky back-button dialog test
 
 `backButtonDialogs.test.tsx` sometimes failed in a full run with the closed dialog still on screen. The hook was right: the test's `settle` waited a fixed 30ms, too short on a busy machine for the pop, the render and Base UI's frame before it unmounts the popup. Running it beside 64 CPU-burning loops reproduced it (5 of 6 runs failed). `settle` now waits five rounds of an animation frame and a timer, in both back-button test files, and 6 of 6 runs passed under the same load.
+
+### 2026-12-26: The Watchman sees their own room as a Tracker ([#713](https://github.com/nearbear/mush-evolved/issues/713))
+
+The owner extended the Tracker's sight, until now only for the watched room, to the room the Watchman stands in while its camera works, and rewrote the skill's English description to say so. `tracksOwnRoom` (`watching.ts`) decides it for the log window, move and ship lines, and door spots; the description's cycle count comes from the config, and the French and Spanish texts follow the new English (drafts). Claude's reading, not asked: it stops at death, since the live state of the camera would otherwise reach a dead player through their old log, and private lines from another room keep no direction.
+
+### 2026-12-26: Take off and Land are public
+
+The owner made patrol ship and Pasiphae takeoffs and landings public instead of secret, so the bay's history keeps them even when nobody was there; which ship it was still takes a Tracker. Claude's reading, not asked: the cargo line and the landings the rules make (Magnetic net, a solo expedition's return) are public with them, since they share the landing's code and read as a landing. The request came in while `verify` ran for the Watchman change; that run was stopped, as its result would have been for old code, and both changes are checked by one run.
