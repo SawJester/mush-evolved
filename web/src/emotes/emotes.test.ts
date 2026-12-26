@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { skillIcon } from "../art/assets.ts";
 import enGame from "../locales/en/game.json";
 import enSite from "../locales/en/site.json";
 import esGame from "../locales/es/game.json";
@@ -52,6 +53,8 @@ describe("emote list", () => {
 
   it("has a bundled asset for every emote, and every asset is a file in Mush/", () => {
     for (const e of EMOTES) {
+      // Watchman has no art yet: its icon is a drawn blank square (#713).
+      if (e.url === skillIcon("watchman")) continue;
       expect(e.url, e.id).toMatch(/\/Mush\/www\/img\/icons\/.+\.png$/);
       const path = fileURLToPath(new URL(`../../..${e.url.replace(/^.*\/Mush\//, "/Mush/")}`, import.meta.url));
       expect(existsSync(path), `${e.id}: ${path}`).toBe(true);

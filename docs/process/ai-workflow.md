@@ -9974,3 +9974,38 @@ Follow-up (owner): only the Mush are marked. After seeing it built, the owner dr
 ## 2026-12-25: Release notes edits lost with `EDITOR=code`
 
 `npm run release` opened the notes in VS Code, which returned at once without `--wait`, so the script read the notes back unedited and deleted the file under the open tab. `waitingEditor` (`tools/src/ops/releaseInfo.ts`) now adds `--wait` for VS Code and its forks. Found from the script and `$EDITOR`; no correction needed.
+
+## 2026-12-25: One entry point and a defined contract for the room view (#856)
+
+`GameView` now renders `RoomView` (was `LeavingIsoRoom`) with `RoomViewProps`: six groups instead of 45 loose props. `IsoRoom` unpacks the groups on its first lines, so every memo keeps the keys it had. `seatFor`, `chairAt` and `ScenePoint` moved out of `IsoRoom.tsx`. A script moved the props with their comments and checked that none was dropped.
+
+What needed care: the first draft spread the frozen room over the live one, so an optional value the old room left out (`onFire`) would have shown the new room's; it now starts from the frozen room, and a test covers it. An omitted `hostiles` got a new empty array every render, which rebuilt the scene, and so did walking out; both now keep one array. `npm run perf` with 3 moves suggested leaving a room had slowed down; 8 moves each way showed no difference.
+
+## 2026-12-25: Watchman, watching a room through its camera (#713)
+
+- **What:** a new skill that shows another camera'd room as a Tracker standing there would see it, and lets its holder write in that room's chat signed by the camera. Rules in `shared/src/watching.ts` and `actions/watch.ts`, the picker in `WatchDialog.tsx`, the watched room drawn through `cameraView.ts`.
+- **Decided by the owner before coding** (four questions): free and instant; self actions only, danger ends it; both rooms' log and chat stay readable; kept in game state, with the real sender in the record only. The icon is a blank magenta square until there is art.
+- **Chosen by the AI, open to change:** "self actions" means what sits on your own panel; private and covert attacks don't end watching, since that would give them away; it ends without a message; a dead Mush teammate sees the watcher's screen without the watched room.
+- **What worked:** masking the sender in the one function that builds a chat line for a view covered pages, search and export together. Comparing every other seat's whole view with and without someone watching tests "undetectable" directly.
+- **What needed correction:** importing the target helper into the action base class made an import cycle that typecheck didn't see and every test did; the hostile id helper moved to `hostiles/ids.ts`.
+- **Found at the end:** the leak review (a separate pass) found that Missing Teeth's dropped letters would name the camera's speaker, so camera posts keep them, and that a walk wasn't sent to someone watching that room. New `camera-*` screens in `layout-check` showed that Stop watching was hidden in the phone's action bar; pictures of the passing screens showed room names spilling out of the picker's buttons, which the check doesn't measure.
+
+Review and refactor (same day, before the commit). The owner noticed the change touched far more files than expected and asked for a review and a refactor of the "you only see your own room" assumption and of Space Rabies' attacks.
+
+- **Found by the review:** a rabid weapon attack didn't end the watching (its own copy of the attack code); a screen reader missed the attack that ended it, since `logSeen` dropped; all-seeing replays hid the real sender and the watched room's chat; Rename showed on your own item seen on camera; a dead Mush teammate could tell an `@everyone` went through a camera; Guard, Trap room and Ignite counted as "self actions" because they name nothing.
+- **Decided by the owner:** acting ends the watching instead of being refused, as with getting out of bed. That replaced a permission list with one flag, `Action.endsWatching`, and undid a file move the list had needed.
+- **Refactor:** `perceivedRooms` (which rooms someone sees and hears), `wasAttacked` (what any attack does to its victim), one chat reader for watchers, one sender label. `cameraView` stays.
+- **What needed correction:** "any timed action", as agreed, would have included picking a skill, which is timed, so it is exempted by name. An existing test looped over the watched room's doors, but no ship layout loads in jsdom, so it checked nothing; the new one checks what the room view is given.
+- **Process:** running the shared and server suites at once made slow tests time out; they pass alone.
+
+### 2026-12-25: Review of the Watchman work ([#713](https://github.com/nearbear/mush-evolved/issues/713))
+
+A code review and a leak check of the uncommitted work. The leak check found nothing; the code review found three client bugs, confirmed by reading the code. Fixed: after watching an adjacent room you were drawn at the door to it, because `IsoRoom` took any change of room for a walk in. A `snap` to another room now records no door, so `IsoRoom` still knows nothing about cameras (and a replay's jumps get the same fix). Left by the owner: your last public action being walked to again when the watching ends, which roommates see (for a later refactor: one idea of being preoccupied, shared by beds, terminals, camera watching and the like, with the same logic for what ends it), and your own camera messages reading as the camera's. The leak check missed the first of those because it is a walk the client sends, not data in a view.
+
+### 2026-12-25: Spectators eight cycles behind ([#845](https://github.com/nearbear/mush-evolved/issues/845))
+
+The owner raised the public spectating delay from four cycles to eight (24 hours at the default cycle length): `SPECTATOR_DELAY_CYCLES`, plus the texts, tests and docs that spelled the number out. Found on the way: on a ship already running, a longer delay moves the delayed clock back past the stored camera's time, which would have held the camera on its room for up to 12 hours. A stored camera from after the delayed state is now ignored and picked again.
+
+### 2026-12-25: Flaky back-button dialog test
+
+`backButtonDialogs.test.tsx` sometimes failed in a full run with the closed dialog still on screen. The hook was right: the test's `settle` waited a fixed 30ms, too short on a busy machine for the pop, the render and Base UI's frame before it unmounts the popup. Running it beside 64 CPU-burning loops reproduced it (5 of 6 runs failed). `settle` now waits five rounds of an animation frame and a timer, in both back-button test files, and 6 of 6 runs passed under the same load.

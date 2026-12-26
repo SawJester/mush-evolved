@@ -492,6 +492,16 @@
 }
 /* NERON eye, as wide as a crew sprite (.entry-avatar's 32px), times the UI scale. The auto margins centre it in the
    marker column even where speech entries push the marker right. */
+/* The 16px camera at 2x, as wide as a crew sprite (#713). */
+.entry-camera {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin-inline: auto;
+  flex-shrink: 0;
+  zoom: var(--ui-art-1-up);
+  image-rendering: pixelated;
+}
 .entry-neron {
   display: block;
   width: 32px;
@@ -1014,6 +1024,15 @@ button.chat-to-latest {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 0 0 var(--space-1);
+}
+/* The rooms a Watchman can read: the watched one and their own (#713). */
+.log-chips.log-rooms {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.log-rooms .log-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .log-chips .log-chip {
   display: inline-flex;

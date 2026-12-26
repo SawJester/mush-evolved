@@ -12,7 +12,7 @@ import { FX_CHARGE, sittingFrame } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { aboveRim, bounds, placeRoom } from "../iso/placement.ts";
-import { chairAt, seatFor } from "../iso/IsoRoom.tsx";
+import { chairAt, seatFor } from "../iso/seats.ts";
 import { FxSprite } from "./FxSprite.tsx";
 
 /** The room a turret's equipment id (`LASER_TURRET_A_1:TURRET_COMMAND`) stands in. */

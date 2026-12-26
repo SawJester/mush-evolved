@@ -11,7 +11,7 @@ import type { HostileAction, HostileOption } from "./actions/action.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
 import { hostileAimFactor } from "./gear.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
-import { dragFromBed } from "../bed.ts";
+import { wasAttacked } from "../attacked.ts";
 import { logPublic } from "../log.ts";
 import { escapeOdds, recordDodge, roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
@@ -221,7 +221,7 @@ export abstract class HostileNpc {
     if (option.action.tagsFor(state, option.data).includes("aggressive")) {
       const target = (option.data as { target?: unknown }).target;
       const victim = typeof target === "string" ? state.players.find((p) => p.id === target) : undefined;
-      if (victim) dragFromBed(state, victim);
+      if (victim) wasAttacked(state, victim); // an area attack does it itself (hostiles/actions/attack.ts)
     }
   }
 

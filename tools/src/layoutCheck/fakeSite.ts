@@ -103,7 +103,7 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
     const msg: GameServerMessage = { type: "view", seq: 1, view, cheatsAllowed: false, botSpawning: false, now, nextCycleAt, botsPaused: null };
     ws.onMessage(() => {});
     if (new URL(ws.url()).searchParams.has("spectate")) {
-      const status: GameServerMessage = { type: "spectator", status: "watching", delayMs: 12 * 60 * 60_000 };
+      const status: GameServerMessage = { type: "spectator", status: "watching", delayMs: 24 * 60 * 60_000 };
       ws.send(JSON.stringify(status));
     }
     ws.send(JSON.stringify(msg));

@@ -124,6 +124,8 @@ export interface Seen {
   /** The body the view was for (`you.id`); a Transfer changes it, and the other body's count means nothing here. */
   body: string;
   log: number;
+  /** The room watched through a camera (#713) and its own count, which starts over with each watch. */
+  camera: { room: string; log: number } | null;
   chat: Arrived;
   cycle: number;
 }
@@ -166,7 +168,7 @@ export function isUrgent(e: Pick<LogLine, "key" | "level">): boolean {
 }
 
 export interface Fresh {
-  /** New log entries from the room you are in, or private to you. */
+  /** New log entries from the room you are in or watch through a camera, or private to you. */
   log: LogLine[];
   /** New chat messages (including your own and the game's). */
   chat: ChatLine[];
@@ -175,16 +177,23 @@ export interface Fresh {
   seen: Seen;
 }
 
+/** The last `count` of `lines`; none when `count` isn't positive. */
+const newest = (lines: readonly LogLine[], count: number): readonly LogLine[] => (count > 0 ? lines.slice(-count) : []);
+
 /** What `view` holds that `seen` has not covered. `seen` null means the first view: nothing is announced for history. */
 export function freshIn(seen: Seen | null, view: PlayerView): Fresh {
   const latestCycle = view.log.reduce((n, e) => Math.max(n, e.cycle), view.startCycle);
-  const next: Seen = { body: view.you.id, log: view.logSeen, chat: arrivedIn(view), cycle: Math.max(seen?.cycle ?? 0, latestCycle) };
+  const next: Seen = { body: view.you.id, log: view.logSeen, camera: view.watching ? { room: view.watching.room, log: view.watching.logSeen } : null, chat: arrivedIn(view), cycle: Math.max(seen?.cycle ?? 0, latestCycle) };
   if (!seen || seen.body !== view.you.id) return { log: [], chat: [], cycle: undefined, seen: next };
   const here = view.you.room;
   // The log's length says nothing once the window drops old lines (#365): `logSeen` counts every line this seat has
   // seen, so the newest `added` lines of the log are the new ones.
-  const added = view.logSeen - seen.log;
-  const log = added > 0 ? view.log.slice(-added).filter((e) => e.room === undefined || e.room === here) : [];
+  // The room you watch through a camera has a count of its own, so ending the watching never hides a new line.
+  const camera = next.camera;
+  const onCamera = (e: LogLine): boolean => camera !== null && e.visibleTo === "all" && e.room === camera.room;
+  const before = camera && seen.camera?.room === camera.room && seen.camera.log <= camera.log ? seen.camera.log : 0;
+  const fresh = new Set([...newest(view.log.filter((e) => !onCamera(e)), view.logSeen - seen.log), ...newest(view.log.filter(onCamera), (camera?.log ?? 0) - before)]);
+  const log = view.log.filter((e) => fresh.has(e) && (e.room === undefined || e.room === here || onCamera(e)));
   return {
     log,
     chat: view.chat.filter((m) => isArrived(seen.chat, m)),

@@ -1,4 +1,4 @@
-// Watching a running ship, /watch/:id (#846): its busiest room in GameView, read-only and four cycles late, with a line
+// Watching a running ship, /watch/:id (#846): its busiest room in GameView, read-only and eight cycles late, with a line
 // along the bottom that always says how late. `useSpectator` holds the connection. While there is no view (no room with
 // two people, a ship too young, a refusal) a notice takes the view's place.
 
@@ -17,7 +17,7 @@ import "./watch.css";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The ship's delay: how many cycles, and how long they are ("12 hours"). */
+/** The ship's delay: how many cycles, and how long they are ("24 hours"). */
 function useDelay(delayMs: number): { cycles: string; time: string } {
   const { i18n } = useTranslation();
   return useMemo(() => {

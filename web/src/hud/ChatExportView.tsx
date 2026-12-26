@@ -10,6 +10,7 @@ import { dayOf, isNeronMessage, type CharacterId, type ChatLine, type LogLine, t
 import { EXPORT_OFFLINE, useChatExport, type ChatExportState } from "../chatExportClient.tsx";
 import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
+import { senderName } from "./chatSender.ts";
 import { useNames } from "../i18n/names.ts";
 import { DIALOG_LAYER, useDialogBack } from "./backButton.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
@@ -256,7 +257,7 @@ function ExportMessage({ message: m, character, time }: { message: ChatLine; cha
             <ShareTitle share={share} />
           </strong>
         )}
-        {!m.system && <strong>{names.character(character ?? "")}</strong>}
+        {!m.system && <strong>{senderName(m, character, names)}</strong>}
         {!m.system && m.isBot && <span className="tag">{t(($) => $.common.ai)}</span>}
       </div>
       <div className="chat-export-body">

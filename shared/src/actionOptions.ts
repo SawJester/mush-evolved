@@ -12,6 +12,7 @@ import { FEW_FRAGMENTS } from "./actions/compute_eden.ts";
 import { LIST_PRINTED, MUSH_NOT_SELECTED } from "./actions/print_list.ts";
 import { LISTENED_TODAY, NOT_YOUR_SONG } from "./actions/listen_jukebox.ts";
 import { NO_OUTPUT_TUBE } from "./actions/tube_transfer.ts";
+import { CAMERA_BROKEN, NO_OTHER_CAMERA } from "./actions/watch.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { isComatose } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -78,7 +79,9 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "icarus_takeoff" && refused === NO_SPACESUIT) ||
     (action.type === "print_list" && (refused === MUSH_NOT_SELECTED || refused === LIST_PRINTED || refused === BROKEN)) ||
     (action.type === "summon" && refused === "not_in_plan_room") ||
-    (action.type === "tube_transfer" && refused === NO_OUTPUT_TUBE));
+    (action.type === "tube_transfer" && refused === NO_OUTPUT_TUBE) ||
+    // Watch shows disabled with a broken camera here or none elsewhere; its picker lists the other broken ones (#713).
+    (action.type === "watch" && (refused === BROKEN || refused === CAMERA_BROKEN || refused === NO_OTHER_CAMERA)));
 
 /** The player as they know themselves: without their curses, which only their odds would otherwise show. */
 const unaware = (p: PlayerState): PlayerState => (p.modifiers.some(isCurseId) ? { ...p, modifiers: withoutCurses(p.modifiers) } : p);
@@ -146,6 +149,8 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === RING_TAPPED ? (["ringTapped"] as const) : []),
     ...(refused === NO_OUTPUT_TUBE ? (["noOutputTube"] as const) : []),
     ...(refused === CEASEFIRE ? (["ceasefire"] as const) : []),
+    ...(refused === CAMERA_BROKEN ? (["cameraBroken"] as const) : []),
+    ...(refused === NO_OTHER_CAMERA ? (["noOtherCamera"] as const) : []),
     ...(p.ap < cost.ap ? (["ap"] as const) : []),
     ...(p.mp < cost.mp ? (["mp"] as const) : []),
   ];

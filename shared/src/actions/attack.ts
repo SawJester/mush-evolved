@@ -3,7 +3,7 @@ import { recordStat } from "../stats.ts";
 import { CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM } from "../itemIds.ts";
 import { hasSkill, withoutSkill, type SkillId } from "../skills.ts";
 import type { StatId } from "../statIds.ts";
-import { dragFromBed } from "../bed.ts";
+import { wasAttacked } from "../attacked.ts";
 import { breakItem, breakRandomThings } from "../breakage.ts";
 import { alive, asHostile, asPlayer, canInjure, combatantArmor, combatantRoom, dropHeld, hurt, injure, kill, killerOf, loseAp, type Combatant } from "../combatant.ts";
 import { damage } from "../death.ts";
@@ -319,8 +319,8 @@ export function attackWithHeldWeapon(state: GameState, attacker: PlayerState): v
   else action.fail(state, attacker, data);
   if ("target" in data) {
     const victim = state.players.find((p) => p.id === data.target);
-    if (victim) dragFromBed(state, victim);
+    if (victim) wasAttacked(state, victim);
   } else {
-    for (const victim of others) dragFromBed(state, victim);
+    for (const victim of others) wasAttacked(state, victim);
   }
 }

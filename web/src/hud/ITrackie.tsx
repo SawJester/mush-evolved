@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, jsonEqual, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, hasUnreadMention, jsonEqual, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type RoomId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -23,11 +23,12 @@ import { useAnnouncements } from "./useAnnouncements.ts";
 import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
 import { ArrowIcon, IconButton, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
-import { RoomLog } from "./RoomLog.tsx";
+import { RoomLog, RoomSwitch } from "./RoomLog.tsx";
+import { cameraView } from "../cameraView.ts";
 import { hasUnreadDanger, shownInMode, unreadByChip, unreadKeys, useLogRead, useLogReadStore, type LogMode } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
 import { TabMenu } from "./TabMenu.tsx";
-import { ITrackieHeadSlot } from "./itrackieHead.tsx";
+import { HeadTools, ITrackieHeadSlot } from "./itrackieHead.tsx";
 import { useTitleFit } from "./useTitleFit.ts";
 import { useMobile } from "../useMobile.ts";
 import { useSwipeTabs } from "./useSwipeTabs.ts";
@@ -133,7 +134,14 @@ export const ITrackie = memo(function ITrackie({
   useEffect(() => {
     if (roomLogRequest > 0) setTab("room");
   }, [roomLogRequest]);
-  const here = view.you.room;
+  // The room the Room tab shows: yours, or while you watch another through its camera (Watchman, #713), that one unless
+  // you switch back to yours. Each new camera starts on its room.
+  const camera = observer ? null : (view.watching ?? null);
+  const [ownRoomFor, setOwnRoomFor] = useState<RoomId | null>(null);
+  if (ownRoomFor !== null && ownRoomFor !== camera?.room) setOwnRoomFor(null);
+  const onCamera = camera !== null && ownRoomFor !== camera.room;
+  const here = onCamera ? camera.room : view.you.room;
+  const roomView = useMemo(() => (onCamera ? cameraView(view, camera) : view), [view, onCamera, camera]);
   // Threads tab: the open feature or thread (null for the list), remembered per device. Without an iTrackie the tab
   // has nothing to read (features included), so nothing is open.
   const [open, setOpenState] = useState<OpenItem | null>(loadThreadsTab);
@@ -184,6 +192,10 @@ export const ITrackie = memo(function ITrackie({
   const logMode: LogMode = observer ? "both" : savedLogMode;
   const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length + chatUnread.room };
   const roomAlert = hasUnreadDanger(view, logRead) || tabMentions.room;
+  const readSnap = useReadSnapshot();
+  /** Unread chat in one room: with a camera on, the tab holds two rooms' chats. */
+  const unreadIn = (room: RoomId) => (camera === null ? chatUnread.room : readSnap ? unreadCount(view.chatCounts, readSnap.read, roomChannel(room), view.chatUnheard, readSnap.local) : 0);
+  const roomMention = camera === null ? tabMentions.room : !!readSnap && hasUnreadMention(view.you.mentions, readSnap.read, roomChannel(here), view.chatUnheard, readSnap.local);
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
   // The new-thread form: whether it is open, the name, the first message and the global message it starts from. Kept
@@ -198,7 +210,6 @@ export const ITrackie = memo(function ITrackie({
     setThreadName("");
     setThreadMessage("");
   };
-  const readSnap = useReadSnapshot();
   const tabTitle = (tab: ITrackieTab) => (tab === "private" ? t(($) => $.channels.tab) : t(($) => $.itrackie.tabs[tab]));
   const tabLabel = (tab: TabId, name: string) =>
     unread[tab] ? t(($) => (tabMentions[tab] ? $.itrackie.unreadTabMention : $.itrackie.unreadTab), { name, count: unread[tab] }) : name;
@@ -244,20 +255,20 @@ export const ITrackie = memo(function ITrackie({
         : activeTab === "threads" && feature
           ? readAllInFeature(view, feature, null)
           : null;
-  const roomChips = unreadByChip(view, logRead);
+  const roomChips = unreadByChip(roomView, logRead);
   const markable = openRead
     ? readSnap
       ? Object.keys(openRead).reduce((n, c) => n + unreadCount(view.chatCounts, readSnap.read, c as ChannelId, view.chatUnheard, readSnap.local), 0)
       : 0
     : activeTab === "room"
-      ? (logMode === "mine" ? 0 : roomChips.room + chatUnread.room) + (logMode === "room" ? 0 : roomChips.mine)
+      ? (logMode === "mine" ? 0 : roomChips.room + unreadIn(here)) + (logMode === "room" ? 0 : roomChips.mine)
       : activeTab === "search"
         ? 0
         : unread[activeTab];
   const markAllRead = () => {
     if (activeTab === "search") return;
-    if (activeTab === "room") logStore?.markAll(logMode);
-    if (activeTab !== "room" || logMode !== "mine") readStore?.markAll(openRead ?? readAllOn(view, activeTab));
+    if (activeTab === "room") logStore?.markAll(logMode, here);
+    if (activeTab !== "room" || logMode !== "mine") readStore?.markAll(openRead ?? (activeTab === "room" && camera ? { [roomChannel(here)]: view.chatCounts[roomChannel(here)] ?? 0 } : readAllOn(view, activeTab)));
   };
   // A search hit goes to its message (#618): open the tab and the thread, feature entry or channel it is in, then the
   // feed showing that channel turns to its page and scrolls to it (chatJump.ts). Through a ref, so the callback the
@@ -275,6 +286,7 @@ export const ITrackie = memo(function ITrackie({
       else setFeature(f);
     }
     if (to === "private") setOpenChannel(c as PrivateChannelId);
+    if (to === "room" && camera) setOwnRoomFor(c === roomChannel(view.you.room) ? camera.room : null);
     setTab(to);
     setJumpTarget({ channel: c, seq: hit.seq, focus, id: ++jumpIds.current });
   };
@@ -469,7 +481,19 @@ export const ITrackie = memo(function ITrackie({
           <ITrackieHeadSlot.Provider value={headSlot}>
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(($) => $.itrackie.tabs.room)} keepMounted>
-            <RoomLog view={view} active={activeTab === "room"} observer={observer} roomChatUnread={chatUnread.room} roomChatMention={tabMentions.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            {camera && (
+              <HeadTools active={activeTab === "room"}>
+                <RoomSwitch
+                  rooms={[
+                    { room: camera.room, label: names.room(camera.room), unread: unreadByChip(cameraView(view, camera), logRead).room + unreadIn(camera.room) },
+                    { room: view.you.room, label: t(($) => $.cameraWatch.own), unread: unreadByChip(view, logRead).room + unreadIn(view.you.room) },
+                  ]}
+                  shown={here}
+                  onShow={(room) => setOwnRoomFor(room === camera.room ? null : camera.room)}
+                />
+              </HeadTools>
+            )}
+            <RoomLog view={roomView} active={activeTab === "room"} observer={observer} roomChatUnread={unreadIn(here)} roomChatMention={roomMention} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="announcements" aria-label={t(($) => $.itrackie.tabs.announcements)} keepMounted>
@@ -580,6 +604,7 @@ export const ITrackie = memo(function ITrackie({
     v.phase === w.phase &&
     v.preselection === w.preselection &&
     v.log === w.log &&
+    v.watching === w.watching &&
     v.logSeen === w.logSeen &&
     v.logWindows === w.logWindows &&
     v.startCycle === w.startCycle &&

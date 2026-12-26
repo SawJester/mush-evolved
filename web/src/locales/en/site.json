@@ -1108,7 +1108,7 @@
   "watchList": {
     "navLink": "Watch",
     "heading": "Watch a ship",
-    "about": "Running ships, shown four cycles late.",
+    "about": "Running ships, shown eight cycles late.",
     "loading": "Loading ships…",
     "error": "The ships couldn't be loaded.",
     "empty": "There is no ship to watch right now.",

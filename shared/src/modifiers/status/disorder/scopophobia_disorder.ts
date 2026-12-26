@@ -1,4 +1,4 @@
-import { hasCamera } from "../../../log.ts";
+import { hasCamera } from "../../../equipment.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import type { GameState, PlayerState } from "../../../types.ts";
 

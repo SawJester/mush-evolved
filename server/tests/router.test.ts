@@ -1,4 +1,4 @@
-import { applyInput, characterName, DEFAULT_CONFIG, MUSH_CHANNEL, startGame, type ChannelId, type GameState, type PlayerId } from "@mush2/shared";
+import { applyInput, CAMERA_EQUIPMENT, cameraEquipmentId, characterName, DEFAULT_CONFIG, MUSH_CHANNEL, roomChannel, startGame, type ChannelId, type GameState, type PlayerId } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import { buildRouterPrompt, parseRouterReply, ROUTER_CONTEXT_LINES, ROUTER_MAX_WAKES, routerInput, type RouterInput } from "../src/router.ts";
 import { seats } from "../src/testing/fakes.ts";
@@ -41,6 +41,22 @@ describe("chat router (#341)", () => {
     expect(prompt).toContain(`<chat>${name(game, "p3")} (AI): "I do, coming."</chat>`);
     expect(prompt).toContain(`New message, from ${name(game, "p0")}:`);
     expect(prompt.indexOf("I do, coming.")).toBeLessThan(prompt.indexOf("thanks, can you also"));
+  });
+
+  it("names a message sent through a room's camera as the camera, never its sender (#713)", () => {
+    const game = structuredClone(base);
+    const [p0, p1] = [game.players.find((p) => p.id === "p0")!, game.players.find((p) => p.id === "p1")!];
+    p0.room = "LABORATORY";
+    p1.room = "REFECTORY";
+    p0.skills = ["watchman"];
+    for (const room of ["LABORATORY", "REFECTORY"]) (game.equipment[room] ??= []).push({ id: cameraEquipmentId(room), type: CAMERA_EQUIPMENT });
+    p0.watching = { from: "LABORATORY", room: "REFECTORY", seen: 0 };
+    const channel = roomChannel("REFECTORY");
+    const said = say(say(game, "p0", "first", channel), "p0", "second", channel);
+    const prompt = userPrompt(inputFor(said, channel));
+    expect(prompt).toContain('<chat>a camera in the room: "first"</chat>');
+    expect(prompt).toContain("New message, from a camera in the room:");
+    expect(prompt).not.toContain(name(said, "p0"));
   });
 
   it("keeps only the last few lines of context", () => {

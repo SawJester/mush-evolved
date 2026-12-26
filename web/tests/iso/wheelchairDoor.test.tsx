@@ -3,8 +3,7 @@
 // Someone pushing a wheelchair and who they push go through doors together, on everyone's screen (#203).
 
 import { act, cleanup, render } from "@testing-library/react";
-import type { ComponentProps } from "react";
-import { placedEquipment, type RoomId, type RoomLayout, type ShipLayout, type Spot } from "@mush2/shared";
+import { placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot } from "@mush2/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
 import { shipArt } from "./shipArt.ts";
@@ -35,13 +34,13 @@ vi.mock("../../src/iso/useWalkers.ts", async (original) => {
 
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
-import { LeavingIsoRoom } from "../../src/iso/LeavingRoom.tsx";
+import { RoomView } from "../../src/iso/RoomView.tsx";
 import type { DoorMove } from "../../src/iso/doorMoves.ts";
 import { doorSpot, gridToPx, walkableCells } from "../../src/iso/placement.ts";
 import type { Occupant } from "../../src/iso/scene.ts";
 import type { useWalkers } from "../../src/iso/useWalkers.ts";
+import { changed, quietRoom, type Changes } from "./roomView.ts";
 
-type Props = ComponentProps<typeof LeavingIsoRoom>;
 type Cell = { x: number; y: number };
 const layout = { ...shipArt(), ...(JSON.parse(shipMapJson) as { rooms: RoomLayout[] }) } as ShipLayout;
 const A = "LABORATORY" as RoomId;
@@ -75,15 +74,10 @@ const pair = (you: string, pusher: Spot | undefined, terrence: Spot | undefined,
   person("pusher", you, { ...(pusher && { spot: pusher }), ...(tied && { follows: "terrence" }) }),
   person("terrence", you, { ...(terrence && { spot: terrence }), ...(tied && { rooted: true }) }),
 ];
-function view(first: Partial<Props>) {
-  let props = {
-    layout, room: A, onWalk: () => {}, occupants: [], nearby: {}, fogDepth: 1, corpses: [], drones: [], equipment: [], reachable: new Set(), brokenDoors: new Set(),
-    selected: null, selectedDoor: null, actingOn: null, sentCount: 0, teleport: false, doorMoves: new Map(), onMove: () => {},
-    onSelect: () => {}, onClear: () => {}, onDoorTap: () => {}, bubbles: new Map(), zoom: 1, onZoomStep: () => {}, pilgredRepaired: false, pace: "stopped", planet: null, turn: null,
-    ...first,
-  } as unknown as Props;
-  const r = render(<LeavingIsoRoom {...props} />);
-  return (over: Partial<Props>) => r.rerender(<LeavingIsoRoom {...(props = { ...props, ...over })} />);
+function view(first: Changes) {
+  let props = changed(quietRoom(layout, A), first);
+  const r = render(<RoomView {...props} />);
+  return (over: Changes) => r.rerender(<RoomView {...(props = changed(props, over))} />);
 }
 /** Where someone is drawn, in pixels. */
 const drawn = (id: string) => {
@@ -126,10 +120,10 @@ describe("going through a door with a wheelchair", () => {
   for (const you of ["pusher", "terrence"]) {
     for (const tracker of [true, false]) {
       it(`walks both out and in on the ${you}'s screen${tracker ? "" : ", without Tracker"}`, () => {
-        const update = view({ occupants: pair(you, at(start), at({ x: start.x + 1, y: start.y })) });
+        const update = view({ room: { occupants: pair(you, at(start), at({ x: start.x + 1, y: start.y })) } });
         play();
         const other = tracker ? fromA : undefined;
-        update({ room: B, occupants: pair(you, you === "pusher" ? fromA : other, you === "terrence" ? fromA : other) });
+        update({ room: { id: B, occupants: pair(you, you === "pusher" ? fromA : other, you === "terrence" ? fromA : other) } });
         const log = play();
         together(log, A);
         together(log, B);
@@ -141,9 +135,9 @@ describe("going through a door with a wheelchair", () => {
 
   it("walks both to the door while the move is under way, and tells the server", () => {
     const onWalk = vi.fn();
-    const update = view({ onWalk, occupants: pair("pusher", at(start), at({ x: start.x + 1, y: start.y })) });
+    const update = view({ on: { walk: onWalk }, room: { occupants: pair("pusher", at(start), at({ x: start.x + 1, y: start.y })) } });
     play();
-    update({ actingOn: { target: { kind: "door", to: B }, n: 1, share: true, party: "bring" } });
+    update({ you: { actingOn: { target: { kind: "door", to: B }, n: 1, share: true, party: "bring" } } });
     together(play(), A);
     const p = gridToPx(door.x, door.y);
     expect(drawn("terrence")).toEqual(p);
@@ -152,17 +146,17 @@ describe("going through a door with a wheelchair", () => {
     expect(cell).toEqual(door);
     expect(drawn("pusher")).toEqual(gridToPx(behind.x, behind.y));
     // Then only the doorway is left to walk.
-    update({ room: B, occupants: pair("pusher", fromA, fromA) });
+    update({ room: { id: B, occupants: pair("pusher", fromA, fromA) } });
     const log = play();
     expect(log.filter((l) => l.room === A).length).toBeLessThan(90);
     expect(log.at(-1)!.room).toBe(B);
   });
 
   it("walks the pusher behind, on the pushed person's screen, as the server hears of it", () => {
-    const update = view({ occupants: pair("terrence", at(start), at({ x: start.x + 1, y: start.y })) });
+    const update = view({ room: { occupants: pair("terrence", at(start), at({ x: start.x + 1, y: start.y })) } });
     play();
     const beside = cells.find((c) => Math.abs(c.x - door.x) + Math.abs(c.y - door.y) === 1)!;
-    update({ occupants: pair("terrence", at(beside), at(door)) });
+    update({ room: { occupants: pair("terrence", at(beside), at(door)) } });
     together(play(), A);
     expect(drawn("terrence")).toEqual(gridToPx(door.x, door.y));
   });
@@ -170,10 +164,10 @@ describe("going through a door with a wheelchair", () => {
   it("shows no bar of the finished move while walking out, alone or not", () => {
     const busy = { bar: { since: 0, until: 1000 } };
     for (const people of [pair("pusher", at(start), at({ x: start.x + 1, y: start.y })), [person("pusher", "pusher", { spot: at(start) })]]) {
-      const update = view({ occupants: people.map((o) => (o.you ? { ...o, busy } : o)) });
+      const update = view({ room: { occupants: people.map((o) => (o.you ? { ...o, busy } : o)) } });
       play();
       expect(document.querySelectorAll(".action-bar")).toHaveLength(1);
-      update({ room: B, occupants: people.map((o) => ({ ...o, spot: fromA })) });
+      update({ room: { id: B, occupants: people.map((o) => ({ ...o, spot: fromA })) } });
       expect(seen.room).toBe(A);
       expect(document.querySelectorAll(".action-bar")).toHaveLength(0);
       play();
@@ -183,16 +177,16 @@ describe("going through a door with a wheelchair", () => {
 
   it("shows them going out and coming in together to someone else in the room", () => {
     const watcher = (id: RoomId) => person("me", "me", { spot: at(floorOf(id)[0]!) });
-    const out = view({ occupants: [watcher(A), ...pair("me", at(start), at({ x: start.x + 1, y: start.y }))] });
+    const out = view({ room: { occupants: [watcher(A), ...pair("me", at(start), at({ x: start.x + 1, y: start.y }))] } });
     play();
     const moves = (m: DoorMove) => new Map([["pusher", m], ["terrence", m]]);
-    out({ occupants: [watcher(A)], doorMoves: moves({ to: B }) });
+    out({ room: { occupants: [watcher(A)], doorMoves: moves({ to: B }) } });
     together(play(), A);
     expect(drawn("pusher")).toBeUndefined();
     cleanup();
-    const into = view({ room: B, occupants: [watcher(B)] });
+    const into = view({ room: { id: B, occupants: [watcher(B)] } });
     play();
-    into({ occupants: [watcher(B), ...pair("me", fromA, fromA)], doorMoves: moves({ from: A }) });
+    into({ room: { occupants: [watcher(B), ...pair("me", fromA, fromA)], doorMoves: moves({ from: A }) } });
     const log = play();
     together(log, B);
     expect(log.at(-1)!.apart).toBeCloseTo(1, 1);
@@ -200,20 +194,20 @@ describe("going through a door with a wheelchair", () => {
 
   it("draws someone leaving alone walking to the door and through it", () => {
     const me = person("me", "me", { spot: at(cells[0]!) });
-    const update = view({ occupants: [me, person("pusher", "me", { spot: at(start) })] });
+    const update = view({ room: { occupants: [me, person("pusher", "me", { spot: at(start) })] } });
     play();
     const from = drawn("pusher");
-    update({ occupants: [me], doorMoves: new Map([["pusher", { to: B }]]) });
+    update({ room: { occupants: [me], doorMoves: new Map([["pusher", { to: B }]]) } });
     expect(drawn("pusher")).toEqual(from);
     expect(play().length).toBeGreaterThan(20);
     expect(drawn("pusher")).toBeUndefined();
   });
 
   it("leaves someone behind when the move ended the push", () => {
-    const update = view({ occupants: pair("terrence", at(start), at({ x: start.x + 1, y: start.y })) });
+    const update = view({ room: { occupants: pair("terrence", at(start), at({ x: start.x + 1, y: start.y })) } });
     play();
     const before = drawn("pusher");
-    update({ room: B, occupants: pair("terrence", undefined, fromA, false).slice(1) });
+    update({ room: { id: B, occupants: pair("terrence", undefined, fromA, false).slice(1) } });
     let left: ReturnType<typeof drawn>;
     for (let i = 0; i < 2000 && frames.length; i++) {
       if (seen.room === A) left = drawn("pusher");
@@ -231,12 +225,14 @@ describe("going through a door with a wheelchair", () => {
     const next = bed.r.tiles.find((t) => t.door)!.door!.target as RoomId;
     const from = bed.r.id as RoomId;
     const update = view({
-      room: from,
-      equipment: [{ id: bed.e.id, type: "BED", actions: [] }] as unknown as Props["equipment"],
-      occupants: pair("terrence", at(floorOf(from)[0]!), undefined).map((o) => (o.you ? { ...o, lying: bed.e.id } : o)),
+      room: {
+        id: from,
+        equipment: [{ id: bed.e.id, type: "BED", actions: [] }] as unknown as EquipmentView[],
+        occupants: pair("terrence", at(floorOf(from)[0]!), undefined).map((o) => (o.you ? { ...o, lying: bed.e.id } : o)),
+      },
     });
     play();
-    update({ room: next, equipment: [], occupants: pair("terrence", { kind: "door", door: from }, { kind: "door", door: from }) });
+    update({ room: { id: next, equipment: [], occupants: pair("terrence", { kind: "door", door: from }, { kind: "door", door: from }) } });
     play();
     expect(seen.room).toBe(next);
   });

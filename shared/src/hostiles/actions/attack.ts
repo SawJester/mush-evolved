@@ -11,7 +11,7 @@
 import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
 import { adjustedDamageRange, applyOutcomeEffects, armoredHit, spend } from "../../actions/attack.ts";
-import { dragFromBed } from "../../bed.ts";
+import { wasAttacked } from "../../attacked.ts";
 import { asHostile, asPlayer, combatantArmor, hurt, type Combatant } from "../../combatant.ts";
 import { damage } from "../../death.ts";
 import { damageHostile } from "../../hostiles.ts";
@@ -91,7 +91,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       for (const c of splash) {
         hurt(state, c, combatantArmor(state, c, roll(state, range), !!outcome.critical));
       }
-      for (const v of people) dragFromBed(state, v);
+      for (const v of people) wasAttacked(state, v);
     } else {
       victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
       const params = { ...who, target: victim.character, item };
@@ -126,7 +126,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       if (outcome.effects?.instantKill === "target") damage(state, victim, victim.hp, "assassinated");
     } else {
       logPublic(state, self.room, "hostileAttackAreaMissed", { ...who, item });
-      for (const v of people) dragFromBed(state, v);
+      for (const v of people) wasAttacked(state, v);
     }
     applyOutcomeEffects(state, weapon, charged, { attacker: asHostile(self), target: victim ? asPlayer(victim) : undefined, splash }, outcome.effects);
   }

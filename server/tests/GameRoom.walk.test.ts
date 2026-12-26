@@ -1,5 +1,5 @@
 // The server decides who holds a cell (#799): a walk to a roommate's is answered with `walkRefused`.
-import type { GameServerMessage, RecordedInput } from "@mush2/shared";
+import { CAMERA_EQUIPMENT, cameraEquipmentId, type GameServerMessage, type RecordedInput } from "@mush2/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeServer, type FakeStorage } from "../src/testing/fakes.ts";
 import { connect, gameOf, lastView, newRoom, send, type Conn } from "./gameRoomHarness.ts";
@@ -43,6 +43,23 @@ describe("GameRoom walks (#799)", () => {
     // Another cell is theirs.
     await send(room, b, walk(3, 5));
     expect(spotOf(idb)).toEqual({ kind: "cell", x: 3, y: 5 });
+  });
+
+  it("shows someone watching the room through its camera a walk in it, and nobody else elsewhere (#713)", async () => {
+    const { room, a, b, ida, idb } = await two();
+    const game = gameOf(room);
+    const [walker, watcher] = [game.players.find((p) => p.id === ida)!, game.players.find((p) => p.id === idb)!];
+    watcher.room = "REFECTORY";
+    for (const r of ["LABORATORY", "REFECTORY"]) (game.equipment[r] ??= []).push({ id: cameraEquipmentId(r), type: CAMERA_EQUIPMENT });
+    const updates = () => b.messages<GameServerMessage>().filter((m) => m.type === "view" || m.type === "viewDiff").length;
+    const before = updates();
+    await send(room, a, walk(3, 4));
+    expect(updates()).toBe(before);
+    // The game is a new object after each input.
+    gameOf(room).players.find((p) => p.id === idb)!.skills = ["watchman"];
+    await send(room, b, { type: "action", action: { type: "watch", room: "LABORATORY" } });
+    await send(room, a, walk(3, 5));
+    expect(lastView(b).players.find((p) => p.id === walker.id)?.spot).toEqual({ kind: "cell", x: 3, y: 5 });
   });
 
   it("lets people share when the client found no free cell, and doesn't record that it said so", async () => {

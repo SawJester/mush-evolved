@@ -19,6 +19,7 @@ import { isComatose } from "./statuses.ts";
 import { hasSkill, withoutSkill } from "./skills.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
+import { perceivedRooms, watchedRoom } from "./watching.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
 
@@ -123,7 +124,8 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
     const unheard = (p.unheard ??= {});
     unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   }
-  const tasks = taskLines(message.text);
+  // A message through a camera keeps none: only its sender could tick it, which would tell who sent it (#713).
+  const tasks = message.viaCamera ? [] : taskLines(message.text);
   if (tasks.length > 0) {
     state.chatMarks[chatMarkKey(channel, seq)] = { from: message.from, tasks: tasks.map((t) => t.line), checked: tasks.filter((t) => t.ticked).map((t) => t.line) };
   }
@@ -324,21 +326,26 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   // The Mush channel is a link between the Mush, not a device: no iTrackie needed (decided 2026-10-16).
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
   // Room chat is verbal communication in your current room: no iTrackie needed, living only (owner, 2026-11-28).
-  const room: ChannelId = roomChannel(player.room);
+  const rooms = roomChannelsOf(state, player);
   // A working Rebel Blaster carried stands in for it too, whoever carries it (owner, 2026-12-07).
   const hasITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => (i.type === ITRACKIE_ITEM || i.type === REBEL_BLASTER_ITEM) && isWorking(i));
   // Being aboard a patrol ship or the Pasiphae while it flies in space stands in too, for chat only: not on a planet, and
   // not for tracking the Daedalus (`carriesITrackie` in `viewFor`) (owner, 2026-12-18).
   const flying = shipsInFlight(state).some((s) => s.id === player.room);
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
-  if (!hasITrackie && !flying && !noITrackieNeeded(state)) return [room, ...mush];
+  if (!hasITrackie && !flying && !noITrackieNeeded(state)) return [...rooms, ...mush];
   return withITrackie(state, player);
 }
 
-/** What a living player reads and posts to with an iTrackie: their room, global chat, the threads, the Mush channel for a Mush, their private channels. */
+/** The room chats a living player hears and speaks in: their own room's, and the one they watch through a camera (#713). */
+function roomChannelsOf(state: Readonly<GameState>, player: Readonly<PlayerState>): RoomChannelId[] {
+  return perceivedRooms(state, player).map(({ room }) => roomChannel(room));
+}
+
+/** What a living player reads and posts to with an iTrackie: their room (and the one they watch), global chat, the threads, the Mush channel for a Mush, their private channels. */
 function withITrackie(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
-  return [roomChannel(player.room), ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
+  return [...roomChannelsOf(state, player), ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
 }
 
 export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelId, text: string): ActionResult {
@@ -350,8 +357,12 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   // Torn Tongue: no post in any channel (owner, 2026-11-17).
   if (isMute(p)) return { ok: false, error: "cant_speak" };
   if (text.trim().length > MAX_CHAT_LENGTH) return { ok: false, error: "message_too_long" };
-  // Missing Teeth drops letters (owner, 2026-11-22); a message left with nothing to say is refused as empty.
-  const body = spokenText(p, text.trim()).trim();
+  // In the room they watch, the camera speaks for them (#713).
+  const watched = watchedRoom(state, p);
+  const viaCamera = watched !== undefined && channel === roomChannel(watched);
+  // Missing Teeth drops letters (owner, 2026-11-22); a message left with nothing to say is refused as empty. Not through
+  // a camera: the injury is public, so the missing letters would say whose message it is.
+  const body = viaCamera ? text.trim() : spokenText(p, text.trim()).trim();
   if (!body) return { ok: false, error: "empty_message" };
   const overused = everyoneRefusal(state.cycle, p, channel, body);
   if (overused) return { ok: false, error: overused };
@@ -368,7 +379,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
     },
     shipStats: { ...state.shipStats },
   };
-  pushChat(next, channel, { from: p.id, isBot: p.isBot, text: body });
+  pushChat(next, channel, { from: p.id, ...(viaCamera && { viaCamera }), isBot: p.isBot, text: body });
   const sender = findPlayer(next, p.id)!;
   recordChatStats(next, sender, channel, body);
   // #761: a message sent while in more private channels than the sender could be in without Polymath.

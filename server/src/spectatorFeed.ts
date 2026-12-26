@@ -1,5 +1,5 @@
 // The delayed spectator feed (#845): a read-only connection that plays the ship's public room view (publicSpectator.ts)
-// as it happened four of the ship's cycles ago. It reads the room's own record: each `input:<seq>` entry has the time
+// as it happened eight of the ship's cycles ago. It reads the room's own record: each `input:<seq>` entry has the time
 // it was saved (`at`) and its change to the full view (`history`, shared/src/viewHistory.ts).
 //
 // Delay rule: an entry is applied only once `at <= now - delay` (`advance`), and every view and chat page is built from
@@ -262,7 +262,11 @@ export class SpectatorFeed {
     const before = this.seq;
     if (!this.frame) await this.load(target);
     await this.follow(target);
-    if (this.frame && this.camera === undefined) this.camera = (await this.host.storage().get<SpectatorCamera | null>(SPECTATOR_CAMERA_KEY)) ?? null;
+    if (this.frame && this.camera === undefined) {
+      const kept = (await this.host.storage().get<SpectatorCamera | null>(SPECTATOR_CAMERA_KEY)) ?? null;
+      // One from after the delayed state was picked when the delay was shorter (a deploy): it would hold the camera until then.
+      this.camera = kept && kept.since <= target ? kept : null;
+    }
     const live = this.host.game();
     // Ended meanwhile: `closeAll` has closed everyone.
     if (live?.phase !== "playing") return;

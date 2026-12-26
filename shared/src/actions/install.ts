@@ -1,8 +1,8 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { canReachItem, itemsIn, isWorking, removeItem } from "../items.ts";
-import { CAMERA_EQUIPMENT, cameraEquipmentId } from "../equipment.ts";
+import { CAMERA_EQUIPMENT, cameraEquipmentId, hasCamera } from "../equipment.ts";
 import { INPUT_TUBE_ITEM, OUTPUT_TUBE_ITEM, type ItemTypeId } from "../itemIds.ts";
-import { hasCamera, logPublic } from "../log.ts";
+import { logPublic } from "../log.ts";
 import { offShip } from "../patrol.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "../types.ts";

@@ -61,6 +61,9 @@ export interface Hostile {
 /** Actor ids for hostile NPCs get this prefix, so they can't collide with player ids. */
 export const HOSTILE_PREFIX = "npc:";
 
+/** A point in the room's scene, in room pixels from its top-left corner. */
+export type ScenePoint = { x: number; y: number };
+
 /** How someone sits on a chair: which sitting frame, and whether it is mirrored. */
 export interface Seat {
   facing: "face" | "back";

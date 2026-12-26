@@ -386,6 +386,8 @@ export const VISIBILITY_ICONS: Readonly<Record<"private" | "secret" | "covert", 
   secret: visibilityIcons["discrete"]!,
   covert: visibilityIcons["camera"]!,
 };
+/** A room's camera: the sender of a message written through it, and the mark of a room seen through one (Watchman, #713). */
+export const CAMERA_ICON = visibilityIcons["camera"]!;
 /** Drawn on a room log line that wasn't public: a personal log page for private, a hand hushing for secret, a camera for covert. */
 export const LOG_VISIBILITY_ICONS: Readonly<Record<"private" | "secret" | "covert", string>> = {
   ...VISIBILITY_ICONS,
@@ -647,6 +649,8 @@ delete skillIcons["defacer"];
   skillIcons["defacer"] = bacterial;
   delete skillIcons["slimetrap"];
 }
+// Watchman has no art yet: a blank magenta square, the size of the others (owner, 2026-12-25).
+skillIcons["watchman"] = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25"><rect width="25" height="25" fill="#ff00ff"/></svg>')}`;
 export const skillIcon = (id: string): string => skillIcons[id] ?? EMPTY_SLOT_ICON;
 /** Green jelly on an item or equipment, as Mush see it: the Electro-slime skill's icon. */
 export const JELLY_ICON = skillIcons["electro_slime"]!;

@@ -572,7 +572,7 @@ export const FinishedGamesResponseSchema = named(
 
 export const WatchableShipsResponseSchema = named(
   "WatchableShipsResponse",
-  "Running multiplayer ships that can be watched, newest first. `id` is the ship's room; `day` is its day four cycles ago, as spectators see it.",
+  "Running multiplayer ships that can be watched, newest first. `id` is the ship's room; `day` is its day eight cycles ago, as spectators see it.",
   z.object({ ships: z.array(z.object({ id: z.string(), language: LobbyLanguageSchema.nullable(), day: z.int().min(1) })) }),
 );
 

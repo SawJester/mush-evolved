@@ -44,10 +44,9 @@ import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
 import { ServerClockContext, serverTime, type ServerClock } from "./hud/serverClock.ts";
-import { shipPace, type Corpse, type Drone, type Hostile, type Occupant } from "./iso/scene.ts";
-import { FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
-import { LeavingIsoRoom } from "./iso/LeavingRoom.tsx";
-import type { ScenePoint } from "./iso/IsoRoom.tsx";
+import { shipPace, type Corpse, type Drone, type Hostile, type Occupant, type ScenePoint } from "./iso/scene.ts";
+import { CAMERA_ICON, FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
+import { RoomView } from "./iso/RoomView.tsx";
 import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
@@ -71,6 +70,7 @@ import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
 import { useGas } from "./fx/useGas.ts";
 import { allPeople } from "./viewPeople.ts";
+import { cameraView } from "./cameraView.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
 
@@ -128,6 +128,7 @@ export interface GameViewProps {
 /** Two presses on the same door or minimap room within this long make a double press (the action buttons' window). */
 const WATCH_PRESS_MS = DOUBLE_PRESS_MS;
 const ignoreMove = () => {};
+const NO_ROOMS = new Set<RoomId>();
 
 const LIVE: ServerClock = { offset: 0 };
 /**
@@ -148,6 +149,18 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
   const readOnly = !send;
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
+  // Watching another room through its camera (Watchman, #713): the room view shows that room (`seen`), as an observer's,
+  // since you aren't in it; everything else stays yours, and acting ends the watching.
+  const camera = observer ? null : (view.watching ?? null);
+  const seen = useMemo(() => (camera ? cameraView(view, camera) : view), [view, camera]);
+  const seenRoom = seen.you.room;
+  const selfless = observer || camera !== null;
+  // Switching to a camera, between two or back is no walk: everyone is drawn where they are.
+  const lastCamera = useRef(camera?.room);
+  const cameraSwitched = lastCamera.current !== camera?.room;
+  useEffect(() => {
+    lastCamera.current = camera?.room;
+  });
   const post = (msg: GameClientMessage) => send?.(msg);
   // Watching a living Mush teammate (#514): the view is theirs, with nothing to act on. Nothing that would act, post
   // anywhere but your graveyard, or change their seat goes out; your own notes, report, post-game and Leave ship still do.
@@ -225,10 +238,16 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   }
   // A door's id is the same from both sides, so arriving in a new room clears any selected door instead of
   // keeping "Door to <the room you left>" selected.
-  const [lastRoom, setLastRoom] = useState(view.you.room);
-  if (lastRoom !== view.you.room) {
-    setLastRoom(view.you.room);
+  const [lastRoom, setLastRoom] = useState(seenRoom);
+  if (lastRoom !== seenRoom) {
+    setLastRoom(seenRoom);
     if (selected?.kind === "door") setSelected(null);
+  }
+  // A camera switched on, over or off shows another room: whatever was selected in the last one is dropped.
+  const [selectionCamera, setSelectionCamera] = useState(camera?.room);
+  if (selectionCamera !== camera?.room) {
+    setSelectionCamera(camera?.room);
+    setSelected(null);
   }
   // Bumped when the room list selects something, to move focus to where its actions are (a screen reader's next step).
   const [focusActions, setFocusActions] = useState(0);
@@ -331,6 +350,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const { you } = view;
   const comatose = !observer && you.alive && view.statuses.includes("coma") && view.phase !== "ended";
   const reachable = onWatchRoom ? new Set(view.doors.map((d) => d.to)) : new Set(legalIn(view).flatMap((a) => (a.type === "move" ? [a.to] : [])));
+  /** The rooms you can go to through the doors on screen: none on camera, whose doors aren't yours. The minimap keeps your own. */
+  const seenReachable = camera ? NO_ROOMS : reachable;
   // Away with an expedition, or aboard the docked Icarus (owner, 2026-11-17): both show the Icarus panel. Aboard, you
   // are still in the bay (#469), where the others see you and can reach you.
   const isLost = !observer && isLostPlace(you.room);
@@ -365,21 +386,23 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   };
   // Where the view places other people outside your room (everyone with ACTOPI on, nobody with it off).
   const nearby: Partial<Record<RoomId, Occupant[]>> = {};
-  for (const p of view.players) if (p.room !== undefined && p.room !== you.room) (nearby[p.room] ??= []).push(occupant(p));
+  for (const p of view.players) if (p.room !== undefined && p.room !== seenRoom) (nearby[p.room] ??= []).push(occupant(p));
+  // Only the watched room's lines, so your own room's moves and gas don't play in it.
+  const seenLog = useMemo(() => (camera ? view.log.filter((e) => e.room === camera.room) : view.log), [view.log, camera]);
   // Who just came in or went out, and through which door (they walk through it). Nobody, when snapping.
-  const doorMoves = snapWalks ? NO_DOOR_MOVES : recentDoorMoves(view.log, view.players, serverTime(clock, Date.now()));
+  const doorMoves = snapWalks ? NO_DOOR_MOVES : recentDoorMoves(seenLog, view.players, serverTime(clock, Date.now()));
   // Corpses on the floor here, drawn lying down. Whose body each is comes from the view (`ItemView.of`).
-  const corpses: Corpse[] = view.roomItems
+  const corpses: Corpse[] = seen.roomItems
     .filter((i) => i.type === CORPSE_ITEM)
     .map((i) => ({ id: i.id, character: allPeople(view, observer).find((p) => p.id === i.of)?.character }));
   // Support drones on the floor here (#411), floating over their shadows.
-  const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
+  const drones: Drone[] = seen.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
-  const flashes = useDamageFlashes(view, snapWalks, observer);
+  const flashes = useDamageFlashes(seen, snapWalks, selfless);
   // A Mass Mushification fills your room with gas for a few seconds.
-  const gas = useGas(view.log, clock, snapWalks);
+  const gas = useGas(seenLog, clock, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
-  const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
+  const hostiles: Hostile[] = seen.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
   // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
   // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.
@@ -401,16 +424,22 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
         onWatchRoom(to);
         return;
       }
-      select({ kind: "door", id: doorId(you.room, to) });
+      select({ kind: "door", id: doorId(seenRoom, to) });
       const inspect = observer && mobile ? setTimeout(() => showPanel("inspect"), WATCH_PRESS_MS) : null;
       doorPress.current = { to, at: performance.now(), inspect };
       return;
     }
-    select({ kind: "door", id: doorId(you.room, to) });
+    select({ kind: "door", id: doorId(seenRoom, to) });
     if (observer && mobile) showPanel("inspect");
   };
   // Fall back to yourself when nothing is selected or the selection is gone (left the room, item moved away).
-  const resolvedSelection = selected ? resolveTarget(view, selected, observer) : null;
+  const inSeen = selected ? resolveTarget(seen, selected, selfless) : null;
+  // On camera you can still select yourself and what you carry, on your own panel; the rest of your own room isn't shown.
+  const own = camera && selected && !inSeen ? resolveTarget(view, selected) : null;
+  const ownSelection = own && ((own.kind === "player" && own.person.id === you.id) || (own.kind === "item" && own.carried)) ? own : null;
+  const resolvedSelection = inSeen ?? ownSelection;
+  /** The selection is in the room on camera: its panel reads that room, with nothing of yours. */
+  const onCamera = camera !== null && inSeen !== null;
   const hasSelection = resolvedSelection !== null;
   const target: Target = hasSelection ? selected! : { kind: "player", id: you.id };
   const selectedOrNull: Target | null = hasSelection ? target : observer ? null : target;
@@ -472,12 +501,12 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   useEffect(() => {
     if (!trackable) closeTrackers(false);
   }, [trackable, closeTrackers]);
-  const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, you.room) ?? null : null;
-  const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
+  const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, seenRoom) ?? null : null;
+  const brokenDoors = useMemo(() => new Set(seen.doors.filter((d) => d.broken).map((d) => d.to)), [seen.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
   const brokenEquipment = useMemo(() => reportedBrokenEquipment(view.alerts), [view.alerts]);
   // The minimap shows every broken door you know of: your room's, reported ones and the piston sensors' (#330).
-  const mapBrokenDoors = [...knownBrokenDoors(view)];
+  const mapBrokenDoors = [...new Set([...knownBrokenDoors(view), ...knownBrokenDoors(seen)])];
   const reportedKey = view.alerts.reports.flatMap((r) => (r.kind === "equipment" ? [r.id] : [])).join(",");
   const reportedBroken = useMemo(() => new Set(reportedKey ? reportedKey.split(",") : []), [reportedKey]);
   const burningKey = view.burningRooms.join(",");
@@ -658,15 +687,15 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
             <RoomOccupants view={view} onSelect={select} />
           ) : (
             <InspectPanel
-              view={view}
-              observer={observer}
+              view={onCamera ? seen : view}
+              observer={observer || onCamera}
               layout={layout}
               target={target}
               onAction={actStable}
               onDeselect={hasSelection ? deselectStable : undefined}
               onKube={kube}
               onSpawnBot={spawnBot}
-              onRenameItem={watching ? undefined : renameItemStable}
+              onRenameItem={watching || onCamera ? undefined : renameItemStable}
               onAnnounce={readOnly || watching ? undefined : announceStable}
               onSelect={selectStable}
             />
@@ -711,68 +740,72 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 leave={leaveIcarus}
               />
             ) : layout ? (
-              <LeavingIsoRoom
+              <RoomView
                 layout={layout}
-                room={you.room}
-                onFire={view.roomOnFire}
-                gas={gas}
-                defaced={view.roomDefaced}
                 titleId={roomTitleId}
-                occupants={allPeople(view, observer)
-                  .filter((p) => p.alive && p.room === you.room)
-                  .sort((a, b) => a.id.localeCompare(b.id))
-                  .map(occupant)}
-                nearby={nearby}
-                corpses={corpses}
-                drones={drones}
-                hostiles={hostiles}
-                fogDepth={fogDepth}
-                zoom={zoom}
-                onZoomStep={(dir) => setZoom((z) => stepZoom(z, dir) ?? z)}
-                pan={pan}
-                onPan={setPan}
-                equipment={view.roomEquipment}
-                reachable={reachable}
-                brokenDoors={brokenDoors}
-                reportedBroken={reportedBroken}
-                burningNeighbors={burningRooms}
-                selected={selectedOrNull}
-                selectedDoor={selectedDoor}
-                actingOn={observer ? null : actingOn}
-                sentCount={observer ? 0 : sentCount}
-                atTerminal={!observer && terminalId !== null}
-                teleport={!observer && you.cheats.includes("instantActions")}
-                snap={snapWalks}
-                doorMoves={doorMoves}
-                // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
-                onMove={onWatchRoom ? ignoreMove : move}
-                onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) })}
-                onSitAtTurret={sitAtTurret}
-                refusedWalk={refusedWalk}
-                onSelect={toggleSelect}
-                onClear={() => select(null)}
-                onDoorTap={tapDoor}
-                onOpenInventory={() => openChange.inventory(true)}
-                inventoryOpen={focus === "inventory"}
-                bubbles={bubbles}
-                pilgredRepaired={view.pilgredRepaired}
-                humanTankFull={view.humanTankFull}
-                projects={view.projects}
-                research={view.research}
-                pace={shipPace(view.navigation, view.launched !== null)}
-                planet={view.launched ? null : orbitImage(view.navigation.orbitPicture)}
-                turn={view.navigation.lastTurn}
-                flashes={flashes}
+                snap={snapWalks || cameraSwitched}
+                room={{
+                  id: seenRoom,
+                  occupants: allPeople(view, selfless)
+                    .filter((p) => p.alive && p.room === seenRoom)
+                    .sort((a, b) => a.id.localeCompare(b.id))
+                    .map(occupant),
+                  nearby,
+                  corpses,
+                  drones,
+                  hostiles,
+                  equipment: seen.roomEquipment,
+                  onFire: seen.roomOnFire,
+                  gas,
+                  defaced: seen.roomDefaced,
+                  brokenDoors,
+                  doorMoves,
+                  bubbles,
+                  flashes,
+                }}
+                ship={{
+                  reportedBroken,
+                  burningRooms,
+                  pilgredRepaired: view.pilgredRepaired,
+                  humanTankFull: view.humanTankFull,
+                  projects: view.projects,
+                  research: view.research,
+                  pace: shipPace(view.navigation, view.launched !== null),
+                  planet: view.launched ? null : orbitImage(view.navigation.orbitPicture),
+                  turn: view.navigation.lastTurn,
+                }}
+                you={{
+                  reachable: seenReachable,
+                  actingOn: selfless ? null : actingOn,
+                  sentCount: selfless ? 0 : sentCount,
+                  atTerminal: !selfless && terminalId !== null,
+                  teleport: !observer && you.cheats.includes("instantActions"),
+                  refusedWalk,
+                }}
+                camera={{ zoom, pan, fogDepth }}
+                selection={{ target: selectedOrNull, door: selectedDoor, inventoryOpen: focus === "inventory" }}
+                on={{
+                  // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
+                  move: onWatchRoom || camera ? ignoreMove : move,
+                  walk: selfless || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) }),
+                  sitAtTurret,
+                  select: toggleSelect,
+                  clear: () => select(null),
+                  doorTap: tapDoor,
+                  openInventory: () => openChange.inventory(true),
+                  zoomStep: (dir) => setZoom((z) => stepZoom(z, dir) ?? z),
+                  pan: setPan,
+                }}
               />
             ) : (
               <section className="iso-room loading">{t(($) => $.common.loadingShip)}</section>
             )}
             {(observer || you.alive) && (
               <RoomList
-                view={view}
-                observer={observer}
+                view={seen}
+                observer={selfless}
                 layout={layout}
-                reachable={reachable}
+                reachable={seenReachable}
                 onSelect={roomListSelectStable}
                 onMove={moveStable}
                 quiet={readOnly}
@@ -797,8 +830,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
             {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? recenterStable : undefined} />}
             {(observer || you.alive) && (
               <InventoryOverlay
-                view={view}
-                observer={observer}
+                view={seen}
+                observer={selfless}
                 selected={selectedOrNull}
                 onAction={actStable}
                 onSelect={inventorySelectStable}
@@ -814,37 +847,42 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 wheelchair move is free: only the wheelchair zeroes mpPerMove) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
-              <div className={`room-corner${inRoom && view.roomOnFire ? " alert" : inRoom && (view.roomTrapped || view.roomFairyRing) ? " trapped" : inRoom && !observer && you.alive && view.movement.mpPerMove === 0 ? " helped" : ""}`}>
+              <div className={`room-corner${inRoom && seen.roomOnFire ? " alert" : inRoom && (seen.roomTrapped || seen.roomFairyRing) ? " trapped" : inRoom && !selfless && you.alive && view.movement.mpPerMove === 0 ? " helped" : ""}`}>
                 {inRoom && (
                   <div className="room-title">
                     <div className="room-icons" role="status">
-                      {view.roomOnFire && (
+                      {camera && (
+                        <Hint label={t(($) => $.cameraWatch.through)}>
+                          <img src={CAMERA_ICON} alt={t(($) => $.cameraWatch.through)} />
+                        </Hint>
+                      )}
+                      {seen.roomOnFire && (
                         <Hint label={t(($) => $.roomList.onFire)}>
                           <img src={FIRE_ICON} alt={t(($) => $.roomList.onFire)} />
                         </Hint>
                       )}
-                      {view.roomTrapped && (
+                      {seen.roomTrapped && (
                         <Hint label={t(($) => $.roomList.trapped)}>
                           <img src={skillIcon("trapper")} alt={t(($) => $.roomList.trapped)} />
                         </Hint>
                       )}
-                      {view.roomFairyRing && (
+                      {seen.roomFairyRing && (
                         <Hint label={t(($) => $.roomList.fairyRing)}>
                           <img src={skillIcon("mycellium_spirit")} alt={t(($) => $.roomList.fairyRing)} />
                         </Hint>
                       )}
-                      {!observer && you.alive && view.movement.mpPerMove === 0 && (
+                      {!selfless && you.alive && view.movement.mpPerMove === 0 && (
                         <Hint label={t(($) => $.roomList.freeMove)}>
                           <img src={skillIcon("disabled")} alt={t(($) => $.roomList.freeMove)} />
                         </Hint>
                       )}
-                      {view.roomCeasefire !== null && (
-                        <Hint label={t(($) => $.roomList.ceasefire, { count: view.roomCeasefire })}>
-                          <img src={skillIcon("diplomacy")} alt={t(($) => $.roomList.ceasefire, { count: view.roomCeasefire })} />
+                      {seen.roomCeasefire !== null && (
+                        <Hint label={t(($) => $.roomList.ceasefire, { count: seen.roomCeasefire })}>
+                          <img src={skillIcon("diplomacy")} alt={t(($) => $.roomList.ceasefire, { count: seen.roomCeasefire })} />
                         </Hint>
                       )}
                     </div>
-                    <h2 id={roomTitleId}>{names.room(you.room)}</h2>
+                    <h2 id={roomTitleId}>{names.room(seenRoom)}</h2>
                   </div>
                 )}
                 <Minimap
@@ -886,15 +924,15 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
               </div>
             ) : !observer && mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
               <PeekBar
-                view={view}
+                view={onCamera ? seen : view}
                 target={target}
-                reachable={reachable}
+                reachable={seenReachable}
                 onAction={actStable}
                 onMove={moveStable}
                 onMore={openInspectPanel}
                 onKube={kube}
                 onSpawnBot={spawnBot}
-                onRenameItem={watching ? undefined : renameItemStable}
+                onRenameItem={watching || onCamera ? undefined : renameItemStable}
                 onAnnounce={readOnly || watching ? undefined : announceStable}
               />
             )}

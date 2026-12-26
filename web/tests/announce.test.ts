@@ -18,7 +18,7 @@ describe("freshIn", () => {
     const f = freshIn(null, view([entry({})], [msg(0)]));
     expect(f.log).toEqual([]);
     expect(f.chat).toEqual([]);
-    expect(f.seen).toEqual({ body: "p1", log: 1, chat: { global: 1 }, cycle: 1 });
+    expect(f.seen).toEqual({ body: "p1", log: 1, camera: null, chat: { global: 1 }, cycle: 1 });
   });
 
   it("returns only what came after, from this room or private to you", () => {

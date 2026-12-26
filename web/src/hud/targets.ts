@@ -96,9 +96,15 @@ export function nextInStack(view: PlayerView, selected: Target | null, action: A
   return [...stack.slice(at + 1), ...stack.slice(0, at)].find((i) => !busy.has(i.id)) ?? null;
 }
 
+/** Actions that name something but are done from your own panel, each with a picker of its own. */
+const OWN_PANEL_ACTIONS: ReadonlySet<Action["type"]> = new Set<Action["type"]>(["issue_mission", "premonition", "swap_character", "expo_plan", "watch"]);
+
 /** Actions aimed at this target: the ones you can do, then the ones you lack the AP or MP for (shown disabled). */
 export function optionsOn(view: PlayerView, target: Target): ActionOption[] {
-  return view.actions.filter((o) => aimedAt(view, o.action, target));
+  const on = view.actions.filter((o) => aimedAt(view, o.action, target));
+  // Stop watching comes first (#713): the phone's bar shows only what fits one row, and it is the way back to your room.
+  const stop = on.filter((o) => o.action.type === "stop_watching");
+  return stop.length > 0 ? [...stop, ...on.filter((o) => o.action.type !== "stop_watching")] : on;
 }
 
 /**
@@ -109,12 +115,12 @@ export function optionsOn(view: PlayerView, target: Target): ActionOption[] {
 function aimedAt(view: PlayerView, a: Action, target: Target): boolean {
   // Terminal actions are in the terminal's window. Take and drop are on the item's panel as well as the inventory's.
   if (actionInTerminal(a.type) || a.type === "ready") return false;
-  // Issue mission, Premonition and the swap-character cheat name a crewmate anywhere aboard: one button on your own panel opens a picker.
-  // Expo Plan names a skill and sectors: one button per skill on your own panel opens its sector picker.
   // An action through a door (Sneaky shower) sits on that door's panel, beside Go, which draws Move itself.
   const to = doorTo(a);
   if (to) return a.type !== "move" && target.kind === "door" && target.id === doorId(view.you.room, to);
-  if (a.type === "issue_mission" || a.type === "premonition" || a.type === "swap_character" || a.type === "expo_plan" || Object.keys(a).length === 1) return target.kind === "player" && target.id === view.you.id;
+  // Issue mission, Premonition and the swap-character cheat name a crewmate anywhere aboard: one button on your own panel opens a picker.
+  // Expo Plan names a skill and sectors, and Watch a room: each has a picker on your own panel too.
+  if (OWN_PANEL_ACTIONS.has(a.type) || Object.keys(a).length === 1) return target.kind === "player" && target.id === view.you.id;
   return sameTarget(namedTarget(a), target);
 }
 

@@ -1,4 +1,4 @@
-// The ships to watch, at /watch (#846): the running multiplayer ships at least four cycles old (`GET /api/watch`), each
+// The ships to watch, at /watch (#846): the running multiplayer ships at least eight cycles old (`GET /api/watch`), each
 // with its language and its day as spectators see it. No player is named here.
 
 import type { WatchableShipsResponse } from "@mush2/shared";

@@ -31,6 +31,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { collapseCoup, CoupDialog } from "./CoupDialog.tsx";
+import { collapseWatch, WatchDialog } from "./WatchDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
@@ -104,6 +105,7 @@ export const InspectPanel = memo(function InspectPanel({
   };
   const [throwingOut, setThrowingOut] = useState(false);
   const [couping, setCouping] = useState(false);
+  const [choosingCamera, setChoosingCamera] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
@@ -114,7 +116,8 @@ export const InspectPanel = memo(function InspectPanel({
   const canReportPlayer = reportActions !== null && resolved?.kind === "player" && !resolved.person.isBot && reportActions.canReportPlayer(resolved.person.id);
   const { options: afterThrowOut, throwOut } = collapseThrowOut(optionsOn(view, target));
   const { options: afterCoup, coups } = collapseCoup(afterThrowOut);
-  const { options, picks } = collapsePickers(afterCoup);
+  const { options: afterWatch, watch } = collapseWatch(afterCoup);
+  const { options, picks } = collapsePickers(afterWatch);
   // A printed document's Read (#394) is client-only, so it is not one of the options, but it sits with them.
   const doc = resolved?.kind === "item" ? resolved.item.document : undefined;
   // The Superkube's Open (#170) is a cheat, not an action, so it isn't one of the options either.
@@ -237,6 +240,8 @@ export const InspectPanel = memo(function InspectPanel({
                   ? () => setThrowingOut(true)
                 : o.action.type === "coup"
                   ? () => setCouping(true)
+                : o.action.type === "watch"
+                  ? () => setChoosingCamera(true)
                 : o.action.type === "tell_joke"
                   ? () => setJoking(o.action as TellJoke)
                 : o.action.type === "write_post_it"
@@ -263,6 +268,7 @@ export const InspectPanel = memo(function InspectPanel({
           onAction={onAction}
         />
       )}
+      <WatchDialog open={choosingCamera} view={view} options={watch} onClose={() => setChoosingCamera(false)} onAction={onAction} />
       <CoupDialog
         open={couping}
         view={view}

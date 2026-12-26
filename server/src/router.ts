@@ -106,6 +106,12 @@ Reply with exactly one line and nothing else:
 WAKE: <name>, <name>      at most ${ROUTER_MAX_WAKES} names, only from the "can wake" list
 WAKE: nobody`;
 
+/**
+ * Who a prompt says wrote `m`: `who` its sender is, or the camera a Watchman sent it through (#713). Nobody may learn
+ * whose words those are, a bot or its model provider included; the router's lines come straight from the state.
+ */
+export const chatSender = (m: Readonly<Pick<ChatMessage, "from" | "viaCamera">>, who: (id: PlayerId | null) => string): string => (m.viaCamera ? "a camera in the room" : who(m.from));
+
 /** The router prompt. Readers are listed by character only: no roles, stats or anything else hidden. */
 export function buildRouterPrompt(input: RouterInput): ChatTurn[] {
   const who = (id: PlayerId | null): string => {
@@ -118,7 +124,7 @@ export function buildRouterPrompt(input: RouterInput): ChatTurn[] {
     const notes = [given !== characterName(r.character) ? `given name ${given}` : "", ...titles].filter(Boolean).join(", ");
     return `- ${characterName(r.character)}${notes ? ` (${notes})` : ""}: ${r.candidate ? "AI, can wake" : r.isBot ? "AI" : "person"}`; // i18n-ignore: model prompt text, not player-visible
   };
-  const line = (m: ChatMessage): string => `<chat>${who(m.from)}: ${quote(m.text)}</chat>`;
+  const line = (m: ChatMessage): string => `<chat>${chatSender(m, who)}: ${quote(m.text)}</chat>`;
   const lines = [
     `Channel: ${input.channel}.`,
     "Who reads it:",
@@ -127,7 +133,7 @@ export function buildRouterPrompt(input: RouterInput): ChatTurn[] {
     "Earlier lines (oldest first):",
     ...(input.recent.length ? input.recent.map(line) : ["none"]),
     "",
-    `New message, from ${who(input.message.from)}:`,
+    `New message, from ${chatSender(input.message, who)}:`,
     line(input.message),
   ];
   return [

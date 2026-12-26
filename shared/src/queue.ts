@@ -23,6 +23,7 @@ import { getUp } from "./actions/lie_down.ts";
 import { applyAction, canAct, performAction } from "./rules.ts";
 import { standUp } from "./spot.ts";
 import { isComatose } from "./statuses.ts";
+import { stopWatching } from "./watching.ts";
 import type { Action, GameState, PlayerId, PlayerState, QueuedAction } from "./types.ts";
 
 /** A player asks to act: an untimed action happens now; a timed one starts if they are idle, or waits its turn. */
@@ -39,6 +40,7 @@ export function queueAction(state: GameState, playerId: PlayerId, action: Action
   const next = cloneState(state);
   const actor = findPlayer(next, playerId)!;
   if (action.type !== "lie_down" && action.type !== "get_up") getUp(actor);
+  if (def.endsWatching) stopWatching(actor);
   const visibility = actionVisibility(action.type, actor, actionItemType(next.items, action));
   standUp(actor, { visibility });
   endAccommodationToAct(next, actor, action, visibility);

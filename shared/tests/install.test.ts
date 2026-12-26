@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import { CAMERA_EQUIPMENT, cameraEquipmentId } from "../src/equipment.ts";
-import { hasCamera, logCovert } from "../src/log.ts";
+import { CAMERA_EQUIPMENT, cameraEquipmentId, hasCamera } from "../src/equipment.ts";
+import { logCovert } from "../src/log.ts";
 import { inCraft } from "../src/patrol.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";

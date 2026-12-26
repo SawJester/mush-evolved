@@ -4,7 +4,10 @@
 
 import {
   type ActionResult,
+  applyAction,
   baseLineup,
+  CAMERA_EQUIPMENT,
+  cameraEquipmentId,
   type ChannelId,
   createChannel,
   createGame,
@@ -67,7 +70,24 @@ function build(): GameState {
   return state;
 }
 
+/** The human as a Watchman (#713) with cameras in every room, one broken; and watching one with people and chat in it. */
+function cameras(from: GameState): { watchman: PlayerView; watching: PlayerView } {
+  const state = structuredClone(from);
+  const away = "REFECTORY";
+  state.players.find((p) => p.id === HUMAN)!.skills = ["watchman"];
+  for (const id of ["p6", "p7"]) state.players.find((p) => p.id === id)!.room = away;
+  for (const room of Object.keys(state.config.rooms)) {
+    const here = (state.equipment[room] ??= []);
+    if (!here.some((e) => e.type === CAMERA_EQUIPMENT)) here.push({ id: cameraEquipmentId(room), type: CAMERA_EQUIPMENT });
+    if (room === "COMMAND_CENTER") here.find((e) => e.type === CAMERA_EQUIPMENT)!.broken = true;
+  }
+  let on = ok(applyAction(state, HUMAN, { type: "watch", room: away }));
+  for (const by of ["p6", HUMAN, "p7", HUMAN]) on = ok(sendChat(on, by, roomChannel(away), LINES[1]!));
+  for (const line of on.chat) line.at ??= NOW - 5 * 60_000;
+  return { watchman: viewFor(state, HUMAN), watching: viewFor(on, HUMAN) };
+}
+
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+  return { ...cameras(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }

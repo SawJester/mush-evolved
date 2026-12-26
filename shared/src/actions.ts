@@ -109,6 +109,7 @@ import { BecomeGeniusAction } from "./actions/become_genius.ts";
 import { BecomeDeterminedAction } from "./actions/become_determined.ts";
 import { CeasefireAction } from "./actions/ceasefire.ts";
 import { EndCeasefireAction } from "./actions/end_ceasefire.ts";
+import { StopWatchingAction, WatchAction } from "./actions/watch.ts";
 import { ReadBookAction } from "./actions/read_book.ts";
 import { TearAction } from "./actions/tear.ts";
 import { PrintListAction } from "./actions/print_list.ts";
@@ -173,6 +174,8 @@ export interface ActionDef<A extends Action> {
   tagsFor(state: Readonly<GameState>, action: A): readonly ActionTag[];
   /** Whether it takes time and goes through the queue (queue.ts), or happens at once. */
   readonly timed: boolean;
+  /** Whether doing it ends the actor's watching through a camera (`Action.endsWatching`). */
+  readonly endsWatching: boolean;
   /** Whether it goes in the actor's action history (history.ts). */
   readonly recorded: boolean;
   /** Whether it is done in a terminal's window (web TerminalDialog) rather than from the inspect panel. */
@@ -365,6 +368,8 @@ const REGISTRY = {
   become_determined: new BecomeDeterminedAction(),
   ceasefire: new CeasefireAction(),
   end_ceasefire: new EndCeasefireAction(),
+  watch: new WatchAction(),
+  stop_watching: new StopWatchingAction(),
   read_book: new ReadBookAction(),
   tear: new TearAction(),
   write_post_it: new WritePostItAction(),

@@ -51,6 +51,7 @@ import type {
   PlayerGlory,
   DeathCutoff,
   RadioHack,
+  Watching,
   ChatMessage,
   ChatOutbox,
   ChatThread,
@@ -420,6 +421,11 @@ export function normalizeRadioHack(raw: Partial<RadioHack>): RadioHack {
   return stripUndefined<RadioHack>({ target: need(raw, "target", t), chatSeq: dict(need(raw, "chatSeq", t)) });
 }
 
+export function normalizeWatching(raw: Partial<Watching>): Watching {
+  const t = "Watching";
+  return stripUndefined<Watching>({ from: need(raw, "from", t), room: need(raw, "room", t), seen: need(raw, "seen", t) });
+}
+
 export function normalizeDeathCutoff(raw: Partial<DeathCutoff>): DeathCutoff {
   const t = "DeathCutoff";
   return stripUndefined<DeathCutoff>({ room: need(raw, "room", t), log: need(raw, "log", t), chat: need(raw, "chat", t) });
@@ -528,6 +534,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     chatMentions: opt(raw.chatMentions, dict),
     everyoneCycle: raw.everyoneCycle,
     radioHack: opt(raw.radioHack, normalizeRadioHack),
+    watching: opt(raw.watching, normalizeWatching),
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),
@@ -626,6 +633,7 @@ export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
     at: raw.at,
     channel: need(raw, "channel", t),
     from: need(raw, "from", t),
+    viaCamera: raw.viaCamera,
     isBot: need(raw, "isBot", t),
     text: need(raw, "text", t),
     system: opt(raw.system, normalizeSystemMessage),

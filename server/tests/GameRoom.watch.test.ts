@@ -1,5 +1,5 @@
 // A dead Mush watching a living Mush teammate (#514): the room side, headless.
-import { CHAT_PAGE, GRAVEYARD_CHANNEL, swapMinds, type GameServerMessage, type GameState } from "@mush2/shared";
+import { CAMERA_EQUIPMENT, cameraEquipmentId, CHAT_PAGE, GRAVEYARD_CHANNEL, roomChannel, swapMinds, type GameServerMessage, type GameState } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
 import { ChatReads } from "../src/chatReads.ts";
 import { FakeServer, FakeStorage } from "../src/testing/fakes.ts";
@@ -117,6 +117,34 @@ describe("watching a teammate (#514)", () => {
     await send(room, dead, { type: "chatPage", channel: GRAVEYARD_CHANNEL, page: 0 });
     const page = dead.messages<GameServerMessage>().filter((m) => m.type === "chatPage").at(-1);
     expect(page && page.type === "chatPage" && page.messages.map((m) => m.text)).toEqual(["grave note"]);
+  });
+
+  it("shows nothing of the room the teammate watches through a camera: no view, page, search or export (#713)", async () => {
+    const { room, game } = await ship();
+    const [away, home] = ["REFECTORY", "LABORATORY"];
+    player(game, "p0").room = "BRIDGE";
+    player(game, "p1").room = home!;
+    player(game, "p2").room = away!;
+    player(game, "p1").skills = ["watchman"];
+    for (const r of [home!, away!]) (game.equipment[r] ??= []).push({ id: cameraEquipmentId(r), type: CAMERA_EQUIPMENT });
+    const [dead, mate, other] = [await connected(room, "tok0"), await connected(room, "tok1"), await connected(room, "tok2")];
+    await send(room, mate, { type: "action", action: { type: "watch", room: away! } });
+    expect(lastView(mate).watching?.room).toBe(away);
+    await send(room, other, { type: "chat", channel: roomChannel(away!), text: "overheard needle" });
+    expect(lastView(mate).chat.some((m) => m.text === "overheard needle")).toBe(true);
+    await send(room, dead, { type: "watch", target: "p1" });
+    const channel = roomChannel(away!);
+    await send(room, dead, { type: "chatPage", channel, page: 0 });
+    await send(room, dead, { type: "chatSearch", query: "needle" });
+    await send(room, dead, { type: "chatExport", channel });
+    expect(lastView(dead).you.id).toBe("p1");
+    expect(lastView(dead).watching).toBeNull();
+    expect(JSON.stringify(dead.messages())).not.toContain("overheard");
+    // The Watchman's own page works, and their post there reaches the room signed by the camera.
+    await send(room, mate, { type: "chatPage", channel, page: 0 });
+    expect(JSON.stringify(mate.messages<GameServerMessage>().filter((m) => m.type === "chatPage"))).toContain("overheard");
+    await send(room, mate, { type: "chat", channel, text: "I see you" });
+    expect(lastView(other).chat.find((m) => m.text === "I see you")).toMatchObject({ from: null, viaCamera: true });
   });
 
   it("leaves out the teammate's channels when the watch ends during a search's last read (#835)", async () => {

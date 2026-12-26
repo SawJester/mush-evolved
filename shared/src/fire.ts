@@ -22,6 +22,7 @@ import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
 import { recordShipMax, recordShipMin, recordShipStat } from "./stats.ts";
 import type { GameState, ItemState, PlayerId, RoomId } from "./types.ts";
+import { stopWatching } from "./watching.ts";
 
 /** The Daedalus's own rooms: every room but the patrol ships' (incidents and fire stay aboard). */
 export const daedalusRooms = (state: Readonly<GameState>): RoomId[] => Object.keys(state.config.rooms).filter((room) => !inCraft(room) && room !== CHEAT_ROOM);
@@ -49,6 +50,8 @@ export function ignitePending(state: GameState): void {
 export function startFire(state: GameState, room: RoomId, by?: PlayerId): void {
   if (isOnFire(state, room)) return;
   state.fires.push(room);
+  // Danger where they stand ends a Watchman's watching (owner, 2026-12-25, #713).
+  for (const p of state.players) if (p.room === room) stopWatching(p);
   recordShipMax(state, "peak_simultaneous_fires", state.fires.length);
   if (by === undefined) delete state.fireBy[room];
   else {

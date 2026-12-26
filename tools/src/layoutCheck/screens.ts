@@ -12,7 +12,7 @@ export const CHANNEL_NAME = "Filler channel name";
 const TERMINAL = "Research lab";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 
@@ -91,6 +91,17 @@ export const SCREENS: Record<string, Screen> = {
       await panel(page, size, "Inspect");
     },
   },
+  // A Watchman (#713) picking a camera, then watching the room it is in.
+  "camera-picker": {
+    seat: "watchman",
+    open: async (page, size) => {
+      await panel(page, size, "Inspect");
+      await page.locator(".inspect-actions").getByRole("button", { name: /^Watch a camera/ }).click({ clickCount: 2 });
+      await page.locator(".watch-rooms").waitFor();
+    },
+  },
+  "camera-room": { seat: "watching", open: stay },
+  "camera-tab": tab("Room log", "watching"),
   "tab-room": tab("Room log"),
   "tab-announcements": tab("Announcements"),
   "tab-global": tab("Global chat"),

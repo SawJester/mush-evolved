@@ -1118,7 +1118,7 @@
   "watchList": {
     "navLink": "Observer",
     "heading": "Observer un vaisseau",
-    "about": "Les vaisseaux en cours, avec quatre cycles de retard.",
+    "about": "Les vaisseaux en cours, avec huit cycles de retard.",
     "loading": "Chargement des vaisseaux…",
     "error": "Impossible de charger les vaisseaux.",
     "empty": "Aucun vaisseau à observer pour le moment.",

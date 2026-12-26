@@ -21,6 +21,7 @@ import { shareTrade } from "./sharedTrades.ts";
 import { postPlan } from "./plans.ts";
 import { renameItem } from "./rename.ts";
 import { pruneReports } from "./reports.ts";
+import { settleWatching } from "./watching.ts";
 import { inactivate, seen } from "./inactivity.ts";
 import { quarantine } from "./quarantine.ts";
 import { retireGame } from "./victory.ts";
@@ -112,7 +113,8 @@ export function startGame(setup: GameSetup): GameState {
 export function applyInput(state: GameState, input: Input): ActionResult {
   const result = applyInputOnly(state, input);
   // Reports last until their problem is fixed, however it got fixed (reports.ts, #444).
-  return result.ok ? { ok: true, state: pruneReports(result.state) } : result;
+  // A Watchman's watching ends when they left their room or a camera went, however that happened (watching.ts, #713).
+  return result.ok ? { ok: true, state: settleWatching(pruneReports(result.state)) } : result;
 }
 
 function applyInputOnly(state: GameState, input: Input): ActionResult {

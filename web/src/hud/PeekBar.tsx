@@ -12,6 +12,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { collapseCoup, CoupDialog } from "./CoupDialog.tsx";
+import { collapseWatch, WatchDialog } from "./WatchDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
@@ -78,6 +79,7 @@ export const PeekBar = memo(function PeekBar({
   };
   const [throwingOut, setThrowingOut] = useState(false);
   const [couping, setCouping] = useState(false);
+  const [choosingCamera, setChoosingCamera] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
@@ -119,7 +121,8 @@ export const PeekBar = memo(function PeekBar({
     optionsOn(view, target).filter((o) => o.action.type !== "examine"),
   );
   const { options: afterCoup, coups } = collapseCoup(afterThrowOut);
-  const { options: peekOptions, picks } = collapsePickers(afterCoup);
+  const { options: afterWatch, watch } = collapseWatch(afterCoup);
+  const { options: peekOptions, picks } = collapsePickers(afterWatch);
   const canRename =
     onRenameItem !== undefined &&
     resolved.kind === "item" &&
@@ -164,6 +167,8 @@ export const PeekBar = memo(function PeekBar({
                 ? () => setThrowingOut(true)
               : o.action.type === "coup"
                 ? () => setCouping(true)
+              : o.action.type === "watch"
+                ? () => setChoosingCamera(true)
               : o.action.type === "tell_joke"
                 ? () => setJoking(o.action as TellJoke)
               : o.action.type === "write_post_it"
@@ -186,6 +191,7 @@ export const PeekBar = memo(function PeekBar({
         onClose={() => setThrowingOut(false)}
         onAction={onAction}
       />
+      <WatchDialog open={choosingCamera} view={view} options={watch} onClose={() => setChoosingCamera(false)} onAction={onAction} />
       <CoupDialog
         open={couping}
         view={view}
@@ -305,6 +311,8 @@ function useOneRow() {
     mark();
     const observer = new ResizeObserver(mark);
     observer.observe(row);
+    // A button widens once its font and icons load, which can push it (or the next one) off the row.
+    for (const b of row.children) observer.observe(b);
     return () => observer.disconnect();
   });
   return [ref, clipped] as const;

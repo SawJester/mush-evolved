@@ -13,7 +13,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isNeronMessage, NERON_MESSAGE_KEYS, type CharacterId } from "@mush2/shared";
-import { INFO_ICON, NERON_EYE_ICON, RECENT_ICON, WARNING_ICON, spriteStrip, standingSprite, standsOnStrip } from "../art/assets.ts";
+import { CAMERA_ICON, INFO_ICON, NERON_EYE_ICON, RECENT_ICON, WARNING_ICON, spriteStrip, standingSprite, standsOnStrip } from "../art/assets.ts";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
 import { RecencyStamp } from "./RecencyStamp.tsx";
 
@@ -120,6 +120,11 @@ export function CrewAvatar({ character }: { character: CharacterId | undefined }
   const url = useKeyedSprite(spriteStrip(character, "face"));
   if (!standsOnStrip(character)) return <div className="entry-avatar" style={standingSprite(character)} aria-hidden="true" />;
   return <div className="entry-avatar" style={{ backgroundImage: url ? `url(${url})` : undefined }} aria-hidden="true" />;
+}
+
+/** The room's camera, beside a message written through it (Watchman, #713). */
+export function CameraAvatar() {
+  return <img className="entry-camera" src={CAMERA_ICON} alt="" />;
 }
 
 export { isNeronMessage, NERON_MESSAGE_KEYS };

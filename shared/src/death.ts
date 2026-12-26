@@ -26,6 +26,7 @@ import { refreshTitles } from "./titles.ts";
 import { humanDied } from "./sanity.ts";
 import { allLivingInactive, endGame, mushWinOnDeath } from "./victory.ts";
 import type { ChannelId, GameState, PlayerState } from "./types.ts";
+import { stopWatching } from "./watching.ts";
 
 /**
  * How someone died (owner, 2026-11-11, #177), with upstream eMush's end-cause ids. The death messages carry it; the
@@ -200,6 +201,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   delete player.protectedBy;
   for (const other of state.players) if (other.protectedBy === player.id) delete other.protectedBy;
   delete player.hackedEquipment;
+  stopWatching(player);
   endHacksOnDeath(state, player); // Radio Piracy: theirs and any on them end (owner, 2026-11-18)
 
   for (const channel of state.channels.filter((c) => c.members.includes(player.id))) {
@@ -221,7 +223,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
     chat: state.chatSeq[roomChannel(player.room)] ?? 0,
   };
   // `pushLog` saw `player.alive === false` before `deathCutoff` was set, so count the death line if it is visible.
-  if (state.log.length > logCountBeforeDeath && seesLine(state.log.at(-1)!, player)) player.logSeen += 1;
+  if (state.log.length > logCountBeforeDeath && seesLine(state, state.log.at(-1)!, player)) player.logSeen += 1;
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
   // A trade has its own line, with the role like any death (owner, 2026-12-01).
   // A quarantine is always announced, BIOS or Defacer notwithstanding (owner, 2026-12-05, #616).

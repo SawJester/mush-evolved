@@ -59,23 +59,24 @@ export interface Placement {
 }
 
 /**
- * Places `people` (the dead are skipped) for a viewer in `here` (owner, 2026-12-22, #802). People in the viewer's own
+ * Places `people` (the dead are skipped) for a viewer who sees into `inSight` (owner, 2026-12-22, #802). People in the viewer's own
  * room are where they are; anyone else is where their iTrackie is, and only for a `tracking` viewer (one carrying an
  * iTrackie). A mismatch shows only when the viewer's own room proves it, so nothing here may depend on the real room of
- * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch.
+ * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch. `inSight` is every room the
+ * viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
  */
 export function placePeople(
   state: Readonly<GameState>,
   people: readonly Readonly<PlayerState>[],
-  viewer: { here: RoomId | undefined; actopi: boolean; tracking: boolean; allSeeing?: boolean },
+  viewer: { inSight: readonly RoomId[]; actopi: boolean; tracking: boolean; allSeeing?: boolean },
 ): Placement {
-  const { here, actopi, tracking, allSeeing = false } = viewer;
+  const { inSight, actopi, tracking, allSeeing = false } = viewer;
   const rooms = new Map<PlayerId, RoomId>();
   const unidentified: RoomId[] = [];
   const invalidMarkers: InvalidMarker[] = [];
   for (const p of people) {
     if (!p.alive) continue;
-    const present = p.room === here;
+    const present = inSight.includes(p.room);
     if (present || allSeeing) rooms.set(p.id, p.room);
     const marker = tracking || allSeeing ? iTrackieRoom(state, p) : undefined;
     // In space (#390) nobody is shown anywhere.
@@ -83,8 +84,8 @@ export function placePeople(
     const onMap = !isLostPlace(marker);
     if (allSeeing) {
       if (onMap && marker !== p.room) invalidMarkers.push({ room: marker, character: p.character });
-    } else if (marker === here) {
-      if (!present) invalidMarkers.push({ room: marker, ...(actopi && { character: p.character }) });
+    } else if (inSight.includes(marker)) {
+      if (marker !== p.room) invalidMarkers.push({ room: marker, ...(actopi && { character: p.character }) });
     } else if (!actopi) {
       // Never a hint that its owner is in your room: that would say whose it is. A lost player's place names them, and
       // `lost` already says who and where.
@@ -209,13 +210,15 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
 
 /**
  * Strips server-only log fields (`maskedActor`, `defaced`, `actor`, `privateSeq`), hides co-recipients of private
- * lines, marks `own` for the actor, and drops move directions unless `reader` is a Tracker (`moveLineFor`).
+ * lines, marks `own` for the actor, and drops move directions unless `reader` is a Tracker (`moveLineFor`) or
+ * `tracked` (a line of the room they watch through a camera, seen as a Tracker sees it, #713).
  * Pass `null` for a plain public observer (no Tracker skill, no private lines, never `own`).
  */
-export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null): LogEntry {
+export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null, tracked = false): LogEntry {
   const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
   if (!reader) return moveLineFor(visible, null);
   const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[reader.id] ?? 0);
   const own = actor === reader.id ? { own: true as const } : {};
-  return moveLineFor(visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [reader.id], ...own }, reader);
+  const line = visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [reader.id], ...own };
+  return tracked ? line : moveLineFor(line, reader);
 }

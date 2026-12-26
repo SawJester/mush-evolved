@@ -106,7 +106,7 @@ export const MODEL_PROVIDERS = ["openrouter"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
 // Game room ("game-room" party). The seat token goes in the connection URL (?token=). With `?spectate=1` instead, the
-// connection is a spectator's (#845, server/src/spectatorFeed.ts): no seat, the ship's public room view four cycles
+// connection is a spectator's (#845, server/src/spectatorFeed.ts): no seat, the ship's public room view eight cycles
 // late, and only a ping, `resync` and `chatPage` are accepted (anything else is `spectator_read_only`).
 export type GameClientMessage =
   | { type: "action"; action: Action }

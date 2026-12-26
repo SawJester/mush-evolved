@@ -8,7 +8,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chatPageOf, jsonEqual, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
+import { chatPageOf, jsonEqual, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type RoomId, type SeqRange } from "@mush2/shared";
 import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -249,6 +249,36 @@ function ModeChips({
       {chip("room")}
       {chip("mine")}
       {chip("both")}
+    </ToggleGroup>
+  );
+}
+
+/**
+ * Which room the Room tab shows while you watch another through its camera (Watchman, #713): that one or your own, each
+ * with its unread count. Drawn like the mode chips, above them.
+ */
+export function RoomSwitch({ rooms, shown, onShow }: { rooms: readonly { room: RoomId; label: string; unread: number }[]; shown: RoomId; onShow: (room: RoomId) => void }) {
+  const { t } = useTranslation();
+  return (
+    <ToggleGroup
+      className="log-chips log-rooms"
+      aria-label={t(($) => $.cameraWatch.rooms)}
+      value={[shown]}
+      onValueChange={(chips) => {
+        const next = rooms.find((r) => r.room === chips[0]);
+        if (next) onShow(next.room);
+      }}
+    >
+      {rooms.map(({ room, label, unread }) => (
+        <Toggle key={room} value={room} className="log-chip" aria-label={unread > 0 ? t(($) => $.itrackie.unreadTab, { name: label, count: unread }) : label}>
+          <span className="log-chip-label">{label}</span>
+          {unread > 0 && (
+            <span className="log-chip-count" aria-hidden="true">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </Toggle>
+      ))}
     </ToggleGroup>
   );
 }

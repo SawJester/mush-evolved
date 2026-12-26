@@ -16,13 +16,14 @@
 import type { ActionVisibility } from "./actions/action.ts";
 import type { CharacterId } from "./characters.ts";
 import { inRanges, withSeq } from "./chat.ts";
-import { CAMERA_EQUIPMENT } from "./equipment.ts";
+import { CAMERA_EQUIPMENT, hasCamera } from "./equipment.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import type { GameState, LogEntry, LogLevel, LogParams, PlayerId, PlayerState, RoomId } from "./types.ts";
 import { DELOGGED_KEY, SOMEONE } from "./logSentinels.ts";
+import { perceives } from "./watching.ts";
 
 export { DELOGGED_KEY, SOMEONE };
 
@@ -62,7 +63,11 @@ export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "
   state.log.push(line);
   for (const p of state.players) {
     if (isComatose(p)) p.missedLogs = withSeq(p.missedLogs ?? [], line.id);
-    else if (seesLine(line, p)) p.logSeen += 1;
+    else if (seesLine(state, line, p)) {
+      // Counted apart: a watched room's count goes when the watching does, and others may see `logSeen` (spectatorView.ts).
+      if (p.watching && line.visibleTo === "all" && line.room !== undefined && line.room !== p.room) p.watching.seen += 1;
+      else p.logSeen += 1;
+    }
   }
 }
 
@@ -95,13 +100,14 @@ export function endDefacing(state: GameState): void {
 }
 
 /**
- * Whether `you` see `e` at all, window aside: the room's public history while you are in it, every line private to
+ * Whether `you` see `e` at all, window aside: the public history of the rooms you perceive, every line private to
  * you, and the ship-wide lines. The dead keep ship-wide public lines plus their death room's public lines and their
  * own private lines up to the moment of death (`deathCutoff`, owner 2026-12-05, #605).
  */
 export function seesLine(
+  state: Readonly<GameState>,
   e: Readonly<LogEntry>,
-  you: Readonly<Pick<PlayerState, "id" | "alive" | "room" | "statusCycles" | "missedLogs" | "deathCutoff">>,
+  you: Readonly<PlayerState>,
 ): boolean {
   if (isComatose(you) || inRanges(you.missedLogs, e.id)) return false;
   if (!you.alive) {
@@ -110,7 +116,7 @@ export function seesLine(
     if (!cutoff || e.id >= cutoff.log) return false;
     return e.visibleTo === "all" ? e.room === cutoff.room : e.visibleTo.includes(you.id);
   }
-  return e.visibleTo === "all" ? e.room === undefined || e.room === you.room : e.visibleTo.includes(you.id);
+  return e.visibleTo === "all" ? e.room === undefined || perceives(state, you, e.room) : e.visibleTo.includes(you.id);
 }
 
 /**
@@ -189,7 +195,7 @@ export function startLogSeen(state: GameState, p: PlayerState): void {
   let priv = 0;
   for (const e of state.log) {
     if (e.actor === p.id) delete e.actor;
-    if (seesLine(e, p) && inReaderWindow(state, e, window)) seen += 1;
+    if (seesLine(state, e, p) && inReaderWindow(state, e, window)) seen += 1;
     // Renumber private lines independent of current coma so pre-coma lines keep monotonic seqs on waking up.
     if (e.visibleTo !== "all" && p.alive && !inRanges(p.missedLogs, e.id) && e.visibleTo.includes(p.id)) {
       e.privateSeq = { ...e.privateSeq, [p.id]: priv };
@@ -387,8 +393,4 @@ export function activitySeen(state: Readonly<GameState>, room: RoomId, visibilit
   // An Outcast's stealth is gone (anathema.ts): their covert and secret entries are public room history.
   if (actor?.outcastBy !== undefined && visibility !== "private") return true;
   return visibility === "public" || visibility === "secret" || (visibility === "covert" && hasCamera(state, room));
-}
-
-export function hasCamera(state: Readonly<GameState>, room: RoomId): boolean {
-  return (state.equipment[room] ?? []).some((e) => e.type === CAMERA_EQUIPMENT && !e.broken);
 }

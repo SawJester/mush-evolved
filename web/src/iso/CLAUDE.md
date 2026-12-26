@@ -13,6 +13,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   `neighborRooms` and `hitTest`). `placement.ts` re-exports the public names of the other three,
   so callers import everything from it; the three never import `placement.ts`, so there's no cycle.
   `shipLayout.ts` fetches the layout JSON and maps atlas sheets to image URLs.
+- One way in (#856): the rest of the client renders `RoomView` (`RoomView.tsx`) and never imports from `IsoRoom.tsx`. Its props are
+  `RoomViewProps` (`roomViewProps.ts`), in groups: `room`, `ship`, `you`, `camera`, `selection` and `on` (the callbacks).
+  `GameView` passes the groups inline, so they are new objects every render: `IsoRoom` unpacks them first, and a memo or effect
+  depends on the values, never on a group. A new prop goes in a group; one in `room` is frozen during a walk out unless it is in `RoomView`'s `LivePart`.
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
   pure and unit tested): each sprite's image frame, position, flips, animation, and its effect by
@@ -80,7 +84,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   "Begins" is read from the view's queue: at once if you were idle, otherwise when it shows up as
   `current` (timed) or leaves the queue with nothing under way (instant). Clearing the queue walks
   nowhere; a click on the floor afterwards still overrides.
-- Leaving a room (`LeavingRoom.tsx`): when the view's room changes before you've gone through the
+- Leaving a room (`RoomView.tsx`): when the view's room changes before you've gone through the
   door, the room view keeps showing the room you left, as last seen and with clicks ignored, until
   you stand in its doorway (`IsoRoom`'s `leaving`/`onLeft`); then it switches to the new room with
   you in the same doorway, seen from the other side.
