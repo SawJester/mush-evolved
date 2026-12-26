@@ -46,6 +46,7 @@ describe("damagedBy", () => {
   it("flashes nothing for armour-blocked hits and misses", () => {
     expect(hits(line("punchArmor", { name: "chun", target: "hua" }))).toEqual([]);
     expect(hits(line("punchMissed", { name: "chun", target: "hua" }))).toEqual([]);
+    expect(hits(line("punchFumbled", { name: "chun", target: "hua" }))).toEqual([]);
     expect(hits(line("attackArmor", { name: "chun", target: "hua", item: "blaster" }))).toEqual([]);
     expect(hits(line("BLASTER_FAILED_SHOT", { name: "chun", target: "hua", item: "blaster" }))).toEqual([]);
     expect(hits(line("hostileAttackArmor", { hostile: "pirate", hostileId: "hostile:1", target: "hua", item: "blaster" }))).toEqual([]);
@@ -74,7 +75,7 @@ describe("damagedBy", () => {
   });
 
   it("flashes a hostile's target", () => {
-    for (const key of ["hostilePunched", "hostilePunchCrit", "hostileBit"])
+    for (const key of ["hostilePunched", "hostilePunchCrit", "hostilePunchNose", "hostileBit"])
       expect(hits(line(key, { hostile: "pirate", hostileId: "hostile:1", target: "chun" }))).toEqual(["p2"]);
     expect(hits(line("hostileAttackHit", { hostile: "pirate", hostileId: "hostile:1", target: "chun", item: "blaster" }))).toEqual(["p2"]);
   });

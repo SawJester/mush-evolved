@@ -6,7 +6,7 @@ import { startCharges } from "./charges.ts";
 import { removeStatus } from "./statuses.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
-export const CHEATS = ["infiniteAp", "infiniteMp", "infiniteMorale", "infiniteHp", "infiniteSpores", "infiniteCharges", "instantActions", "noRelayPenalty", "freeHacking", "anySkill", "alwaysClean", "easyTravel", "invincible", "fastExpeditions", "swapCharacter"] as const;
+export const CHEATS = ["infiniteAp", "infiniteMp", "infiniteMorale", "infiniteHp", "infiniteSpores", "infiniteCharges", "unlimitedAbilities", "instantActions", "noRelayPenalty", "freeHacking", "anySkill", "alwaysClean", "easyTravel", "invincible", "fastExpeditions", "swapCharacter"] as const;
 export type Cheat = (typeof CHEATS)[number];
 
 /** Instant role switches (one-shot buttons, not toggles). */
@@ -19,6 +19,16 @@ export const isRoleCheat = (value: unknown): value is RoleCheat => ROLE_CHEATS.s
 export const CHEAT_SPORES = 99;
 
 export const isCheat = (value: unknown): value is Cheat => CHEATS.some((c) => c === value);
+
+/**
+ * The marks left by skill abilities that work once per game or once per day (per room for Snoop), which
+ * unlimitedAbilities clears. Limits that aren't one player's ability (the ship's daily spores, a drug per cycle) stay.
+ */
+const ABILITY_USES = [
+  "transferUsed", "epigeneticsUsed", "massMoulderingUsed", "fairyRingUsed", "apprenticeUsed", "geniusUsed", "ceasefireUsed",
+  "boringToday", "fertileToday", "doormanToday", "chitchatToday", "jokeToldToday", "interrogatedToday", "delogToday", "snoopedToday",
+  "determinedToday", "radioHackToday",
+] as const satisfies readonly (keyof PlayerState)[];
 
 /**
  * Where each cheat refills its stat to. Adding a cheat means adding it to
@@ -36,6 +46,9 @@ const REFILL: Record<Cheat, (p: PlayerState, state: GameState) => void> = {
       const full = startCharges(state.config, item.type);
       if (full !== undefined) item.charges = full;
     }
+  },
+  unlimitedAbilities: (p) => {
+    for (const use of ABILITY_USES) delete p[use];
   },
   instantActions: () => {}, // no stat to refill; queue.ts reads the flag
   noRelayPenalty: () => {}, // relay.ts reads the flag

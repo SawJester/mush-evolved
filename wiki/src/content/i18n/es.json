@@ -106,7 +106,7 @@
   "wiki.hit.injury.attacker": "Atacante: {{injury}}",
   "wiki.hit.injury.splash": "Todos los demás en la sala: {{injury}}",
   "wiki.hit.ifCharged": "(solo si está cargado)",
-  "wiki.hit.breakItems": "Objetos rotos al azar en la sala: {{count}}",
+  "wiki.hit.breakItems": "Objetos o equipos rotos al azar en la sala: {{count}}",
   "wiki.hit.selfDamage": "En cada acierto, el atacante pierde {{range}} :hp:.",
   "wiki.randomInjury": "herida al azar",
   "wiki.onMiss": "Al fallar",
@@ -203,5 +203,12 @@
   "wiki.col.threshold": "Solo con cordura por debajo de",
   "wiki.disorderTableDesc": "Un trastorno solo se puede desarrollar mientras la cordura de quien lo tiene esté por debajo de su umbral.",
   "wiki.otherSources.disease": "Esta tabla no indica todos los orígenes: algunas enfermedades también vienen del efecto de otra enfermedad o lesión o del ataque de una criatura.",
-  "wiki.otherSources.injury": "Esta tabla no indica todos los orígenes: algunas lesiones también vienen del efecto de otra enfermedad o lesión, del ataque de una criatura o de una acción concreta."
+  "wiki.otherSources.injury": "Esta tabla no indica todos los orígenes: algunas lesiones también vienen del efecto de otra enfermedad o lesión, del ataque de una criatura o de una acción concreta.",
+  "wiki.rooms": "Salas",
+  "wiki.allRooms": "Todas las salas",
+  "wiki.location": "Ubicación",
+  "wiki.doorsTo": "Puertas a",
+  "wiki.startEquipment": "Equipamiento al principio",
+  "wiki.startItems": "Objetos al principio",
+  "wiki.startsBroken": "con avería al empezar la partida"
 }

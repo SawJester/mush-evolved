@@ -1436,6 +1436,8 @@ export function normalizeFullView(raw: Partial<FullView>, overrides: ConfigOverr
     starts: orNull(need(raw, "starts", t), normalizeSeatStarts),
     // Absent in frames recorded before 2026-12-16 (fullView.ts).
     theList: raw.theList && { selectedAt: need(raw.theList, "selectedAt", t), printed: need(raw.theList, "printed", t) },
+    // Absent in frames recorded before 2026-12-25: their jukebox shows no song.
+    jukeboxSong: raw.jukeboxSong,
   });
 }
 

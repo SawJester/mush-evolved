@@ -37,6 +37,8 @@ export interface OutboxItem {
   id: string;
   channel: ChannelId;
   text: string;
+  /** When it was last sent (or sent again), by this device's clock. */
+  at: number;
   /** Radio Piracy target it was posted as. */
   as?: PlayerId | undefined;
   status: "pending" | "failed";
@@ -124,7 +126,7 @@ export function createChatOutbox(transport: Pick<GameTransport, "request" | "isO
 
   return {
     submit(channel, text, as) {
-      const e: Entry = { item: { id: newReqId(), channel, text, ...(as !== undefined && { as }), status: "pending" } };
+      const e: Entry = { item: { id: newReqId(), channel, text, at: Date.now(), ...(as !== undefined && { as }), status: "pending" } };
       entries.set(e.item.id, e);
       changed(channel);
       start(e);
@@ -135,7 +137,7 @@ export function createChatOutbox(transport: Pick<GameTransport, "request" | "isO
       // Moves to the back, as a new message would.
       entries.delete(id);
       entries.set(id, e);
-      update(e, { status: "pending", failure: undefined });
+      update(e, { status: "pending", failure: undefined, at: Date.now() });
       start(e);
     },
     edit(id) {

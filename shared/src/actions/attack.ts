@@ -4,17 +4,16 @@ import { CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM } from "../itemIds.ts";
 import { hasSkill, withoutSkill, type SkillId } from "../skills.ts";
 import type { StatId } from "../statIds.ts";
 import { dragFromBed } from "../bed.ts";
-import { breakItem } from "../breakage.ts";
+import { breakItem, breakRandomThings } from "../breakage.ts";
 import { alive, asHostile, asPlayer, canInjure, combatantArmor, combatantRoom, dropHeld, hurt, injure, kill, killerOf, loseAp, type Combatant } from "../combatant.ts";
 import { damage } from "../death.ts";
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
 import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
 import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
-import { ITEM_TYPES } from "../itemTypes.ts";
 import { itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, weaponOutcomeWeight } from "../modifiers.ts";
-import { pickWeighted, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "../rng.ts";
+import { pickWeighted, roll, rollFloat, rollInt, rollWeighted } from "../rng.ts";
 import type { DeepReadonly, WeaponOutcomeEffects, WeaponStats } from "../types/config.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
@@ -254,7 +253,7 @@ export function weaponInjuryPool(state: Readonly<GameState>, weapon: Readonly<It
 
 /**
  * Applies secondary combat outcome effects to the target, the splash or the attacker (backfire kill, splash damage, AP
- * loss, injuries, weapon drop/break/destroy, room item breakage). Every per-kind difference lives in `combatant.ts`:
+ * loss, injuries, weapon drop/break/destroy, breaking the room's items and equipment). Every per-kind difference lives in `combatant.ts`:
  * players take every effect, while hostiles skip injuries other than Stun, Cold Blooded stacks, death causes and stats.
  * Callers build `splash` as the room's living players followed by its hostiles (minus a hostile attacker).
  */
@@ -297,10 +296,7 @@ export function applyOutcomeEffects(
   if (effects.weaponEffect === "drop") dropHeld(state, hit.attacker, weapon);
   else if (effects.weaponEffect === "break") breakItem(state, weapon);
   else if (effects.weaponEffect === "destroy") removeItemIfPresent(state, weapon.id);
-  if (effects.breakRandomItems && effects.breakRandomItems > 0) {
-    const breakable = itemsIn(state, { kind: "room", id: room }).filter((i) => !i.broken && ITEM_TYPES[i.type]?.canBreak);
-    for (const item of rollShuffle(state, breakable).slice(0, effects.breakRandomItems)) breakItem(state, item);
-  }
+  if (effects.breakRandomItems) breakRandomThings(state, room, effects.breakRandomItems);
 }
 
 

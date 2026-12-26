@@ -90,6 +90,18 @@ describe("cheats", () => {
   });
 });
 
+describe("unlimitedAbilities", () => {
+  it("clears once-per-game and once-per-day marks when switched on, for that player only", () => {
+    const s = fresh();
+    for (const id of ["p0", "p1"]) Object.assign(player(s, id), { massMoulderingUsed: true, geniusUsed: true, interrogatedToday: true, snoopedToday: ["FRONT_STORAGE"] });
+    const r = cheat(s, "p0", "unlimitedAbilities");
+    for (const key of ["massMoulderingUsed", "geniusUsed", "interrogatedToday", "snoopedToday"]) {
+      expect(player(r, "p0")).not.toHaveProperty(key);
+      expect(player(r, "p1")).toHaveProperty(key);
+    }
+  });
+});
+
 describe("spores and role cheats", () => {
   const mushId = () => fresh().players.find((p) => p.role === "mush")!.id;
   const humanId = () => fresh().players.find((p) => p.role === "human")!.id;

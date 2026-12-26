@@ -328,7 +328,7 @@ describe("Navigation, Space Combat & Expeditions stats", () => {
 
 describe("Social, Chat, Combat & Security stats", () => {
   it("tracks chat_messages_total, jokes_told, comforts_given, damage_dealt_to_crew, humans_killed, mush_killed, hostiles_killed", () => {
-    let s = ship({ punch: { successChance: 1, effect: { damage: [20, 20] }, crit: { chance: 0 } } });
+    let s = ship({ punch: { successChance: 1, effect: { damage: [20, 20] }, crit: { chance: 0 }, nose: { chance: 0 } } });
     giveITrackies(s);
     const before = s;
     s = must(sendChat(s, "p1", "global", "Hello crew"));

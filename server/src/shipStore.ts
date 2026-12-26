@@ -36,6 +36,9 @@ export function endShipStatement(db: SqlDatabase, roomId: string): SqlStatement 
   return db.prepare("DELETE FROM ships WHERE room_id = ?").bind(roomId);
 }
 
+/** The most ships the public list asks: each is a call to its room, and a Worker request may make only so many. */
+const MAX_LISTED = 100;
+
 export class ShipStore {
   constructor(private db: SqlDatabase) {}
 
@@ -56,6 +59,18 @@ export class ShipStore {
   async roomIds(): Promise<string[]> {
     const { results } = await this.db.prepare("SELECT room_id AS roomId FROM ships").all<{ roomId: string }>();
     return results.map((r) => r.roomId);
+  }
+
+  /**
+   * Running multiplayer ships, newest first, for the public list (#846). Its own query, apart from the staff's
+   * `listMultiplayer`: only the room and the language, never an account, the seats or when it launched.
+   */
+  async listPublic(): Promise<{ id: string; language: LobbyLanguage | null }[]> {
+    const { results } = await this.db
+      .prepare("SELECT room_id AS id, language FROM ships WHERE single_player = 0 ORDER BY launched_at DESC, room_id DESC LIMIT ?")
+      .bind(MAX_LISTED)
+      .all<{ id: string; language: LobbyLanguage | null }>();
+    return results;
   }
 
   /**

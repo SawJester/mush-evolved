@@ -18,6 +18,7 @@ import { FeedScroller } from "./FeedScroller.tsx";
 import { useChatRange, type ChatRange } from "./chatRange.ts";
 import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
+import { continuesEntry } from "./continuesEntry.ts";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
@@ -76,6 +77,7 @@ function sameThread(a: ThreadProps, b: ThreadProps): boolean {
     jsonEqual(v.radioHack, w.radioHack) &&
     v.threads === w.threads &&
     sameRoster(v.players, w.players) &&
+    v.cycle === w.cycle &&
     v.you.id === w.you.id &&
     v.you.character === w.you.character
   );
@@ -176,6 +178,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
                   character={senderOf(view, m)}
                   mine={mine}
                   unread={unread(m)}
+                  continued={continuesEntry(messages[i - 1], m)}
                   canToggle={mine && enabled}
                   canStartThread={!!threadLinks && !thread && enabled}
                   threadId={thread?.id}
@@ -186,7 +189,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
               </Fragment>
             );
           })}
-          {unsent && <OutboxRows channel={channel} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
+          {unsent && <OutboxRows channel={channel} after={messages.at(-1)} me={view.you.id} cycle={view.cycle} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
         </ol>
         {readable && range.newer !== "ready" && <LoadStatus state={range.newer} />}
       </FeedScroller>
@@ -555,6 +558,7 @@ export function MessageEntry({
   seq,
   pos,
   unread = false,
+  continued = false,
   children,
 }: {
   /** The sender's character (`senderOf`); unused for the game's own messages. */
@@ -572,6 +576,8 @@ export function MessageEntry({
   pos?: string | undefined;
   /** Shows the unread icon (#513). */
   unread?: boolean;
+  /** Continues the entry above, from the same speaker (`continuesEntry`, #818). */
+  continued?: boolean;
   children?: ReactNode;
 }) {
   const reportActions = useReportActions();
@@ -653,6 +659,7 @@ export function MessageEntry({
       seq={seq}
       pos={pos}
       unread={unread}
+      continued={continued}
     >
       <Markdown text={m.text} onToggle={onToggle} />
       {children}
@@ -723,6 +730,7 @@ interface ChatRowProps {
   character: CharacterId | undefined;
   mine: boolean;
   unread: boolean;
+  continued: boolean;
   canToggle: boolean;
   canStartThread: boolean;
   threadId: ThreadId | undefined;
@@ -736,7 +744,7 @@ interface ChatRowProps {
  * view arrives as fresh JSON, so messages are compared by content: a move re-renders only rows that changed.
  */
 const ChatRow = memo(
-  function ChatRow({ message: m, character, mine, unread, canToggle, canStartThread, threadId, threadName, threadCount, actions }: ChatRowProps) {
+  function ChatRow({ message: m, character, mine, unread, continued, canToggle, canStartThread, threadId, threadName, threadCount, actions }: ChatRowProps) {
     const { t } = useTranslation();
     return (
       <MessageEntry
@@ -745,6 +753,7 @@ const ChatRow = memo(
         message={m}
         seq={m.seq}
         unread={unread}
+        continued={continued}
         onToggle={canToggle ? (line) => actions.toggle(m, line) : undefined}
         menu={{ onStartThread: canStartThread ? () => actions.start(m) : undefined }}
       >

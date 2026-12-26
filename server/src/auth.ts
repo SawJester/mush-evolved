@@ -16,6 +16,7 @@
 //   GET  /api/games/<id>/stats             one finished game's ship and seat stats (#568), in replayRoutes.ts
 //   GET  /api/games/<id>/end               what one finished game's ended post-game page shows (#792), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
+//   GET  /api/watch                        running multiplayer ships to watch (#846), in watchRoutes.ts
 //   GET  /api/profiles/<publicId>[/games]  a player's public profile and its finished games (#806), in profileRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
@@ -98,6 +99,7 @@ import {
   staffRevokeSanctionRoute,
 } from "./staffSanctionRoutes.ts";
 import { failure, logWarn } from "./log.ts";
+import { watchableShipsRoute } from "./watchRoutes.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Sessions last 30 days, renewed while in use. */
@@ -129,6 +131,8 @@ export interface AuthDeps {
   ships: ShipStore;
   /** Room IDs currently boarding in any lobby's pre-selection phase (#433). */
   boardingRooms?: () => Promise<ReadonlySet<string>>;
+  /** The delayed day of a ship to watch (#846, `GameRoom.spectatorDay`); null when nobody can watch it. */
+  spectatorDay?: (roomId: string) => Promise<number | null>;
   /** Force-ends a running multiplayer ship (#353, `GameRoom.staffRetire`). */
   retireShip?: (roomId: string, unreadable: boolean) => Promise<RoomRetireOutcome>;
   /** Lets each lobby forget a retired open ship at once (#353). */
@@ -557,6 +561,8 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     replayChunkRoute(c.req.param("id"), c.req.param("n"), c.req.header("Accept-Encoding") ?? null, replayDeps(c.req.raw, c.env)),
   )
   .all("/api/games/:id/replay/:n", methodNotAllowed)
+  .get("/api/watch", ({ env: { deps } }) => watchableShipsRoute({ ships: deps.ships, spectatorDay: deps.spectatorDay ?? (async () => null) }))
+  .all("/api/watch", methodNotAllowed)
   .get("/api/profiles/:publicId", (c) => profileRoute(c.req.param("publicId"), profileDeps(c.env)))
   .all("/api/profiles/:publicId", methodNotAllowed)
   .get("/api/profiles/:publicId/games", (c) =>

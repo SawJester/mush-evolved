@@ -4,9 +4,10 @@
 //
 // THIS MODULE SHOWS EVERY HIDDEN THING BY DESIGN. It runs only on a full view, which leaves the server only for an
 // ended game through the replay route (fullView.ts). Only the replay page may import it: Biome forbids it in
-// `server/src`, so no live view can ever be built from it. That is also why `Reveal` is its own type rather than new
-// optional fields on `PlayerView` (owner, 2026-11-05): the live game builds `PlayerView`, and a field there could one day
-// be filled by mistake.
+// `server/src`. The one exception is publicSpectator.ts (#844), which builds a running game's delayed public view from
+// `roomViewFor` with all-seeing off. `Reveal` is its own type rather than new optional fields on
+// `PlayerView` (owner, 2026-11-05) for the same reason: the live game builds `PlayerView`, and a field there could one
+// day be filled by mistake.
 //
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.

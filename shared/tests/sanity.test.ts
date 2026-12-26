@@ -96,7 +96,7 @@ describe("sanity", () => {
   });
 
   it("a fatal punch names its thrower as the killer", () => {
-    const s = ship({ ...base, punch: { ...base.punch, successChance: 1, crit: { chance: 0, damage: [2, 3] } } });
+    const s = ship({ ...base, punch: { ...base.punch, successChance: 1, crit: { chance: 0, damage: [2, 3] }, nose: { ...base.punch.nose, chance: 0 } } });
     player(s, "p1").hp = 1;
     const after = must(applyAction(s, "p0", { type: "punch", target: "p1" }));
     expect(player(after, "p1").alive).toBe(false);

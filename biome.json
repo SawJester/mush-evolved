@@ -190,6 +190,10 @@
 											"allSeeingItemView",
 											"allSeeingEquipmentView",
 											"roomViewFor",
+											"replayChatAccess",
+											"replayRoomChatAccess",
+											"replayChatPage",
+											"replayChatSearch",
 											"replayPlayerNames",
 											"OBSERVER_ID"
 										],

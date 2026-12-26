@@ -2,6 +2,7 @@
 // greenhouse floor as a list of `PlantStatusRow`s, and lets a living player with an iTrackie share an editable status snapshot to the Botany feature tab.
 
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { useDialogBack } from "./backButton.ts";
 import { SubmitError } from "./SubmitError.tsx";
 import {
   DEFAULT_CONFIG,
@@ -290,6 +291,7 @@ function SharePlantsForm({
   const [rows, setRows] = useState<SharedPlantRow[]>(() => initialRows.map((r) => ({ ...r })));
   const [text, setText] = useState("");
   const firstInput = useRef<HTMLTextAreaElement>(null);
+  useDialogBack(onBack);
   useEffect(() => firstInput.current?.focus(), []);
 
   const updateRow = (index: number, patch: Partial<SharedPlantRow>) => {

@@ -1,0 +1,31 @@
+---
+// The Rooms page (#850): the clickable map of the Daedalus, then every room by name as ordinary links (the easy way to
+// a small room on a phone), then any hand-written prose (src/content/prose/<lang>/rooms/rooms.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, wikiRoomUrl } from "@mush2/shared";
+import "../../../styles/generated.css";
+import Prose from "../../../components/Prose.astro";
+import ShipMap from "../../../components/ShipMap.astro";
+import { roomName, roomPages } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const rooms = roomPages.map(({ room }) => ({ room, name: roomName(lang, room) })).sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+<StarlightPage frontmatter={{ title: t("wiki.rooms"), tableOfContents: false }} headings={[{ depth: 2, slug: "all", text: t("wiki.allRooms") }]}>
+  <ShipMap lang={lang} />
+
+  <section>
+    <h2 id="all">{t("wiki.allRooms")}</h2>
+    <ul class="wiki-list wiki-rooms">
+      {rooms.map(({ room, name }) => <li><a href={wikiRoomUrl(lang, room)}>{name}</a></li>)}
+    </ul>
+  </section>
+
+  <Prose lang={lang} section="rooms" id="rooms" />
+</StarlightPage>

@@ -9,7 +9,7 @@ import type { Action, GameConfig, GameState, PlayerId } from "../src/types.ts";
 import { makeSeats, player, must, testConfig } from "./support.ts";
 
 const seats = makeSeats(3);
-const base = testConfig({ manualCycles: true, punch: { successChance: 1, effect: { damage: [2, 2] }, crit: { chance: 0 } } });
+const base = testConfig({ manualCycles: true, punch: { successChance: 1, effect: { damage: [2, 2] }, crit: { chance: 0 }, nose: { chance: 0 } } });
 const D = base.action.durationMs;
 const punch = (target: PlayerId): Action => ({ type: "punch", target });
 const bond = (target: PlayerId): Action => ({ type: "bond", target });

@@ -2,11 +2,10 @@
 // (desktop and 360px phone) that every visible pixelated HUD image renders each art pixel as a whole number of
 // device pixels, with no horizontal overflow. Starts Vite in-process and fakes the account, matchmaker and game room.
 
-import { resolve } from "node:path";
-import { createGame, DEFAULT_CONFIG, type GameServerMessage, viewFor } from "@mush2/shared";
+import { createGame, DEFAULT_CONFIG, viewFor } from "@mush2/shared";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
-import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fakeSite, startWeb, type Web } from "../../src/layoutCheck/fakeSite.ts";
 
 const STATE = createGame(
   [
@@ -19,57 +18,24 @@ const STATE = createGame(
 const HUMAN_ID = STATE.players.find((p) => p.role !== "mush")!.id;
 const VIEW = viewFor(STATE, HUMAN_ID);
 
-let vite: ViteDevServer;
+let web: Web;
 let browser: Browser;
-let url: string;
 
 beforeAll(async () => {
-  vite = await createServer({
-    root: resolve(import.meta.dirname, "../../../web"),
-    configFile: resolve(import.meta.dirname, "../../../web/vite.config.ts"),
-    logLevel: "silent",
-    server: { port: 0, hmr: false },
-  });
-  await vite.listen();
-  url = vite.resolvedUrls!.local[0]!.replace(/\/$/, "");
+  web = await startWeb();
   browser = await chromium.launch();
 }, 30_000);
 
 afterAll(async () => {
   await browser?.close();
-  await vite?.close();
+  await web?.close();
 });
 
 async function enterGame(options: BrowserContextOptions): Promise<Page> {
   const context = await browser.newContext(options);
-  await context.route("**/api/me", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        status: "signed_in",
-        account: { id: "acc_1", publicId: "0123456789abcdef01234567", displayName: "Alice", providers: ["google"], renameAllowedAt: null, aboard: true, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
-        singlePlayer: true,
-      }),
-    }),
-  );
-  await context.route("**/api/games*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ games: [], next: null }) }));
-  await context.route("**/parties/matchmaker/*", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ waiting: 1, seats: 16, taken: [], unclaimed: [], lineup: [] }) }),
-  );
-  await context.routeWebSocket(/\/parties\/matchmaker\//, (ws) => {
-    ws.onMessage((raw) => {
-      const msg = JSON.parse(String(raw)) as { type?: string };
-      if (msg.type === "queue" || msg.type === "resume" || msg.type === "singlePlayer") ws.send(JSON.stringify({ type: "matched", roomId: "ship-test", token: "tok-test" }));
-    });
-  });
-  await context.routeWebSocket(/\/parties\/game-room\//, (ws) => {
-    const msg: GameServerMessage = { type: "view", seq: 1, view: VIEW, cheatsAllowed: false, botSpawning: false, now: Date.now(), nextCycleAt: null, botsPaused: null };
-    ws.onMessage(() => {});
-    ws.send(JSON.stringify(msg));
-  });
+  await fakeSite(context, { view: VIEW, aboard: true });
   const page = await context.newPage();
-  await page.goto(`${url}/`);
+  await page.goto(`${web.url}/`);
   await page.getByRole("button", { name: /Resume/i }).click();
   await page.locator(".three-panel").waitFor({ timeout: 20_000 });
   await page.locator(".wake").waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});

@@ -1391,6 +1391,10 @@ button.blurred-vision {
   box-shadow: inset 3px 0 0 #d99400;
   padding-left: var(--space-2);
 }
+/* In a merged entry (#818) the band doesn't shift the row, so its bubble stays in line with the ones it is joined to. */
+.feed > li.entry.entry-mention:is(.entry-continued, :has(+ li.entry-continued)) {
+  padding-left: 0;
+}
 .announcement-dialog {
   width: min(32rem, calc(100vw - 2rem));
 }

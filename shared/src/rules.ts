@@ -122,6 +122,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   recordStat(next, actor, "mp_spent", moveMp);
   if (action.type !== "ready" && action.type !== "access") recordStat(next, actor, "actions_performed");
   const room = actor.room;
+  const mind = actor.mind;
   // Checked before `run()` so actions like `take` still see the item was on the room's shelf/floor (#473).
   const triggersTrap = willTriggerRoomTrap(next, actor, action);
   const run = () => {
@@ -184,6 +185,8 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   // A research, project or PILGRED this finished strikes out its task slots (plans.ts).
   strikeSlots(next);
   applyCheats(next, actor);
+  // A Transfer or character swap moved the player, and their cheats, to another body.
+  if (actor.mind !== mind) applyCheats(next, next.players.find((p) => p.mind === mind)!);
   if (cycleEndsByReady(next)) advanceCycle(next);
   return true;
 }

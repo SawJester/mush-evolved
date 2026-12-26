@@ -106,7 +106,7 @@
   "wiki.hit.injury.attacker": "Attaquant : {{injury}}",
   "wiki.hit.injury.splash": "Tous les autres dans la pièce : {{injury}}",
   "wiki.hit.ifCharged": "(seulement si chargé)",
-  "wiki.hit.breakItems": "Objets cassés au hasard dans la pièce : {{count}}",
+  "wiki.hit.breakItems": "Objets ou équipements cassés au hasard dans la pièce : {{count}}",
   "wiki.hit.selfDamage": "À chaque touche, l'attaquant perd {{range}} :hp:.",
   "wiki.randomInjury": "blessure au hasard",
   "wiki.onMiss": "En cas d'échec",
@@ -203,5 +203,12 @@
   "wiki.col.threshold": "Seulement sous une santé mentale de",
   "wiki.disorderTableDesc": "Un trouble ne peut être développé que tant que la santé mentale de son porteur est sous son seuil.",
   "wiki.otherSources.disease": "Ce tableau ne liste pas toutes les sources : certaines maladies viennent aussi de l'effet d'une autre maladie ou blessure ou de l'attaque d'une créature.",
-  "wiki.otherSources.injury": "Ce tableau ne liste pas toutes les sources : certaines blessures viennent aussi de l'effet d'une autre maladie ou blessure, de l'attaque d'une créature ou d'une action particulière."
+  "wiki.otherSources.injury": "Ce tableau ne liste pas toutes les sources : certaines blessures viennent aussi de l'effet d'une autre maladie ou blessure, de l'attaque d'une créature ou d'une action particulière.",
+  "wiki.rooms": "Pièces",
+  "wiki.allRooms": "Toutes les pièces",
+  "wiki.location": "Emplacement",
+  "wiki.doorsTo": "Portes vers",
+  "wiki.startEquipment": "Équipements au départ",
+  "wiki.startItems": "Objets au départ",
+  "wiki.startsBroken": "en panne au début de la partie"
 }

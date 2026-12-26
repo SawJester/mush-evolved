@@ -159,6 +159,10 @@
 .iso-badge-anchor.named {
   --name-height: 11px;
 }
+/* An all-seeing replay's Mush icon is taller than the name. */
+.iso-badge-anchor.with-role {
+  --name-height: 16px;
+}
 /* A given name (SceneOverlay), nearest the head. Small, with a dark edge: people on neighbouring cells stand only 8px
    apart vertically or 32px sideways, and their names must stay readable. */
 .overhead-name {
@@ -177,6 +181,16 @@
     0 0 2px #0a0e1e;
   transform: translateX(-50%);
   pointer-events: none;
+}
+/* The Mush icon, left of a Mush's name in an all-seeing replay (#824), at native size like the status icons. Out of the flow,
+   so the name stays centred over the head. */
+.overhead-role {
+  position: absolute;
+  right: calc(100% + 2px);
+  bottom: 0;
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
 }
 /* Status icons over a head (StatusBadges). Native 16px art inside .iso-zoom, which already scales by
    cssZoom(step, dpr) so each art pixel is a whole number of device pixels (#696); they bob gently so a

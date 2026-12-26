@@ -572,6 +572,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* The close button's height, so the row stays put when it comes and goes. */
+  min-height: calc(16px * var(--ui-art-1));
   margin-bottom: var(--space-2);
 }
 /* Keeps the close at the far right, whatever icons follow the name. */
@@ -690,7 +692,8 @@
 }
 
 /* Your carried items, always at the panel's bottom under a divider (InspectPanel's CarriedRow). One column per slot,
-   each at most a full tile and centred in the panel: narrow panels shrink the tiles rather than wrap them. Each slot is a size container, so
+   each at most a full tile and centred in the panel: narrow panels shrink the tiles rather than wrap them, by
+   whole --item-tile-steps so the art stays pixel-exact (hudPixels.ts; a column under one step is just filled). Each slot is a size container, so
    its face (sized off --tile) follows the column's width. */
 .inspect-carried {
   flex: none;
@@ -699,9 +702,14 @@
   padding: var(--space-2) 2px 2px;
   border-top: 1px solid var(--panel-rim);
   display: grid;
-  grid-template-columns: repeat(var(--slots), minmax(0, var(--item-tile)));
+  --gap: 6px;
+  --share: calc((100% - (var(--slots) - 1) * var(--gap)) / var(--slots));
+  grid-template-columns: repeat(
+    var(--slots),
+    min(var(--item-tile), max(round(down, var(--share), var(--item-tile-step)), min(var(--share), var(--item-tile-step))))
+  );
   justify-content: center;
-  gap: 6px;
+  gap: var(--gap);
 }
 .inspect-carried-slot {
   container-type: inline-size;

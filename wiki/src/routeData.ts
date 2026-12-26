@@ -2,8 +2,8 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { wikiDiseasesUrl, wikiLanguage, wikiPlantsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
-import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, skillName, skills } from "./game.ts";
+import { wikiDiseasesUrl, wikiLanguage, wikiPlantsUrl, wikiRoomsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, roomName, roomPages, skillName, skills } from "./game.ts";
 
 type Entry = { id: string; label: string };
 
@@ -30,6 +30,9 @@ export const onRequest = defineRouteMiddleware((context) => {
   const plants = wikiPlantsUrl(lang);
   items.entries.push({ type: "link", label: t("wiki.plants"), href: plants, isCurrent: path === plants, badge: undefined, attrs: {} });
   if (path === plants) items.collapsed = false;
+  const rooms = group(t("wiki.rooms"), "rooms", roomPages.map(({ slug, room }) => ({ id: slug, label: roomName(lang, room) })));
+  // The ship map sits on its own under Patch notes, the last of Starlight's own links (owner, 2026-12-25).
+  const map = wikiRoomsUrl(lang);
   // Each kind's overview page, first in its group, which it opens.
   const diseaseGroups = DISEASE_GROUPS.map(({ kind, label }) => {
     const g = group(t(label), "diseases", diseasePages.filter((id) => diseaseFacts(id).kind === kind).map((id) => ({ id, label: diseaseName(lang, id) })));
@@ -39,10 +42,12 @@ export const onRequest = defineRouteMiddleware((context) => {
     return g;
   });
   route.sidebar.push(
+    { type: "link", label: gameText(lang, "minimap.title")!, href: map, isCurrent: path === map, badge: undefined, attrs: {} },
     group(gameText(lang, "emotes.picker.categories.characters")!, "characters", characters.map((c) => ({ id: c.id, label: c.name }))),
     group(gameText(lang, "lobby.characterSkills")!, "skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
+    rooms,
     // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
     ...diseaseGroups,
   );

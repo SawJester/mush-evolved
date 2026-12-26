@@ -5,14 +5,12 @@
 
 import { addDisease } from "./diseases.ts";
 import { combatDamage } from "./modifiers.ts";
-import { breakItem } from "./breakage.ts";
+import { breakRandomThings } from "./breakage.ts";
 import { damage } from "./death.ts";
 import { daedalusRooms, startFire } from "./fire.ts";
 import { damageHostile } from "./hostiles.ts";
-import { ITEM_TYPES } from "./itemTypes.ts";
-import { itemsIn } from "./items.ts";
 import { logPublic } from "./log.ts";
-import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
+import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { containerRoom } from "./containerRoom.ts";
 import type { GameState, ItemState, RoomId } from "./types.ts";
 
@@ -26,7 +24,7 @@ const roomOf = (state: Readonly<GameState>, item: Readonly<ItemState>): RoomId |
  * skill changes them): everyone living in the room, the holder included, and every hostile there, takes their own roll
  * of the grenade's damage range (shifted by the outcome's deltas), and armor protects except on a critical. Of the
  * outcome's effects, those on the splash (injuries, splash damage) hit everyone in the room and
- * `breakRandomItems` breaks items on its floor (a shell among them goes off in turn); those on a thrower or the weapon
+ * `breakRandomItems` breaks items on its floor and its equipment (a shell among them goes off in turn); those on a thrower or the weapon
  * have nobody to apply to. Deaths are `injury`, like a tremor's. Then the room catches fire (aboard the Daedalus only).
  */
 export function shellExplodes(state: GameState, shell: Readonly<ItemState>): void {
@@ -59,9 +57,6 @@ export function shellExplodes(state: GameState, shell: Readonly<ItemState>): voi
       }
     }
   }
-  if (effects?.breakRandomItems) {
-    const breakable = itemsIn(state, { kind: "room", id: room }).filter((i) => !i.broken && ITEM_TYPES[i.type]?.canBreak);
-    for (const item of rollShuffle(state, breakable).slice(0, effects.breakRandomItems)) breakItem(state, item);
-  }
+  if (effects?.breakRandomItems) breakRandomThings(state, room, effects.breakRandomItems);
   if (daedalusRooms(state).includes(room)) startFire(state, room);
 }

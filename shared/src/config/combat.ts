@@ -1,11 +1,12 @@
-import { BARE_HANDS_OUTCOMES, BLASTER_OUTCOMES, GRENADE_OUTCOMES, KNIFE_OUTCOMES, STUN_GUN_OUTCOMES, STUN_STICK_OUTCOMES, LIZARO_JUNGLE_OUTCOMES, MISSILE_LAUNCHER_OUTCOMES, NATAMY_RIFLE_OUTCOMES, OLD_FAITHFUL_OUTCOMES } from "./weaponOutcomes.ts";
+import { BLASTER_OUTCOMES, GRENADE_OUTCOMES, KNIFE_OUTCOMES, STUN_GUN_OUTCOMES, STUN_STICK_OUTCOMES, LIZARO_JUNGLE_OUTCOMES, MISSILE_LAUNCHER_OUTCOMES, NATAMY_RIFLE_OUTCOMES, OLD_FAITHFUL_OUTCOMES } from "./weaponOutcomes.ts";
 import type { GameConfig } from "../types.ts";
 
 /** Fighting between crew: punches, weapons, armor and the skills that change them. Part of `DEFAULT_CONFIG` (config.ts). */
 export const COMBAT_CONFIG = {
   // Confirmed 2026-10-15: punch costs 1 AP, misses 40% of the time. Owner, 2026-10-24: damage is a uniform 1 to 2 (the wiki).
   // Confirmed 2026-10-16: the sturdy (Solid) skill adds 1 to punch damage.
-  punch: { cost: { ap: 1 }, effect: { damage: [1, 2], sturdyBonusDamage: 1, wrestlerBonusDamage: 2 }, crit: { chance: 0.2, damage: [2, 3] }, successChance: 0.6, inactiveTargetSuccessChance: 0.9, dirtyChance: 0.25 },
+  // Owner, 2026-12-25 (#238, the wiki): a second critical that can break the nose, and fumbles.
+  punch: { cost: { ap: 1 }, effect: { damage: [1, 2], sturdyBonusDamage: 1, wrestlerBonusDamage: 2 }, crit: { chance: 0.2, damage: [2, 3] }, nose: { chance: 0.2, injuryChance: 0.1 }, fumbleChance: 0.25, successChance: 0.6, inactiveTargetSuccessChance: 0.9, dirtyChance: 0.25 },
   // Owner, 2026-11-15: Wrestler and Solid can throw a roommate into an adjacent room through an unbroken door (2 AP, 1 AP on an inactive target).
   throwOut: { cost: { ap: 2, inactiveAp: 1 } },
   // Owner, 2026-10-18: Ian's Pacifist makes aggressive actions in his room cost 2 more AP, his own included.
@@ -29,7 +30,7 @@ export const COMBAT_CONFIG = {
   combatDamageFloor: 1,
   // Owner, 2026-10-22, from the English wiki: 1 AP to use any weapon, carried. Repair and dismantle chances the wiki
   // gives as "??" are 12%. Blaster 2-3 as listed; the rocket's "?-8" is 1-8 and its self-damage 1-4 (Claude's guess,
-  // accepted). The rocket is aimed at one roommate; its splash outcomes hit the room (owner, 2026-11-17). Charged weapons start full. Not built: crits, injuries, a dropped knife, breaking equipment, NERON's Core Peace.
+  // accepted). The rocket is aimed at one roommate; its splash outcomes hit the room (owner, 2026-11-17). Charged weapons start full. Not built: NERON's Core Peace.
   weapons: {
     cost: { ap: 1 },
     // Owner, 2026-12-04: every working gun regains 1 charge per cycle change, never above its max; broken guns don't.
@@ -54,8 +55,6 @@ export const COMBAT_CONFIG = {
       machine_gun: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 2, charges: 12, dirtyChance: 0, repairChance: 0.12, ...OLD_FAITHFUL_OUTCOMES },
       missile_launcher: { injuryPool: "explosive", gun: true, damage: [1, 8], accuracy: 0.5, expoStrength: 3, charges: 1, selfDamage: [1, 4], dirtyChance: 0, repairChance: 0.12, ...MISSILE_LAUNCHER_OUTCOMES },
       grenade: { injuryPool: "explosive", damage: [0, 10], accuracy: 1, expoStrength: 3, area: true, selfDamage: [0, 3], consumed: true, dirtyChance: 0, repairChance: null, ...GRENADE_OUTCOMES },
-      // Unarmed (not wired to an action yet).
-      bare_hands: { melee: true, damage: [1, 2], accuracy: 0.6, expoStrength: 0, dirtyChance: 0, repairChance: null, ...BARE_HANDS_OUTCOMES },
     },
   },
 } satisfies Partial<GameConfig>;

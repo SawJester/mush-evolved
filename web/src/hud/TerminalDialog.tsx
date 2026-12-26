@@ -49,6 +49,7 @@ import { CHECK_ICON, COLLAPSE_ICON, EXPAND_ICON, itemIcon, PILGRED_CARD, PROJECT
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import { ActionLabel } from "./ActionLabel.tsx";
+import { useDialogBack } from "./backButton.ts";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
@@ -112,6 +113,13 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
     setInventoryOpen(false);
   }
   const sackRef = useRef<HTMLButtonElement>(null);
+  const closeInventory = () => {
+    setInventoryOpen(false);
+    sackRef.current?.focus({ preventScroll: true });
+  };
+  // The phone's back button, as Escape: the inventory first, then the terminal (its inner screens add their own step).
+  useDialogBack(terminal ? onClose : null);
+  useDialogBack(terminal && inventoryOpen ? closeInventory : null);
   const inventoryRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (inventoryOpen) inventoryRef.current?.focus({ preventScroll: true });
@@ -161,8 +169,7 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
         if (open) return;
         // Escape shuts the inventory first, then the terminal.
         if (inventoryOpen && details.reason === "escape-key") {
-          setInventoryOpen(false);
-          sackRef.current?.focus({ preventScroll: true });
+          closeInventory();
           return;
         }
         onClose();
@@ -628,6 +635,7 @@ function SharePilgredForm({
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => inputRef.current?.focus(), []);
+  useDialogBack(onBack);
 
   return (
     <form

@@ -176,6 +176,7 @@
       "infiniteHp": "Points de vie infinis",
       "infiniteSpores": "Spores infinies (Mush)",
       "infiniteCharges": "Charges d’objets infinies",
+      "unlimitedAbilities": "Utilisations de compétences illimitées",
       "enableAll": "Activer tous les cheats ci-dessus",
       "disableAll": "Désactiver tous les cheats ci-dessus",
       "instantActions": "Actions instantanées",
@@ -1435,7 +1436,8 @@
     "title": "Vous avez perdu la vie",
     "body": "Vous pouvez encore lire le chat et parler avec les morts dans le Cimetière.",
     "bodyMush": "Vous pouvez encore lire le chat (y compris Mush) et parler avec les morts dans le Cimetière.",
-    "leave": "Vous restez à bord (Reprendre, au menu principal, vous ramène ici) jusqu'à ce que vous choisissiez Quitter le vaisseau dans les Paramètres."
+    "leave": "Vous restez à bord (Reprendre, au menu principal, vous ramène ici) jusqu'à ce que vous choisissiez Quitter le vaisseau dans les Paramètres.",
+    "watch": "Observer le vaisseau, avec quatre cycles de retard"
   },
   "watch": {
     "label": "Suivre un coéquipier",
@@ -2243,6 +2245,7 @@
     "historyRevealed": "Vous revoyez {{name}} faire quelque chose... « {{action}} ».",
     "historyNothing": "Rien à tirer sur {{name}}... Cette personne n'a sans doute rien fait depuis son réveil.",
     "punchCrit": "{{name}} a placé un magistral uppercut à {{target}}.",
+    "punchNose": "{{name}} met un formidable crochet du droit à {{target}}... qui repeint le mur avec son nez...",
     "punchArmor": "{{name}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "attackArmor": "{{name}} a attaqué {{target}} avec : {{item}}, mais ça n'a pas traversé ses protections.",
     "anathema": "{{name}} a jeté l'anathème sur {{target}}.",
@@ -2251,6 +2254,7 @@
     "fierySpeech": "{{name}} : « Secouez-vous un peu, bande de moules ! L'ennemi est à nos portes mais nous allons l'atomiser ! Le Mush ne nous aura pas. Nous l'écraserons comme un vulgaire champignon. Nous sommes les meilleurs, nous vaincrons ! »",
     "boringSpeech": "{{name}} : « Je vous ai déjà raconté le jour où... blablabla blablabla... et c'est là que j'ai... blablabla blablabla... et depuis ce jour-là... blablabla blablabla »",
     "punchMissed": "{{name}} tente de frapper {{target}} mais rate lamentablement.",
+    "punchFumbled": "{{name}} tente de frapper {{target}}, hélas son coup faiblard ne trouve que le mur... Aïe...",
     "attacked": "{{name}} a agressé {{target}} avec : {{item}}.",
     "attackMissed": "{{name}} a tenté d'agresser {{target}} avec : {{item}}, sans succès...",
     "attackedArea": "Ploc...ploc...ploc...pschhhhh... {{name}} se jette à couvert pendant que les autres regardent à leurs pieds ({{item}}). L'explosion souffle tout le monde !",
@@ -2379,11 +2383,6 @@
     "GRENADE_FAILURE_PLACEHOLDER": "{{name}} lance piteusement : {{item}} dans le tas... de matériel... Un peu d'entraînement n'aurait certainement pas été de trop...",
     "GRENADE_FAILURE_PLACEHOLDER_male": "{{name}} lance piteusement : {{item}} dans le tas... de matériel... Il aurait certainement dû s'entraîner avant...",
     "GRENADE_FAILURE_PLACEHOLDER_female": "{{name}} lance piteusement : {{item}} dans le tas... de matériel... Elle aurait certainement dû s'entraîner avant...",
-    "BARE_HANDS_SUCCESSFUL_HIT": "{{name}} met une droite à {{target}}.",
-    "BARE_HANDS_PLUS_1_DAMAGE": "{{name}} met une terrible beigne à {{target}}...",
-    "BARE_HANDS_TARGET_BURST_NOSE_TARGET_10_PERCENTS": "{{name}} met un formidable crochet du droit à {{target}}... qui repeint le mur avec son nez...",
-    "BARE_HANDS_FAILED_HIT": "{{name}} tente de frapper {{target}}, qui esquive habilement.",
-    "BARE_HANDS_FUMBLE": "{{name}} tente de frapper {{target}}, hélas son coup faiblard ne trouve que le mur... Aïe...",
     "spiked": "{{name}} se rapproche de {{target}} d'un air menaçant... et a discrètement poinçonné {{target}} !",
     "spiked_male": "{{name}} s'est rapproché de {{target}} avec un air de prédateur... et a discrètement poinçonné {{target}} !",
     "spiked_female": "{{name}} s'est rapprochée de {{target}} avec un regard de prédatrice... et a discrètement poinçonné {{target}} !",
@@ -2690,6 +2689,7 @@
     "punchedHostile": "{{name}} met une droite à {{hostile}}.",
     "punchCritHostile": "{{name}} a placé un magistral uppercut à {{hostile}}.",
     "punchMissedHostile": "{{name}} tente de frapper {{hostile}} mais rate lamentablement.",
+    "punchFumbledHostile": "{{name}} tente de frapper {{hostile}}, hélas son coup faiblard ne trouve que le mur... Aïe...",
     "attackedHostile": "{{name}} a agressé {{hostile}} avec : {{item}}.",
     "attackMissedHostile": "{{name}} a tenté d'agresser {{hostile}} avec : {{item}}, sans succès...",
     "threwOutHostile": "{{name}} a fichu {{hostile}} à la porte, vers {{room}}. Du balai !",
@@ -2699,8 +2699,10 @@
     "hostileArrived": "{{hostile}} est entré depuis : {{room}}.",
     "hostilePunched": "{{hostile}} met une droite à {{target}}.",
     "hostilePunchCrit": "{{hostile}} a placé un magistral uppercut à {{target}}.",
+    "hostilePunchNose": "{{hostile}} met un formidable crochet du droit à {{target}}... qui repeint le mur avec son nez...",
     "hostilePunchArmor": "{{hostile}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "hostilePunchMissed": "{{hostile}} tente de frapper {{target}} mais rate lamentablement.",
+    "hostilePunchFumbled": "{{hostile}} tente de frapper {{target}}, hélas son coup faiblard ne trouve que le mur... Aïe...",
     "hostileAttackHit": "{{hostile}} attaque {{target}} avec : {{item}}.",
     "hostileAttackArmor": "{{hostile}} frappe {{target}} avec : {{item}}, mais ne trouve que ses protections.",
     "hostileAttackMissed": "{{hostile}} tente d'attaquer {{target}} avec : {{item}}, mais rate.",
@@ -4189,6 +4191,22 @@
       "9": "Palam pa palala..",
       "10": "Mah-na mah-na...",
       "11": "Génial pourri !"
+    }
+  },
+  "spectate": {
+    "delay": "Vous observez avec {{cycles}} cycles de retard ({{time}}).",
+    "tooYoung": "Ce vaisseau est trop récent pour être observé. Il pourra l'être quand il aura {{cycles}} cycles ({{time}}).",
+    "noRoom": "Aucune pièce ne réunit plusieurs joueurs pour le moment. La vue reviendra dès que ce sera le cas.",
+    "back": "Retour aux vaisseaux à observer",
+    "refused": {
+      "sign_in_required": "Connectez-vous pour observer ce vaisseau.",
+      "site_banned": "Votre compte est banni du site : vous ne pouvez pas observer de vaisseau.",
+      "aboard": "Vous jouez sur ce vaisseau : vous ne pouvez pas l'observer.",
+      "ended": "Cette partie est terminée.",
+      "stopped": "Ce vaisseau n'est pas en cours de partie : il n'y a rien à observer.",
+      "full": "Ce vaisseau a atteint son nombre maximal de spectateurs. Réessayez plus tard.",
+      "unavailable": "Impossible d'afficher le vaisseau pour le moment.",
+      "too_many_connections": "Trop de connexions sont ouvertes depuis votre réseau. Fermez un autre onglet, puis réessayez."
     }
   }
 }

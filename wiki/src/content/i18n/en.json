@@ -98,7 +98,7 @@
   "wiki.hit.injury.attacker": "Attacker: {{injury}}",
   "wiki.hit.injury.splash": "Everyone else in the room: {{injury}}",
   "wiki.hit.ifCharged": "(only if charged)",
-  "wiki.hit.breakItems": "Random items broken in the room: {{count}}",
+  "wiki.hit.breakItems": "Random items or equipment broken in the room: {{count}}",
   "wiki.hit.selfDamage": "On every hit, the attacker loses {{range}} :hp:.",
   "wiki.randomInjury": "random injury",
   "wiki.onMiss": "On a miss",
@@ -189,5 +189,12 @@
   "wiki.col.threshold": "Only gained below sanity",
   "wiki.disorderTableDesc": "A disorder can only be gained while its holder's sanity is below its threshold.",
   "wiki.otherSources.disease": "This table doesn't list every source: some diseases also come from another disease's or injury's effect or from a creature's attack.",
-  "wiki.otherSources.injury": "This table doesn't list every source: some injuries also come from another disease's or injury's effect, from a creature's attack or from a particular action."
+  "wiki.otherSources.injury": "This table doesn't list every source: some injuries also come from another disease's or injury's effect, from a creature's attack or from a particular action.",
+  "wiki.rooms": "Rooms",
+  "wiki.allRooms": "All rooms",
+  "wiki.location": "Location",
+  "wiki.doorsTo": "Doors to",
+  "wiki.startEquipment": "Equipment at the start",
+  "wiki.startItems": "Items at the start",
+  "wiki.startsBroken": "starts the game broken"
 }

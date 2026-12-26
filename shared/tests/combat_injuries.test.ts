@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import {
-  BARE_HANDS_OUTCOMES,
   BLASTER_OUTCOMES,
   GRENADE_OUTCOMES,
   KNIFE_OUTCOMES,
@@ -83,7 +82,6 @@ describe("combat injuries", () => {
       OLD_FAITHFUL_OUTCOMES,
       MISSILE_LAUNCHER_OUTCOMES,
       GRENADE_OUTCOMES,
-      BARE_HANDS_OUTCOMES,
       STUN_STICK_OUTCOMES,
     ];
     const outcomeInjuries = new Set<string>();

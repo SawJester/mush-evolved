@@ -19,6 +19,7 @@ import { ChatInput } from "./ChatInput.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivider.ts";
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
+import { continuesEntry } from "./continuesEntry.ts";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, PagesError, senderOf } from "./Thread.tsx";
@@ -163,6 +164,7 @@ const RoomChatRow = memo(
     mine,
     pos,
     unread,
+    continued,
     canToggle,
     onToggle,
   }: {
@@ -171,6 +173,7 @@ const RoomChatRow = memo(
     mine: boolean;
     pos: string;
     unread: boolean;
+    continued: boolean;
     canToggle: boolean;
     onToggle: ((channel: ChannelId, seq: number, line: number) => void) | undefined;
   }) {
@@ -181,6 +184,7 @@ const RoomChatRow = memo(
         message={message}
         pos={pos}
         unread={unread}
+        continued={continued}
         onToggle={canToggle && onToggle ? (line) => onToggle(message.channel, message.seq, line) : undefined}
       />
     );
@@ -190,6 +194,7 @@ const RoomChatRow = memo(
     a.character === b.character &&
     a.mine === b.mine &&
     a.unread === b.unread &&
+    a.continued === b.continued &&
     a.canToggle === b.canToggle &&
     a.onToggle === b.onToggle &&
     jsonEqual(a.message, b.message),
@@ -375,6 +380,11 @@ export const RoomLog = memo(function RoomLog({
     dividers
       .filter((d) => d.at === i)
       .flatMap((d) => [cycleDivider(d.divider.start), <WindowDividerRow key={`window-${d.divider.kind}`} divider={d.divider} />]);
+  /** The chat message drawn right above row `i`, or undefined when a log line or a window divider is. */
+  const chatAbove = (i: number) => {
+    const above = rows[i - 1];
+    return above?.kind === "chat" && !dividers.some((d) => d.at === i) ? above.message : undefined;
+  };
 
   return (
     <div className="thread">
@@ -439,6 +449,7 @@ export const RoomLog = memo(function RoomLog({
                       mine={row.message.from === view.you.id}
                       pos={row.pos}
                       unread={isChatRowUnread(row.message)}
+                      continued={continuesEntry(chatAbove(i), row.message)}
                       canToggle={row.message.from === view.you.id && canPost}
                       onToggle={onToggle}
                     />
@@ -447,7 +458,7 @@ export const RoomLog = memo(function RoomLog({
               ))}
               {dividersAt(rows.length)}
               {/* Your unsent room chat (#588): shown in Personal too, since you wrote it, and in an empty room. */}
-              <OutboxRows channel={channel} characterOf={() => view.you.character} />
+              <OutboxRows channel={channel} after={chatAbove(rows.length)} me={view.you.id} cycle={view.cycle} characterOf={() => view.you.character} />
             </ol>
           )}
         </div>

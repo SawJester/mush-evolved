@@ -7,7 +7,7 @@ import { stacksOf } from "../src/statuses.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
 import { makeSeats, must, noCharacterModifiers, option, pickSkill, player, testConfig, withoutDrugs } from "./support.ts";
 
-const sure = { punch: { successChance: 1, crit: { chance: 0 } } } as const;
+const sure = { punch: { successChance: 1, crit: { chance: 0 }, nose: { chance: 0 } } } as const;
 const base = noCharacterModifiers(testConfig());
 
 /** p0 (Cold Blooded, 4 AP short of max), p1 and p2 in the sick bay; p3 in the refectory. p0 carries a knife ("k"). */

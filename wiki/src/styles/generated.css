@@ -327,3 +327,114 @@
   accent-color: var(--sl-color-accent);
   opacity: 1;
 }
+
+/* The ship's map (#850), in the colours of the game's minimap (web/src/styles/minimap.css) and the card it sits in
+   (.room-corner in iso.css), on both themes. */
+.wiki-map {
+  margin-bottom: 1.5rem;
+  padding: 0.5rem;
+  background: #09092d;
+  border: 1px solid var(--wiki-gold-edge);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px var(--wiki-gold),
+    inset 0 0 0 2px var(--wiki-gold-edge);
+}
+.wiki-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible; /* the names of rooms by the edge */
+  shape-rendering: crispEdges;
+}
+.wiki-map-walls {
+  fill: #2f4fc0; /* --chrome-rim */
+}
+.wiki-map-floor {
+  fill: #17172c; /* --panel-fill */
+}
+.wiki-map-floor.here {
+  fill: #761cb2;
+}
+.wiki-map-door {
+  fill: #008ee5;
+  pointer-events: none;
+}
+.wiki-map-door.here {
+  fill: #00b3ed;
+}
+.wiki-map a {
+  outline: none; /* the room's own outline instead of a box around its shape and name */
+}
+.wiki-map-hit {
+  fill: transparent;
+}
+.wiki-map a:is(:hover, :focus-visible) .wiki-map-hit {
+  fill: #4e73df;
+}
+.wiki-map a[aria-current]:is(:hover, :focus-visible) .wiki-map-hit {
+  fill: #8a2fc8;
+}
+.wiki-map-outline {
+  fill: none;
+  stroke: none;
+  stroke-width: 2px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.wiki-map a:focus-visible .wiki-map-outline {
+  stroke: #fff;
+}
+/* Sizes are in map cells: about 14px on a phone, 17px on a wide page. */
+.wiki-map-name {
+  visibility: hidden;
+  fill: #fff;
+  stroke: #09092d;
+  stroke-width: 1.2px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 4.2px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.wiki-map a:is(:hover, :focus-visible) .wiki-map-name {
+  visibility: visible;
+}
+.wiki-map-name.at-middle {
+  text-anchor: middle;
+}
+.wiki-map-name.at-end {
+  text-anchor: end;
+}
+.wiki-map-name.below {
+  dominant-baseline: hanging;
+}
+@media (min-width: 40rem) {
+  .wiki-map-name {
+    font-size: 2.6px;
+    stroke-width: 0.8px;
+  }
+}
+/* Rooms by name, in columns, each row tall enough to tap. */
+.wiki-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 1rem;
+}
+.wiki-rooms li {
+  margin: 0;
+}
+.wiki-rooms a {
+  padding-block: 0.4rem;
+}
+.wiki-starts-broken {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+.wiki-starts-broken img {
+  width: auto;
+  height: auto;
+  margin: 0;
+}

@@ -40,6 +40,7 @@ import {
   validateSetup,
   singlePlayerGame,
   SINGLE_PLAYER_HUMAN,
+  SPECTATOR_DELAY_CYCLES,
   viewFor,
   canWatch,
   cellTaken,
@@ -80,10 +81,12 @@ import {
   MIN_STATE_VERSION,
   STATE_VERSION,
   upgrade,
+  type BuildMessage,
   type BuildStamp,
   type RateLimitCount,
 } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
+import { sessionCookie } from "./auth.ts";
 import { notificationStoreFor } from "./notificationStore.ts";
 import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
@@ -100,6 +103,7 @@ import { resolveRoomReport, senderKey, type ResolveReportInput, type ResolveRepo
 import { RequestDeduplicator, type AckedId, type ActHooks } from "./requestDedup.ts";
 import { ChatReads } from "./chatReads.ts";
 import { SeatSidecarStore } from "./seatSidecarStore.ts";
+import { SPECTATOR_CAMERA_KEY, SpectatorFeed } from "./spectatorFeed.ts";
 import { PostGameManager } from "./postGameManager.ts";
 import { RECLAIMED_KEY, RoomArchiver } from "./roomArchiver.ts";
 import { failure, logError, logWarn, snapshotFailure } from "./log.ts";
@@ -113,6 +117,8 @@ declare global {
     ALLOW_CHEATS?: "true";
     /** Local development only: `npm run dev` passes it with `--var`, and no deployment sets it. */
     DEV_SERVER?: string;
+    /** Watching a ship needs no account (#845): local dev, test and staging. Missing (production), it does. */
+    SPECTATE_WITHOUT_LOGIN?: "true";
     /** Release tag when this deploy has a patch-notes section on the wiki (`tools/src/ops/deploy.ts`, #720). */
     PATCH_NOTES_RELEASE?: string;
   }
@@ -382,6 +388,18 @@ export class GameRoom extends Server<Env> {
     connections: () => this.liveConnections(),
     storage: () => this.ctx.storage,
   });
+  /** The delayed spectator feed (#845, spectatorFeed.ts). It only reads: the live game for its phase and chat counts, the record for the rest. */
+  private readonly spectators = new SpectatorFeed({
+    roomId: () => this.name,
+    game: () => this.game,
+    inputs: () => this.inputs,
+    inputKey,
+    delayMs: () => SPECTATOR_DELAY_CYCLES * this.cycleLength(),
+    build: () => this.buildMessage(),
+    cycleAfter: (at) => clockCycleStart(clockCycle(at, this.cycleLength()) + 1, this.cycleLength()),
+    rateScale: () => (this.devServer ? DEV_RATE_SCALE : 1),
+    storage: () => this.ctx.storage,
+  });
   /** Post-game commentary & upvotes (#630, #631, #634): eligibility, broadcasting, storage, and D1 flushing. */
   private readonly postGame: PostGameManager = new PostGameManager({
     roomId: () => this.name,
@@ -575,6 +593,8 @@ export class GameRoom extends Server<Env> {
           this.aboard[seat.id] = account.accountId;
           this.tokenSessions[token] = account.sessionKey;
         },
+        // It may have been watching since before it joined (#845).
+        onSaved: () => account && this.spectators.closeAccount(account.accountId),
       });
       // A join that failed to prepare (logged by `act`) is no refusal: the matchmaker would take it for a closed ship.
       // Thrown, it answers `join_failed` and the player can try again.
@@ -764,6 +784,17 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
+   * The day spectators see on this ship now, for the public list (#846, watchRoutes.ts): four cycles behind, never the
+   * present one. Null for a ship nobody can watch: too young, single player, or not running.
+   */
+  async spectatorDay(): Promise<number | null> {
+    const running = () => !this.unavailable && !this.singlePlayer && this.game?.phase === "playing";
+    if (!running()) return null;
+    const day = await this.spectators.day();
+    return running() ? day : null;
+  }
+
+  /**
    * Retires this ship at the operator's request (`npm run retire-ships`, adminRoutes.ts): what a `MIN_STATE_VERSION`
    * bump does on load, without a deploy or a version change. Every account aboard is freed and the running-ships row
    * goes (D1 first, so a failure there changes nothing), then the snapshot. The record ("setup", "input:*",
@@ -777,7 +808,7 @@ export class GameRoom extends Server<Env> {
     await shipStoreFor(this.env).ended(this.name);
     // The standing flags (#659) go with the snapshot: a retired ship takes no connections, so they'd never be read.
     // The map holds every stored flag (loaded whole on start), one per sanctioned account, well under the 128-key limit.
-    await this.ctx.storage.delete(["game", ...[...this.standingChecks.keys()].map((id) => STANDING_CHECK_PREFIX + id)]);
+    await this.ctx.storage.delete(["game", SPECTATOR_CAMERA_KEY, ...[...this.standingChecks.keys()].map((id) => STANDING_CHECK_PREFIX + id)]);
     this.teardownInMemory("Ship retired");
     await this.scheduleTick();
     return true;
@@ -805,6 +836,7 @@ export class GameRoom extends Server<Env> {
     this.connViewSeq.clear();
     this.sidecars.clear();
     this.postGame.clear();
+    this.spectators.closeAll("stopped");
     for (const conn of this.getConnections<SeatState>()) conn.close(4001, closeReason);
   }
 
@@ -1132,12 +1164,23 @@ export class GameRoom extends Server<Env> {
     void this.archiver.recordShip();
   }
 
+  private buildMessage(): BuildMessage {
+    return { type: "build", version: this.env.RULES_VERSION ?? "dev", release: this.env.PATCH_NOTES_RELEASE || null };
+  }
+
+  /** This ship's cycle length in ms. */
+  private cycleLength(): number {
+    return cycleMs(this.env, (this.game?.config ?? DEFAULT_CONFIG).cycleHours);
+  }
+
   override async onConnect(connection: Connection<SeatState>, ctx: ConnectionContext): Promise<void> {
-    const token = new URL(ctx.request.url).searchParams.get("token");
+    const { searchParams } = new URL(ctx.request.url);
+    const token = searchParams.get("token");
     if (this.unavailable) {
       connection.close(UNAVAILABLE_CLOSE, "Ship unavailable");
       return;
     }
+    if (searchParams.has("spectate")) return this.spectate(connection, ctx.request);
     const playerId = token ? this.tokens[token] : undefined;
     if (!this.game || !playerId) {
       // Expect a harmless "Network connection lost" in the wrangler log here:
@@ -1154,11 +1197,7 @@ export class GameRoom extends Server<Env> {
     // Set before any await, so messages the client sends as soon as it opens (chat page requests, resent chat and
     // forms, read counts) are handled, and the socket counts toward the address's cap.
     connection.setState({ playerId, token: token!, ip });
-    this.send(connection, {
-      type: "build",
-      version: this.env.RULES_VERSION ?? "dev",
-      release: this.env.PATCH_NOTES_RELEASE || null,
-    });
+    this.send(connection, this.buildMessage());
     this.clearConnectionView(connection.id);
     this.sendView(connection, playerId);
     this.sidecars.sendOnConnect(connection, playerId);
@@ -1169,6 +1208,35 @@ export class GameRoom extends Server<Env> {
     if (!this.live(connection)) return;
     // Connecting is what counts as activity (inactivity.ts, #145).
     await this.markSeen([playerId], true);
+  }
+
+  /**
+   * A spectator's socket (#845): running multiplayer ships only, and signed in unless `SPECTATE_WITHOUT_LOGIN`. An
+   * account with a living character on this ship is refused (spectators are accounts without a seat, and the dead), and
+   * so is a site-banned one (docs/plans/moderation.md), when it connects. It never
+   * gets a `SeatState`, so nothing that goes over the seats counts it, sends to it or marks anyone seen. It counts
+   * toward the spectators' own caps from before the session is read, never toward the players'.
+   */
+  private async spectate(connection: Connection, request: Request): Promise<void> {
+    if (!this.game || this.singlePlayer) return this.spectators.refuse(connection, "stopped");
+    if (this.game.phase !== "playing") return this.spectators.refuse(connection, this.game.ending === "retired" ? "stopped" : "ended");
+    if (!this.spectators.reserve(connection, clientKey(request))) return;
+    const cookie = sessionCookie(request, this.env);
+    let accountId: string | undefined;
+    try {
+      if (cookie) accountId = (await accountStoreFor(this.env).getSession(cookie, Date.now()))?.accountId;
+      if (accountId !== undefined && (await sanctionStoreFor(this.env).accountStanding(accountId, Date.now())).siteBan) {
+        return this.spectators.refuse(connection, "site_banned");
+      }
+    } catch (e) {
+      logWarn("spectator_login_failed", { roomId: this.name, ...failure(e) });
+      return this.spectators.refuse(connection, "unavailable");
+    }
+    if (accountId === undefined && this.env.SPECTATE_WITHOUT_LOGIN !== "true") return this.spectators.refuse(connection, "sign_in_required");
+    // After every await, so a join meanwhile is seen; a later one closes the socket (`closeAccount`).
+    const seat = Object.keys(this.aboard).find((s) => this.aboard[s] === accountId);
+    if (seat !== undefined && this.bodyState(seat)?.alive) return this.spectators.refuse(connection, "aboard");
+    await this.spectators.admit(connection, accountId);
   }
 
   /**
@@ -1239,6 +1307,10 @@ export class GameRoom extends Server<Env> {
   }
 
   override async onMessage(connection: Connection<SeatState>, raw: WSMessage): Promise<void> {
+    if (this.spectators.has(connection)) {
+      if (raw === PING_FRAME) return this.dedup.pong(connection);
+      return this.spectators.onMessage(connection, raw);
+    }
     // A ping (#587) is one fixed frame, answered before the rate limit, as the runtime will answer it once it moves to
     // `setWebSocketAutoResponse` (#476). The gate below is temporary: clients mustn't rely on it.
     if (raw === PING_FRAME) {
@@ -1485,9 +1557,11 @@ export class GameRoom extends Server<Env> {
 
   override async onClose(connection: Connection<SeatState>): Promise<void> {
     this.dedup.clearConnection(connection.id);
-    this.clearConnectionView(connection.id);
+    this.spectators.remove(connection);
     const playerId = connection.state?.playerId;
+    // Only a seat's socket has view state (#845).
     if (!playerId) return;
+    this.clearConnectionView(connection.id);
     if (this.seatConnections(playerId, connection).length > 0) return;
     // The key lives only while its player is connected; the client sends it again on reconnect.
     if (this.singlePlayer && playerId === SINGLE_PLAYER_HUMAN) this.botDriver.dropCredentials();
@@ -1576,6 +1650,10 @@ export class GameRoom extends Server<Env> {
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
     if (beforePostGame) await this.afterSave(kind, () => this.postGame.notifyAfterAct(beforePhase, beforePostGame));
     if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.chatReads.sendChatEdit(input.channel, input.seq));
+    // The replay takes over from the feed (#845); a ship staff retired has none to point to.
+    if (beforePhase === "playing" && next.game.phase === "ended") {
+      await this.afterSave(kind, () => this.spectators.closeAll(next.game.ending === "retired" ? "stopped" : "ended"));
+    }
     // Saved with the next input; until then a restart only repeats an idempotent write.
     await this.afterSave(kind, () => this.releaseAccounts());
     await this.afterSave(kind, () => this.archiver.recordFinished());
@@ -1864,6 +1942,8 @@ export class GameRoom extends Server<Env> {
   private send(connection: Connection, msg: GameServerMessage): boolean {
     // Only sockets with seat state are checked: one without has no seat to leak.
     const conn = connection as Connection<SeatState>;
+    // A spectator (#845) has none either, and hears only from its own feed.
+    if (this.spectators.has(conn)) return false;
     if (conn.state && !this.live(conn)) return false;
     try {
       connection.send(JSON.stringify(msg));

@@ -9857,3 +9857,120 @@ Follow-up the same day: the owner asked for disorders and injuries to move off t
 ## 2026-12-25: Names over characters in the room view (#819)
 
 The owner decided: given names only, on by default with a setting to turn them off, and the name goes under the overhead status icons. Built as DOM in `SceneOverlay.tsx`, so names follow walks, zoom and panning like the badges; the setting is per device (`overheadNames.ts`, Appearance tab). The assistant's choices: the name sits nearest the head and stays there, with the action bar, status icons and speech bubbles above it (a `--name-height` CSS variable lifts them), and the text is 10px because people on neighbouring cells are only 8px apart vertically. No visual check was run.
+
+## 2026-12-25: Consecutive chat messages merge (#818)
+
+The owner asked for #818 with Discord's hidden times: the first message of a merged entry always shows its time, the others only on hover (or keyboard focus, or a tap, since touch can't hover). Each message stays its own row, so menus, reads, jumps and arrow keys needed no change; `continuesEntry.ts` decides from the shown fields only, so a Radio Piracy spoof can't be told apart and a missed (unheard) message doesn't show as a break. The assistant's choices: a new entry starts after 7 minutes, measured from the message above; the Room tab merges too, with a log line in between breaking an entry; unsent messages merge as they will once sent. No visual check was run.
+
+Correction from the owner: the first bubble of a merged entry stretched to the sprite's height even when the messages under it could fill it. The sprite now floats beside the merged rows. Bubble positions were measured in headless Chromium at three art scales.
+
+## 2026-12-25: Public spectator view of the busiest room (#844)
+
+The owner decided the rules in the issue: busiest room, four cycles late, only what a plain human there would see. Built as a wrapper (`publicSpectator.ts`) around the replay's room camera with all-seeing fixed off, so the server ban on `roomViewFor` stays. Reading the camera against `viewFor` found two things that are fine in a replay but not in a running game: someone alone doing a secret action showed a busy bar, and an ended game's view names accounts and roles. The assistant's choices: that bar is hidden for spectators, and an ended game gives no view. The sentinel ship in `leaks.test.ts` now covers the spectator too. Nothing sends the view yet (#845).
+
+## 2026-12-25: The phone's back button goes up one level (#847)
+
+Built to the issue's invariants, with one change from its sketch: instead of putting the iTrackie's steps in Escape's `BackOutLayer` list, each phone panel reports its own step to `hud/backButton.ts`, so only the panel on screen counts and `GameView` doesn't re-render when a thread opens. One extra history entry, a marked copy of React Router's state, is held only while there is a step. The assistant's choices: a step hidden by the end screen, a cockpit, death or a coma doesn't count; the entry is removed before Leave navigates (otherwise Back from the lobby would land on the left game); an entry found after a reload is reused or removed. Tested in jsdom with real history calls, not yet on a phone: Chrome may skip an entry added without a tap (two backs in a row, a restored thread), and the iOS swipe needs a look.
+
+## 2026-12-25: The spectator camera never shows a lone player (#844)
+
+The owner changed the camera rule after the first version was committed: a room with one living person is never shown (with no room of two, there is just nothing to watch), the camera leaves at once when its room drops to one, and a pick between tied rooms goes to the one with more room chat still to come. Only per-room counts cross from the present into the delayed camera, never messages. The assistant's choice: the view and chat pages refuse a one-person room themselves, not only the camera, which made the earlier rule hiding a lone player's secret busy bar unnecessary, so it was removed. The leak check found no leak, and one open question: a comatose roommate counts as the second person (and, in the rules, as a witness).
+
+Follow-up the same day, answering the leak check's question: the owner decided that comatose and inactive players don't count for the spectator camera at all, neither toward the two people a room needs nor in which room is busiest.
+
+## 2026-12-25: Replays and spectators show the jukebox's real song
+
+Found by the leak check for #844: the full view rightly leaves out the jukebox's seed, but the view code still drew a song without it, so replays and the spectator view usually named the wrong one, and a replayed seat's Listen action could be shown wrongly too. The full view now keeps only whose song plays this cycle, not the seed. Frames recorded earlier show no song rather than a wrong one. The existing "a replay equals `viewFor`" test missed it because its random games never build the jukebox.
+
+## 2026-12-25: All scenery rules in one pure module (#849, step 2 of #842)
+
+`IsoRoom` no longer names any project, research or machine to decide what scenery looks like. `web/src/iso/roomAppearance.ts` has two tables, tiles drawn as another slice and tiles not drawn, and one function that reads them; it replaces a function with 16 positional booleans and three separate filters. The plan was written and reviewed in one session and built in the next from the plan file alone.
+
+What worked: before the old code was deleted, a throwaway test compared old and new over all 65,536 flag combinations, plus every mix of the hidden scenery, machine and camera cases, with no mismatch. Planning found that two rules that look alike must stay different: the Super Calculator's look trusts the room's own equipment, while the broken patrol ship stays hidden if the Dynarcade is in either list, or dismantling it would bring the wreck back. Both are now tests. `npm run perf` was the same before and after, within noise.
+
+## 2026-12-25: The delayed spectator feed (#845)
+
+Spectators connect to a ship's room with `?spectate=1` and get #844's public view as it was four cycles ago, replayed from the room's own record (`server/src/spectatorFeed.ts`). The record already held everything needed: each input's time and its change to the full view.
+
+The assistant's choices, worth a look: at most 50 spectators per ship and 8 per address; the feed closes when the game really ends, not when the delayed picture reaches the end; the camera's one-minute stay runs on the delayed clock, so it can move on when nothing new was recorded; each socket counts its own view numbers, since a shared count would show that someone was already watching. A socket without a seat looked dangerous at first: with a state object that lacks a token, `live()` would compare `undefined` with `undefined` and let it through, so spectators get no state at all and `GameRoom.send` refuses them.
+
+What needed correction: `wrangler types` without the local secrets file drops the secrets from the generated types, so that file was edited by hand.
+
+The leak check found nothing newer than four cycles and no seat message reaching a spectator, but two gaps, both fixed: spectators were kept by connection id, which a client picks itself, so sockets sharing one id slipped past the caps; and an account with a living character aboard could watch its own ship, against the recorded rule (accounts without a seat, and the dead). A second account still gets around the last one.
+
+## 2026-12-25: Broken noses, punch fumbles and explosions that break equipment (#238)
+
+Most of #238 had already been built in November; checking the code against the issue left punch injuries, equipment breakage and Core Peace. The owner chose to build the first two and defer Core Peace.
+
+- **Owner's decisions:** punches get the wiki's second critical (20% of hits, plain damage through armor, 10% broken nose) and its fumbles (25% of misses, a log line only), hostiles' punches too; an explosion's count is shared between the room's items and its equipment, drawn evenly; NERON doesn't announce it; the Invertebrate Shell follows the grenade.
+- **How:** `punchRoll.ts` holds the rolls both kinds of punch share, `breakRandomThings` (`breakage.ts`) the breakage. The log lines reuse the original's bare-hands texts, already translated; the unused `bare_hands` weapon entry (added 2026-11-16, never wired) was then deleted at the owner's suggestion.
+- **What needed correction:** the extra rolls moved a seeded random game onto an Expo Plan that changed nothing, which the replay activity measurement expected to see. The unchanged code failed the same way on another seed, so the measurement now skips a plan that changes nothing. Eleven older tests turned off the only critical there was and now turn off the nose critical too.
+
+## 2026-12-25: Review fixes to the spectator feed (#845)
+
+A review of the uncommitted feed (by hand, plus the `code-review` and `leak-check` skills) found two gaps in who can watch. The living-character check ran only on connect, so an account could start watching during pre-selection, join, and keep watching: `join` now closes that account's spectator sockets. A site-banned account could watch in production, against `docs/plans/moderation.md`: it is now refused on connect (a socket already open when the ban is issued stays open). Also fixed: late updates when the whole delay is under a minute (dev only), and a closing spectator clearing the view state of a player with the same connection id. Critical punches now count in `critical_successes`, as punch fumbles already did in `critical_failures`.
+
+What needed correction: the first review pass called the site ban an open question; the rule was already written down, in a plan rather than in the rules docs.
+
+## 2026-12-25: Scripted layout check (#851)
+
+`npm run layout-check` opens 18 screens at a phone and a desktop size from a fixed made-up game and measures them, so layout bugs are caught without a model looking at screenshots. No dev server, no new dependency.
+
+What worked: running it on the real client early. The first run flagged item badges, the new messages bar and wrapped links in the credits; the first two are deliberate and listed as exceptions with a reason, the third was a measuring mistake (a link's box is taller than its line). No real layout bug turned up.
+
+What needed correction: the first version used Vite's dev server and took almost two minutes, as each page made about 1,700 requests; a bundle built on the spot brought the full run to about 40 seconds. That bundle was at first a development build, because another Vite call had set `NODE_ENV`. Names over heads were flagged in only some runs until the check waited for the room's art.
+
+Found on the way: `hudPixels.test.ts` fails at desktop 150% (an inventory icon at 2.54 device pixels per art pixel), with or without this change.
+
+The owner then asked for that failure to be fixed. The Inspect panel's carried row shrank its tiles to any size that fit, past the snapping of #697; at a fractional scale they now shrink in whole device pixels per art pixel, so at 150% they are smaller (67px instead of 85px). `web/CLAUDE.md` still said opening a terminal takes one press; it now follows the owner's 2026-12-02 decision, as the code did.
+
+## 2026-12-25: Server-chosen connection ids
+
+A second review of the spectator feed found an older flaw behind it: partyserver keeps a room's sockets in a map keyed by `_pk`, an id the client sends, so a socket opened with a player's id replaced that player's and they got no more pushed views. The Worker now drops `_pk` from every upgrade (`server/src/connectionId.ts`), so partyserver picks a random id; this covers players, spectators and the lobby in one place, instead of a separate socket list in each room. The owner accepted that logging out doesn't close a spectator socket that is already open.
+
+What needed correction: the fake server kept sockets in a set, and a spectator test added the player's socket back by hand, so the tests claimed shared ids were safe when they weren't. The fake now keys sockets by id, as the real one does.
+
+## 2026-12-25: The phone's back button closes dialogs (#848)
+
+Open dialogs, and screens inside them with their own Back button, put a step on one shared stack in `hud/backButton.ts` that comes before #847's panel steps; there is still one `popstate` handler and one extra history entry. The shared frames register themselves (`FramedDialog` presses its own ×, so each caller's close rules apply), and four that use neither frame register directly: rename, the phone's emote sheet, the chat export page and `TerminalDialog`. The assistant's choices: the top dialog is the one drawn on top, not the last opened, since an announcement can arrive under a confirmation; and back shuts the inventory over a terminal before the terminal, as Escape does.
+
+What needed correction: a new test caught the entry being added again and then removed after a dialog closed, because Base UI keeps a closing popup mounted for a moment. The frame's step now ends when the dialog closes, not when it unmounts. Tested in jsdom, not on a phone: Chrome may skip an entry added without a tap, which now also matters for two backs in a row through stacked dialogs and for a dialog that must be acknowledged.
+
+## 2026-12-25: Unlimited ability uses cheat
+
+A new development cheat, `unlimitedAbilities`, clears a player's once-per-game and once-per-day skill marks (Transfer, Mass Mushification, Ceasefire and the rest of `ABILITY_USES` in `cheats.ts`) after each action, so no action needed a change. The assistant's choice: daily skills are included; ship-wide limits (spores per day) and limits that aren't skills are not. AP and spore costs still apply, as other cheats cover those.
+
+What needed care: a Transfer moves the player and their cheats to another body, so cheats are now also applied to the body the player ends up in, not just the one that acted.
+
+## 2026-12-25: Gas clouds for Mass Mushification
+
+Mass Mushification now fills every living player's own room with turning green clouds: 1.5 s in, 8 s held, 2 s out (the owner asked for the look and the 8 seconds; the fade lengths, the cloud count and the opacity are the assistant's choice). The server sends nothing new: the client starts it from the log line each player already gets. Fire's paint-order slots were reused, but not its particles, which are 3 px sparks; a cloud is a clump of the original's smoke puffs tinted with the disease icon's greens, so no art was made.
+
+What needed care: the gas goes by the log line's time, so a reload or a walk into another room continues it. A test caught clouds jumping to their starting angle on the first frame. Checked with unit tests and an offline picture of the clouds, not in the running game.
+
+Follow-up (owner): denser gas, one cloud per two floor cells (at most 120) at 0.18 opacity a puff, instead of 0.3 per cell (at most 48) at 0.3. One per cell was considered: affordable by estimate, but about six clouds deep everywhere, so an even fog.
+## 2026-12-25: The Watch page (#846)
+
+`/watch` lists the running ships and `/watch/<id>` shows one through the delayed feed (#845), in the replay's room camera. A dead player's death view links to their own ship. The list has its own query and its own route, and asks each room for its delayed day, so it can't say anything newer than the feed.
+
+What worked: `GameView` needed almost nothing, as the replay's observer mode already hid everything about "you". The layout check (#851) took the new screens with a small change, so both sizes were measured without screenshots.
+
+What needed care: the server drops whatever a spectator sends before its session is checked, so a chat page asked for on `open` would have stayed on "Loading…"; the client now waits for the feed's first message. Spectators also never got the server's build, so a tab left open across a deploy wouldn't have offered a reload; they now do. The French and Spanish text is a draft.
+## 2026-12-25: Human or Mush icon beside overhead names in all-seeing replays (#824)
+
+Each name over a head in an all-seeing replay now has the crew bar's human figure or the mushroom (`mush.png`) to its left, from the replay's `Reveal`. The owner chose the icons. The issue's sketch would have reused Inspect's badge, whose two figures differ only in colour, against the issue's own "not by colour alone". A human's contamination level was left for a follow-up (owner).
+
+What worked: both icons fit at native size, so no smaller art was needed, and the name stays centred because the icon hangs outside it. A throwaway script served a made-up replay through the layout check's fake site, so a conversion could be seen on phone and desktop without playing a game. Checked in Chromium only, not Firefox.
+## 2026-12-25: Wiki room pages with a clickable map (#850)
+
+Every room of the Daedalus has a wiki page, reached from a clickable map drawn from the minimap's own plan data. The owner settled the open question: room pages do say that the Plasma shield and the Hydroponics center start the game broken. The owner also asked for the minimap's look, so the map keeps its dark card and gold frame on the light theme too.
+
+What worked: the map is static SVG and CSS, so the wiki's CSP needed no new hash. A test compares the facts with the ships of two seeds, so nothing random can slip onto a page.
+
+What needed care: SVG has no z-index, so a room's name was first drawn under the doors; the links are now clear shapes painted last. The issue expected every item to have a page, but the Mad Kube has none (no effect yet), so it is named without a link. The French and Spanish text is a draft.
+
+Follow-up (owner): only the Mush are marked. After seeing it built, the owner dropped the human icon, so in all-seeing a name without an icon is a human.
+
+## 2026-12-25: Release notes edits lost with `EDITOR=code`
+
+`npm run release` opened the notes in VS Code, which returned at once without `--wait`, so the script read the notes back unedited and deleted the file under the open tab. `waitingEditor` (`tools/src/ops/releaseInfo.ts`) now adds `--wait` for VS Code and its forks. Found from the script and `$EDITOR`; no correction needed.

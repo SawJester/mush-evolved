@@ -25,6 +25,7 @@ import { createContext, type FormEvent, type ReactNode, useCallback, useContext,
 import { useTranslation } from "react-i18next";
 import { api } from "../account/api.ts";
 import { showSuccess } from "../Toasts.tsx";
+import { DIALOG_LAYER } from "./backButton.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import "./reportDialog.css";
 
@@ -275,6 +276,7 @@ export function ReportDialog({
       <FramedDialog
         className="report-dialog"
         backdropClassName="report-dialog-backdrop"
+        backLayer={DIALOG_LAYER.confirm}
         heading={t(($) => (target.kind === "player" ? $.report.titlePlayer : $.report.titleMessage))}
         closeLabel={t(($) => $.terminal.close)}
       >

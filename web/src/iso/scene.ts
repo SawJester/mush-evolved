@@ -365,6 +365,14 @@ export interface Scene {
   fire: readonly SceneFireCell[];
   /** Broken doors and broken equipment in this room, and reported broken equipment next door, each with its place in the paint order. */
   smoke: readonly SceneSmokeSource[];
+  /** A Mass Mushification's gas in this room, or null. */
+  gas: SceneGas | null;
+}
+
+/** Gas in the room (`gas.ts`): when it started, by `performance.now()`, and the floor cells with a cloud, each with its place in the paint order. */
+export interface SceneGas {
+  start: number;
+  cells: readonly SceneFireCell[];
 }
 
 /** A cell's centre below its anchor (its top corner), in pixels. */
@@ -463,6 +471,8 @@ export interface SceneInput {
   turn?: ShipTurn | null;
   /** Burning floor cells (this room's, and reported fires' next door): their places in the paint order (`placeWithSlots`, orders into `placed`). */
   fireSlots?: readonly CellSlot[];
+  /** The gas in this room (`Scene.gas`): when it started, and its clouds' cells' places in the paint order. */
+  gas?: { start: number; slots: readonly CellSlot[] } | null;
   /** Damage flash counts by actor id (a person's id, or `HOSTILE_PREFIX` and a hostile's): `SceneSprite.flash`. */
   flashes?: ReadonlyMap<string, number>;
   /** This room is defaced this cycle: its own sprites of `GLITCH_ROLES` glitch, never a neighbour's. */
@@ -824,7 +834,7 @@ export function describeScene(input: SceneInput): Scene {
     sprites.push({ ...tile(), ...glitch("tile"), anim, role: "tile", ...(effect && { effect }), kind: s.kind, slice: s.slice });
   }
   // `placed` is in paint order and keeps its orders when some are left out, so each slot goes before the first sprite at or past it.
-  const fire = (input.fireSlots ?? []).map(({ cell, order, room: burning }) => {
+  const atSlot = ({ cell, order, room: burning }: CellSlot): SceneFireCell => {
     const anchor = gridToPx(cell.x, cell.y);
     let at = 0, hi = placed.length;
     while (at < hi) {
@@ -833,7 +843,7 @@ export function describeScene(input: SceneInput): Scene {
       else hi = mid;
     }
     return { cell, ...(burning && { room: burning }), x: anchor.x - box.minX, y: anchor.y - box.minY + CELL_CENTER_Y, at: firstSprite[at] ?? sprites.length };
-  });
+  };
   return {
     width: box.width,
     height: box.height,
@@ -843,7 +853,8 @@ export function describeScene(input: SceneInput): Scene {
     planet: input.planet ?? null,
     turn: input.turn ?? null,
     room,
-    fire,
+    fire: (input.fireSlots ?? []).map(atSlot),
     smoke,
+    gas: input.gas ? { start: input.gas.start, cells: input.gas.slots.map(atSlot) } : null,
   };
 }

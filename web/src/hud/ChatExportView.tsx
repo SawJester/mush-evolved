@@ -11,6 +11,7 @@ import { EXPORT_OFFLINE, useChatExport, type ChatExportState } from "../chatExpo
 import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { useNames } from "../i18n/names.ts";
+import { DIALOG_LAYER, useDialogBack } from "./backButton.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { shareOf, ShareBody, ShareTitle } from "./chatShares.tsx";
 import { NeronName } from "./FeedEntry.tsx";
@@ -41,6 +42,7 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
   const { t, i18n } = useTranslation();
   const page = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  useDialogBack(onClose, DIALOG_LAYER.page);
   // Who wrote each message, by seat: senders are named by their character.
   const you = view.you;
   const players = view.players;

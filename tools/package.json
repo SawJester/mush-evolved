@@ -24,6 +24,7 @@
     "dev-state": "node src/dev/devState.ts",
     "screenshot": "node src/play/screenshot.ts",
     "a11y": "node src/a11y/a11y.ts",
+    "layout-check": "node src/layoutCheck/layoutCheck.ts",
     "perf": "node src/perf/perf.ts",
     "ship-view": "node src/play/shipView.ts",
     "perf-walk": "node src/play/perfWalk.ts",

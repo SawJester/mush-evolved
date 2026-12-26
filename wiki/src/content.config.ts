@@ -216,6 +216,13 @@ export const collections = {
           "wiki.treatWearOff_many": z.string(),
           "wiki.treatFruit_many": z.string(),
           "wiki.treatAddiction_many": z.string(),
+          "wiki.rooms": z.string(),
+          "wiki.allRooms": z.string(),
+          "wiki.location": z.string(),
+          "wiki.doorsTo": z.string(),
+          "wiki.startEquipment": z.string(),
+          "wiki.startItems": z.string(),
+          "wiki.startsBroken": z.string(),
         }).partial() }),
   }),
   // Hand-written prose beside a generated page (#679): src/content/prose/<lang>/<section>/<id>.md, shown under the

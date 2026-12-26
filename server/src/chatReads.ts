@@ -29,7 +29,7 @@ import { logWarn } from "./log.ts";
 import { RateLimiter } from "./rateLimit.ts";
 
 /** The one refusal for a `chatPage` request (#355), whatever the reason. */
-const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
+export const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
 /** The one refusal for a `chatExport` request (#701), whatever the reason. */
 const CHAT_EXPORT_UNAVAILABLE = "chat_export_unavailable";
 

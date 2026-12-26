@@ -131,15 +131,15 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   live in `AMBIENT_SPEED`. Like ones are kept out of step
   (`spreadAmbient`: each starts at a different frame, spread evenly around the loop). Only the slices listed there move; most
   `auto` anims in tiles.xml are not played yet. Frames step along a row and wrap every `perRow`
-  (the slice's `framesX`; the reactors' frames run down a column), through `frameAt`. `looks` (`IsoRoom.tsx`)
-  draws a tile as another slice of the same size: `core_pilgred` becomes `core_pilgred_upgrade` once
-  `pilgredRepaired` is true, `human_tank` becomes `human_tank_full` once `humanTankFull` is true (a Mush
-  has died on the ship), `auxiliary_terminal_neron` uses `auxiliary_terminal_neron_upgrade_a` or `_b`
-  (`NERON_PROJECT_THREAD`), `bay_window` becomes `bay_window_upgrade` (`BAY_DOOR_XXL`), and
-  `plasma_shield` becomes `plasma_shield_upgrade` (`PLASMA_SHIELD`). Scenery that only exists once a project
-  completes is left out of the scene until then (`PROJECT_SCENERY`, `unbuiltScenery` in `IsoRoom.tsx`): the
-  sprinklers (`auto_watering*`, `AUTO_WATERING`) the Icarus return gear (`auto_return_icarus*`, `AUTO_RETURN_ICARUS`) and the
-  magnetic net (`magnetic_net*`, `MAGNETIC_NET`).
+  (the slice's `framesX`; the reactors' frames run down a column), through `frameAt`. `looks`
+  draws a tile as another slice of the same size.
+- What scenery looks like is `roomAppearance.ts` (pure, #849): the only place that names the projects, researches,
+  machines and ship flags that change it. `IsoRoom` calls it and applies the result; never add such a check to `IsoRoom`.
+  To add one: a tile drawn as another slice is an entry in `LOOKS` (the first entry of a slice whose conditions all hold
+  wins, so put a combination before its parts), and scenery that only exists `until` or `once` something completes is an
+  entry in `HIDDEN`; then add its test in `roomAppearance.test.ts`. A look that loops on its own also needs its slice in
+  `AMBIENT_SLICES` (`scene.ts`). A look that depends on a machine reads the room's own equipment where its tile is in your
+  room, and presumed equipment elsewhere; hidden scenery reads both lists. Other rooms' cameras are always hidden.
 - Room fire (`pixi/fire.ts`, after the original's `CellFire`): when the room is on fire (`PlayerView.roomOnFire`),
   every floor cell gets a slot in the paint order (`placeWithSlots`: sorted after the sprites, as a one-cell
   thing would be against what overlaps it, so it moves nothing else; someone standing on the cell is drawn
@@ -152,6 +152,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   room's order (`SlotCell.scene`), as its own fire. Your room burns at the full rate; the neighbours share at most
   one large room's worth (`emitterBudget`, `NEIGHBOR_EMITTERS`), so many fires at whole-ship fog stay cheap.
   The slots cost up to about 2.6 ms per re-placement (the engine room, 382 cells), only while burning.
+- Mass Mushification gas (`gas.ts`, pure; `pixi/gas.ts`): `useGas` (`fx/`) reads the log line every living player gets, by its time, so
+  a reload or a room change picks it up. It fades in (1.5 s), holds 8 s and fades out (2 s) in your own room only. `gasCells` picks half the floor cells (12 to 120),
+  which share `placeWithSlots` with the fire (`Scene.gas`); each has one cloud of tinted `FX_SMOKE` puffs turning in
+  place, still with reduced motion.
 - Defaced room (#827): while `PlayerView.roomDefaced`, `describeScene` marks this room's tiles, doors and equipment
   `glitch` (`GLITCH_ROLES`), never people, bodies, drones or a neighbour's sprites. The Pixi renderer tears a patch of a few
   sprites at a time in short bursts, on three clocks with their own pace and phase (`GLITCH.clocks` in `pixi/effects.ts`, the numbers to

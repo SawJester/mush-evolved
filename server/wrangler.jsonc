@@ -33,7 +33,7 @@
     { "binding": "DB", "database_name": "mush2-dev", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-dev" }],
-  "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "dev" },
+  "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "dev", "SPECTATE_WITHOUT_LOGIN": "true" },
   "triggers": { "crons": ["17 4 * * *"] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }],
   // Wrangler does not inherit bindings, vars, or migrations into an environment, so each one repeats them.
@@ -72,6 +72,7 @@
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-production" }],
       // Which rules build ran a game, stored in its replay record. "dev" locally;
       // The deploy:* scripts override it with the commit hash.
+      // No SPECTATE_WITHOUT_LOGIN here, on purpose: watching a ship (#845) needs an account in production.
       "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "production" },
       // Daily: deletes expired sessions and sign-ups (the scheduled handler in src/index.ts).
       "triggers": { "crons": ["17 4 * * *"] },
@@ -110,7 +111,7 @@
       ],
       // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-staging" }],
-      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "staging" },
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "staging", "SPECTATE_WITHOUT_LOGIN": "true" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
       "tail_consumers": [{ "service": "mush2-tail-staging" }],
@@ -142,7 +143,7 @@
       ],
       // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-test" }],
-      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "test", "ALLOW_CHEATS": "true" },
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "test", "ALLOW_CHEATS": "true", "SPECTATE_WITHOUT_LOGIN": "true" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
       "tail_consumers": [{ "service": "mush2-tail-test" }],

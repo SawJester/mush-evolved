@@ -5,6 +5,7 @@ import { Lobby } from "./lobby/Lobby.tsx";
 import { type Intro, WakeUp } from "./WakeUp.tsx";
 import { LOBBY_LANGUAGES, type MatchmakerServerMessage } from "@mush2/shared";
 import { loadTicket, matchmakerSocket, saveTicket, type SeatTicket } from "./net.ts";
+import { leaveBackEntry } from "./hud/backButton.ts";
 import { loadGameScreen, prefetchGameScreen } from "./preload.ts";
 
 // Loaded only for /play (or prefetched from the lobby: on hover, and with the rest of the game on the character step,
@@ -27,8 +28,10 @@ export function App() {
   // Leaving drops the ticket and goes to `/` with a replace, so Back doesn't land on the left game. It must navigate
   // itself: a ticketless `/play` resumes the account's ship (#320), which would put it straight back aboard.
   const leave = useCallback(() => {
-    changeTicket(null);
-    void navigate("/", { replace: true });
+    leaveBackEntry(() => {
+      changeTicket(null);
+      void navigate("/", { replace: true });
+    });
   }, [changeTicket, navigate]);
   // Boarding after picking a character plays the wake-up and Resume just fades in; a reload restores the ticket and skips both.
   const [intro, setIntro] = useState<Intro | null>(null);

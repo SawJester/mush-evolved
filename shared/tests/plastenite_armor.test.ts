@@ -28,7 +28,7 @@ function ship(config: GameConfig, seed: number, weapon?: string, armored = true)
 const hp = (s: GameState, id: PlayerId) => player(s, id).hp;
 const keys = (s: GameState) => viewFor(s, "p2").log.map((e) => e.key);
 const punchCfg = (crit: number, combatDamageFloor = base.combatDamageFloor): GameConfig =>
-  testConfig({ punch: { successChance: 1, crit: { chance: crit } }, combatDamageFloor });
+  testConfig({ punch: { successChance: 1, crit: { chance: crit }, nose: { chance: 0 } }, combatDamageFloor });
 const weaponCfg = (type: string, outcome: WeaponOutcome, combatDamageFloor = base.combatDamageFloor): GameConfig =>
   testConfig({ weapons: { types: { [type]: { accuracy: 1, hitOutcomes: [{ ...outcome, weight: 1 }] } } }, combatDamageFloor });
 

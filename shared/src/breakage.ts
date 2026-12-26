@@ -13,7 +13,8 @@ import { isEquipmentEnabled } from "./equipment.ts";
 import { INVERTEBRATE_SHELL_ITEM } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { shellExplodes } from "./invertebrateShell.ts";
-import { removeItem } from "./items.ts";
+import { itemsIn, removeItem } from "./items.ts";
+import { rollShuffle } from "./rng.ts";
 import { loseOxygen, PLASMA_SHIELD } from "./ship.ts";
 import type { Equipment, GameState, ItemState, RoomId } from "./types.ts";
 
@@ -59,6 +60,20 @@ export function breakItem(state: GameState, item: ItemState, announce = false): 
   // NERON names the item, not where it was or why, like an equipment breakdown.
   if (announce) neronAnnounce(state, "itemBroken", { item: item.type });
   if (item.type === INVERTEBRATE_SHELL_ITEM) shellExplodes(state, item);
+}
+
+/**
+ * An explosion (rocket launcher, grenade, Invertebrate Shell) breaks up to `count` random things in a room, drawn evenly
+ * from one pool: the breakable items on its floor and its working, breakable equipment. Silent: NERON announces neither
+ * (owner, 2026-12-25, #238). Mutates a state the caller already cloned.
+ */
+export function breakRandomThings(state: GameState, room: RoomId, count: number): void {
+  const items = itemsIn(state, { kind: "room", id: room }).filter((i) => !i.broken && ITEM_TYPES[i.type]?.canBreak);
+  const pool = [...items.map((item) => ({ item })), ...workingBreakable(state, room).map((equipment) => ({ equipment }))];
+  for (const thing of rollShuffle(state, pool).slice(0, count)) {
+    if ("item" in thing) breakItem(state, thing.item);
+    else breakEquipment(state, thing.equipment, false);
+  }
 }
 
 /**

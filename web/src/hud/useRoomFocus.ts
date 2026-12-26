@@ -5,7 +5,7 @@
 //   doesn't.
 // - The selection is separate: closing an overlay or switching tabs never clears it.
 // - Escape backs out through `layers`, first match wins: close the open overlay, otherwise deselect, otherwise recenter
-//   a panned camera, otherwise nothing. A later layer (the iTrackie's) can join the list.
+//   a panned camera, otherwise nothing. The phone's back button has its own steps (backButton.ts).
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -28,6 +28,8 @@ export interface BackOutLayer {
 export interface RoomFocusState {
   focus: RoomFocus;
   setFocus: (focus: RoomFocus) => void;
+  /** Closes the open overlay, returning keyboard focus to its toggle. */
+  closeFocused: () => void;
   /** Stable `onOpenChange` callbacks for each overlay. */
   openChange: Record<Exclude<RoomFocus, "none">, (open: boolean) => void>;
   /** Set while something inside an overlay owns Escape (the notes' emote picker), so Escape doesn't back out too. */
@@ -74,5 +76,5 @@ export function useRoomFocus(selection: BackOutLayer, ...under: BackOutLayer[]):
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return { focus, setFocus, openChange, holdEscape };
+  return { focus, setFocus, closeFocused, openChange, holdEscape };
 }

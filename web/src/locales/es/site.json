@@ -1114,5 +1114,14 @@
       "mush": "Mush",
       "daily": "Vida diaria"
     }
+  },
+  "watchList": {
+    "navLink": "Observar",
+    "heading": "Observar una nave",
+    "about": "Las naves en curso, con cuatro ciclos de retraso.",
+    "loading": "Cargando naves…",
+    "error": "No se pudieron cargar las naves.",
+    "empty": "No hay ninguna nave que observar en este momento.",
+    "day": "Día {{day}}"
   }
 }

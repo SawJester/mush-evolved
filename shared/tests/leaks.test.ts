@@ -6,7 +6,9 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterId } from "../src/characters.ts";
 import { roomChannel } from "../src/chat.ts";
+import { fullViewFor } from "../src/fullView.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
+import { publicSpectatorView } from "../src/publicSpectator.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { endGame } from "../src/victory.ts";
 import { type GameState, MUSH_CHANNEL, type PlayerId } from "../src/types.ts";
@@ -294,6 +296,28 @@ describe("hidden information in views", () => {
     for (const id of ["p1", "p2", "p3"]) expect(views[id]).not.toMatch(/"mush"|"alpha":true/);
     expect(player(state, "p0").role).toBe("mush");
     expect(views.p0).toMatch(/"role":"mush"/);
+  });
+});
+
+describe("hidden information in a public spectator's view (#844)", () => {
+  const { state, sentinels } = ship();
+  const view = publicSpectatorView(fullViewFor(state, null), HERE)!;
+  const json = JSON.stringify(view);
+  // What everyone in the room sees, the Mush and both humans, is what the room shows a plain human.
+  const inRoom = (s: Sentinel) => ["p0", "p1", "p2"].every((id) => s.seenBy.includes(id));
+
+  it("has no sentinel that isn't open to everyone in the room", () => {
+    expect(sentinels.filter((s) => !inRoom(s) && contains(json, s.value)).map((s) => s.what)).toEqual([]);
+  });
+
+  it("has every sentinel that is (so the check above isn't vacuous), except research in progress", () => {
+    // Progress is read off the laboratory's terminal; the room camera shows finished research only.
+    expect(sentinels.filter((s) => inRoom(s) && !contains(json, s.value)).map((s) => s.what)).toEqual(["researchProgress"]);
+  });
+
+  it("names no role and carries no log or chat ids", () => {
+    expect(json).not.toMatch(/"mush"|"role":"mush"|"alpha":true/);
+    expect([...view.log, ...view.chat].filter((e) => "id" in e)).toEqual([]);
   });
 });
 

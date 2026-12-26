@@ -1,0 +1,141 @@
+// The screens `npm run layout-check` opens, how it gets to each, and the deliberate exceptions. No runtime import from
+// `@mush2/shared` here: plain Node runs this file.
+
+import type { Page } from "playwright";
+
+/** The clock every screen is opened at. */
+export const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
+export const NEXT_CYCLE_AT = NOW + 95 * 60_000;
+export const THREAD_NAME = "Filler thread with quite a long name";
+export const CHANNEL_NAME = "Filler channel name";
+/** The terminal the terminal screen opens, in the room the made-up game is in. */
+const TERMINAL = "Research lab";
+
+/** Whose view of the made-up game (fakeGame.ts) a screen shows. */
+export type Seat = "human" | "mush" | "dead";
+/** A seat's view, or a spectator's (#846). */
+export type Viewer = Seat | "spectator";
+
+export const SIZES = {
+  // 360px wide: the narrowest width we support (web/CLAUDE.md).
+  phone: { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1600, height: 1000 } },
+} as const;
+export type Size = keyof typeof SIZES;
+
+export interface Screen {
+  /** Opened in the game as this seat; without it the screen starts at the lobby. */
+  seat?: Seat;
+  /** Opened at this address instead, once `ready` is on the page. */
+  at?: { path: string; ready: string };
+  /** From the lobby or the game's first screen to this one. */
+  open: (page: Page, size: Size) => Promise<void>;
+}
+
+const stay = async () => {};
+
+async function panel(page: Page, size: Size, name: "Inspect" | "iTrackie"): Promise<void> {
+  if (size === "phone") await page.locator(".bottom-nav").getByRole("button", { name: new RegExp(name) }).click();
+}
+
+const tab = (name: string, seat: Seat = "human", then: (page: Page) => Promise<void> = stay): Screen => ({
+  seat,
+  open: async (page, size) => {
+    await panel(page, size, "iTrackie");
+    await page.locator(".itrackie-tabs").getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+    await then(page);
+  },
+});
+
+const row = (name: string) => async (page: Page) => {
+  await page.locator(".thread-row", { hasText: name }).filter({ visible: true }).click();
+  await page.locator(".itrackie-title", { hasText: name }).waitFor();
+};
+
+/** Selects something in the room through the screen reader's list, which needs no canvas. */
+async function selectInRoom(page: Page, group: "people" | "equipment", name?: string): Promise<void> {
+  const buttons = page.locator(`[data-group="${group}"] button`);
+  await (name ? buttons.filter({ hasText: name }) : buttons).first().dispatchEvent("click");
+}
+
+export const SCREENS: Record<string, Screen> = {
+  lobby: { open: stay },
+  "watch-list": { at: { path: "/watch", ready: ".watch-ship" }, open: stay },
+  watch: { at: { path: "/watch/ship-test", ready: '[data-art="ready"]' }, open: stay },
+  "watch-chat": {
+    at: { path: "/watch/ship-test", ready: '[data-art="ready"]' },
+    open: async (page, size) => {
+      await panel(page, size, "iTrackie");
+      await page.locator(".itrackie-tabs").getByRole("tab", { name: /^Global chat/ }).click();
+    },
+  },
+  picker: {
+    open: async (page) => {
+      await page.getByRole("button", { name: /English/ }).click();
+      await page.locator(".pod-character").filter({ visible: true }).first().waitFor();
+    },
+  },
+  room: { seat: "human", open: stay },
+  inventory: {
+    seat: "human",
+    open: async (page) => {
+      await page.locator(".inventory-overlay .inventory-toggle").click();
+      await page.locator(".inventory-popup").waitFor();
+    },
+  },
+  inspect: { seat: "human", open: (page, size) => panel(page, size, "Inspect") },
+  "inspect-person": {
+    seat: "human",
+    open: async (page, size) => {
+      await selectInRoom(page, "people");
+      await panel(page, size, "Inspect");
+    },
+  },
+  "tab-room": tab("Room log"),
+  "tab-announcements": tab("Announcements"),
+  "tab-global": tab("Global chat"),
+  "tab-threads": tab("Threads"),
+  "tab-private": tab("Private"),
+  "tab-mush": tab("Mush", "mush"),
+  "tab-graveyard": tab("Graveyard", "dead"),
+  "tab-search": tab("Search"),
+  thread: tab("Threads", "human", row(THREAD_NAME)),
+  "private-channel": tab("Private", "human", row(CHANNEL_NAME)),
+  terminal: {
+    seat: "human",
+    open: async (page, size) => {
+      await selectInRoom(page, "equipment", TERMINAL);
+      const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
+      await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
+      await page.locator(".terminal-popup").waitFor();
+    },
+  },
+  settings: {
+    seat: "human",
+    open: async (page, size) => {
+      if (size === "phone") {
+        await page.locator(".top-bar button[aria-haspopup='menu']").click();
+        await page.getByRole("menuitem", { name: /Settings/ }).click();
+      } else await page.getByRole("button", { name: /Settings/ }).click();
+      await page.getByRole("dialog").waitFor();
+    },
+  },
+};
+
+export type ProblemKind = "sideways" | "cut" | "overlap";
+
+/** A problem that is deliberate. This list is the only place for them. */
+export interface Exception {
+  kind: ProblemKind;
+  /** The element (for `overlap`, either of the two), as a CSS selector. */
+  selector: string;
+  /** For `overlap`: the other one. Without it, whatever overlaps `selector` is fine. */
+  other?: string;
+  reason: string;
+}
+
+export const EXCEPTIONS: readonly Exception[] = [
+  { kind: "overlap", selector: ".item-tile", other: ".status-icon", reason: "An item's marks (Heavy, Broken) are badges on its tile, each with its own tooltip." },
+  { kind: "overlap", selector: ".unread-bar", reason: "The new messages bar floats over the top of the feed, which scrolls under it." },
+  { kind: "cut", selector: ".overhead-name", reason: "Names over heads move with the room, which the camera shows only part of." },
+];

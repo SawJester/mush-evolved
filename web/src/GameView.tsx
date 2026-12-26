@@ -39,6 +39,7 @@ import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
 import { nextInStack, resolveTarget, sameTarget } from "./hud/targets.ts";
 import { useRoomFocus } from "./hud/useRoomFocus.ts";
+import { useBackButton } from "./hud/backButton.ts";
 import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
@@ -68,6 +69,7 @@ import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
+import { useGas } from "./fx/useGas.ts";
 import { allPeople } from "./viewPeople.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
@@ -92,14 +94,14 @@ export interface GameViewProps {
   clock?: ServerClock;
   nextCycleAt?: number | null;
   botsPaused?: BotPause | null;
-  /** Playback controls (a replay): along the bottom on desktop, above the bottom nav on a phone, on every tab. */
+  /** Playback controls (a replay), or how late the view is (a watched ship, #846): along the bottom on desktop, above the bottom nav on a phone, on every tab. */
   transport?: ReactNode;
   /**
    * Nobody walks into place this render: everyone, you included, jumps there, and leaving a room switches at once.
    * A replay sets it on any move that isn't a single step forward (a step back, a cycle jump, a seek).
    */
   snapWalks?: boolean;
-  /** The game's room, for the end screen's "Watch the replay" link (live only). */
+  /** The game's room, for the end screen's "Watch the replay" link and the death view's link to watch the ship (live only). */
   replayId?: string | undefined;
   /** Post-game standing (#630): multiplayer only, sent once dead or ended; null in single player, replays, or while alive. */
   postGame?: PostGameView | null | undefined;
@@ -111,7 +113,7 @@ export interface GameViewProps {
    */
   replayHud?: ReplayHud | undefined;
   /**
-   * Room-camera replay mode (#652): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
+   * Room-camera mode (a replay's, #652, and a watched ship's, #846): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
    * every "you" surface, lists room occupants in the left panel when nothing is selected, and excludes `view.you` from
    * scene occupants, minimap, crew bar, mentions, search and damage flashes.
    */
@@ -374,6 +376,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
   const flashes = useDamageFlashes(view, snapWalks, observer);
+  // A Mass Mushification fills your room with gas for a few seconds.
+  const gas = useGas(view.log, clock, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
@@ -420,7 +424,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     select(t && hasSelection && sameTarget(target, t) ? null : t);
   };
   // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
-  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
+  const { focus, setFocus, closeFocused, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
   /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
   const showPanel = (next: MobilePanel) => {
     setPanel(next);
@@ -577,6 +581,21 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   /** At a turret: it takes over the room view (TurretCockpit.tsx) instead of opening a window. */
   const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
+  // The phone's back button (#847): one level up on the panel on screen, never something that isn't showing.
+  const deselect = hasSelection && (observer || !sameTarget(target, { kind: "player", id: you.id })) ? () => setSelected(null) : null;
+  const overlayShown =
+    focus === "inventory" ? observer || you.alive
+    : focus === "map" ? !inExpeditionScreen
+    : focus === "notes" ? !observer
+    : focus === "trackers" ? trackable
+    : focus === "ship";
+  /** The scene (or the Icarus panel) shows the selection; a cockpit, a turret, being lost and death don't. */
+  const selectionShown = observer || (you.alive && !inCockpit && !turret && !isLost && !inSpace);
+  const reportBackStep = useBackButton(mobile && !comatose ? panel : null, {
+    room: endShown ? null : overlayShown ? closeFocused : selectionShown ? deselect : null,
+    inspect: deselect,
+  }, mobile);
+
   return (
     <GameTransportProvider value={gameTransport}>
     <ServerClockContext.Provider value={clock}>
@@ -660,6 +679,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
           observer={observer}
           roomLogRequest={roomLogRequest}
           planetRequest={planetRequest}
+          onBackStep={reportBackStep}
           quiet={readOnly}
           onChat={chatStable}
           onCreateThread={createThreadStable}
@@ -671,7 +691,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
         >
           <div className="room-view">
             {!observer && !you.alive ? (
-              <DeathNotice view={view} />
+              <DeathNotice view={view} watchId={readOnly || postGame === null ? undefined : replayId} />
             ) : !observer && view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
             ) : !observer && turret ? (
@@ -695,6 +715,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 layout={layout}
                 room={you.room}
                 onFire={view.roomOnFire}
+                gas={gas}
                 defaced={view.roomDefaced}
                 titleId={roomTitleId}
                 occupants={allPeople(view, observer)

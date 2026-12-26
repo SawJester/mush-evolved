@@ -24,6 +24,9 @@ import {
   wikiItemTypes,
   WIKI_DISEASE_IDS,
   wikiDiseaseFacts,
+  WIKI_ROOMS,
+  wikiRoomFacts,
+  wikiRoomSlug,
   type ActionType,
   type CharacterId,
   type ItemTypeId,
@@ -32,6 +35,7 @@ import {
   type WikiItemFacts,
   type WikiItemGroup,
   type WikiDiseaseFacts,
+  type WikiRoomFacts,
 } from "@mush2/shared";
 import { itemIcon, itemViewIcon } from "../../web/src/art/assets.ts";
 import { ACTION_NAME_KEYS } from "../../web/src/i18n/actionNames.ts";
@@ -311,3 +315,16 @@ export const DISEASE_GROUPS = [
   { kind: "disorder", label: "wiki.disorders" },
   { kind: "injury", label: "wiki.injuries" },
 ] as const;
+
+// ---- Rooms (#850) ----------------------------------------------------------------------------------------------
+
+/** One page per room of the Daedalus, by slug (the lower-cased id). */
+export const roomPages: readonly { slug: string; room: string }[] = WIKI_ROOMS.map((room) => ({ slug: wikiRoomSlug(room), room }));
+
+export function roomName(lang: string, room: string): string {
+  return gameText(lang, `rooms.${room}`) ?? room;
+}
+
+export function roomFacts(room: string): WikiRoomFacts {
+  return wikiRoomFacts(DEFAULT_CONFIG, room);
+}

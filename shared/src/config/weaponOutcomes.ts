@@ -232,15 +232,3 @@ export const GRENADE_OUTCOMES: WeaponOutcomes = {
     { weight: 1, log: "GRENADE_FAILURE_PLACEHOLDER", effects: { weaponEffect: "destroy" } },
   ],
 };
-
-export const BARE_HANDS_OUTCOMES: WeaponOutcomes = {
-  hitOutcomes: [
-    { weight: 15, log: "BARE_HANDS_SUCCESSFUL_HIT", effects: { skillMaxDamage: true } },
-    { weight: 5, critical: true, log: "BARE_HANDS_PLUS_1_DAMAGE", effects: { damageDelta: 1, skillMaxDamage: true } },
-    { weight: 5, critical: true, log: "BARE_HANDS_TARGET_BURST_NOSE_TARGET_10_PERCENTS", effects: { skillMaxDamage: true, injuries: [{ who: "target", injury: "broken_nose_injury", chance: 0.1 }] } },
-  ],
-  missOutcomes: [
-    { weight: 30, log: "BARE_HANDS_FAILED_HIT" },
-    { weight: 10, fumble: true, log: "BARE_HANDS_FUMBLE" },
-  ],
-};

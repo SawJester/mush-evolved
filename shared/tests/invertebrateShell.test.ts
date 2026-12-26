@@ -129,4 +129,12 @@ describe("Invertebrate Shell", () => {
     shell(s, "a", { kind: "room", id: ROOM });
     expect(offered(s, "p0").some((a) => a.type === "sabotage" && "item" in a && a.item === "a")).toBe(false);
   });
+
+  it("breaks equipment as well as items on a critical, like the grenade (#238)", () => {
+    const s = ship(cfg(1));
+    s.equipment[ROOM] = [{ id: "e1", type: "SHOWER" }, { id: "e2", type: "BED" }];
+    breakItem(s, shell(s, "s1", { kind: "room", id: ROOM }));
+    expect(s.equipment[ROOM]!.map((e) => !!e.broken)).toEqual([true, false]);
+    expect(s.chat.some((m) => JSON.stringify(m).includes("equipmentBroken"))).toBe(false);
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { killPlayer } from "../src/death.ts";
-import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import { applyAction, createGame, setCheat, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { makeSeats, must, nextCycle, offered, option, player, testConfig } from "./support.ts";
 
@@ -20,6 +20,13 @@ describe("Diplomat's Ceasefire", () => {
     const s = ship();
     player(s, "p0").skills = [];
     player(s, "p0").bookSkill = "diplomacy";
+    expect(applyAction(s, "p0", ceasefire).ok).toBe(true);
+  });
+
+  it("can be called again with the unlimitedAbilities cheat", () => {
+    const s = must(applyAction(must(setCheat(ship(), "p0", "unlimitedAbilities", true)), "p0", ceasefire));
+    player(s, "p0").room = "MEDLAB";
+    expect(offered(s, "p0")).toContainEqual(ceasefire);
     expect(applyAction(s, "p0", ceasefire).ok).toBe(true);
   });
 

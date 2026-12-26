@@ -1,10 +1,11 @@
 // The original site's pop-up box as a modal (styles in settings.css's .confirm-popup): a short title in the display
 // font, an optional message and body, and a centred row of buttons. ConfirmPanel builds the "are you sure?" prompt on
 // it; ConvertedDialog uses it directly. The caller keeps the `open` state and decides what dismisses it through
-// `onOpenChange` (Base UI calls it with false for Escape and a click on the backdrop).
+// `onOpenChange` (called with false for Escape, a click on the backdrop and the phone's back button).
 
 import { Dialog } from "@base-ui/react/dialog";
 import type { ReactNode } from "react";
+import { DIALOG_LAYER, useDialogBack } from "./backButton.ts";
 import "./settings.css";
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export function PopPanel({ open, onOpenChange, heading, message, buttons, above, children }: Props) {
+  useDialogBack(open ? () => onOpenChange(false) : null, DIALOG_LAYER.confirm);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>

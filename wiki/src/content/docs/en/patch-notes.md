@@ -3,6 +3,23 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.25
+
+### Site
+
+- You can now watch running ships, four cycles late, from the new Watch page or from your death screen.
+- The wiki has a clickable map of the ship and a page for each room.
+
+### UI/UX
+
+- Characters in the room view now have their given name above their head; you can turn this off in Settings, under Appearance.
+- Dismantling an item or piece of equipment now asks you to confirm first.
+- Consecutive chat messages from the same person are merged into one entry; hover, focus or tap a merged message to see its time.
+- On phones, the back button now closes what is open or returns to the previous list instead of leaving the game.
+- On phones, the back button now closes the open terminal or dialog, or goes back one screen inside it.
+- All-seeing replays show a Mush icon beside the name of each Mush in the room view.
+- Mass Mushification now fills every living player's room with green gas clouds for a few seconds.
+
 ## 2026.12.24.5
 
 - Taking a drug no longer cures or delays hunger.

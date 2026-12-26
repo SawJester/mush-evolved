@@ -15,6 +15,7 @@ interface __BaseEnv_Env {
 	GameRoom: DurableObjectNamespace<import("./src/index").GameRoom>;
 	Matchmaker: DurableObjectNamespace<import("./src/index").Matchmaker>;
 	ALLOW_CHEATS?: "true";
+	SPECTATE_WITHOUT_LOGIN?: "true";
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -44,6 +45,7 @@ declare namespace Cloudflare {
 		SOLO_LAUNCH_LIMIT: RateLimit;
 		RULES_VERSION: "dev";
 		DEPLOYMENT: "staging";
+		SPECTATE_WITHOUT_LOGIN: "true";
 		MODEL_API_KEY: string;
 		ADMIN_TOKEN: string;
 		GameRoom: DurableObjectNamespace<import("./src/index").GameRoom>;
@@ -59,6 +61,7 @@ declare namespace Cloudflare {
 		RULES_VERSION: "dev";
 		DEPLOYMENT: "test";
 		ALLOW_CHEATS: "true";
+		SPECTATE_WITHOUT_LOGIN: "true";
 		MODEL_API_KEY: string;
 		ADMIN_TOKEN: string;
 		GameRoom: DurableObjectNamespace<import("./src/index").GameRoom>;
@@ -71,7 +74,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "RULES_VERSION" | "DEPLOYMENT" | "MODEL_API_KEY" | "ADMIN_TOKEN" | "ALLOW_CHEATS">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "RULES_VERSION" | "DEPLOYMENT" | "MODEL_API_KEY" | "ADMIN_TOKEN" | "ALLOW_CHEATS" | "SPECTATE_WITHOUT_LOGIN">> {}
 }
 
 // Begin runtime types

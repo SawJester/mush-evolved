@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import planJson from "@mush2/assets/derived/ship-plan.json";
 import type { CellRun, ShipPlan } from "@mush2/shared";
-import { cellsPath, equipmentRuns, iconSpots, reportedBrokenEquipment, runsPath } from "../../src/scene/plan.ts";
+import { cellsPath, equipmentRuns, iconSpots, outlinePath, reportedBrokenEquipment, runsPath } from "../../src/scene/plan.ts";
 
 const plan = planJson as ShipPlan;
 
@@ -9,6 +9,13 @@ describe("runsPath", () => {
   it("draws one rectangle per run", () => {
     expect(runsPath([[2, 3, 4]])).toBe("M2 3h4v1h-4z");
     expect(cellsPath([[1, 1], [2, 1]])).toBe("M1 1h1v1h-1zM2 1h1v1h-1z");
+  });
+});
+
+describe("outlinePath", () => {
+  it("strokes only the outer edges of a room's cells", () => {
+    // Two cells, one above the other: the edge between them is not drawn.
+    expect(outlinePath([[2, 3, 1], [2, 4, 1]])).toBe("M2 3h1M2 3v1M3 3v1M2 5h1M2 4v1M3 4v1");
   });
 });
 
