@@ -99,6 +99,12 @@ describe("Research tracker", () => {
     expect(screen.queryByRole("button", { name: /Spoil/i })).toBeNull();
   });
 
+  it("says beside each card what the research does", () => {
+    renderTab(makeView(), "research");
+    const rows = within(screen.getByRole("region", { name: "Research" })).getAllByRole("listitem").filter((li) => li.matches(".research-item"));
+    for (const row of rows) expect(row.querySelector(".research-caption")?.textContent).toBeTruthy();
+  });
+
   it("opens the research's description from its name", () => {
     renderTab(makeView(), "research");
     fireEvent.click(within(screen.getByRole("region", { name: "Research" })).getAllByRole("button", { name: "Mycoscan creation" })[0]!);
@@ -178,6 +184,12 @@ describe("Comms tracker", () => {
       ["Not transmitting", REBEL_BASES.length - 3],
       ["Signal lost", 1],
     ]);
+  });
+
+  it("says what each base gives", () => {
+    renderTab(makeView(), "comms");
+    for (const row of within(screen.getByRole("region", { name: "Rebel base tracker" })).getAllByRole("listitem"))
+      expect(row.querySelector(".signal-entry-caption")?.textContent).toBeTruthy();
   });
 
   it("leaves out a section with no bases", () => {

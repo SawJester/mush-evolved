@@ -9,6 +9,7 @@ import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -16,7 +17,6 @@ import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ProgressButton, ProgressWork } from "./ProgressWork.tsx";
 import { gainHint } from "./RelayDetails.tsx";
 import { Signals } from "./Signals.tsx";
-import { EntryTip } from "./TerminalDialog.tsx";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
@@ -150,7 +150,7 @@ const REBEL_SECTIONS = ["complete", "transmitting", "pending", "lost"] as const;
 /**
  * The Com center's rebel bases as the Comms tracker (#674), in the Signals tab's rows: every base under its status
  * (`view.comms.rebels`, all the view has away from the terminal), one labelled section per status, empty ones left out.
- * Read-only; hovering or tapping a name shows what the base gives.
+ * Read-only; what the base gives is under its name.
  */
 export function RebelBasesScreen({ rebels }: { rebels: RebelStatuses }) {
   const { t } = useTranslation();
@@ -183,9 +183,12 @@ function RebelBaseRow({ base, status }: { base: RebelBaseId; status: (typeof REB
     <li className="list-row signal-entry" data-status={status}>
       <img className="signal-icon" src={REBEL_BASE_ICONS[base]} alt="" />
       <span className="signal-entry-main">
-        <EntryTip name={label} desc={desc} trigger={<strong className="signal-entry-name" />}>
-          {label}
-        </EntryTip>
+        <strong className="signal-entry-name">{label}</strong>
+        {desc && (
+          <span className="sub signal-entry-caption">
+            <RichText text={desc} />
+          </span>
+        )}
       </span>
     </li>
   );

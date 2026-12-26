@@ -10,6 +10,10 @@
   padding: 0;
   list-style: none;
 }
+/* The rows of the other tabs and the research lab (renderRows, but not the trackers) have the same card at the same size. */
+.card-rows {
+  container-type: inline-size;
+}
 /* The tiles of a row share its seven lines (subgrid): the card's title, picture and skills, then the bar, the button, the
    session's status and the plus button. So a title that wraps, or a missing part, in one tile keeps the others level. */
 .project-tile {
@@ -71,9 +75,24 @@
     calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
   );
 }
-/* PILGRED's card stands alone, so it is always 3x (owner, 2026-12-24) and has rows of its own. */
+/* A research's card (owner, 2026-12-26): the original's light cyan, with its navy frame and dark text. */
+.project-card.light {
+  color: #09128b;
+  background: #09128b;
+}
+.project-card.light > .project-card-title {
+  background: repeating-linear-gradient(#aaeefb 0 calc(2 * var(--px)), #c2f3fc 0 calc(3 * var(--px)));
+}
+.project-card.light > .project-card-skills {
+  background: #c2f3fc;
+}
+/* PILGRED's card stands alone, so it is always 3x (owner, 2026-12-24). */
 .pilgred-repair > .project-card {
   --px: calc(1px * var(--ui-art-3));
+}
+/* Outside the tiles' grid a card has rows of its own. */
+.pilgred-repair > .project-card,
+.research-item > .project-card {
   grid-row: auto;
   grid-template-rows: auto;
   height: auto;
@@ -132,6 +151,9 @@
   outline: 2px solid #c2f3fc;
   outline-offset: -2px;
 }
+.project-card.light .has-tip:focus-visible {
+  outline-color: #09128b;
+}
 
 .project-tile > .research-progress {
   grid-row: 4;
@@ -183,7 +205,4 @@
   border: 1px solid var(--terminal-rule);
   border-radius: 4px;
   background: var(--terminal-header-bg);
-}
-.project-contributions .relay-row:empty {
-  display: none;
 }

@@ -178,44 +178,37 @@ button.bios-switch:focus-visible {
   }
 }
 
-/* A list row: the card on the left; beside it the title row, then the bar with the percent in it, then the
-   footer (checklist left, work buttons right). On a phone (responsive.css) the title row spans the card too, so a title
-   isn't squeezed into the space left by the card. */
+/* A list row: the card (projectTiles.css; in a tracker the 1x art, .research-card), with what the entry does and its tokens beside it; then the bar across the
+   row; then the checklist with the buttons at its right. */
 li.research-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "card title"
-    "card body"
-    "card footer";
-  column-gap: 0.5rem;
-  row-gap: 0.25rem;
+  gap: 0.5rem;
 }
-/* The checklist and the buttons share a line while they fit, the buttons at its right; otherwise they wrap, and the
-   checklist wraps inside itself. */
+li.research-item > .research-progress,
 li.research-item > .research-footer {
-  grid-area: footer;
+  grid-column: 1 / -1;
+}
+/* The tokens sit at the card's bottom edge. */
+li.research-item > .research-body {
+  align-self: stretch;
+}
+li.research-item > .research-body > .relay-row {
+  margin-block: auto 0;
+}
+/* The buttons always stay at the checklist's right, level with its first line; both wrap inside themselves. */
+.research-footer {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 .research-footer > .research-needs {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 6rem;
 }
 .research-footer > .research-actions {
+  flex: 0 1 auto;
   margin-left: auto;
-}
-li.research-item .research-card {
-  grid-area: card;
-}
-li.research-item .research-title {
-  grid-area: title;
-}
-
-.research-body {
-  grid-area: body;
 }
 
 /* A divider between rows. */
@@ -224,14 +217,17 @@ li.research-item .research-title {
   border-top: 1px solid var(--edge);
 }
 
+/* A tracker row's card: the art's own size, times the UI scale (base.css). */
 .research-card {
-  flex: none;
   width: 50px;
   height: 75px;
   image-rendering: pixelated;
-  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
+  zoom: var(--ui-art-1);
 }
-
+.research-title {
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
 .research-body {
   display: flex;
   flex: 1 1 8rem;
@@ -240,9 +236,6 @@ li.research-item .research-title {
   min-width: 0;
 }
 
-/* The title and anything beside it always share a line (a long title wraps inside itself), as do the bar, its percent and the button
-   (the bar shrinks to make room on a phone). */
-.research-title,
 .research-progress {
   display: flex;
   flex-wrap: wrap;
@@ -253,23 +246,12 @@ li.research-item .research-title {
   cursor: help;
   text-decoration: underline dotted;
 }
-.research-title strong {
-  flex: 0 1 auto;
-  min-width: 0;
-  /* At 360px a single long word can be wider than the row; break it rather than overflow. */
-  overflow-wrap: anywhere;
-}
-.research-title > button,
 .research-progress > :not(progress) {
   flex: none;
   margin: 0;
   white-space: nowrap;
 }
-/* An action button in the title row sits at its right edge. */
-.research-title > button {
-  margin-left: auto;
-}
-/* A research or project's work button (and spoil, Contaminate), right-aligned; several wrap onto more lines when narrow. */
+/* A row's buttons (Contaminate, Progress), right-aligned; several wrap onto more lines when narrow. */
 .research-actions {
   display: flex;
   flex: none;
@@ -280,10 +262,6 @@ li.research-item .research-title {
 .research-actions > button {
   margin: 0;
   white-space: nowrap;
-}
-.research-title > img {
-  zoom: var(--ui-art-1);
-  image-rendering: pixelated;
 }
 /* A rebel base's art in its conversation's header (SignalConversation.tsx), the effect in its tooltip. */
 /* height: auto drops the global button height (buttons.css, responsive.css), so the button wraps its art. */
@@ -350,27 +328,26 @@ li.research-item .research-title {
 }
 
 /* Relay tokens (RelayDetails.tsx). */
-/* The row under a target's bar (#722): a research's Progress button first, then the verified batch chips, then the
-   pending sample chips (or PILGRED's tokens), wrapping on a phone. Each list wraps inside itself too. */
+/* A target's chips (#722): the verified batches, then the pending samples (or PILGRED's or a project's tokens), on one
+   line that scrolls sideways when they don't fit (owner, 2026-12-26). */
 .relay-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   margin: 0.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
 }
-/* Never squeezed by the chips; only a row narrower than the label (360px) lets it shrink its text (ActionLabel). */
-.relay-row > button {
-  flex: none;
-  align-self: flex-start;
-  max-width: 100%;
-  margin: 0 0.25rem 0 0;
-  white-space: nowrap;
+.relay-row:empty {
+  display: none;
 }
 .relay-tokens,
 .relay-batches {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -517,18 +494,17 @@ li.research-item .research-title {
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
-/* A project's skills are icons, so they sit tighter than text needs: with two of them, the checklist and the work button
-   share a line at 360px in every language (French "Progresser" is the longest; the phone button's padding is trimmed too,
-   responsive.css). */
+/* A project's skills are icons, so they sit tighter than text needs. */
 .research-needs ul:has(.research-need-skill) {
   column-gap: 0.25rem;
 }
 .research-need-met {
   opacity: 0.6;
 }
-/* A done or discarded project's description, in place of "Complete". */
+/* What a research or project does, beside its card. */
 .research-caption {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 /* A project's skill: just its icon, a popover trigger (SkillPopover) for the name and description, without the Mush
    button look. */
@@ -787,15 +763,61 @@ button.research-need-skill:focus-visible {
   column-gap: 0.75rem;
 }
 
+/* The Narcotics Distiller's drugs (DrugDispenser): the icon, the name over its effects, and the button at the right, which
+   wraps under them when the row is narrow. */
+.drug-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--modal-pad);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.drug-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.drug-row + .drug-row {
+  padding-top: var(--modal-pad);
+  border-top: 1px solid var(--edge);
+}
+.drug-icon {
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.drug-details {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drug-row > button {
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+
 /* A blocked research or project row (or, in its tracker, one not started or not known to be): greyed out, with its checklist left
    legible so you can see what's missing. */
-li.research-item-blocked .research-card,
-li.research-item-discarded .research-card {
+li.research-item-blocked > .project-card,
+li.research-item-discarded > .project-card {
+  filter: grayscale(1);
+}
+li.research-item-blocked .project-card-art,
+li.research-item-discarded .project-card-art {
+  opacity: 0.45;
+}
+li.research-item-blocked > .research-card,
+li.research-item-discarded > .research-card {
   filter: grayscale(1);
   opacity: 0.45;
 }
-li.research-item-discarded .research-title,
 li.research-item-blocked .research-title,
+li.research-item-discarded .research-title,
 li.research-item-blocked .research-progress {
   opacity: 0.6;
 }

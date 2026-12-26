@@ -357,7 +357,8 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
       relay={view.relay.research}
       needs={(id) => {
         const req = RESEARCH_REQUIRES[id as ResearchId];
-        if (!req) return null;
+        // Nothing to bring: one ticked line. An unimplemented one's needs aren't known.
+        if (!req) return researchStatus(id) === "none" ? null : { items: [{ label: t(($) => $.research.needNothing), met: true }] };
         const met = view.researchNeeds?.[id] ?? [];
         const label = (need: ResearchNeed) =>
           need === "chun"
@@ -379,7 +380,6 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
         const spoil = spoilFor(id);
         return spoil ? { option: spoil, chance: 0 } : null;
       }}
-      workInRelay
       more={(id) => {
         // Saboteur's Contaminate, beside Progress when the view offers it.
         const option = terminal && view.actions.find(({ action: a }) => a.type === "contaminate" && a.equipment === terminal.id && a.research === id);
@@ -459,6 +459,7 @@ function researchStatics(t: TFunction, names: ReturnType<typeof useNames>, marks
     complete: RESEARCH_COMPLETE,
     marks,
     cards: RESEARCH_CARDS,
+    lightCards: true,
     name: names.research,
     desc: (id: string) => t(dynamicKey(`research.desc.${id}`), { defaultValue: "" }) || undefined,
     flavor: (id: string) => t(dynamicKey(`research.flavor.${id}`), { defaultValue: "" }) || undefined,
@@ -484,7 +485,6 @@ function projectStatics(t: TFunction, names: ReturnType<typeof useNames>) {
     unimplemented: (id: string) => projectStatus(id) === "none",
     unimplementedLabel: t(($) => $.projects.unimplemented),
     discardedLabel: t(($) => $.projects.discarded),
-    describeFinished: true,
     sectionLabels: {
       active: t(($) => $.trackers.sections.projects.active),
       done: t(($) => $.trackers.sections.projects.done),
@@ -722,21 +722,19 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
       {options.length === 0 ? (
         <p>{t(($) => $.drugDispenser.none)}</p>
       ) : (
-        <ul className="research-list" aria-label={t(($) => $.drugDispenser.label)}>
+        <ul className="drug-list" aria-label={t(($) => $.drugDispenser.label)}>
           {options.map(({ drug, option }) => {
             const icon = itemIcon(drug);
             return (
-              <li key={drug} className="research-item research-item-active">
-                {icon && <img className="research-card" src={icon} alt="" />}
-                <div className="research-title">
+              <li key={drug} className="drug-row">
+                {icon && <img className="drug-icon" src={icon} alt="" />}
+                <div className="drug-details">
                   <strong>{names.item(drug)}</strong>
-                </div>
-                <div className="research-body">
                   <ConsumeEffects type={drug} view={view} />
-                  <ActionButton view={view} option={option} onAction={onAction}>
-                    <ActionLabel text={t(($) => $.drugDispenser.take, { item: names.item(drug) })} cost={option.cost} chance={option.chance} />
-                  </ActionButton>
                 </div>
+                <ActionButton view={view} option={option} onAction={onAction}>
+                  <ActionLabel text={t(($) => $.drugDispenser.take, { item: names.item(drug) })} cost={option.cost} chance={option.chance} />
+                </ActionButton>
               </li>
             );
           })}
@@ -787,8 +785,10 @@ interface ProgressListProps {
   /** Where the bar splits into segments (research: its assay marks, evenly spaced or not). */
   marks?: readonly number[];
   cards: Record<string, string>;
+  /** The cards are light cyan with dark text, as the original's research cards are, instead of the projects' blue. */
+  lightCards?: boolean;
   name: (id: string) => string;
-  /** The description shown on hover, if the entry has one. */
+  /** What the entry does, if it has a description: beside a row's card, and in the tooltip of its name and card. */
   desc?: (id: string) => string | undefined;
   /** Flavor text shown under the description, if the entry has some (research: the original game's blurb). */
   flavor?: (id: string) => string | undefined;
@@ -805,8 +805,6 @@ interface ProgressListProps {
   cheat?: (id: string) => boolean;
   /** At the terminal, the Active tab's entries are tiles in a three-column grid, like a shared project's card in chat, instead of rows (projects). */
   columns?: boolean;
-  /** Done and discarded rows show the entry's description as a caption instead of "Complete" (projects' tracker). */
-  describeFinished?: boolean;
   /** A checklist under an item: for research what must be in the lab before it can be worked on, for projects the skills that speed it up (the button itself comes from `view.actions`). */
   needs?: (id: string) => Checklist | null;
   /** The view's offer to work on this entry, if any. */
@@ -816,10 +814,6 @@ interface ProgressListProps {
    * is on, at 0%; null hides the button). Without it the button sends `option` and shows its chance only when it can fail.
    */
   work?: (id: string, option: ActionOption) => { option: ActionOption; chance: number } | null;
-  /**
-   * The work button starts the row of relay chips under the bar instead of sitting in the footer, (research; not used by the read-only lists).
-   */
-  workInRelay?: boolean;
   /** Other buttons beside the work button, from the view's offers (research: Contaminate), with their tooltip text. */
   more?: (id: string) => { option: ActionOption; label: string; hint?: string | undefined }[];
   /** Null only read-only with no relay (the final trackers, which may have no view: the finished game page, #792). */
@@ -881,12 +875,12 @@ export function EntryTip({ name, desc, flavor, list, trigger, children }: { name
 }
 
 /**
- * A project's card, or PILGRED's (projectTiles.css): the name in its top band, the art's picture, and in its bottom band
+ * A project's or research's card, or PILGRED's (projectTiles.css; `light`: research's cyan one): the name in its top band, the art's picture, and in its bottom band
  * the skills that speed the work up, lit for the ones you have. The name and picture open `tip`.
  */
-function ProjectCard({ art, tip, skills }: { art: string | undefined; tip: { name: string; desc?: string; flavor?: string; list?: TipList | undefined }; skills: Checklist | null | undefined }) {
+function ProjectCard({ art, tip, skills, light = false }: { art: string | undefined; tip: { name: string; desc?: string; flavor?: string; list?: TipList | undefined }; skills: Checklist | null | undefined; light?: boolean }) {
   return (
-    <div className="project-card">
+    <div className={light ? "project-card light" : "project-card"}>
       <div className="project-card-title">
         <EntryTip {...tip} trigger={<span />}>
           {tip.name}
@@ -947,7 +941,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, cheat, columns = false, describeFinished = false, needs, option: optionFor, work, workInRelay = false, more, view, onAction, trackerSection, sectionLabels }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, lightCards = false, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, cheat, columns = false, needs, option: optionFor, work, more, view, onAction, trackerSection, sectionLabels }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -1084,15 +1078,18 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
   function renderRows(list: typeof rows, listLabel: string, section?: TrackerSection) {
     const inProgress = section === "active" || section === "started";
     return (
-            <ul className="research-list" aria-label={listLabel}>
+            <ul className="research-list card-rows" aria-label={listLabel}>
               {list.map(({ id, percent, option, discarded: gone }) => {
                 const card = cards[id.toLowerCase()];
                 // The Unimplemented tab mixes them all, so each row takes its look from its own state.
                 const kind = gone ? "discarded" : percent >= complete ? "done" : option || inProgress ? "active" : "blocked";
                 const finished = kind === "done" || kind === "discarded";
                 const needed = !finished && !section ? needs?.(id) : null;
+                // A project's skills go in its card's bottom band, as on the Active tab's tiles.
+                const inCard = needed?.items.some((item) => item.skill) ?? false;
                 const extras = !finished ? (more?.(id) ?? []) : [];
-                const caption = describeFinished ? desc?.(id) : undefined;
+                const effect = desc?.(id);
+                const tip = { name: name(id), desc: effect, flavor: flavor?.(id), list: tipList?.(id) };
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 // A spoil adds nothing real, so only the true work button shows its gain; a spoil keeps its text instead.
                 const gainOf = button?.option === option ? relay[id] : undefined;
@@ -1111,43 +1108,48 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                   />
                 );
                 const { solid, stripes, text: stripesText } = striped(id, percent);
-                const footerButtons = (!workInRelay && option) || extras.length > 0;
+                // The tracker's rows show a bar only for progress, a finished entry's none.
+                const showBar = !finished && (!section || inProgress);
                 return (
                   <li key={id} className={`research-item research-item-${kind}`}>
-                    {card && <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
-                    <div className="research-title">
-                      <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
-                    </div>
+                    {/* The tracker keeps the original art at 1x (owner, 2026-12-26), too small to hold the name, which goes beside it. */}
+                    {!section ? (
+                      <ProjectCard art={card} tip={tip} skills={inCard ? needed : null} light={lightCards} />
+                    ) : (
+                      card && <EntryTip {...tip} trigger={<img className="research-card" src={card} alt="" />} />
+                    )}
+                    {/* Beside the card: what the entry does, then its tokens. */}
                     <div className="research-body">
-                      {finished ? (
-                        caption ? (
-                          <p className="sub research-caption">{caption}</p>
-                        ) : (
-                          kind === "done" && !section && <span>{t(($) => $.research.done)}</span>
-                        )
-                      ) : section && !inProgress ? null : (
-                        // Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). Projects: striped for the open session's share (#831).
-                        <TallProgressBar label={name(id)} percent={percent} complete={complete} solid={solid} stripes={stripes} pending={stripesText} marks={marks} />
+                      {section && (
+                        <EntryTip {...tip} trigger={<strong className="research-title" />}>
+                          {name(id)}
+                        </EntryTip>
                       )}
-                      {view ? <RelayDetails target={relay[id]} view={view} lead={workInRelay && !finished ? workButton : undefined} /> : null}
+                      {effect && (
+                        <p className="sub research-caption">
+                          <RichText text={effect} />
+                        </p>
+                      )}
+                      {view && <RelayDetails target={relay[id]} view={view} />}
                     </div>
-                    {/* Under the bar: what the entry needs (its checklist) on the left, then the work button (and spoil, Contaminate) at the right,
-                      wrapping as the row needs; what a button adds and its odds are in its tooltip. */}
-                    {(needed || (!finished && footerButtons)) && (
+                    {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). Projects: striped for the open session's share (#831). */}
+                    {showBar && <TallProgressBar label={name(id)} percent={percent} complete={complete} solid={solid} stripes={stripes} pending={stripesText} marks={marks} />}
+                    {/* At the bottom: what the entry needs on the left, its buttons on the right. */}
+                    {((needed && !inCard) || (!finished && (workButton || extras.length > 0))) && (
                       <div className="research-footer">
-                        {needed && (
+                        {needed && !inCard && (
                           <div className="research-needs">
                             <NeedsList needs={needed} />
                           </div>
                         )}
-                        {!finished && footerButtons && (
+                        {!finished && (workButton || extras.length > 0) && (
                           <span className="research-actions">
-                            {!workInRelay && workButton}
                             {view && extras.map(({ option: extra, label: text, hint }) => (
                               <ActionButton key={extra.action.type} view={view} option={extra} onAction={onAction} hint={hint}>
                                 <ActionLabel text={text} cost={extra.cost} chance={extra.chance} />
                               </ActionButton>
                             ))}
+                            {workButton}
                           </span>
                         )}
                       </div>

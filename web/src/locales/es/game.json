@@ -3025,11 +3025,11 @@
     "met": "Cumplido",
     "unmet": "No cumplido",
     "anyConsumable": "cualquier comida, bebida o medicamento",
+    "needNothing": "Sin requisitos",
     "needChun": "Chun presente",
     "needPostSelection": "Mush elegidos",
     "needDeadMush": "Mush muerto",
     "progress": "{{percent}} % completado",
-    "done": "Completada",
     "work": "Progresar",
     "empty": "Nada que investigar.",
     "names": {

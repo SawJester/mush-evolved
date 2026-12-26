@@ -10083,3 +10083,12 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Assistant's choice:** the server remembers which projects were ever shared and names the discarded ones among them. Guessing on the client from a completed card would be wrong after a NERON update, which completes one project without discarding the others.
 - **Not done:** the French and Spanish headings have had no native review.
 - **Owner's correction:** remembering which projects were ever shared was clunky. Discarded projects are now visible to everyone who can read the NERON feature (`view.discardedProjects`), and that extra state is gone.
+
+## 2026-12-26: Descriptions in the trackers, and a new research row
+
+- **What changed:** at the owner's request, the Research, NERON and rebel base trackers show what each entry does without opening its tooltip. A research row now has its title and Progress button on one line above the card, the description, needs and tokens beside the card, and the bar across the row below it. Tokens stay on one line that scrolls sideways.
+- **Assistant's choice:** the trackers and NERON's row tabs share that row, so they changed with it, and PILGRED's and the projects' tokens scroll too. Contaminate stays beside the needs, to leave the title room on a phone. A finished research shows its description instead of "Complete".
+- **Owner's follow-up:** research rows now use the active projects' card, at the same responsive size, with the title in its top band. The requirements moved to a bottom row with Progress (and Contaminate) at their right, replacing the title line above the card. The assistant drew the research cards in the original's light cyan.
+- **Needed correction:** the first version changed the Narcotics Distiller's list by accident, because it borrowed the research row's classes. No check covers its layout. The owner asked for it to have its own UI, so it now has its own markup and styles.
+- **Owner's follow-up:** the trackers keep the original card art at 1x, with the name beside it, so their lists stay short; the large cards are only in the terminals.
+- **Owner's follow-up:** in the research lab, tokens sit at the card's bottom edge, Progress is level with the first requirement, and a research with no requirements says so with a tick. The Mush test strain is now the "Mush sample" (English only).

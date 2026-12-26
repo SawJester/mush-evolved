@@ -3074,11 +3074,11 @@
     "met": "Rempli",
     "unmet": "Non rempli",
     "anyConsumable": "un aliment, une boisson ou un médicament",
+    "needNothing": "Aucun prérequis",
     "needChun": "Chun présente",
     "needPostSelection": "Mush désignés",
     "needDeadMush": "Mush mort",
     "progress": "{{percent}} % accompli",
-    "done": "Terminée",
     "work": "Progresser",
     "empty": "Rien à rechercher.",
     "names": {
