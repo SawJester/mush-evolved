@@ -68,7 +68,7 @@ const roomOf = (id: RoomId, tag: string, on: boolean): RoomViewProps["room"] => 
   nearby: { [B]: [person(`${tag}-near`)] },
   corpses: [{ id: `${tag}-corpse`, character: "chun" }] as unknown as RoomViewProps["room"]["corpses"],
   drones: [{ id: `${tag}-drone` }] as RoomViewProps["room"]["drones"],
-  hostiles: [],
+  hostiles: [{ id: `${tag}-hostile`, kind: "intruder", cell: { x: 0, y: 0 }, statuses: ["guardian"] }],
   equipment: [{ id: `${tag}-equipment`, type: "BED", actions: [] }] as unknown as EquipmentView[],
   onFire: on,
   gas: on ? 1 : null,
@@ -88,9 +88,9 @@ describe("walking out of a room", () => {
     const props = update({ room: after, you: { sentCount: 5 }, selection: { inventoryOpen: true }, ship: { pace: "ftl" }, camera: { zoom: 2 } });
     const { room, you, selection, ship, camera, leaving } = got();
     expect(leaving?.room).toBe(B);
-    for (const k of ["id", "nearby", "corpses", "drones", "equipment", "onFire", "defaced"] as const) expect(room[k], k).toBe(before[k]);
+    for (const k of ["id", "nearby", "corpses", "drones", "hostiles", "equipment", "onFire", "defaced", "brokenDoors"] as const) expect(room[k], k).toBe(before[k]);
     expect(room.occupants.map((o) => o.id)).toEqual(["me", "old"]);
-    for (const k of ["hostiles", "gas", "brokenDoors", "doorMoves", "bubbles", "flashes"] as const) expect(room[k], k).toBe(after[k]);
+    for (const k of ["gas", "doorMoves", "bubbles", "flashes"] as const) expect(room[k], k).toBe(after[k]);
     // Nothing to go through or selected; the rest of those groups, and the others, are live.
     expect(you).toEqual({ ...props.you, reachable: new Set() });
     expect(selection).toEqual({ target: null, door: null, inventoryOpen: true });
@@ -104,12 +104,25 @@ describe("walking out of a room", () => {
   });
 
   it("doesn't let the new room show through values the old one left out", () => {
-    const { onFire: _, defaced: __, ...calm } = before;
-    const update = view({ room: calm });
-    update({ room: { ...after, onFire: true, defaced: true } });
+    const { onFire: _, defaced: __, hostiles: ___, brokenDoors: ____, ...calm } = before;
+    const start = quietRoom(layout, A);
+    const { brokenDoors: _____, ...quiet } = start.room;
+    const r = render(<RoomView {...start} room={{ ...quiet, ...calm }} />);
+    r.rerender(<RoomView {...start} room={{ ...after, onFire: true, defaced: true, brokenDoors: new Set([A]) }} />);
     expect(got().leaving).not.toBeNull();
     expect(got().room.onFire).toBeUndefined();
     expect(got().room.defaced).toBeUndefined();
+    expect(got().room.hostiles).toBeUndefined();
+    expect(got().room.brokenDoors).toBeUndefined();
+  });
+
+  it("shows the new room's own hostiles and broken doors once you reach the doorway (#857)", () => {
+    const update = view({ room: before });
+    update({ room: after });
+    expect(got().room.hostiles).toBe(before.hostiles);
+    act(() => got().onLeft());
+    expect(got().leaving).toBeNull();
+    for (const k of ["id", "hostiles", "brokenDoors"] as const) expect(got().room[k], k).toBe(after[k]);
   });
 
   it("switches at once with the instant actions cheat, or on a snap", () => {

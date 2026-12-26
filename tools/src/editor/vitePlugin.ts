@@ -52,7 +52,7 @@ export function shipMapEditor(): Plugin {
           if (errors.length) return reply(422, { errors });
           savedAt = Date.now();
           writeMap(map);
-          writeFileSync(resolve(DERIVED, "ship-rooms.json"), formatRooms(roomGraph(map)));
+          writeFileSync(resolve(DERIVED, "ship-rooms.json"), formatRooms(roomGraph({ ...readArt(), ...map })));
           reply(200, { ok: true });
         });
       });

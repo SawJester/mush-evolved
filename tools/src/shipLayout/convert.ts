@@ -13,9 +13,10 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import type { SheetInfo, ShipArt, ShipMap, ShipRoom, SliceInfo } from "@mush2/shared";
+import type { ExtraArt, SheetInfo, ShipArt, ShipLayout, ShipMap, ShipRoom, SliceInfo } from "@mush2/shared";
 // The leaf module, not the package index: the index loads config.ts, which reads the file this tool writes.
-import { placedEquipment } from "../../../shared/src/shipLayout.ts";
+import { placedEquipment, withExtraArt } from "../../../shared/src/shipLayout.ts";
+import { floorData } from "../../../shared/src/floorGeometry.ts";
 import { EQUIPMENT_TYPES } from "../../../shared/src/equipment.ts";
 import { decodePng, encodePng, pngSize } from "./png.ts";
 import { buildPage, pageSheets } from "./pages.ts";
@@ -175,13 +176,20 @@ function fail(message: string): never {
   throw new Error(`ship-layout: ${message}`);
 }
 
-/** The room graph for the rules: rooms that have at least one door, with their targets. */
-export function roomGraph(map: ShipMap): ShipRoom[] {
-  return map.rooms.flatMap((r) => {
+/** The room graph for the rules: rooms that have at least one door, with their targets and their floor. */
+export function roomGraph(ship: ShipLayout): ShipRoom[] {
+  return ship.rooms.flatMap((r) => {
     const doors = [...new Set(r.tiles.flatMap((t) => (t.door ? [t.door.target] : [])))].sort();
     // Built-only equipment (the turret room's sofa) is drawn by the map but isn't there until someone builds it.
-    const equipment = placedEquipment(r).filter(({ type }) => !EQUIPMENT_TYPES[type]?.builtOnly).map(({ id, type, chairs }) => ({ id, type, ...(chairs && { chairs }) }));
-    return doors.length > 0 ? [{ id: r.id, doors, equipment }] : [];
+    const { floor, chairs: seats, stands, built } = floorData(ship, r, {
+      stands: (type) => !!EQUIPMENT_TYPES[type]?.terminal || !!EQUIPMENT_TYPES[type]?.bed,
+      builtOnly: (type) => !!EQUIPMENT_TYPES[type]?.builtOnly,
+    });
+    const equipment = placedEquipment(r).filter(({ type }) => !EQUIPMENT_TYPES[type]?.builtOnly).map(({ id, type, chairs }) => {
+      const standing = stands.get(id);
+      return { id, type, ...(chairs && { chairs }), ...(standing && { stands: standing }) };
+    });
+    return doors.length > 0 ? [{ id: r.id, doors, equipment, floor, chairs: seats, ...(built.length > 0 && { built }) }] : [];
   });
 }
 
@@ -225,7 +233,8 @@ if (import.meta.main) {
   }
   if (pages.length) console.log(`Wrote ${pages.length} sheet pages: ${pages.map((p) => `${p.image} (${p.width}x${p.height})`).join(", ")}.`);
   const map = JSON.parse(readFileSync(MAP, "utf8")) as ShipMap;
-  writeFileSync(ROOMS_OUTPUT, formatRooms(roomGraph(map)));
+  const extra = JSON.parse(readFileSync(resolve(MUSH, "derived/ship-art-extra.json"), "utf8")) as ExtraArt;
+  writeFileSync(ROOMS_OUTPUT, formatRooms(roomGraph({ ...withExtraArt(art, extra), ...map })));
   const plan = convertShipPlan(cachedPlan(readFileSync(resolve(MUSH, "src/common/data/Map.hx"), "utf8")), ROOM_IDS, map, art);
   writeFileSync(PLAN_OUTPUT, formatShipPlan(plan));
   console.log(`Wrote ${OUTPUT}: ${Object.keys(art.slices).length} slices; ${ROOMS_OUTPUT}: ${map.rooms.length} rooms from ship-map.json.`);

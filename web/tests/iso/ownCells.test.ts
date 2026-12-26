@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RoomLayout, ShipLayout } from "@mush2/shared";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
 import { shipArt } from "./shipArt.ts";
-import { CLAIM, cellKey, nearestFree, ownCells, type Claim, type Kept } from "../../src/iso/ownCells.ts";
+import { CLAIM, cellKey, nearestFree, ownCells, pickCell, type Claim, type Kept } from "../../src/iso/ownCells.ts";
 import { walkableCells, walkPath } from "../../src/iso/placement.ts";
 
 const c = (x: number, y: number) => ({ x, y });
@@ -126,5 +126,49 @@ describe("on the real ship", () => {
       const got = ownCells(Array.from({ length: 16 }, (_, i) => claim(`p${i}`, cells[0]!, CLAIM.door)), cells, none);
       expect(distinct(got), id).toBe(true);
     }
+  });
+});
+
+describe("chairs, and things on the floor (#800)", () => {
+  const chair = c(2, 2);
+  const chairs = keys(chair);
+
+  it("moves whoever wants a chair's cell without sitting there beside it, and leaves who sits", () => {
+    for (const rank of Object.values(CLAIM)) {
+      expect(steps(ownCells([claim("a", chair, rank)], floor, chairs).get("a")!, chair)).toBe(1);
+      expect(ownCells([claim("a", chair, rank, { sits: true })], floor, chairs).get("a")).toEqual(chair);
+    }
+  });
+
+  it("puts someone on a chair rather than on another's cell once only chairs are free", () => {
+    const row = [c(0, 0), c(1, 0)];
+    const got = ownCells([claim("a", c(0, 0), CLAIM.cell), claim("b", c(0, 0), CLAIM.cell)], row, keys(c(1, 0)));
+    expect([got.get("a"), got.get("b")]).toEqual([c(0, 0), c(1, 0)]);
+  });
+
+  it("has people make way for a body, drone or hostile NPC, whoever's id comes first", () => {
+    for (const rank of [CLAIM.cell, CLAIM.stand, CLAIM.mine, CLAIM.door, CLAIM.none]) {
+      const got = ownCells([claim("a", c(1, 1), rank), claim("npc:1", c(1, 1), CLAIM.thing)], floor, none);
+      expect(got.get("npc:1")).toEqual(c(1, 1));
+      expect(steps(got.get("a")!, c(1, 1))).toBe(1);
+    }
+  });
+
+  it("picks a free cell that isn't a chair, unless to sit on it", () => {
+    expect(pickCell({ cells: [chair, c(4, 4)] }, floor, none, chairs)).toEqual(c(4, 4));
+    expect(steps(pickCell({ cells: [chair] }, floor, none, chairs)!, chair)).toBe(1);
+    expect(pickCell({ cells: [chair], sits: true }, floor, none, chairs)).toEqual(chair);
+    expect(steps(pickCell({ cells: [chair], sits: true }, floor, chairs, chairs)!, chair)).toBe(1);
+    expect(pickCell({ cells: [chair] }, floor, keys(...floor), chairs)).toBeUndefined();
+    expect(pickCell({ cells: [chair] }, floor, keys(...floor.filter((x) => cellKey(x) !== cellKey(chair))), chairs)).toEqual(chair);
+  });
+
+  it("steering a wheelchair, keeps the pusher off chairs too while it can", () => {
+    const row = [c(0, 0), c(1, 0), c(2, 0), c(3, 0)];
+    const behind = (to: { x: number; y: number }) => c(to.x - 1, 0);
+    // To 2 the pusher would stop on the chair at 1.
+    expect(pickCell({ cells: [c(2, 0)] }, row, none, keys(c(1, 0)), behind)).toEqual(c(3, 0));
+    expect(pickCell({ cells: [c(2, 0)] }, row, keys(c(3, 0)), keys(c(1, 0)), behind)).toEqual(c(0, 0));
+    expect(pickCell({ cells: [c(2, 0)] }, row, keys(c(3, 0), c(0, 0)), keys(c(1, 0)), behind)).toEqual(c(2, 0));
   });
 });

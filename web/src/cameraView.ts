@@ -8,3 +8,12 @@ export function cameraView(view: PlayerView, watched: NonNullable<PlayerView["wa
   const { room, logWindow, logSeen: _logSeen, ...contents } = watched;
   return { ...view, ...contents, you: { ...view.you, room }, actions: view.actions.filter((o) => doorTo(o.action) === null), logWindows: { ...view.logWindows, room: logWindow } };
 }
+
+/** The room you watch through its camera, or null. An observer (no real self, #652) watches none. */
+export const watchedRoom = (view: PlayerView, observer: boolean): NonNullable<PlayerView["watching"]> | null => (observer ? null : (view.watching ?? null));
+
+/** The view the room on screen is drawn from: `cameraView` while you watch another room, else the view itself. */
+export function seenView(view: PlayerView, observer: boolean): PlayerView {
+  const watched = watchedRoom(view, observer);
+  return watched ? cameraView(view, watched) : view;
+}

@@ -6,6 +6,7 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { addDisease } from "../src/diseases.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
+import { settleSpots } from "../src/spot.ts";
 import type { GameState, ThreadId } from "../src/types.ts";
 import { clone, makeSeats, must, player } from "./support.ts";
 
@@ -135,7 +136,7 @@ describe("threads", () => {
     const state = createGame(seats, DEFAULT_CONFIG, 42);
     expect(must(applyInput(state, { type: "createThread", name: "Plans", by: "p0" })).threads).toHaveLength(1);
     const started = must(applyInput(state, { type: "createThread", name: "Plans", by: "p0", text: "hi" }));
-    expect(started).toEqual(must(createThread(state, "p0", "Plans", undefined, "hi")));
+    expect(started).toEqual(settleSpots(must(createThread(state, "p0", "Plans", undefined, "hi"))));
     expect(started.chat.at(-1)).toMatchObject({ channel: started.threads[0]!.id, text: "hi" });
   });
 

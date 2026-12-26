@@ -32,7 +32,7 @@ const MOVE = new MoveAction();
 /** One live step: `performAction` with `actNow`'s hooks (queue.ts), on a state the caller already cloned. */
 function step(state: GameState, holder: PlayerState, move: MoveActionData): boolean {
   if (!perform!(state, holder, move)) return false;
-  standUp(holder, MOVE);
+  standUp(state, holder, MOVE);
   endAccommodationToAct(state, holder, move, MOVE.visibility);
   return true;
 }

@@ -7,7 +7,8 @@ import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { STANDARD_KNOBS, setupOverrides } from "../src/setups.ts";
 import { normalizeSpot } from "../src/normalizeState.ts";
 import { publicStatusesOf } from "../src/statuses.ts";
-import { MAX_SPOT_CELL, arrive, cellTaken, terminalChairs, walk } from "../src/spot.ts";
+import { terminalChairs, terminalStand } from "../src/floor.ts";
+import { MAX_SPOT_CELL, arrive, cellTaken, walk } from "../src/spot.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, must, offered, player, testConfig } from "./support.ts";
 
@@ -193,8 +194,8 @@ describe("sitting at a terminal (#192)", () => {
     const [chair] = terminalChairs("LABORATORY", LAB);
     const s = access(must(walk(ship(), "p0", chair!.x, chair!.y, true)), "p1");
     expect(spotOf(s, "p1")).toEqual({ kind: "occupancy", equipment: LAB });
-    // Standing on its cell doesn't take it.
-    expect(spotOf(access(must(walk(ship(), "p0", chair!.x, chair!.y, false)), "p1"), "p1")).toEqual({ kind: "occupancy", equipment: LAB, chair: 0 });
+    // So does someone standing on it, with no other floor free: the first on a cell keeps it (#800).
+    expect(spotOf(access(must(walk(ship(), "p0", chair!.x, chair!.y, false)), "p1"), "p1")).toEqual({ kind: "occupancy", equipment: LAB });
   });
 
   it("walking (closing its window) and moving end it", () => {
@@ -307,7 +308,7 @@ describe("a cell of your own (#799)", () => {
     expect(cellTaken(s, "nobody", at)).toBe(false);
   });
 
-  it("the chair a roommate has at a terminal is taken; standing at one holds no cell the rules know", () => {
+  it("the chair a roommate has at a terminal is taken, and so is the place someone stands at one", () => {
     const s = ship();
     const room = "LABORATORY", equipment = "LABORATORY:RESEARCH_LAB";
     const chair = terminalChairs(room, equipment)[0]!;
@@ -315,6 +316,7 @@ describe("a cell of your own (#799)", () => {
     expect(cellTaken(s, "p0", chair)).toBe(true);
     player(s, "p1").spot = { kind: "occupancy", equipment };
     expect(cellTaken(s, "p0", chair)).toBe(false);
+    expect(cellTaken(s, "p0", terminalStand(s, room, equipment, 0)!)).toBe(true);
   });
 
   it("someone at the door they came in by never makes a cell taken, so a refusal can't give the door away", () => {

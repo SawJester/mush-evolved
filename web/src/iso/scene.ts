@@ -41,17 +41,21 @@ export interface Occupant {
 export interface Corpse {
   id: ItemId;
   character: CharacterId | undefined;
+  /** Its cell here, from the view (#800); none in a game from before it had one. */
+  cell?: { x: number; y: number };
 }
 
 /** A support drone on the floor (#411). */
 export interface Drone {
   id: ItemId;
+  cell?: { x: number; y: number };
 }
 
 /** A hostile NPC in this room (shared/src/hostiles.ts), drawn standing by its kind's art. */
 export interface Hostile {
   id: string;
   kind: string;
+  cell?: { x: number; y: number };
   /** Its own name, for a named kind (the pirate): its hover title says "Pirate (Steve)". */
   name?: string;
   /** Public statuses over its head, from the view (`guardian` for the pirate); none when not given. */

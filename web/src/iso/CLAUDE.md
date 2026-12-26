@@ -13,10 +13,13 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   `neighborRooms` and `hitTest`). `placement.ts` re-exports the public names of the other three,
   so callers import everything from it; the three never import `placement.ts`, so there's no cycle.
   `shipLayout.ts` fetches the layout JSON and maps atlas sheets to image URLs.
-- One way in (#856): the rest of the client renders `RoomView` (`RoomView.tsx`) and never imports from `IsoRoom.tsx`. Its props are
+- One way in (#856): the rest of the client renders `RoomView` (`RoomView.tsx`) and never imports from `IsoRoom.tsx` (lint fails if it does, `biome.json`). Its props are
   `RoomViewProps` (`roomViewProps.ts`), in groups: `room`, `ship`, `you`, `camera`, `selection` and `on` (the callbacks).
   `GameView` passes the groups inline, so they are new objects every render: `IsoRoom` unpacks them first, and a memo or effect
   depends on the values, never on a group. A new prop goes in a group; one in `room` is frozen during a walk out unless it is in `RoomView`'s `LivePart`.
+- What comes from the `PlayerView` is worked out in `roomModel` (`roomModel.ts`, pure and unit tested: the `room` and `ship` groups),
+  not in `GameView`, which adds only what plays once (bubbles, door moves, gas, flashes). `useRoomModel` keeps every part an update
+  didn't change (`shareUnchanged`), so the scene isn't rebuilt for it: put plain data and sets in the model, never a `Map` or a function.
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
   pure and unit tested): each sprite's image frame, position, flips, animation, and its effect by
@@ -40,9 +43,10 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   desktop, so does any press outside the Inspect panel). A single tap on a reachable door opens it
   in the peek bar; a double-click sends a move. Clicking a faded room acts like its door.
 - One person to a cell (`ownCells.ts`, pure, #799): every walk of yours goes through `goTo`, which picks the asked-for cell if it's
-  free or else the nearest free one (`nearestFree`), and tries another if the server answers `walkRefused` (`refusedWalk`).
+  free or else the nearest free one (`pickCell`), a chair only to sit on, and tries another if the server answers `walkRefused` (`refusedWalk`).
   Where everyone is drawn comes from `ownCells`: ranked claims (`CLAIM`), so two people never share a cell while one is
-  free. Bodies, drones and hostile NPCs don't take part yet (#800).
+  free. Bodies, drones and hostile NPCs take part with the `cell` the server gives them (#800), which people make way for;
+  nobody is drawn on a chair's cell without sitting (`Claim.sits`) while a floor cell is free.
 - Walking (`useWalkers.ts`): nobody jumps. Everyone in your room walks to their spot (you to where
   you clicked) at `CELLS_PER_SECOND`, along `walkPath`, stepping along the grid axes (a deliberate staircase, not straightened). React re-renders
   only when someone enters another cell or turns (paint order, strip); between those, a

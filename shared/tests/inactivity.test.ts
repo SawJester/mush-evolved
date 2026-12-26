@@ -139,14 +139,37 @@ describe("inactivity", () => {
     expect(applyInput(s, { type: "inactivate", player: "p0" })).toEqual({ ok: false, error: "unchanged" });
   });
 
-  it("is not announced, in the log or in chat", () => {
-    const before = must(seen(ship(), h(inactiveAfterHours), "p3"));
-    const after = cycleAt(before, h(inactiveAfterHours));
-    expect(status(after, "p0")).toBe("inactive");
-    // Only a title changing hands is announced (crew chat); the log gets nothing.
-    expect(after.log).toEqual(before.log);
-    const back = must(seen(after, h(inactiveAfterHours + 1), "p0"));
-    expect(back.log).toEqual(after.log);
+  /** The sleep lines in `id`'s view, as [key, name]. */
+  const sleepLines = (s: GameState, id: PlayerId) =>
+    viewFor(s, id).log.filter((e) => e.key === "fellAsleep" || e.key === "wokeUp").map((e) => [e.key, e.params?.name]);
+
+  it("tells the room, and only the room, when someone goes inactive and when they come back (#875)", () => {
+    const start = ship();
+    player(start, "p2").room = "BRIDGE";
+    const name = player(start, "p0").character;
+    const asleep = cycleAt(must(seen(start, h(inactiveAfterHours), "p1", "p2", "p3")), h(inactiveAfterHours));
+    expect(sleepLines(asleep, "p1")).toEqual([["fellAsleep", name]]);
+    expect(sleepLines(asleep, "p2")).toEqual([]);
+    const back = must(seen(asleep, h(inactiveAfterHours + 1), "p0"));
+    expect(sleepLines(back, "p1")).toEqual([["fellAsleep", name], ["wokeUp", name]]);
+    expect(sleepLines(back, "p2")).toEqual([]);
+    // Nobody else's reconnecting says anything.
+    expect(must(seen(back, h(inactiveAfterHours + 2), "p1")).log).toEqual(back.log);
+  });
+
+  it("logs nothing more for super inactive, and one line for a ban", () => {
+    const line = (s: GameState) => s.log.filter((e) => e.key === "fellAsleep" && e.params?.name === player(s, "p0").character);
+    let s = cycleAt(must(seen(ship(), h(inactiveAfterHours), "p1", "p2", "p3")), h(inactiveAfterHours));
+    s = cycleAt(must(seen(s, h(superAfterHours), "p1", "p2", "p3")), h(superAfterHours));
+    expect(status(s, "p0")).toBe("super_inactive");
+    expect(line(s)).toHaveLength(1);
+    expect(line(must(applyInput(ship(), { type: "inactivate", player: "p0" })))).toHaveLength(1);
+  });
+
+  it("logs no waking for the dead", () => {
+    const s = cycleAt(must(seen(ship(), h(inactiveAfterHours), "p1", "p2", "p3")), h(inactiveAfterHours));
+    player(s, "p0").alive = false;
+    expect(must(seen(s, h(inactiveAfterHours + 1), "p0")).log.some((e) => e.key === "wokeUp")).toBe(false);
   });
 
   it("is a public status, the same for a human and a Mush, floating over the head", () => {
@@ -371,7 +394,8 @@ describe("inactivity's effects", () => {
     s = cycleAt(must(seen(s, h(inactiveAfterHours), "p3")), h(inactiveAfterHours));
     expect([player(s, "p0").lyingIn, player(s, "p0").lyingSince, player(s, "p0").modifiers.includes("lying_down")]).toEqual([undefined, undefined, false]);
     expect(player(s, "p3").lyingIn).toBe(b1);
-    expect(s.log.slice(logBefore)).toEqual([]);
+    // Only their going inactive is logged (#875), not the getting up.
+    expect(s.log.slice(logBefore).map((e) => e.key)).toEqual(["fellAsleep", "fellAsleep", "fellAsleep"]);
     expect(applyAction(s, "p2", { type: "lie_down", equipment: b0! }).ok).toBe(true);
 
     // An already-inactive player in a bed (e.g. legacy state) is forced out before AP refill on cycle change.

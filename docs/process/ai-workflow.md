@@ -10009,3 +10009,38 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 ### 2026-12-25: Flaky back-button dialog test
 
 `backButtonDialogs.test.tsx` sometimes failed in a full run with the closed dialog still on screen. The hook was right: the test's `settle` waited a fixed 30ms, too short on a busy machine for the pop, the render and Base UI's frame before it unmounts the popup. Running it beside 64 CPU-burning loops reproduced it (5 of 6 runs failed). `settle` now waits five rounds of an animation frame and a timer, in both back-button test files, and 6 of 6 runs passed under the same load.
+
+### 2026-12-25: Cells for bodies, drones and hostile NPCs, and chairs only for sitting (#800)
+
+- **Decision (owner, 2026-12-25):** the owner asked whether storing a cell for NPCs would let them share the characters' logic; the assistant had been about to only draw them apart in the client. Stored it is. Also: a public action steps you off the chair onto free floor; with only chairs free, you stand on one rather than share; whoever was first keeps the cell; things keep off chairs too.
+- **Assistant's choices:** one pass after every input (`settleSpots`) instead of a change in each of the many places that move an item or hostile. The stored cell names its room, so moving one voids it. The floor geometry moved from `web` to `shared` (`floorGeometry.ts`), and `npm run ship-layout` writes each room's floor into `ship-rooms.json`, so client and rules use the same functions.
+- **Leaks:** a body or newcomer is placed only by what the whole room can see: someone who dies at a door is put in the open, the same whichever door, and a hidden drone neither has nor blocks a cell. Reviewed by the assistant alone.
+- **Left as is:** someone who never moved, or stands at a door, has no cell the server knows, so a thing can still be given the cell they are drawn on; the client then draws them beside it.
+
+### 2026-12-25: Log lines for going inactive and coming back (#875)
+
+- **Decision (owner, 2026-12-25):** the original's "falls asleep" and "wakes up" lines are added as public room log lines. The issue had assumed we lacked the feature, since its audit searched by name only; eMush's use of the same French text showed they belong to the Inactive status, which we have.
+- **Assistant's choices:** no line for going super inactive, for a dead player reconnecting, or for a body left in pre-selection (it already logs `leftShip`). A ban logs the same line as going inactive. English is translated from the French original; Spanish follows eMush.
+- **Leaks:** the status was already public to the room, so the lines name nothing new; a test checks other rooms don't get them. Reviewed by the assistant alone.
+- **Not added:** the cryo half of the issue, since we have no such feature.
+
+### 2026-12-25: Review fixes for the cells of bodies, drones and hostile NPCs (#800)
+
+- **What the review found:** five bugs in the uncommitted work. The main one: the rules' floor counted sofas and other built-only pieces as always built, while the client draws them only once built, so 25 rooms differed. Also, `occupy` ignored bodies and people standing on a place, and someone in bed kept their old cell.
+- **Decision (owner, 2026-12-25):** someone who dies in bed lies on the floor beside it.
+- **Fixes:** `ship-rooms.json` holds the unbuilt floor plus what each built-only piece takes up, and `roomFloor` takes the room's equipment. Lying down gives up your cell. Terminal chairs and standing places are given out only when nothing holds their cell.
+- **What worked:** a test in `web` compares the rules' floor and standing places with the drawn room for every combination of built pieces. The earlier tests used the rules' floor alone, so they couldn't see the mismatch.
+- **Changed test:** one from #192 said standing on a chair's cell doesn't take the chair; under #800 the first on a cell keeps it.
+
+### 2026-12-25: Hostile NPCs and broken doors stay with the room you walk out of (#857)
+
+- **Bug:** during the walk to the door, the room view froze the old room's people and things but drew the new room's hostile NPCs and broken doors in it.
+- **Fix:** both are now frozen with the rest of the room in `RoomView`. Mass Mushification gas stays live, as the issue asks.
+- **Tests:** the freeze test from #856 had listed both as live, so it now expects the opposite, and a new test covers the switch at the doorway. Not checked in a browser.
+
+### 2026-12-25: The room view's data out of GameView, and lint for its boundary (#842, steps 4 and 5)
+
+- **What changed:** `roomModel` (`web/src/iso/roomModel.ts`, pure) builds the `room` and `ship` props from the `PlayerView`; `GameView` adds only what plays once. Biome bans importing `IsoRoom` outside `web/src/iso/`.
+- **Assistant's choices:** instead of a key per set, `useRoomModel` runs the whole model through `shareUnchanged`, so people and things also keep their identity across an update that doesn't change them. `shareUnchanged` compared only keys, which would have made any two sets equal, so it now compares sets by content.
+- **What worked:** a throwaway test recorded the props `GameView` passes for 80 made-up views (cameras, observers, wheelchairs, bodies, fires) before and after: no difference. A probe file in each folder showed that the Pixi, server and `IsoRoom` bans apply where they should; an override replaces the whole rule, so `lobby/pixi` needed the new ban repeated.
+- **Measured:** `npm run perf` with 8 moves was the same before and after, within noise.

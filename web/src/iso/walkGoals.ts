@@ -71,17 +71,19 @@ function onto(cells: readonly Cell[], cell: Cell): Goal {
 }
 
 /** Everyone's claim to a cell of their own (#799): all but those in bed and, on your way out, you. */
-export function standingClaims<P extends Person>({ people, inBed, leaving, came, walk, doors, spotClaim, spread }: {
+export function standingClaims<P extends Person>({ people, inBed, leaving, came, walk, chairs, doors, spotClaim, spread }: {
   people: readonly P[];
   inBed: (id: string) => boolean;
   leaving: DoorTrip | null;
   /** How you came into the room, if you did since the page loaded. */
   came: DoorTrip | null;
   /** Where you clicked, and where you sent whoever you follow (`steer`). */
-  walk: { cell: Cell; steer?: Cell } | undefined;
+  walk: { cell: Cell; steer?: Cell; seat?: unknown } | undefined;
+  /** The room's chairs' cells, as keys. */
+  chairs: ReadonlySet<string>;
   doors: DoorWays;
   /** Where the view's spot puts someone, and how strong that is. */
-  spotClaim: (spot: Spot | undefined) => { cell: Cell; rank: Claim["rank"] } | undefined;
+  spotClaim: (spot: Spot | undefined) => { cell: Cell; rank: Claim["rank"]; sits?: boolean } | undefined;
   /** Where the `i`th person stands with nothing known. */
   spread: (i: number) => Cell | undefined;
 }): Claim[] {
@@ -95,8 +97,12 @@ export function standingClaims<P extends Person>({ people, inBed, leaving, came,
     const leads = !!followerOf(people, p.id);
     // Where you clicked, and where you sent whoever you follow, count at once, but give way to what the server says
     // others hold. Followed by someone, you go where they send you (your spot), not where you came in.
-    const walked = p.you ? ((leads ? spot?.cell : undefined) ?? walk?.cell) : p.id === myLeader ? walk?.steer : undefined;
-    const claim = (want: Cell, rank: Claim["rank"]): Claim[] => [{ id: p.id, want, rank, you: p.you, follows: p.follows, leads }];
+    // Up from the chair you clicked, you go where the server says you stepped, once it does.
+    const steppedOff = !!walk && !walk.seat && chairs.has(cellKey(walk.cell)) && p.spot?.kind === "cell" && !p.spot.sitting;
+    const walked = p.you ? ((leads || steppedOff ? spot?.cell : undefined) ?? walk?.cell) : p.id === myLeader ? walk?.steer : undefined;
+    // On your own screen any action gets you up, even one that leaves you seated for the others.
+    const sits = p.you && walk ? !!walk.seat : !!spot?.sits;
+    const claim = (want: Cell, rank: Claim["rank"]): Claim[] => [{ id: p.id, want, rank, sits, you: p.you, follows: p.follows, leads }];
     if (walked && !(spot && sameCell(walked, spot.cell))) return claim(walked, CLAIM.mine);
     if (!walked && p.you && entry) return claim(entry, CLAIM.door);
     if (spot) return claim(spot.cell, spot.rank);

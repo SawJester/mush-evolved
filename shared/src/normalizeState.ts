@@ -73,6 +73,7 @@ import type {
   DocumentRow,
   DocumentState,
   DroneState,
+  FloorSpot,
   ItemState,
   LogEntry,
   Plan,
@@ -340,6 +341,7 @@ export function normalizeHostile(raw: Partial<HostileState>): HostileState {
     enteredFrom: raw.enteredFrom,
     // Added 2026-12-11: a hostile stored before has none, and counts only its room as visited.
     visited: raw.visited,
+    spot: opt(raw.spot, normalizeFloorSpot),
   } satisfies AllKeys<HostileState>);
 }
 
@@ -353,7 +355,7 @@ export function normalizeItem(raw: Partial<ItemState>): ItemState {
   const at = normalizeContainer(need(raw, "at", t));
   // Private items (2026-11-18): an iTrackie stored before them belongs to whoever carries it; one on a floor stays public.
   const privateTo = raw.privateTo !== undefined ? raw.privateTo : need(raw, "type", t) === ITRACKIE_ITEM && at.kind === "player" ? at.id : undefined;
-  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, privateTo, installed: raw.installed });
+  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, privateTo, installed: raw.installed, spot: opt(raw.spot, normalizeFloorSpot) });
 }
 
 export function normalizeDrug(raw: Partial<DrugEffect>): DrugEffect {
@@ -398,6 +400,12 @@ export function normalizeEquipment(raw: Partial<Equipment>): Equipment {
 }
 
 // Players.
+
+/** A body's, drone's or hostile's cell (2026-12-25, #800): a game stored before has none, and the next input gives them theirs. */
+export function normalizeFloorSpot(raw: Partial<FloorSpot>): FloorSpot {
+  const t = "FloorSpot";
+  return { room: need(raw, "room", t), x: need(raw, "x", t), y: need(raw, "y", t) };
+}
 
 export function normalizeSpot(raw: Partial<Spot>): Spot {
   const t = "Spot";

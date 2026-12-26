@@ -15,7 +15,7 @@ import { wasAttacked } from "../attacked.ts";
 import { logPublic } from "../log.ts";
 import { escapeOdds, recordDodge, roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
-import type { Action, DeepReadonly, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
+import type { Action, DeepReadonly, FloorSpot, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
 
 /** A hostile NPC as stored. `kind` names its class in `hostileKinds()` and its stats in `config.hostiles.kinds`. */
 export interface HostileState {
@@ -45,6 +45,8 @@ export interface HostileState {
   enteredFrom?: RoomId;
   /** Every room it has been in (owner, 2026-12-11): its spawn room, then each room it moved or was thrown into. A random move prefers one not in it. Hidden from players. Unset (stored before): only `room`. */
   visited?: RoomId[];
+  /** Its cell in `room` (spot.ts `settleSpots`), shown to the room (`HostileView.cell`). Unset until the input that brought it there is done. */
+  spot?: FloorSpot;
 }
 
 /** Records that a hostile is entering `room` (`visited`). Every place that moves a hostile calls it, before changing `room`. */

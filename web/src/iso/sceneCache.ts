@@ -2,7 +2,8 @@
 // each pair of rooms, in ship coordinates, so a room change only prepares what came into view.
 
 import type { RoomLayout, ShipLayout } from "@mush2/shared";
-import { FRONT_DOORS, gridToPx, type PlacedSprite, WALL_RUNS, walkableCells, wallRuns } from "./grid.ts";
+import { chairCells, openFloor, walkableCells } from "@mush2/shared/src/floorGeometry.ts";
+import { FRONT_DOORS, gridToPx, type PlacedSprite, WALL_RUNS, wallRuns } from "./grid.ts";
 import { baseOrder, compare, leftOrder, link, PASS, type PreparedScene, prepareScene, type SceneRooms, type Sortable, tileSortables } from "./paintOrder.ts";
 
 /** Counters for verifying that room changes reuse already-prepared rooms and room pairs. */
@@ -23,6 +24,8 @@ export interface SceneCache {
   readonly stats: SceneCacheStats;
   prepare(rooms: SceneRooms): PreparedScene;
   walkableCells(room: RoomLayout): readonly { x: number; y: number; walkway?: true }[];
+  /** `walkableCells` without the chairs, for placing people nobody can say where they are (#800). */
+  openCells(room: RoomLayout): readonly { x: number; y: number }[];
 }
 
 interface WallInfo {
@@ -153,6 +156,7 @@ function sweepIntraEdges(statics: readonly (PlacedSprite & Sortable)[], byLeft: 
 export function createSceneCache(layout: ShipLayout): SceneCache {
   const stats: SceneCacheStats = { roomsBuilt: 0, pairsLinked: 0, setReused: 0 };
   const roomCache = new WeakMap<RoomLayout, Map<string, RoomEntry>>();
+  const openCache = new WeakMap<RoomLayout, readonly { x: number; y: number }[]>();
   const walkableCache = new WeakMap<RoomLayout, readonly { x: number; y: number; walkway?: true }[]>();
   const recentSets: SetEntry[] = [];
   const MAX_RECENT_SETS = 2;
@@ -459,6 +463,11 @@ export function createSceneCache(layout: ShipLayout): SceneCache {
         cached = walkableCells(layout, room);
         walkableCache.set(room, cached);
       }
+      return cached;
+    },
+    openCells(room: RoomLayout) {
+      let cached = openCache.get(room);
+      if (!cached) openCache.set(room, (cached = openFloor(this.walkableCells(room), chairCells(layout, room))));
       return cached;
     },
     prepare(rooms: SceneRooms): PreparedScene {
