@@ -692,7 +692,7 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     expect(dead.items.filter((i) => i.type === "corpse" && i.at.kind === "room" && i.at.id === ICARUS)).toHaveLength(4);
   });
 
-  it("a lost fight gives each member still with the crew a combat disease at its chance, silently; a won one never", () => {
+  it("a lost fight gives each member still with the crew a combat disease at its chance, told privately; a won one never", () => {
     expect(expedition.combatDiseaseChance).toBe(0.05);
     const list = DEFAULT_CONFIG.diseases.expeditionCombatDiseases;
     expect(list).toEqual(["space_rabies_disease", "flu_disease", "syphilis_disease", "rejuvenation_disease", "cat_allergy_disease", "black_bite_disease"]);
@@ -707,6 +707,11 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     expect(event(lost).fight?.won).toBe(false);
     expect(sick(lost)).toEqual(crewIds);
     expect(JSON.stringify(viewFor(lost, "p0").expeditions[0]!.events[1])).not.toMatch(/disease/);
+    // Each is told only of their own (#863).
+    for (const id of crewIds) {
+      const lines = viewFor(lost, id).log.filter((e) => e.key.startsWith("disease"));
+      expect(lines.map((e) => [e.key, e.params?.status])).toEqual([["diseaseFromFight", player(lost, id).modifiers.find((m) => list.includes(m))]]);
+    }
     expect(sick(go(fightWith(12, 0)))).toEqual([]);
     const won = go(fightWith(1, 1));
     expect(event(won).fight?.won).toBe(true);
@@ -732,6 +737,8 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
       const report = viewFor(next, id).expeditions[0]!;
       expect(JSON.stringify(report)).not.toContain(caught[0]!);
       expect(report.events[1]).toEqual({ sector: "SWAMP", kind: "disease" });
+      const lines = viewFor(next, id).log.filter((e) => e.key.startsWith("disease"));
+      expect(lines.map((e) => [e.key, e.params?.status])).toEqual(id === "p0" ? [["diseaseFromExpedition", caught[0]]] : []);
     }
   });
 

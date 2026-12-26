@@ -826,7 +826,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
  * Disease (owner, 2026-11-21): one member still with the crew, Mush included (they carry it without suffering it), picked
  * among those who can still catch one, catches a random disease from `config.diseases.expeditionDiseases` they don't
  * have yet. A Hygienist may resist (`addDisease`), silently. The report doesn't say who: the victim learns it from
- * their own statuses. Nobody left to catch one: Nothing.
+ * a private log line (#863). Nobody left to catch one: Nothing.
  */
 function sicken(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
   const { state } = ctx;
@@ -838,7 +838,7 @@ function sicken(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
   }
   const victim = exposed[rollInt(state, exposed.length)]!;
   const diseases = catchable(victim);
-  addDisease(state, victim, diseases[rollInt(state, diseases.length)]!);
+  addDisease(state, victim, diseases[rollInt(state, diseases.length)]!, undefined, "diseaseFromExpedition");
 }
 
 /**
@@ -1044,14 +1044,14 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
 /**
  * A lost fight (owner, 2026-11-21): each member still with the crew, Mush included (they carry it), has
  * `combatDiseaseChance` to catch a random disease from `config.diseases.expeditionCombatDiseases` they don't have yet.
- * A Hygienist may resist (`addDisease`). Silent, like the Disease event: the report doesn't say who.
+ * A Hygienist may resist (`addDisease`). Told privately, like the Disease event: the report doesn't say who.
  */
 function fightDiseases(ctx: Ctx, members: PlayerState[]): void {
   const { state } = ctx;
   for (const p of members) {
     if (!withCrew(state, p) || rollFloat(state) >= state.config.expedition.combatDiseaseChance) continue;
     const catchable = state.config.diseases.expeditionCombatDiseases.filter((d) => !p.modifiers.includes(d));
-    if (catchable.length > 0) addDisease(state, p, catchable[rollInt(state, catchable.length)]!);
+    if (catchable.length > 0) addDisease(state, p, catchable[rollInt(state, catchable.length)]!, undefined, "diseaseFromFight");
   }
 }
 

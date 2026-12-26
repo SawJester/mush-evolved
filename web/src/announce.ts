@@ -134,6 +134,7 @@ export interface Seen {
 export const URGENT_LOG_KEYS: ReadonlySet<string> = new Set([
   "oxygenOut",
   "randomInjury",
+  "wounded",
   "attacked",
   "attackedArea",
   ...Object.values(DEFAULT_CONFIG.weapons.types).flatMap((w) => w.hitOutcomes.map((o) => o.log)),

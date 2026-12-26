@@ -181,14 +181,13 @@ const INCIDENTS: Record<IncidentId, Incident> = {
     },
   },
   // Owner, 2026-11-14: one person aboard, Mush included, once per cycle each, catches a random disease from
-  // `config.diseases.incidentDiseases` they don't have yet, told privately.
+  // `config.diseases.incidentDiseases` they don't have yet, told privately (nothing if they resist it).
   disease: {
     possible: (state, { sickened }) => sickenable(state, sickened).length > 0,
     apply: (state, { sickened }) => {
       const victim = pick(state, sickenable(state, sickened));
       sickened.add(victim.id);
-      addDisease(state, victim, pick(state, catchable(state, victim)));
-      logPrivate(state, victim.id, "incidentDisease");
+      addDisease(state, victim, pick(state, catchable(state, victim)), undefined, "incidentDiseaseCaught");
     },
   },
   // Owner, 2026-12-01 (eMush's): every healthy plant not protected by Nano ladybugs falls sick, at most once per

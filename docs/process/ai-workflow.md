@@ -10044,3 +10044,11 @@ The owner raised the public spectating delay from four cycles to eight (24 hours
 - **Assistant's choices:** instead of a key per set, `useRoomModel` runs the whole model through `shareUnchanged`, so people and things also keep their identity across an update that doesn't change them. `shareUnchanged` compared only keys, which would have made any two sets equal, so it now compares sets by content.
 - **What worked:** a throwaway test recorded the props `GameView` passes for 80 made-up views (cameras, observers, wheelchairs, bodies, fires) before and after: no difference. A probe file in each folder showed that the Pixi, server and `IsoRoom` bans apply where they should; an override replaces the whole rule, so `lobby/pixi` needed the new ban repeated.
 - **Measured:** `npm run perf` with 8 moves was the same before and after, within noise.
+
+### 2026-12-25: Lines for getting sick, hurt or knocked out (#863)
+
+- **What changed:** six of the original's private lines, logged from the one place every disease and injury goes through (`catchDisease`), so a resisted, immune or repeated catch can't log one. Sources with their own line pass its key to `addDisease`.
+- **Assistant's choices:** the line is written before the disease's own effects, so an injury it causes comes after it. The incident's line got a new key (`incidentDiseaseCaught`) instead of a changed text, because stored `incidentDisease` lines have no disease name to show.
+- **Fixed on the way:** the incident's line was logged even when a Hygienist resisted or the player was immune.
+- **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
+- **Corrected in review (owner approved):** the coma line is in the past tense, unlike the original's, because it can only be read after waking. The English and Spanish `diseaseCaught` no longer copy "pas très très bien" word for word, the expedition line says "on the planet", and screen readers interrupt for `wounded` as they do for `randomInjury`.
