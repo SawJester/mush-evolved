@@ -8,6 +8,7 @@
 // 2026-12-09). Full vermin take their turns before every other hostile. Full counts down at each cycle change before its turn (`HostileState.full`). Attacked
 // in melee, it bites back if it can. A Mush spikes it to make it a Mush vermin (actions/spike.ts). Its statuses and
 // whether it is Mush are never shown to humans; Mush players see which vermin are Mush (view.ts `viewFor`).
+// The wiki's NPC page words this behaviour by hand (`wiki.npc.vermin.*` in wiki/src/content/i18n/, #893): change it there too.
 
 import type { HostileOption } from "./actions/action.ts";
 import { HOSTILE_BIRTH } from "./actions/birth.ts";

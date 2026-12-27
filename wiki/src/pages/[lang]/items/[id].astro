@@ -6,7 +6,7 @@
 // alien fruits and hybrids have one page per family, listing every member with an anchor of its id; what tells members
 // apart is drawn per game, so it never appears. Every number comes from the rules.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, wikiItemUrl, wikiPlantsUrl, wikiUrl, type ItemTypeId } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, wikiItemUrl, wikiNpcPage, wikiPlantsUrl, wikiUrl, type ItemTypeId } from "@mush2/shared";
 import "../../../styles/generated.css";
 import ActionsTable from "../../../components/ActionsTable.astro";
 import AlienFruitPool from "../../../components/AlienFruitPool.astro";
@@ -95,6 +95,7 @@ const headings = [
   </div>
   {flavour && <p class="wiki-flavour">{flavour}</p>}
   {id === "tree_pot" && <p><a href={wikiPlantsUrl(lang)}>{t("wiki.plants")}</a></p>}
+  {wikiNpcPage(lang, id) && <p><a href={wikiNpcPage(lang, id)}>{t("wiki.npc.npcPage")}</a></p>}
 
   {
     group && (

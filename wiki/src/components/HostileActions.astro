@@ -1,0 +1,38 @@
+---
+// A hostile's own actions on its NPC page (#893): price, chance to succeed and, under its name so
+// the table fits a 360px screen, effect of each.
+import NpcText from "./NpcText.astro";
+import { priceText } from "../game.ts";
+
+interface Props {
+  lang: string;
+  actions: readonly { name: string; ap: number; mp?: number; chance: string; effect: string }[];
+}
+const { lang, actions } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+---
+
+<h2 id="actions">{t("wiki.actions")}</h2>
+<table class="wiki-actions">
+  <thead>
+    <tr>
+      <th>{t("wiki.action")}</th>
+      <th>{t("wiki.cost")}</th>
+      <th>{t("wiki.success")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      actions.map((a) => (
+        <tr>
+          <td>
+            {a.name}
+            <span class="wiki-requires"><NpcText text={a.effect} lang={lang} /></span>
+          </td>
+          <td><NpcText text={priceText({ ap: a.ap, mp: a.mp ?? 0 })} lang={lang} /></td>
+          <td>{a.chance}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

@@ -1,0 +1,43 @@
+---
+// A hostile's HP, AP, MP and inventory size on its NPC page (#893), from its kind's config (`wikiHostileFacts`).
+import { DEFAULT_CONFIG, wikiHostileFacts, type WikiHostileId } from "@mush2/shared";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+  kind: WikiHostileId;
+}
+const { lang, kind } = Astro.props;
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, values as never) as string;
+const facts = wikiHostileFacts(DEFAULT_CONFIG, kind);
+const rows = [
+  { icon: ":hp:", start: facts.hp, max: facts.hp, gain: 0 },
+  { icon: ":ap:", start: facts.ap.start, max: facts.ap.max, gain: facts.ap.perCycle },
+  { icon: ":mp:", start: facts.mp.start, max: facts.mp.max, gain: facts.mp.perCycle },
+];
+---
+
+<h2 id="numbers">{t("wiki.npc.numbers")}</h2>
+<table class="wiki-actions">
+  <thead>
+    <tr>
+      <th></th>
+      <th>{t("wiki.npc.num.start")}</th>
+      <th>{t("wiki.npc.num.max")}</th>
+      <th>{t("wiki.npc.num.perCycle")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((r) => (
+        <tr>
+          <th scope="row"><NpcText text={r.icon} lang={lang} /></th>
+          <td>{r.start}</td>
+          <td>{r.max}</td>
+          <td>{r.gain > 0 ? `+${r.gain}` : r.gain}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<p>{t("wiki.npc.slots", { count: facts.slots })}</p>

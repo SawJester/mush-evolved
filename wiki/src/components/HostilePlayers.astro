@@ -1,0 +1,26 @@
+---
+// What players can do to a hostile (#893), the same for every kind.
+import { wikiItemUrl, wikiNpcsUrl, wikiUrl } from "@mush2/shared";
+import { actionName, itemName, npcLink, skillName } from "../game.ts";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const skill = (id: string) => npcLink(wikiUrl(lang, "skills", id), skillName(lang, id));
+const lines = [
+  t("wiki.npc.players.punch", { punch: actionName(lang, "punch"), attack: actionName(lang, "attack") }),
+  t("wiki.npc.players.throwOut", { action: actionName(lang, "throw_out"), skills: ["wrestler", "sturdy"].map(skill).join(", ") }),
+  t("wiki.npc.players.stun", { item: npcLink(wikiItemUrl(lang, "stun_stick"), itemName(lang, "stun_stick")) }),
+  t("wiki.npc.players.ceasefire", { action: actionName(lang, "ceasefire") }),
+];
+---
+
+<h2 id="players">{t("wiki.npc.players")}</h2>
+<ul>
+  {lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}
+</ul>
+<p><NpcText text={t("wiki.npc.players.overview", { overview: npcLink(wikiNpcsUrl(lang), t("wiki.npcs")) })} lang={lang} /></p>

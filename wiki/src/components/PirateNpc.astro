@@ -1,0 +1,126 @@
+---
+// The pirate's sections on its NPC page (#893). The order of its turn, its weapons and its loot is hostiles/pirate.ts's,
+// worded in `wiki.npc.pirate.*`.
+import { DEFAULT_CONFIG, wikiHostileFacts, wikiItemPage, wikiLanguage, wikiPirateFacts, wikiRoomUrl } from "@mush2/shared";
+import { actionName, gameText, itemName, npcLink, percent, roomName } from "../game.ts";
+import HostileActions from "./HostileActions.astro";
+import HostileNumbers from "./HostileNumbers.astro";
+import HostilePlayers from "./HostilePlayers.astro";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const facts = wikiPirateFacts(DEFAULT_CONFIG);
+const { move } = wikiHostileFacts(DEFAULT_CONFIG, "pirate");
+const list = (names: string[], type: "conjunction" | "disjunction" = "conjunction") => new Intl.ListFormat(wikiLanguage(lang), { type }).format(names);
+/** An item's name, linked when it has a page (the MAD Kube has none). */
+const item = (type: string) => {
+  const href = wikiItemPage(lang, { type });
+  return href ? npcLink(href, itemName(lang, type)) : itemName(lang, type);
+};
+const kindText: Record<(typeof facts.pickupOrder)[number], string> = {
+  weapon: t("wiki.npc.pirate.kind.weapon"),
+  armor: item("plastenite_armor"),
+  helmet: item("sniper_helmet"),
+  lens: item("ncc_lens"),
+  other: t("wiki.npc.pirate.kind.other"),
+  scrap: t("wiki.npc.pirate.kind.scrap", { items: list(["metal_scraps", "plastic_scraps"].map(item)) }),
+  consumable: t("wiki.npc.pirate.kind.consumable"),
+};
+const arrival = [
+  t("wiki.npc.pirate.wave", { ship: (gameText(lang, "turret.kinds.pirate_ship") ?? "").toLocaleLowerCase(lang), day: facts.ship.fromDay, max: facts.ship.perWave, hp: facts.ship.hp }),
+  t("wiki.npc.pirate.countdown", {
+    cycles: facts.ship.countdown,
+    pirates: facts.ship.pirates,
+    rooms: list(facts.ship.bays.map((room) => npcLink(wikiRoomUrl(lang, room), roomName(lang, room))), "disjunction"),
+  }),
+  t("wiki.npc.pirate.announce"),
+  t("wiki.npc.pirate.shotDown"),
+];
+const steps = [t("wiki.npc.pirate.stepDepart"), t("wiki.npc.stepBurning"), t("wiki.npc.pirate.stepFight"), t("wiki.npc.pirate.stepTake"), t("wiki.npc.pirate.stepReturn"), t("wiki.npc.pirate.stepMove")];
+const weapons = [
+  t("wiki.npc.pirate.useArea", { items: list(facts.weapons.area.map(item), "disjunction") }),
+  t("wiki.npc.pirate.useGun"),
+  t("wiki.npc.pirate.useMelee", { items: list(facts.weapons.melee.map(item), "disjunction") }),
+  t("wiki.npc.pirate.useCharged", { items: list(facts.weapons.chargedMelee.map(item), "disjunction") }),
+  t("wiki.npc.pirate.useFist"),
+];
+const actions = [
+  { name: actionName(lang, "attack"), ap: facts.attackAp, chance: t("wiki.npc.act.weaponChance"), effect: t("wiki.npc.act.attack") },
+  { name: actionName(lang, "punch"), ap: facts.punch.ap, chance: percent(lang, facts.punch.chance), effect: t("wiki.npc.act.punch", { inactive: percent(lang, facts.punch.inactiveChance) }) },
+  { name: actionName(lang, "take"), ap: 0, chance: percent(lang, 1), effect: t("wiki.npc.act.take") },
+  { name: actionName(lang, "move"), ap: move.ap, mp: move.mp, chance: percent(lang, 1), effect: t("wiki.npc.act.move") },
+  { name: t("wiki.npc.pirate.depart"), ap: facts.departAp, chance: percent(lang, 1), effect: t("wiki.npc.pirate.departEffect") },
+];
+const startItems = facts.startWeapons.at(-1)!.odds.map((o) => o.item);
+---
+
+<h2 id="arrival">{t("wiki.npc.arrival")}</h2>
+<ul>
+  {arrival.map((text) => <li><NpcText text={text} lang={lang} /></li>)}
+</ul>
+
+<h3 id="start-weapon">{t("wiki.npc.pirate.startWeapon")}</h3>
+<p>{t("wiki.npc.pirate.startWeaponDesc")}</p>
+<table class="wiki-actions">
+  <thead>
+    <tr>
+      <th>{t("wiki.npc.pirate.weapon")}</th>
+      {facts.startWeapons.map(({ fromDay, toDay }) => <th>{toDay === undefined ? t("wiki.npc.pirate.daysFrom", { from: fromDay }) : t("wiki.npc.pirate.days", { from: fromDay, to: toDay })}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      startItems.map((type) => (
+        <tr>
+          <td><NpcText text={item(type)} lang={lang} /></td>
+          {facts.startWeapons.map(({ odds }) => <td>{percent(lang, odds.find((o) => o.item === type)?.chance ?? 0)}</td>)}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<HostileNumbers lang={lang} kind="pirate" />
+
+<h2 id="turn">{t("wiki.npc.turn")}</h2>
+<p>{t("wiki.npc.oneAction")}</p>
+<ol>
+  {steps.map((text) => <li>{text}</li>)}
+</ol>
+<ul>
+  <li>{t("wiki.npc.explores")}</li>
+  <li>{t("wiki.npc.staysPut")}</li>
+</ul>
+
+<h3 id="weapon-order">{t("wiki.npc.pirate.weaponOrder")}</h3>
+<p>{t("wiki.npc.pirate.weaponOrderDesc")}</p>
+<ol>
+  {weapons.map((text) => <li><NpcText text={text} lang={lang} /></li>)}
+</ol>
+
+<h3 id="pickup">{t("wiki.npc.pirate.pickup")}</h3>
+<p>{t("wiki.npc.pirate.pickupDesc")}</p>
+<ol>
+  {facts.pickupOrder.map((kind) => <li><NpcText text={kindText[kind]} lang={lang} /></li>)}
+</ol>
+<ul>
+  <li>{t("wiki.npc.pirate.swap", { count: facts.kept })}</li>
+  <li><NpcText text={t("wiki.npc.pirate.neverTakes", { items: list(facts.neverTakes.map(item)) })} lang={lang} /></li>
+  <li><NpcText text={t("wiki.npc.pirate.gear", { items: list(["plastenite_armor", "sniper_helmet", "ncc_lens"].map(item)) })} lang={lang} /></li>
+</ul>
+
+<HostileActions lang={lang} actions={actions} />
+
+<HostilePlayers lang={lang} />
+
+<h2 id="leaves">{t("wiki.npc.leaves")}</h2>
+<ul>
+  <li><NpcText text={t("wiki.npc.pirate.dies")} lang={lang} /></li>
+  <li>{t("wiki.npc.pirate.loot")}</li>
+  <li>{t("wiki.npc.pirate.shipLeaves")}</li>
+</ul>

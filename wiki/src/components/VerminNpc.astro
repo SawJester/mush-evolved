@@ -1,0 +1,85 @@
+---
+// The vermin's sections on its NPC page (#893). The order of its turn in each state is hostiles/vermin.ts's, worded in
+// `wiki.npc.vermin.*`.
+import { DEFAULT_CONFIG, wikiHostileFacts, wikiItemUrl, wikiLanguage, wikiUrl, wikiVerminFacts } from "@mush2/shared";
+import { actionName, diseaseName, gameText, itemName, npcLink, percent } from "../game.ts";
+import HostileActions from "./HostileActions.astro";
+import HostileNumbers from "./HostileNumbers.astro";
+import HostilePlayers from "./HostilePlayers.astro";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const pct = (chance: number) => percent(lang, chance);
+const facts = wikiVerminFacts(DEFAULT_CONFIG);
+const { move } = wikiHostileFacts(DEFAULT_CONFIG, "vermin");
+const sectors = new Intl.ListFormat(wikiLanguage(lang), { type: "disjunction" }).format(facts.incident.sectors.map((s) => gameText(lang, `astro.tags.${s}`) ?? s));
+const rabies = npcLink(wikiUrl(lang, "diseases", "space_rabies_disease"), diseaseName(lang, "space_rabies_disease"));
+const item = (type: string) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
+const states = [
+  { id: "hungry", desc: t("wiki.npc.vermin.hungryDesc"), steps: ["stepBite", "stepEat", "stepMoveFood"] },
+  { id: "full", desc: t("wiki.npc.vermin.fullDesc", { cycles: facts.eat.fullCycles }), steps: ["stepBite", "stepMate", "stepMoveMate"] },
+  { id: "pregnant", desc: t("wiki.npc.vermin.pregnantDesc"), steps: ["stepFlee", "stepBirth"] },
+];
+const litters = facts.litters.map(({ count, chance }) => t("wiki.npc.vermin.litter", { count, percent: pct(chance) })).join(", ");
+const actions = [
+  { name: t("wiki.npc.vermin.bite"), ap: facts.bite.ap, chance: pct(facts.bite.chance), effect: t("wiki.npc.vermin.biteEffect", { damage: facts.bite.damage, rabies: pct(facts.bite.rabiesChance), disease: rabies }) },
+  { name: t("wiki.npc.vermin.eat"), ap: facts.eat.ap, chance: pct(1), effect: t("wiki.npc.vermin.eatEffect", { ap: facts.eat.gainAp, mp: facts.eat.gainMp }) },
+  { name: t("wiki.npc.vermin.mate"), ap: facts.mateAp, chance: pct(1), effect: t("wiki.npc.vermin.mateEffect") },
+  { name: t("wiki.npc.vermin.birth"), ap: facts.birthAp, chance: pct(1), effect: t("wiki.npc.vermin.birthEffect", { litters }) },
+  { name: actionName(lang, "move"), ap: move.ap, mp: move.mp, chance: pct(1), effect: t("wiki.npc.act.move") },
+];
+const mush = [
+  t("wiki.npc.vermin.mushHow", { action: actionName(lang, "spike"), ...facts.spike, cycles: facts.spike.cooldownCycles }),
+  t("wiki.npc.vermin.mushBite", { percent: pct(facts.bite.sporeChance), cycles: facts.bite.sporeCooldownCycles }),
+  t("wiki.npc.vermin.mushHarmless", { disease: rabies }),
+  t("wiki.npc.vermin.mushBabies"),
+  t("wiki.npc.vermin.mushRifle", { item: item("natamy_riffle") }),
+  t("wiki.npc.vermin.mushWho"),
+  t("wiki.npc.cat.mushReveal", { camera: item("camera"), alarm: item("myco_alarm") }),
+];
+---
+
+<h2 id="arrival">{t("wiki.npc.arrival")}</h2>
+<ul>
+  <li>{t("wiki.npc.vermin.expedition", { sectors })}</li>
+  <li>{t("wiki.npc.vermin.count", { min: facts.incident.min, max: facts.incident.max, cycles: facts.incident.cooldownCycles })}</li>
+  <li>{t("wiki.npc.vermin.born")}</li>
+</ul>
+
+<HostileNumbers lang={lang} kind="vermin" />
+
+<h2 id="turn">{t("wiki.npc.turn")}</h2>
+<p>{t("wiki.npc.vermin.oneAction")}</p>
+<p>{t("wiki.npc.vermin.statesDesc")}</p>
+{
+  states.map(({ id, desc, steps }) => (
+    <>
+      <h3 id={id}>{t(`wiki.npc.vermin.${id}`)}</h3>
+      <p>{desc}</p>
+      <ol>
+        {steps.map((step) => <li><NpcText text={t(`wiki.npc.vermin.${step}`)} lang={lang} /></li>)}
+      </ol>
+    </>
+  ))
+}
+<ul>
+  <li>{t("wiki.npc.vermin.explores")}</li>
+  <li>{t("wiki.npc.vermin.staysPut")}</li>
+</ul>
+
+<HostileActions lang={lang} actions={actions} />
+
+<HostilePlayers lang={lang} />
+
+<h2 id="mush">{t("wiki.npc.mush")}</h2>
+<ul>
+  {mush.map((text) => <li><NpcText text={text} lang={lang} /></li>)}
+</ul>
+
+<h2 id="leaves">{t("wiki.npc.leaves")}</h2>
+<p><NpcText text={t("wiki.npc.vermin.dies")} lang={lang} /></p>
