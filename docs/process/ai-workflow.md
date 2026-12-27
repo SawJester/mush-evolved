@@ -10274,3 +10274,24 @@ The owner found that the replay's event buttons rarely had anywhere to go. The r
 ## 2026-12-27: Replay notches overlapping at the left edge (#913)
 
 A review found that when the visible range began inside a group of key moments, its notch was drawn at its first visible step and could cover the next one. It now takes the next one in when they'd be under 24px apart. The earlier panning test compared only which steps were grouped; the new one checks the spacing at every position of the range.
+### 2026-12-21 — Comms Officer minigames ([#742](https://github.com/nearbear/mush-evolved/issues/742), [#743](https://github.com/nearbear/mush-evolved/issues/743), [#744](https://github.com/nearbear/mush-evolved/issues/744), [#745](https://github.com/nearbear/mush-evolved/issues/745))
+
+- **Decisions (owner, 2026-12-19 & 2026-12-21):** Implemented Comms Officer minigames in `worktree-minigames-742`: scheduling/cancelling at the Com center, daily lifecycle and `minigameStarted` announcement, iTrackie minigame panel, Hangman (#745), and Ship naming submissions (#743), ranked 3/2/1 voting (cycles 5–8, settling at end of cycle 8 / day's end with a `shipRenamed` announcement), and HUD rename (#744). Clarified on review: on Body Transfer, Ship naming submissions (including +1 glory) and ballots stay on the body so public vote chips and reveals never leak Transfer; Hangman rejects non-NFD ligatures (`œ`, `æ`) with an explicit A–Z hint.
+- **What worked:** Routing free-text minigame inputs (`scheduleMinigame`, `submitShipName`, `hangmanWord`) through `SOCIAL_TYPES` + `moderateSocial` reused rate limiting, chat moderation, and reliable acks; `FeedEntry` (`layout="speech"`) with `UnknownFigure` and `CrewAvatar` matched chat styling; keeping `view.minigame` and `CommsTerminalView.minigame` projected in `viewFor` kept hidden fields out of ordinary views.
+- **What needed correction:** Initial `swapMinigameMinds` swapped Ship naming `entry.by`/`ballot.voter` and replaced Hangman `officers`, which leaked Body Transfer publicly (fixed: Ship naming stays on the body; Hangman `officers` is additive). `hangmanWord` was initially in `DIRECT_INPUT_TYPES` without moderation (moved to `SOCIAL_TYPES` and validated via `validateHangmanWord`), and `socialModeration.ts` needed to strip `INVISIBLE` before comparing `mod.text !== cleaned`. Added `stepActivity` attribution, `spectatorViewFor` flag zeroing, replay `allSeeing` reveals, `CrewAvatar` + Mush `aria-pressed` sprites, `gloryAwarded` on `ShipNamingOutcome`, and gender-neutral `fr`/`es` mute notices.
+
+### 2026-12-27 — Caught the minigames worktree up with main ([#742](https://github.com/nearbear/mush-evolved/issues/742))
+
+- **What was done:** Moved the uncommitted minigames work from `9ccb2977` onto `7729037b` (162 commits). `createGame` and the view builder had left `rules.ts`, so the minigame state now starts in `gameInit.ts` and is shown by `view.ts` (`sensedView`, hidden by `blindView` in a coma; `shipName` is in `COMA_FIELDS`).
+- **What needed correction:** Git merged the new HUD `memo` comparators ([#785](https://github.com/nearbear/mush-evolved/issues/785)) without a conflict, but they ignored `shipName` and the minigame handlers, so a rename could have left the ID card and crew popover showing the old name. After a merge, check custom comparators for the branch's new props.
+
+## 2026-12-27: Minigame screens looked at in a browser (#742)
+
+`layout-check` now opens seven minigame screens (`comms-minigames`, `comms-scheduled`, `hangman`, `hangman-won`, `naming-submit`, `naming-vote`, `naming-won`), staged in `fakeGame.ts` with the longest word and names allowed. The same staging gave pictures in Chromium and Firefox, phone and desktop.
+
+- **Found only by looking (the measuring passed):** the unselected radio was a solid dark dot, so the choice read backwards (the page's dark `color-scheme` on a light panel); the "?" of an anonymous submitter was off-centre; right and wrong letters looked alike because `button:disabled` outranked their opacity. All three fixed in `terminal.css`.
+- **Corrected:** the handoff called the second `shipName` in `normalizeGame` and `normalizeFullView` redundant. Removing it fails the typecheck (`AllKeys` needs the key present), so it stays.
+
+### 2026-12-27 — Minigames approved and landed ([#742](https://github.com/nearbear/mush-evolved/issues/742))
+
+- **Decisions (owner):** approved the en/fr/es wording; public spectators keep seeing the running minigame and the new ship name eight cycles late (an AI choice until now); the minigames get one 🟡 entry in `changes-from-emush.md`.

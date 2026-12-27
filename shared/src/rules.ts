@@ -55,6 +55,7 @@ import { ringMycoAlarms } from "./mycoalarm.ts";
 import { triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
 import { arriveShip } from "./navigation.ts";
 import { commsCycle } from "./comms.ts";
+import { minigameCycle, minigameDay } from "./minigames.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
 import { burnOxygen, rollOxygenSaved } from "./ship.ts";
 import { merchantsCycle } from "./merchants.ts";
@@ -420,6 +421,9 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
     spoilFood(state);
     neronDestroyFood(state);
     expirePlans(state);
+    minigameDay(state);
+  } else {
+    minigameCycle(state);
   }
   for (const p of state.players) {
     if (!p.alive) continue;

@@ -16,6 +16,7 @@ import { isRecord } from "./helpers.ts";
 import { parsePlanDraft } from "./plans.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
 import { MAX_ITEM_NAME_LENGTH } from "./rename.ts";
+import { isMinigameType, MAX_HANGMAN_WORD_LENGTH, MAX_SHIP_NAME_LENGTH, SHIP_NAMING_RANKS, type MinigameType, type ShipNamingPicks } from "./minigames.ts";
 import { MAX_SHARED_PLANET_LENGTH } from "./sharedPlanets.ts";
 import { MAX_SHARED_PLANT_EFFECTS_LENGTH, MAX_SHARED_PLANT_TEXT_LENGTH, MAX_SHARED_PLANTS, parseSharedPlantRow } from "./sharedPlants.ts";
 import { MAX_SHARED_PILGRED_TEXT_LENGTH, parseSharedPilgredPercent } from "./sharedPilgred.ts";
@@ -170,6 +171,16 @@ export type GameClientMessage =
   | { type: "announce"; text: string; source: AnnounceSource }
   // Closes the pop-up of the general announcement `id` (announcement.ts): it shows once per announcement.
   | { type: "seeAnnouncement"; id: number }
+  // Comms Officer minigames (minigames.ts, #742): schedule for the next ship day (optional word moderated by server) or cancel.
+  | { type: "scheduleMinigame"; minigame: MinigameType; word?: string }
+  | { type: "cancelMinigame" }
+  // Ship naming submission (minigames.ts, #743): free text, moderated by server like chat; rejected if censored.
+  | { type: "submitShipName"; name: string }
+  // Ship naming ranked ballot (minigames.ts, #744): picks for ranks 1 (3 pts), 2 (2 pts), 3 (1 pt).
+  | { type: "voteShipName"; picks: ShipNamingPicks }
+  // Hangman minigame guesses (minigames.ts, #745): a single letter or a whole-word guess (neither is shown to others).
+  | { type: "hangmanLetter"; letter: string }
+  | { type: "hangmanWord"; word: string }
   // Single player only, from the human seat: the player's own model key for the bots (BYOK, #216). Never an input:
   // inputs are recorded, so the key would be stored. Held in memory until the seat's last connection closes, so the
   // client sends it again on reconnect. `clearModel` drops it.
@@ -208,7 +219,7 @@ export type GameClientMessage =
 export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot", "watch", "resync"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
-export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
+export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "voteShipName", "hangmanLetter", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
 export type DirectInputType = (typeof DIRECT_INPUT_TYPES)[number];
 /** Chat, channels and shares (`GameRoom.social`): the chat rate limit, then moderation of any free text, then an input. */
 export const SOCIAL_TYPES = [
@@ -227,6 +238,10 @@ export const SOCIAL_TYPES = [
   "renameItem",
   "postPlan",
   "announce",
+  "scheduleMinigame",
+  "cancelMinigame",
+  "submitShipName",
+  "hangmanWord",
 ] as const;
 export type SocialType = (typeof SOCIAL_TYPES)[number];
 export type SocialMessage = Extract<GameClientMessage, { type: SocialType }>;
@@ -532,6 +547,33 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   }
   if (msg?.type === "seeAnnouncement") {
     return Number.isSafeInteger(msg.id) && (msg.id as number) > 0 ? { type: "seeAnnouncement", id: msg.id as number } : null;
+  }
+  if (msg?.type === "scheduleMinigame") {
+    if (!isMinigameType(msg.minigame)) return null;
+    if (msg.word !== undefined && (typeof msg.word !== "string" || msg.word.length > MAX_HANGMAN_WORD_LENGTH * 4)) return null;
+    return msg.word === undefined ? { type: "scheduleMinigame", minigame: msg.minigame } : { type: "scheduleMinigame", minigame: msg.minigame, word: msg.word };
+  }
+  if (msg?.type === "cancelMinigame") return { type: "cancelMinigame" };
+  if (msg?.type === "submitShipName") {
+    return typeof msg.name === "string" && msg.name.length <= MAX_SHIP_NAME_LENGTH * 4 ? { type: "submitShipName", name: msg.name } : null;
+  }
+  if (msg?.type === "voteShipName") {
+    if (!isRecord(msg.picks)) return null;
+    const allowed = new Set(SHIP_NAMING_RANKS.map(String));
+    const picks: ShipNamingPicks = {};
+    for (const [key, val] of Object.entries(msg.picks)) {
+      if (!allowed.has(key)) return null;
+      if (val === undefined) continue;
+      if (typeof val !== "number" || !Number.isSafeInteger(val) || val <= 0) return null;
+      picks[Number(key) as 1 | 2 | 3] = val;
+    }
+    return { type: "voteShipName", picks };
+  }
+  if (msg?.type === "hangmanLetter") {
+    return typeof msg.letter === "string" && msg.letter.length > 0 && msg.letter.length <= 8 ? { type: "hangmanLetter", letter: msg.letter } : null;
+  }
+  if (msg?.type === "hangmanWord") {
+    return typeof msg.word === "string" && msg.word.length <= MAX_HANGMAN_WORD_LENGTH * 4 ? { type: "hangmanWord", word: msg.word } : null;
   }
   if (msg?.type === "cheat") {
     return isCheat(msg.cheat) && typeof msg.on === "boolean" ? { type: "cheat", cheat: msg.cheat, on: msg.on } : null;

@@ -33,6 +33,7 @@ import { newNpcState, type NpcState } from "./npcs.ts";
 import { HOSTILE_ID_PREFIX, type HostileState } from "./hostiles/hostile.ts";
 import { type LostAnalysisState, rollLostAnalysis } from "./lostAnalysis.ts";
 import type { TheListState } from "./theList.ts";
+import { MINIGAME_TYPE_IDS, newMinigameState, type HangmanOutcome, type HangmanState, type MinigameState, type MinigameType, type RunningMinigame, type ScheduledMinigame, type ShipNamingBallot, type ShipNamingEntry, type ShipNamingOutcome, type ShipNamingPicks, type ShipNamingState } from "./minigames.ts";
 import type { Joke } from "./jokes.ts";
 import type { EdenState } from "./eden.ts";
 import { streamFor } from "./rng.ts";
@@ -679,6 +680,126 @@ export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
     announcement: raw.announcement,
     projects: opt(raw.projects, (cards) => cards.map((c) => ({ project: need(c, "project", "SharedProjectCard"), percent: need(c, "percent", "SharedProjectCard") }))),
     trade: opt(raw.trade, (trade) => ({ name: normalizeSystemMessage(need(trade, "name", "SharedTrade")), deals: need(trade, "deals", "SharedTrade").map(normalizeMerchantDeal) })),
+  });
+}
+
+function normalizeScheduledMinigame(raw: Partial<ScheduledMinigame>): ScheduledMinigame {
+  const t = "ScheduledMinigame";
+  return stripUndefined<ScheduledMinigame>({
+    type: need(raw, "type", t),
+    day: need(raw, "day", t),
+    by: need(raw, "by", t),
+    word: raw.word,
+  });
+}
+
+function normalizeHangmanOutcome(raw: Partial<HangmanOutcome>): HangmanOutcome {
+  const t = "HangmanOutcome";
+  const kind = need(raw, "kind", t);
+  switch (kind) {
+    case "won":
+      return { kind: "won", winner: need(raw as Partial<Extract<HangmanOutcome, { kind: "won" }>>, "winner", t) };
+    case "solved_no_winner":
+      return { kind: "solved_no_winner" };
+    case "lost":
+      return { kind: "lost" };
+    default: {
+      const _exhaustive: never = kind;
+      throw new Error(`Unknown ${t} kind: ${String(_exhaustive)}`);
+    }
+  }
+}
+
+function normalizeHangmanState(raw: Partial<HangmanState>): HangmanState {
+  return stripUndefined<HangmanState>({
+    guessed: copy(added(raw, "guessed", [])),
+    wrong: added(raw, "wrong", 0),
+    lastLetterGuesser: raw.lastLetterGuesser,
+    wordGuessCycle: { ...added(raw, "wordGuessCycle", {}) },
+    officers: copy(added(raw, "officers", [])),
+    outcome: orNull(added(raw, "outcome", null), normalizeHangmanOutcome),
+  });
+}
+
+function normalizeShipNamingEntry(raw: Partial<ShipNamingEntry>): ShipNamingEntry {
+  const t = "ShipNamingEntry";
+  return stripUndefined<ShipNamingEntry>({
+    id: need(raw, "id", t),
+    name: need(raw, "name", t),
+    by: need(raw, "by", t),
+  });
+}
+
+function normalizeShipNamingPicks(raw: Partial<ShipNamingPicks>): ShipNamingPicks {
+  return stripUndefined<ShipNamingPicks>({
+    1: raw[1],
+    2: raw[2],
+    3: raw[3],
+  });
+}
+
+function normalizeShipNamingBallot(raw: Partial<ShipNamingBallot>): ShipNamingBallot {
+  const t = "ShipNamingBallot";
+  return stripUndefined<ShipNamingBallot>({
+    voter: need(raw, "voter", t),
+    picks: normalizeShipNamingPicks(need(raw, "picks", t)),
+  });
+}
+
+function normalizeShipNamingOutcome(raw: Partial<ShipNamingOutcome>): ShipNamingOutcome {
+  const t = "ShipNamingOutcome";
+  const kind = need(raw, "kind", t);
+  switch (kind) {
+    case "won": {
+      const won = raw as Partial<Extract<ShipNamingOutcome, { kind: "won" }>>;
+      return {
+        kind: "won",
+        entryId: need(won, "entryId", t),
+        name: need(won, "name", t),
+        winner: need(won, "winner", t),
+        points: need(won, "points", t),
+        gloryAwarded: added(won, "gloryAwarded", true),
+      };
+    }
+    case "no_votes":
+      return { kind: "no_votes" };
+    default: {
+      const _exhaustive: never = kind;
+      throw new Error(`Unknown ${t} kind: ${String(_exhaustive)}`);
+    }
+  }
+}
+
+function normalizeShipNamingState(raw: Partial<ShipNamingState>): ShipNamingState {
+  const entries = copy(added(raw, "entries", [])).map(normalizeShipNamingEntry);
+  const nextEntryId = added(raw, "nextEntryId", entries.reduce((m, e) => Math.max(m, e.id), 0) + 1);
+  const ballots = copy(added(raw, "ballots", [])).map(normalizeShipNamingBallot);
+  const outcome = orNull(added(raw, "outcome", null), normalizeShipNamingOutcome);
+  return stripUndefined<ShipNamingState>({ entries, nextEntryId, ballots, outcome });
+}
+
+function normalizeRunningMinigame(raw: Partial<RunningMinigame>): RunningMinigame {
+  const t = "RunningMinigame";
+  return stripUndefined<RunningMinigame>({
+    type: need(raw, "type", t),
+    day: need(raw, "day", t),
+    by: need(raw, "by", t),
+    word: raw.word,
+    hangman: opt(raw.hangman, normalizeHangmanState),
+    shipNaming: opt(raw.shipNaming, normalizeShipNamingState),
+  });
+}
+
+export function normalizeMinigame(raw: Partial<MinigameState>): MinigameState {
+  const rawUses = added(raw, "uses", {});
+  const uses: Partial<Record<MinigameType, number>> = {};
+  for (const id of MINIGAME_TYPE_IDS) {
+    if (rawUses[id] !== undefined) uses[id] = rawUses[id];
+  }
+  return stripUndefined<MinigameState>({
+    scheduled: orNull(added(raw, "scheduled", null), normalizeScheduledMinigame),
+    running: orNull(added(raw, "running", null), normalizeRunningMinigame),
+    uses,
   });
 }
 
@@ -1382,6 +1503,10 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     sharedProjects: orNull(added(raw, "sharedProjects", null), normalizeSharedProjectsStatus),
     // General announcements (#393): none in a game stored before them.
     announcement: orNull(added(raw, "announcement", null), normalizeAnnouncement),
+    // Comms Officer minigames (#742): none scheduled, running, or used in a game stored before them.
+    minigame: normalizeMinigame(added(raw, "minigame", newMinigameState())),
+    // Custom ship name (#744): absent keeps "Daedalus".
+    shipName: raw.shipName,
     // Phase 2 (#356): none under way in a game stored before it, where every expedition was over at takeoff.
     expedition: orNull(added(raw, "expedition", null), normalizeActiveExpedition),
     // Stranding (#356): no game stored before it could lose the Icarus.
@@ -1465,6 +1590,7 @@ export function normalizeGame(raw: Partial<Omit<GameState, "config">>, overrides
   const config = resolveConfig(overrides);
   return stripUndefined<GameState>({
     ...normalizeCore(raw, { config }, { queue: "drop" }),
+    shipName: raw.shipName,
     config,
     rng: need(raw, "rng", t),
     // A game saved before the NPCs had a stream of their own derives one from where its `rng` stands.
@@ -1528,6 +1654,7 @@ export function normalizeFullView(raw: Partial<FullView>, overrides: ConfigOverr
   const config = resolveConfig(overrides);
   return stripUndefined<FullView>({
     ...normalizeCore(raw, { config }, { queue: "keep" }),
+    shipName: raw.shipName,
     config,
     starts: orNull(need(raw, "starts", t), normalizeSeatStarts),
     // Absent in frames recorded before 2026-12-16 (fullView.ts).

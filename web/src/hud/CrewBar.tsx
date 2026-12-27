@@ -42,6 +42,8 @@ export interface CrewProps {
   livingAlphaMush?: number;
   /** Override whether living Mush are shown as anonymous count (true for room-public observer, false for all-seeing observer). */
   anonymousMush?: boolean;
+  /** Custom ship name chosen by Ship naming (#744); absent keeps "Daedalus". */
+  shipName?: string | undefined;
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
@@ -104,7 +106,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} {...(compact ? { align: "end" as const } : {})}>
           <Popover.Popup className="tooltip resource-card crew-card">
-            <strong>{t(($) => $.crew.title)}</strong>
+            <strong>{props.shipName ? t(($) => $.crew.titleNamed, { ship: props.shipName }) : t(($) => $.crew.title)}</strong>
             {popoverShown.map((g) => (
               <section key={g} className="crew-group">
                 <h3 className="title-section-heading">
@@ -144,6 +146,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
   a.preselection === b.preselection &&
   a.sleepers === b.sleepers &&
   a.anonymousMush === b.anonymousMush &&
+  a.shipName === b.shipName &&
   a.you?.character === b.you?.character &&
   a.you?.role === b.you?.role &&
   a.you?.alive === b.you?.alive &&
@@ -157,5 +160,6 @@ export const crewProps = (view: PlayerView, observer = false, anonymousMush?: bo
   preselection: view.preselection,
   livingAlphaMush: view.livingAlphaMush,
   sleepers: view.sleepers,
+  ...(view.shipName !== undefined && { shipName: view.shipName }),
   ...(anonymousMush !== undefined && { anonymousMush }),
 });

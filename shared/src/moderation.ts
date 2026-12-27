@@ -225,7 +225,7 @@ export type ModerationResult = { ok: true; text: string } | { ok: false; reason:
 
 // Control and format characters (including zero-width and bidi overrides) are
 // stripped so text can't be visually spoofed. Newlines are kept: messages are markdown.
-const INVISIBLE = /[^\P{Cc}\n]|\p{Cf}/gu;
+export const INVISIBLE = /[^\P{Cc}\n]|\p{Cf}/gu;
 
 // Email address: local@domain.tld (at least a 2-letter TLD). Trailing sentence punctuation stays outside.
 const EMAIL_RE =

@@ -132,6 +132,7 @@ export function useNames() {
   const title = (id: string) => t(dynamicKey(`titles.names.${id}`), { defaultValue: id });
   const gloryCause = (id: string) => t(dynamicKey(`glory.causes.${id}`), { defaultValue: id });
   const rebelBase = (id: string) => t(dynamicKey(`comms.rebels.${id}.name`), { defaultValue: id });
+  const minigame = (id: string) => t(dynamicKey(`minigames.types.${id}`), { defaultValue: id });
   const action = (type: string) => {
     const key = (ACTION_NAME_KEYS as Partial<Record<string, string>>)[type];
     return key ? t(dynamicKey(key), { defaultValue: type }) : type;
@@ -166,6 +167,7 @@ export function useNames() {
     if (typeof params.skill === "string") resolved.skill = skill(params.skill);
     if (typeof params.status === "string") resolved.status = t(dynamicKey(`status.${params.status}`), { defaultValue: params.status });
     if (typeof params.base === "string") resolved.base = rebelBase(params.base);
+    if (typeof params.minigame === "string") resolved.minigame = minigame(params.minigame);
     if (typeof params.merchant === "string") resolved.merchant = t(dynamicKey(`comms.merchants.kinds.${params.merchant}`), { defaultValue: params.merchant });
     if (typeof params.direction === "string") resolved.direction = t(dynamicKey(`astro.directions.${params.direction}`), { defaultValue: params.direction });
     // A drone's `drone` (its name) and `serial` (shared/src/drones.ts) come together as one name.
@@ -219,5 +221,5 @@ export function useNames() {
   const logLine = (entry: LogLike): string =>
     spokenPieces(logPieces(entry), t);
 
-  return { room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  return { room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, minigame, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

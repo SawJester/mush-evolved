@@ -67,8 +67,34 @@ export function spectatorViewFor(state: GameState, target: PlayerId, viewer: Pla
   const unheard = { ...view.chatUnheard, ...ownUnheard };
   const { bodyTakenBy: _bodyTakenBy, convertedNotice: _convertedNotice, announcementSeen: _announcementSeen, everyoneCycle: _everyoneCycle, ...you } = view.you;
   const { radioHack: _radioHack, chatUnheard: _chatUnheard, ...rest } = view;
+  const comms = view.comms.terminal?.minigame
+    ? {
+        ...view.comms,
+        terminal: {
+          ...view.comms.terminal,
+          minigame: { ...view.comms.terminal.minigame, canSchedule: false, canCancel: false },
+        },
+      }
+    : view.comms;
+  const running = view.minigame.running;
+  const minigame = running
+    ? {
+        ...view.minigame,
+        running: {
+          ...running,
+          ...(running.hangman && {
+            hangman: { ...running.hangman, canGuessLetter: false, canGuessWord: false },
+          }),
+          ...(running.shipNaming && {
+            shipNaming: { ...running.shipNaming, canSubmit: false, canVote: false },
+          }),
+        },
+      }
+    : view.minigame;
   return {
     ...rest,
+    comms,
+    minigame,
     you: {
       ...you,
       ...(own.you.announcementSeen !== undefined && { announcementSeen: own.you.announcementSeen }),

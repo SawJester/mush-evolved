@@ -5,6 +5,7 @@ import type { DrugEffect } from "../drugs.ts";
 import type { FruitEffect } from "../fruits.ts";
 import type { StatDeltas } from "../consumeEffects.ts";
 import type { RebelBaseId, RebelStatuses, XylophEntryId } from "../comms.ts";
+import type { CommsMinigameView, PlayerMinigameView } from "../minigames.ts";
 import type { SignalView } from "../signals.ts";
 import type { MerchantKind } from "../merchants.ts";
 import type { TurnSide } from "../navigation.ts";
@@ -594,6 +595,10 @@ export interface PlayerView {
    * has not called yet.
    */
   comms: { linked: boolean; rebels: RebelStatuses; terminal: CommsTerminalView | null };
+  /** Comms Officer minigame running today and whether you can open its panel through your iTrackie (#742). */
+  minigame: PlayerMinigameView;
+  /** Custom ship name chosen by the Ship naming minigame (#744); absent keeps "Daedalus". */
+  shipName?: string;
   /** NERON's BIOS settings, read-only, only while you are alive in a room with a BIOS terminal (owner, 2026-10-21); otherwise null. */
   bios: BiosState | null;
   /** Cycles left before the BIOS settings can be changed again after NERON's Depression, only with `bios`; 0 when not frozen or not at a terminal. */
@@ -828,6 +833,11 @@ export interface CommsTerminalView {
    * officer's options come from `view.actions` (`contact_signal`, `close_deal`, `refuse_signal`, `decode_rebel`).
    */
   signals?: SignalView[];
+  /**
+   * The Minigames tab (minigames.ts, #742): scheduled minigame (including its form), per-type uses, and permissions.
+   * Only for a viewer with Comms Officer access at the Com center; absent for anyone else.
+   */
+  minigame?: CommsMinigameView;
 }
 
 /** An expedition report as its members see it (expeditions.ts). */

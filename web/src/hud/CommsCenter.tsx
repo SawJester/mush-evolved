@@ -5,7 +5,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
+import { type Action, type EquipmentView, isActiveSignal, type MinigameType, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
@@ -17,6 +17,8 @@ import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ProgressButton, ProgressWork } from "./ProgressWork.tsx";
 import { gainHint } from "./RelayDetails.tsx";
 import { Signals } from "./Signals.tsx";
+import { CommsMinigames } from "./CommsMinigames.tsx";
+import type { Submitted } from "../reliableSubmit.ts";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
@@ -28,14 +30,18 @@ interface Props {
   onAction: (action: Action) => void;
   /** Posts a contacted merchant's deals to the Comms feature (sharedTrades.ts). */
   onShareTrade?: ((signal: string) => void) | undefined;
+  /** Schedules a Comms Officer minigame for tomorrow (minigames.ts, #742). */
+  onScheduleMinigame?: ((minigame: MinigameType, word?: string) => Submitted) | undefined;
+  /** Cancels the currently scheduled minigame (minigames.ts, #742). */
+  onCancelMinigame?: (() => Submitted) | undefined;
   /** The tab and the signal's conversation it opens on (the design kit's Signals figures); the game opens on Overview. */
   initialTab?: CommsTab;
   initialSignal?: string;
 }
 
-type CommsTab = "overview" | "xyloph" | "signals";
+type CommsTab = "overview" | "xyloph" | "signals" | "minigames";
 
-export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab = "overview", initialSignal }: Props) {
+export function CommsCenter({ terminal, view, onAction, onShareTrade, onScheduleMinigame, onCancelMinigame, initialTab = "overview", initialSignal }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const [tab, setTab] = useState<CommsTab>(initialTab);
@@ -53,6 +59,7 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
         <Tabs.Tab className="settings-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="xyloph">{t(($) => $.comms.xylophTitle)}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="signals">{t(($) => $.signals.tab, { count: screen.signals?.filter(isActiveSignal).length ?? 0 })}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="minigames">{t(($) => $.minigames.tab)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="overview">
         <div className="research-list">
@@ -139,6 +146,9 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
         <section className="signals-section" aria-label={t(($) => $.signals.title)}>
           <Signals signals={screen.signals} nextRebel={screen.nextRebel} terminalId={terminal.id} view={view} onAction={onAction} onShareTrade={onShareTrade} initialOpen={initialSignal} />
         </section>
+      </Tabs.Panel>
+      <Tabs.Panel value="minigames">
+        <CommsMinigames minigame={screen.minigame} onSchedule={onScheduleMinigame} onCancel={onCancelMinigame} />
       </Tabs.Panel>
     </Tabs.Root>
   );

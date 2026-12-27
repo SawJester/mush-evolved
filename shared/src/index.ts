@@ -82,6 +82,7 @@ export * from "./finalTrackers.ts";
 export * from "./humansLeft.ts";
 export * from "./moments.ts";
 export * from "./announcement.ts";
+export * from "./minigames.ts";
 export * from "./navigation.ts";
 export * from "./ship.ts";
 export * from "./paths.ts";

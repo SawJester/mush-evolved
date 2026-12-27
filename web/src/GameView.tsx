@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, GRAVEYARD_CHANNEL, needsLaunchChoice, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type PrivateChannelId, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, GRAVEYARD_CHANNEL, needsLaunchChoice, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type MinigameType, type PlayerId, type PlayerView, type PostGameView, type PrivateChannelId, type RoleCheat, type RoomId, type SharedPlanetId, type ShipNamingPicks, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { DOUBLE_PRESS_MS } from "./hud/DoublePress.tsx";
@@ -172,7 +172,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const ownAlive = given.you.alive && !watching;
   // Social intents wait for the server's ack (#589): the form that sent one keeps its fields until then.
   const gameTransport = useScopedTransport(send);
-  const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly || watching ? undefined : requestReliably(gameTransport, msg, options));
+  const request = (msg: AckedClientMessage, options?: RequestOptions): Submitted => (readOnly || watching ? undefined : requestReliably(gameTransport, msg, options));
   // Tactical and world intents (#590): sent once with a `reqId`, never again after a reconnect; a refusal or a lost
   // answer is an error notice, one for however many were lost together.
   const actionSends = useMemo(
@@ -564,6 +564,18 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   );
   const shareProjectsStable = useStable(() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t(($) => $.projects.sharedToast))));
   const shareTradeStable = useStable((signal: string) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t(($) => $.comms.merchants.sharedToast))));
+  const scheduleMinigameStable = useStable((minigame: MinigameType, word?: string) =>
+    request(word === undefined ? { type: "scheduleMinigame", minigame } : { type: "scheduleMinigame", minigame, word }),
+  );
+  const cancelMinigameStable = useStable(() => request({ type: "cancelMinigame" }));
+  const hangmanLetterStable = useStable((letter: string) => request({ type: "hangmanLetter", letter }));
+  const hangmanWordStable = useStable((word: string) => request({ type: "hangmanWord", word }));
+  const submitShipNameStable = useStable((name: string) => request({ type: "submitShipName", name }));
+  const voteShipNameStable = useStable((picks: ShipNamingPicks) => request({ type: "voteShipName", picks }));
+  const minigameHandlers = useMemo(
+    () => ({ onHangmanLetter: hangmanLetterStable, onHangmanWord: hangmanWordStable, onSubmitShipName: submitShipNameStable, onVoteShipName: voteShipNameStable }),
+    [hangmanLetterStable, hangmanWordStable, submitShipNameStable, voteShipNameStable],
+  );
   const roomListSelectStable = useStable((t: Target) => {
     select(t);
     if (observer && mobile) showPanel("inspect");
@@ -628,6 +640,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
           onSharePilgred={sharePilgredStable}
           onShareProjects={shareProjectsStable}
           onShareTrade={shareTradeStable}
+          onScheduleMinigame={readOnly || watching ? undefined : scheduleMinigameStable}
+          onCancelMinigame={readOnly || watching ? undefined : cancelMinigameStable}
         />
       )}
       {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={performStable} onCancel={cancelLaunch} />}
@@ -677,6 +691,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
               onSpawnBot={spawnBot}
               onRenameItem={watching || onCamera ? undefined : renameItemStable}
               onAnnounce={readOnly || watching ? undefined : announceStable}
+              minigameHandlers={readOnly || watching ? undefined : minigameHandlers}
               onSelect={selectStable}
             />
           )
@@ -892,6 +907,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 onSpawnBot={spawnBot}
                 onRenameItem={watching || onCamera ? undefined : renameItemStable}
                 onAnnounce={readOnly || watching ? undefined : announceStable}
+                minigameHandlers={readOnly || watching ? undefined : minigameHandlers}
               />
             )}
           </div>

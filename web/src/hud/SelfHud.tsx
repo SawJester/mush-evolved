@@ -25,7 +25,7 @@ export const SelfHud = memo(function SelfHud({ view, onInspect }: { view: Player
       <div className={`id-card hud-card ${you.role}`}>
         {/* Your own faction, on your own screen, as the stripe showed before: the band's colour and its text. */}
         <FactionInfo view={view} className="id-band">
-          {t(($) => $.idCard.band[you.role])}
+          {t(($) => $.idCard.band[you.role], { ship: view.shipName ?? t(($) => $.idCard.defaultShip) })}
         </FactionInfo>
         <div className="id-identity">
           <Hint label={t(($) => $.faction[factionOf(view)].name)}>
@@ -76,6 +76,7 @@ export const SelfHud = memo(function SelfHud({ view, onInspect }: { view: Player
     v.caps === w.caps &&
     v.statuses === w.statuses &&
     v.cycle === w.cycle &&
+    v.shipName === w.shipName &&
     v.config.gardenRoom === w.config.gardenRoom
   );
 });

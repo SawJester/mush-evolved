@@ -4,6 +4,8 @@
 import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { takeChatOutbox } from "../src/chat.ts";
+import { dayOf } from "../src/helpers.ts";
+import { canManageMinigame, canOpenMinigame, HANGMAN_LETTERS, SHIP_NAMING_SUBMISSION_LAST_CYCLE } from "../src/minigames.ts";
 import { applyInput, startGame, type GameSetup, type Input, type RecordedInput } from "../src/replay.ts";
 import { nextDue } from "../src/queue.ts";
 import { selectsMush } from "../src/preselection.ts";
@@ -70,6 +72,36 @@ export function randomInput(state: GameState, rng: RngState, at: number): [Input
   if (due !== null && due <= at) return [{ type: "tick", at }, rng];
   [pick, rng] = nextInt(rng, state.players.length);
   const by = state.players[pick]!.id;
+  // Exercise Comms Officer minigames (#742-#745) when the picked player can manage or play one.
+  const actor = state.players[pick]!;
+  if (canManageMinigame(state, actor) && state.minigame.scheduled === null) {
+    if (!state.minigame.uses.ship_naming) return [{ by, type: "scheduleMinigame", minigame: "ship_naming" }, rng];
+    return [{ by, type: "scheduleMinigame", minigame: "hangman", word: "daedalus" }, rng];
+  }
+  if (canOpenMinigame(state, actor) && state.minigame.running !== null) {
+    const running = state.minigame.running;
+    if (running.type === "ship_naming" && running.shipNaming) {
+      if (dayOf(state).cycleOfDay <= SHIP_NAMING_SUBMISSION_LAST_CYCLE) {
+        if (running.shipNaming.entries.filter((e) => e.by === by).length === 0) {
+          return [{ by, type: "submitShipName", name: `Ship ${running.shipNaming.nextEntryId}` }, rng];
+        }
+      } else if (running.shipNaming.outcome === null && running.shipNaming.entries.length > 0) {
+        const firstId = running.shipNaming.entries[0]!.id;
+        const own = running.shipNaming.ballots.find((b) => b.voter === by);
+        if (!own || own.picks[1] !== firstId) {
+          return [{ by, type: "voteShipName", picks: { 1: firstId } }, rng];
+        }
+      }
+    } else if (running.type === "hangman" && running.hangman && running.hangman.outcome === null) {
+      if (running.hangman.wordGuessCycle[by] !== state.cycle && running.hangman.guessed.length % 2 === 1) {
+        return [{ by, type: "hangmanWord", word: "solaris" }, rng];
+      }
+      const nextLetter = HANGMAN_LETTERS.find((l) => !running.hangman!.guessed.includes(l));
+      if (nextLetter && running.hangman.lastLetterGuesser !== by) {
+        return [{ by, type: "hangmanLetter", letter: nextLetter }, rng];
+      }
+    }
+  }
   const channels = state.channels.filter((c) => c.members.includes(by));
   [pick, rng] = nextInt(rng, 13);
   if (pick === 0) return [{ by, type: "chat", channel: CHAT_CHANNELS[0]!, text: `hello ${state.nextChatId}\n- [ ] fix it` }, rng];

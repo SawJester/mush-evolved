@@ -492,3 +492,180 @@
   height: 1.875rem;
   font-size: calc(0.8rem + 4px);
 }
+
+/* Comms Officer minigames (#742): type picker in the Com center and body slot in the iTrackie panel. */
+.minigame-type-list {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.minigame-type-list legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.minigame-type-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+/* On the light panel: the page's dark scheme draws an unselected radio as a solid dark dot. */
+.minigame-type-option input {
+  color-scheme: light;
+}
+.minigame-body {
+  min-height: 4rem;
+}
+/* Hangman minigame (#745): HP bar, masked word slots, A-Z keyboard, whole-word guess form. */
+.hangman-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.hangman-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hangman-outcome {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+.hangman-word {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.4rem 0;
+}
+.hangman-word-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.hangman-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.8rem;
+  border-bottom: 2px solid currentColor;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+}
+.hangman-keyboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.hangman-key {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.35rem;
+  font-weight: 600;
+}
+/* A guessed letter's button is always disabled: the extra class outranks `button:disabled`. */
+.hangman-key.hangman-key-hit {
+  opacity: 1;
+  text-decoration: underline;
+}
+.hangman-key.hangman-key-miss {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+.hangman-word-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.hangman-word-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 11rem;
+}
+/* Ship naming minigame (#743): submission form and vertical feed of anonymous speech entries. */
+.ship-naming-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ship-naming-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.ship-naming-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 11rem;
+}
+.ship-naming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.ship-naming-list > li.entry {
+  border-bottom: 0;
+  padding: 0;
+}
+.ship-naming-list .entry-marker > .unknown-figure {
+  display: inline-flex;
+  zoom: var(--ui-art-1-up);
+}
+.ship-naming-you,
+.ship-naming-points,
+.ship-naming-winner-badge {
+  margin-left: 0.4rem;
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.ship-naming-outcome {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+.ship-naming-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.ship-naming-rank-btn {
+  min-width: 2rem;
+  height: 1.85rem;
+  padding: 0 0.4rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+.ship-naming-rank-btn[aria-pressed="true"] {
+  font-weight: 700;
+  --btn-left: url("../../../Mush/www/img/design/butleft_on.gif");
+  --btn-mid: url("../../../Mush/www/img/design/butbg_on.gif");
+  --btn-right: url("../../../Mush/www/img/design/butright_on.gif");
+}
+.ship-naming-votes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.85em;
+  opacity: 0.9;
+}
+.ship-naming-vote-chip {
+  white-space: nowrap;
+}
+.ship-naming-ballot-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}

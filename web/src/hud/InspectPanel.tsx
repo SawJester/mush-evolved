@@ -35,6 +35,7 @@ import { collapseWatch, WatchDialog } from "./WatchDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
+import { canOpenMinigameOn, MinigameButton, type MinigameHandlers } from "./MinigamePanel.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
@@ -55,6 +56,7 @@ export const InspectPanel = memo(function InspectPanel({
   onSpawnBot,
   onRenameItem,
   onAnnounce,
+  minigameHandlers,
   onSelect,
   observer = false,
 }: {
@@ -77,6 +79,8 @@ export const InspectPanel = memo(function InspectPanel({
   onRenameItem?: ((item: ItemId, name: string) => Submitted) | undefined;
   /** Posts a general announcement (#393, #581), from your iTrackie or Megaphone. Absent in a read-only view (a replay). */
   onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => Submitted) | undefined;
+  /** Sends minigame actions from the iTrackie panel (#745). Absent in a read-only view. */
+  minigameHandlers?: MinigameHandlers | undefined;
   /** Selects a carried item from the inventory row; without it the row is display-only. */
   onSelect?: ((target: Target) => void) | undefined;
 }) {
@@ -133,6 +137,7 @@ export const InspectPanel = memo(function InspectPanel({
   // Announce sits on your iTrackie (Comms Officer) or Megaphone, before its actions (so above Factory reset), like Rename (owner, 2026-11-28, #581).
   const announceSource = onAnnounce !== undefined ? announceSourceOf(view, resolved?.kind === "item" ? resolved.item : undefined) : null;
   const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
+  const canOpenMinigame = resolved?.kind === "item" && canOpenMinigameOn(view, resolved.item);
   const root = useRef<HTMLElement>(null);
   useKeepFocus(root);
   // In a replay's all-seeing mode (#371), someone else's carried items replace yours in the carried row.
@@ -220,11 +225,12 @@ export const InspectPanel = memo(function InspectPanel({
           <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} observer={observer} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce) && (
+      {(options.length > 0 || doc || kube || canRename || announce || canOpenMinigame) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
           {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
+          {canOpenMinigame && <MinigameButton view={view} handlers={minigameHandlers} />}
           {canRename && (
             <button type="button" onClick={() => setRenaming(true)}>
               {t(($) => $.rename.button)}
@@ -313,6 +319,7 @@ export const InspectPanel = memo(function InspectPanel({
   a.onSpawnBot === b.onSpawnBot &&
   a.onRenameItem === b.onRenameItem &&
   a.onAnnounce === b.onAnnounce &&
+  a.minigameHandlers === b.minigameHandlers &&
   a.onSelect === b.onSelect &&
   sameViewExceptSpots(a.view, b.view));
 

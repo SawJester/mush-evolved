@@ -148,6 +148,12 @@ export function setTitleHolder(state: GameState, id: TitleId, holder: PlayerId |
   }
   state.titles[id] = holder;
   if (holder !== null) state.titleHistory.push({ title: id, holder, from: state.cycle });
+  // Anyone who holds Comms Officer while Hangman runs can never win or guess the whole word (#745).
+  if (id === "comms_officer" && holder !== null && state.minigame.running?.hangman) {
+    if (!state.minigame.running.hangman.officers.includes(holder)) {
+      state.minigame.running.hangman.officers.push(holder);
+    }
+  }
   state.launchKeys[id] = false;
   ambitiousGlory(state);
 }

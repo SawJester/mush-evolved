@@ -7,6 +7,7 @@ import type { GameClientMessage, RoomMessageType } from "./protocol.ts";
 import { joinShip, leaveShip } from "./preselection.ts";
 import { acknowledgeConversion, acknowledgeTransfer, renamePlayer } from "./mind.ts";
 import { postAnnouncement, seeAnnouncement } from "./announcement.ts";
+import { cancelMinigame, guessHangmanLetter, guessHangmanWord, scheduleMinigame, submitShipName, voteShipName } from "./minigames.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
 import { clearQueue, dropQueues, queueAction, tick } from "./queue.ts";
@@ -132,6 +133,18 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return seeAnnouncement(state, input.by, input.id);
     case "announce":
       return postAnnouncement(state, input.by, input.text, input.source);
+    case "scheduleMinigame":
+      return scheduleMinigame(state, input.by, input.minigame, input.word);
+    case "cancelMinigame":
+      return cancelMinigame(state, input.by);
+    case "submitShipName":
+      return submitShipName(state, input.by, input.name);
+    case "voteShipName":
+      return voteShipName(state, input.by, input.picks);
+    case "hangmanLetter":
+      return guessHangmanLetter(state, input.by, input.letter);
+    case "hangmanWord":
+      return guessHangmanWord(state, input.by, input.word);
     case "tick":
       return tick(state, input.at);
     case "cycle":

@@ -159,7 +159,7 @@ export interface RateLimitCount {
 export interface BlockedText {
   at: number;
   by: PlayerId;
-  type: "chat" | "createChannel" | "renameChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem" | "tell_joke" | "write_post_it" | "announce" | "postGame";
+  type: "chat" | "createChannel" | "renameChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem" | "tell_joke" | "write_post_it" | "announce" | "postGame" | "scheduleMinigame" | "submitShipName" | "hangmanWord";
   raw: string;
   reason: string;
 }

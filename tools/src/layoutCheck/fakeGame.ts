@@ -19,7 +19,10 @@ import {
   type GameState,
   HISTORY_VERSION,
   type HistoryStep,
+  guessHangmanLetter,
   killPlayer,
+  newHangmanState,
+  newShipNamingState,
   type PlayerId,
   type PlayerView,
   fullViewFor,
@@ -29,10 +32,13 @@ import {
   seatStarts,
   pushChat,
   roomChannel,
+  scheduleMinigame,
   sendChat,
   setRoleCheat,
   stampEntries,
+  submitShipName,
   viewFor,
+  voteShipName,
 } from "@mush2/shared";
 import type { FakeReplay } from "./fakeSite.ts";
 import { CHANNEL_NAME, NOW, REPLAY_ID, type Viewer, THREAD_NAME } from "./screens.ts";
@@ -139,9 +145,44 @@ function ended(from: GameState): PlayerView {
   return viewFor(state, HUMAN);
 }
 
+/** A word and names as long as they may be. */
+const LONG_WORD = "filler fillerfillerfillerfiller wordword";
+const LONG_NAME = "Filler ship name that is forty chars xxx";
+
+type MinigameSeat = "comms" | "scheduled" | "hangman" | "hangmanWon" | "namingSubmit" | "namingVote" | "namingWon";
+
+/** The human as Comms Officer at the Com center, then as a crew member in each stage of a running minigame (#742). */
+function minigames(from: GameState): Record<MinigameSeat, PlayerView> {
+  const state = structuredClone(from);
+  state.players.find((p) => p.id === HUMAN)!.room = "COMMAND_CENTER";
+  state.titles.comms_officer = HUMAN;
+  const scheduled = ok(scheduleMinigame(state, HUMAN, "hangman", LONG_WORD));
+
+  const crew = structuredClone(from);
+  crew.titles.comms_officer = "p3";
+  let hangman = structuredClone(crew);
+  hangman.minigame.running = { type: "hangman", day: 1, by: "p3", word: LONG_WORD, hangman: newHangmanState("p3") };
+  for (const [i, letter] of ["e", "z", "f", "q"].entries()) hangman = ok(guessHangmanLetter(hangman, i % 2 ? HUMAN : "p4", letter));
+  const hangmanWon = structuredClone(hangman);
+  hangmanWon.minigame.running!.hangman!.outcome = { kind: "won", winner: crew.players[0]!.character };
+
+  let naming = structuredClone(crew);
+  naming.minigame.running = { type: "ship_naming", day: 1, by: "p3", shipNaming: newShipNamingState() };
+  for (const [by, name] of [[HUMAN, LONG_NAME], ["p3", "Filler"], ["p4", "w".repeat(40)], ["p5", "Short filler"]] as const) naming = ok(submitShipName(naming, by, name));
+  let voting = structuredClone(naming);
+  voting.cycle = 6;
+  for (const by of [HUMAN, "p3", "p4", "p5"]) voting = ok(voteShipName(voting, by, { 1: 1, 2: 3, 3: 2 }));
+  const named = structuredClone(voting);
+  named.shipName = LONG_NAME;
+  named.minigame.running!.shipNaming!.outcome = { kind: "won", entryId: 1, name: LONG_NAME, winner: crew.players[0]!.character, points: 12, gloryAwarded: true };
+
+  const seen = { comms: state, scheduled, hangman, hangmanWon, namingSubmit: naming, namingVote: voting, namingWon: named };
+  return Object.fromEntries(Object.entries(seen).map(([seat, s]) => [seat, viewFor(s, HUMAN)])) as Record<MinigameSeat, PlayerView>;
+}
+
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { ...cameras(state), ...projects(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+  return { ...cameras(state), ...projects(state), ...minigames(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }
 
 /** A replay of that ship: a day a chunk, each one step, with key moments of every group, some close together. */

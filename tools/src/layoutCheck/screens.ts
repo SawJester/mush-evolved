@@ -13,8 +13,11 @@ const TERMINAL = "Research lab";
 /** NERON's core, in the Nexus. */
 const CORE = "NERON's core";
 
+/** The communications terminal, in the Command center. */
+const COMS = "Communications center";
+
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended" | "comms" | "scheduled" | "hangman" | "hangmanWon" | "namingSubmit" | "namingVote" | "namingWon";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 /** The finished game the replay screen opens (fakeGame.ts `fakeReplay`). */
@@ -46,6 +49,27 @@ const terminal = (name: string, seat: Seat = "human"): Screen => ({
     const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
     await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
     await page.locator(".terminal-popup").waitFor();
+  },
+});
+
+/** The Com center's Minigames tab (#742). */
+const commsMinigames = (seat: Seat, then: (page: Page) => Promise<void> = stay): Screen => ({
+  seat,
+  open: async (page, size) => {
+    await terminal(COMS, seat).open(page, size);
+    await page.locator(".terminal-popup").getByRole("tab", { name: "Minigames" }).click();
+    await then(page);
+  },
+});
+
+/** The running minigame, opened from the iTrackie you carry. */
+const minigame = (seat: Seat): Screen => ({
+  seat,
+  open: async (page, size) => {
+    await page.locator(".inventory-overlay .inventory-toggle").click();
+    await page.locator(".inventory-popup").getByRole("button", { name: /^iTrackie/ }).first().click();
+    await page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions").getByRole("button", { name: "Open minigame" }).click();
+    await page.locator(".minigame-dialog").waitFor();
   },
 });
 
@@ -149,6 +173,13 @@ export const SCREENS: Record<string, Screen> = {
   // NERON's core with no project session open, then with one that has contributions.
   "terminal-projects": terminal(CORE, "projects"),
   "terminal-session": terminal(CORE, "session"),
+  "comms-minigames": commsMinigames("comms", (page) => page.getByRole("radio", { name: "Hangman" }).click()),
+  "comms-scheduled": commsMinigames("scheduled"),
+  hangman: minigame("hangman"),
+  "hangman-won": minigame("hangmanWon"),
+  "naming-submit": minigame("namingSubmit"),
+  "naming-vote": minigame("namingVote"),
+  "naming-won": minigame("namingWon"),
   "tracker-comms": tracker("Comms", ".rebel-bases"),
   "tracker-research": tracker("Research", ".signal-groups"),
   "tracker-neron": tracker("NERON", ".signal-groups"),

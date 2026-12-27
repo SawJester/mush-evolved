@@ -36,6 +36,7 @@ import {
   type Action,
   type ActionOption,
   type EquipmentView,
+  type MinigameType,
   type PlanetTag,
   type PlayerView,
   type RelayTargetView,
@@ -96,9 +97,13 @@ interface Props {
   onShareProjects?: () => void;
   /** Posts a contacted merchant's deals to the Comms feature, from the Com center. */
   onShareTrade?: (signal: string) => void;
+  /** Schedules a Comms Officer minigame for tomorrow, from the Com center (#742). */
+  onScheduleMinigame?: (minigame: MinigameType, word?: string) => Submitted;
+  /** Cancels the currently scheduled minigame, from the Com center (#742). */
+  onCancelMinigame?: () => Submitted;
 }
 
-export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: Props) {
+export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade, onScheduleMinigame, onCancelMinigame }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const mobile = useMobile();
@@ -189,7 +194,7 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
               actions={mobile ? sack : undefined}
               overlay={inventory && !inventorySpot ? inventory : undefined}
             >
-              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} onShareTrade={onShareTrade} />
+              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} onShareTrade={onShareTrade} onScheduleMinigame={onScheduleMinigame} onCancelMinigame={onCancelMinigame} />
             </TerminalFrame>
           )}
           {/* The room's tip card is behind the backdrop, so GameView leaves it out while this one shows. */}
@@ -216,6 +221,8 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
     a.onSharePilgred === b.onSharePilgred &&
     a.onShareProjects === b.onShareProjects &&
     a.onShareTrade === b.onShareTrade &&
+    a.onScheduleMinigame === b.onScheduleMinigame &&
+    a.onCancelMinigame === b.onCancelMinigame &&
     (a.selected === b.selected || (a.selected !== undefined && b.selected !== undefined && sameTarget(a.selected, b.selected))) &&
     sameViewExceptSpots(a.view, b.view)
   );
@@ -286,7 +293,7 @@ export function ProjectScreen({ view }: { view: PlayerView }) {
 }
 
 /** What a terminal shows inside its frame, by type (blank for the rest). Exported for the design kit. */
-export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: ListProps) {
+export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade, onScheduleMinigame, onCancelMinigame }: ListProps) {
   return (
     <>
       {terminal.type === "RESEARCH_LAB" && <ResearchList terminal={terminal} view={view} onAction={onAction} />}
@@ -295,7 +302,7 @@ export function TerminalBody({ terminal, view, onAction, onSharePlanet, onShareP
       {terminal.type === "PLANT_CONTROLLER" && <PlantTerminal terminal={terminal} view={view} onShare={onSharePlants} />}
       {terminal.type === "DRUG_DISP" && <DrugDispenser terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === "PILGRED" && <PilgredRepair terminal={terminal} view={view} onAction={onAction} onSharePilgred={onSharePilgred} />}
-      {terminal.type === "COM_CENTER" && <CommsCenter terminal={terminal} view={view} onAction={onAction} onShareTrade={onShareTrade} />}
+      {terminal.type === "COM_CENTER" && <CommsCenter terminal={terminal} view={view} onAction={onAction} onShareTrade={onShareTrade} onScheduleMinigame={onScheduleMinigame} onCancelMinigame={onCancelMinigame} />}
       {terminal.type === "NERON_BIOS_TERM" && <BiosTerminal terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === SUPER_CALC_EQUIPMENT && <SuperCalc terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === "PILOT_MODULE" && <CommandTerminal key={terminal.id} terminal={terminal} view={view} onAction={onAction} />}

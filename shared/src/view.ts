@@ -39,6 +39,7 @@ import { navigationView, orbitName } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosFrozenFor, biosTerminalsHere, canWorkResearch } from "./bios.ts";
 import { commsTerminalView, comTerminalsHere, rebelStatuses } from "./comms.ts";
+import { playerMinigameView } from "./minigames.ts";
 import { itemSightFor, itemView } from "./itemView.ts";
 import { shipView } from "./ship.ts";
 import { huntersView, turretsHere } from "./hunters.ts";
@@ -195,6 +196,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     maxMorale: you.maxMorale,
     caps: capBreakdown(state, you),
     maxPlanets: state.config.astro.maxPlanets,
+    ...(state.shipName !== undefined && { shipName: state.shipName }),
     actions: viewActionOptions(state, you),
     ...(watchable.length > 0 && { watchable }),
   };
@@ -367,6 +369,7 @@ export function blindView() {
     edenComputed: false,
     humanTankFull: false,
     comms: { linked: false, rebels: {}, terminal: null },
+    minigame: { running: null, canOpen: false },
     expedition: null,
     icarusSeats: 0,
     lost: [],
@@ -465,6 +468,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     edenComputed: state.eden.computed,
     humanTankFull: hasMushDied(state),
     comms: { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
+    minigame: playerMinigameView(state, you),
     expedition: expeditionView(state, you, readsAstrophysics),
     icarusSeats: maxCrew(state),
     // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it).

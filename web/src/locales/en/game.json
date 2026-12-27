@@ -359,6 +359,7 @@
   },
   "crew": {
     "title": "Daedalus crew",
+    "titleNamed": "{{ship}} crew",
     "unknown": "Unknown crew member",
     "label": "Crew: {{summary}}",
     "count": {
@@ -393,9 +394,10 @@
     }
   },
   "idCard": {
+    "defaultShip": "Daedalus",
     "band": {
-      "human": "Daedalus · Human",
-      "mush": "Daedalus · Mush"
+      "human": "{{ship}} · Human",
+      "mush": "{{ship}} · Mush"
     }
   },
   "glory": {
@@ -429,6 +431,8 @@
     },
     "causes": {
       "CYCLE_HUMAN": "Cycle survived",
+      "MINIGAME_HANGMAN": "Won Hangman",
+      "MINIGAME_SHIP_NAMING": "Won Ship naming",
       "INFECT": "Infection",
       "NEW_MUSH": "Conversion",
       "HUMAN_DEAD": "Human death",
@@ -2596,6 +2600,8 @@
     "pilgredShareUpdated": "{{name}} updated the PILGRED progress.",
     "projectsShared": "Shared by {{name}}",
     "tradeShared": "Shared by {{name}}",
+    "minigameStarted": "A minigame has started today: {{minigame}}. Open it from your iTrackie.",
+    "shipRenamed": "The ship has been renamed \"{{shipName}}\", proposed by {{name}}.",
     "bricBrocPrevented": "Announcement: false ceilings successfully reinforced; your physical integrity has been preserved.",
     "neronProjectCompleted": "Installing module \"{{project}}\"... Protocols validated. Installation: success.",
     "equipmentBroken": "Equipment malfunctioning: {{equipment}}. Repair required.",
@@ -4040,6 +4046,72 @@
     "hintReplaces": "Everyone aboard will see it in a pop-up and in Global chat. It replaces the current announcement.",
     "send": "Post",
     "posted": "Your announcement went out to the whole ship."
+  },
+  "minigames": {
+    "tab": "Minigames",
+    "scheduleHeading": "Schedule a minigame",
+    "scheduledHeading": "Scheduled minigame",
+    "scheduleHint": "Schedule a minigame for the next ship day. It starts at cycle 1 and runs all day.",
+    "typeLabel": "Minigame",
+    "usedUp": "No uses left",
+    "wordLabel": "Word",
+    "wordHint": "3 to 40 letters (A–Z, accents allowed) and spaces.",
+    "schedule": "Schedule for tomorrow",
+    "cancel": "Cancel minigame",
+    "noneScheduled": "No minigame scheduled.",
+    "scheduledForDay": "Scheduled for Day {{day}}.",
+    "scheduledWord": "Word: {{word}}",
+    "openPanel": "Open minigame",
+    "close": "Close minigame",
+    "cyclesLeft_one": "{{count}} cycle left",
+    "cyclesLeft_other": "{{count}} cycles left",
+    "runningPlaceholder": "This minigame is running today.",
+    "types": {
+      "ship_naming": "Ship naming",
+      "hangman": "Hangman"
+    },
+    "hangman": {
+      "hp": "Health points",
+      "runningWord": "Today's Hangman word: {{word}}",
+      "officerWord": "Word: {{word}}",
+      "revealWord": "The word was: {{word}}",
+      "wordBoard": "Hangman word",
+      "lettersLabel": "Guess a letter",
+      "won": "{{name}} won! (+{{points}} glory)",
+      "solvedNoWinner": "Word completed — no winner.",
+      "lost": "Out of health points — nobody won.",
+      "muteNotice": "You can't play Hangman while mute.",
+      "officerNotice": "As the scheduler or Comms Officer, you can guess letters only and can't win.",
+      "waitForOther": "Wait for someone else to guess a letter before guessing again.",
+      "wordUsedThisCycle": "You already guessed the whole word this cycle.",
+      "guessWordLabel": "Guess the whole word (once per cycle)",
+      "guessWord": "Guess word"
+    },
+    "shipNaming": {
+      "submissionsHint": "Cycles 1–4: submit up to {{max}} names ({{used}}/{{max}} used).",
+      "muteNotice": "You can't submit a ship name while mute.",
+      "limitReached": "You have already submitted the maximum number of names.",
+      "submissionsClosed": "Submissions are closed after cycle 4.",
+      "votingHint": "Cycles 5–8: cast up to 3 ranked votes (① = 3 pts, ② = 2 pts, ③ = 1 pt).",
+      "votingMuteNotice": "You can't vote while mute.",
+      "rankButton": "Rank {{rank}} ({{points}} pts) for {{name}}",
+      "submitBallot": "Submit ballot",
+      "updateBallot": "Update ballot",
+      "ballotSubmitted": "Your ballot is submitted. You can edit and resubmit it until the end of cycle 8.",
+      "votesLabel": "Votes",
+      "points_one": "{{count}} pt",
+      "points_other": "{{count}} pts",
+      "winnerBadge": "Winner",
+      "won": "The ship is now named \"{{shipName}}\"! Proposed by {{name}} ({{points}} pts, +{{glory}} glory).",
+      "wonNoGlory": "The ship is now named \"{{shipName}}\"! Proposed by {{name}} ({{points}} pts).",
+      "noVotes": "No ballots were submitted. The ship keeps its name.",
+      "nameLabel": "Ship name",
+      "submit": "Submit name",
+      "empty": "No names have been submitted yet.",
+      "listLabel": "Submitted ship names",
+      "anonymous": "Anonymous",
+      "yours": "(yours)"
+    }
   },
   "neronLines": {
     "rebelCalling_crazy": "[Hax?!] HELLO?! {{base}}?! HELLO HELLOOOooo!! [Haaax!] \"Comms Officer\" answer quiiiick!! Someone want reach Daedalus!",

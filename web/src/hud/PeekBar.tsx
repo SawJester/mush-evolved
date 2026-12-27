@@ -16,6 +16,7 @@ import { collapseWatch, WatchDialog } from "./WatchDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
+import { canOpenMinigameOn, MinigameButton, type MinigameHandlers } from "./MinigamePanel.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
@@ -36,6 +37,7 @@ export const PeekBar = memo(function PeekBar({
   onSpawnBot,
   onRenameItem,
   onAnnounce,
+  minigameHandlers,
 }: {
   view: PlayerView;
   /** Already resolved by the caller; yourself when nothing else is selected, so the bar never goes away. */
@@ -53,6 +55,8 @@ export const PeekBar = memo(function PeekBar({
   onRenameItem?: ((item: ItemId, name: string) => Submitted) | undefined;
   /** Posts a general announcement (#393, #581), from your iTrackie or Megaphone. Absent in a read-only view (a replay). */
   onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => Submitted) | undefined;
+  /** Sends minigame actions from the iTrackie panel (#745). Absent in a read-only view. */
+  minigameHandlers?: MinigameHandlers | undefined;
 }) {
   const { t } = useTranslation();
   const names = useNames();
@@ -133,6 +137,7 @@ export const PeekBar = memo(function PeekBar({
     !view.statuses.includes("coma");
   const announceSource = onAnnounce !== undefined && resolved.kind === "item" ? announceSourceOf(view, resolved.item) : null;
   const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
+  const canOpenMinigame = resolved.kind === "item" && canOpenMinigameOn(view, resolved.item);
   return (
     <>
       <Bar
@@ -152,6 +157,7 @@ export const PeekBar = memo(function PeekBar({
       >
         {onKube && resolved.kind === "equipment" && resolved.equipment.type === SUPERKUBE && <SuperkubeOpener view={view} onKube={onKube} onSpawnBot={onSpawnBot} />}
         {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
+        {canOpenMinigame && <MinigameButton view={view} handlers={minigameHandlers} />}
         {canRename && (
           <button type="button" onClick={() => setRenaming(true)}>
             {t(($) => $.rename.button)}
@@ -230,6 +236,7 @@ export const PeekBar = memo(function PeekBar({
   a.onSpawnBot === b.onSpawnBot &&
   a.onRenameItem === b.onRenameItem &&
   a.onAnnounce === b.onAnnounce &&
+  a.minigameHandlers === b.minigameHandlers &&
   sameViewExceptSpots(a.view, b.view));
 
 function Bar({

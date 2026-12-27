@@ -44,6 +44,53 @@ describe("moderateSocial", () => {
     expect(moderateSocial({ type: "announce", text: "  ", source: "megaphone" }, "p1")).toMatchObject({ ok: false, error: "empty_message", blocked: { type: "announce" } });
   });
 
+  it("moderates minigame scheduling (#742) and rejects censored words", () => {
+    expect(moderateSocial({ type: "scheduleMinigame", minigame: "ship_naming" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "scheduleMinigame", by: "p1", minigame: "ship_naming" },
+    });
+    expect(moderateSocial({ type: "scheduleMinigame", minigame: "hangman", word: "  space  ship " }, "p1")).toEqual({
+      ok: true,
+      input: { type: "scheduleMinigame", by: "p1", minigame: "hangman", word: "space ship" },
+    });
+    expect(moderateSocial({ type: "scheduleMinigame", minigame: "hangman", word: "zorblaxt" }, "p1")).toMatchObject({
+      ok: false,
+      error: "minigame_word_censored",
+      blocked: { type: "scheduleMinigame", raw: "zorblaxt", reason: "word_censored" },
+    });
+    expect(moderateSocial({ type: "scheduleMinigame", minigame: "hangman", word: "   " }, "p1")).toMatchObject({
+      ok: false,
+      error: "minigame_word_invalid",
+      blocked: { type: "scheduleMinigame", reason: "empty_message" },
+    });
+    expect(moderateSocial({ type: "cancelMinigame" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "cancelMinigame", by: "p1" },
+    });
+  });
+
+  it("moderates Ship naming submissions (#743) and rejects censored names", () => {
+    expect(moderateSocial({ type: "submitShipName", name: "  USS   Starlight  " }, "p1")).toEqual({
+      ok: true,
+      input: { type: "submitShipName", by: "p1", name: "USS Starlight" },
+    });
+    expect(moderateSocial({ type: "submitShipName", name: "zorblaxt" }, "p1")).toMatchObject({
+      ok: false,
+      error: "ship_name_censored",
+      blocked: { type: "submitShipName", raw: "zorblaxt", reason: "word_censored" },
+    });
+    expect(moderateSocial({ type: "submitShipName", name: "   " }, "p1")).toMatchObject({
+      ok: false,
+      error: "ship_name_invalid",
+      blocked: { type: "submitShipName", reason: "empty_message" },
+    });
+    expect(moderateSocial({ type: "submitShipName", name: "a".repeat(41) }, "p1")).toMatchObject({
+      ok: false,
+      error: "ship_name_invalid",
+      blocked: { type: "submitShipName", reason: "message_too_long" },
+    });
+  });
+
   it("lets a private channel go unnamed but moderates a thread's name", () => {
     expect(moderateSocial({ type: "createChannel", members: ["p2"] }, "p1")).toEqual({
       ok: true,
@@ -112,6 +159,27 @@ describe("moderateSocial", () => {
   it("passes a PILGRED share without text, and messages with no free text, straight through", () => {
     expect(moderateSocial({ type: "sharePilgred", percent: 40, text: "" }, "p1")).toEqual({ ok: true, input: { type: "sharePilgred", by: "p1", percent: 40, text: "" } });
     expect(moderateSocial({ type: "leaveChannel", channel: "private:1" as never }, "p1")).toEqual({ ok: true, input: { type: "leaveChannel", channel: "private:1", by: "p1" } });
+  });
+
+  it("moderates hangmanWord and strips invisible characters before comparing minigame text", () => {
+    expect(isSocialMessage({ type: "hangmanWord", word: "nebula" })).toBe(true);
+    expect(moderateSocial({ type: "hangmanWord", word: "  nebula  " }, "p1")).toEqual({
+      ok: true,
+      input: { type: "hangmanWord", by: "p1", word: "nebula" },
+    });
+    expect(moderateSocial({ type: "hangmanWord", word: "zorblaxt" }, "p1")).toMatchObject({
+      ok: false,
+      error: "minigame_word_censored",
+    });
+    // Zero-width space is stripped as whitespace, not treated as censorship.
+    expect(moderateSocial({ type: "scheduleMinigame", minigame: "hangman", word: "star\u200blight" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "scheduleMinigame", by: "p1", minigame: "hangman", word: "star light" },
+    });
+    expect(moderateSocial({ type: "submitShipName", name: "Star\u200bLight" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "submitShipName", by: "p1", name: "Star Light" },
+    });
   });
 });
 

@@ -15,7 +15,7 @@ import { play, seat } from "./randomGame.ts";
 const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
 
 /** Inputs that cannot be attributed to a seat from `FullView` alone (no actor field on the resulting state). */
-const UNATTRIBUTABLE_INPUTS = new Set<Input["type"]>(["invite", "toggleCheckbox", "renameChannel", "renameItem"]);
+const UNATTRIBUTABLE_INPUTS = new Set<Input["type"]>(["invite", "toggleCheckbox", "renameChannel", "renameItem", "cancelMinigame"]);
 
 /** Inputs deliberately excluded from seat activity (server/cycle/ready/UI-only). */
 const EXCLUDED_INPUTS = new Set<Input["type"]>([

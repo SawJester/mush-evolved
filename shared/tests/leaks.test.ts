@@ -267,6 +267,16 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   // A joke's text reaches only those who may still retell it (p2 here); who heard it, and its id's day, nobody (jokes.ts).
   s.jokes.push({ id: str("jokeId", ["p2"]), text: str("jokeText", ["p2"]), heard: ["p0", str("jokeHeard", []) as PlayerId], retellers: ["p2"] });
   s.players.find((p) => p.id === "p0")!.jokeToldToday = true;
+  // A scheduled minigame reaches only Comms Officer access at the Com center (nobody here is there); a running Hangman
+  // word reaches only Comms Officer access until the game ends (#742, #745).
+  s.minigame.scheduled = { type: "hangman", day: 2, by: "p0", word: str("scheduledMinigameWord", []) };
+  s.minigame.running = {
+    type: "hangman",
+    day: 1,
+    by: "p0",
+    word: str("runningMinigameWord", s.titles.comms_officer ? [s.titles.comms_officer] : []),
+    hangman: { guessed: [], wrong: 0, wordGuessCycle: {}, officers: s.titles.comms_officer ? [s.titles.comms_officer] : [], outcome: null },
+  };
   return { state: s, sentinels };
 }
 

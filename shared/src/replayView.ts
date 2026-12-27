@@ -18,6 +18,7 @@ import { chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type 
 import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
 import type { CharacterId } from "./characters.ts";
 import { rebelStatuses } from "./comms.ts";
+import { runningMinigameView } from "./minigames.ts";
 import { publicConfigView } from "./config.ts";
 import { isCurseId } from "./curses.ts";
 import { hasMushDied } from "./death.ts";
@@ -198,10 +199,12 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const log = streams.log.filter(
     (e) => shown.has(e.id) || (e.room !== undefined && rooms.includes(e.room)) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
   );
+  const running = runningMinigameView(stateOfFull(full), body, { allSeeing: true });
   const view: SeatView = {
     ...own,
     ...allSeeingPlaces(full, own),
     log,
+    minigame: { ...own.minigame, running },
     ...allSeeingChat(full, rooms, streams),
   };
   return { view, reveal: revealOf(full, log, streams.chat) };
@@ -475,6 +478,8 @@ export function roomViewFor(
       edenComputed: state.eden.computed,
       humanTankFull: hasMushDied(state),
       comms: { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: null },
+      minigame: { running: runningMinigameView(state, undefined, { allSeeing }), canOpen: false },
+      ...(state.shipName !== undefined && { shipName: state.shipName }),
       bios: null,
       biosFrozen: 0,
       cpuPriority: state.bios.cpu_priority,
@@ -702,6 +707,7 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
       const now = view.now ?? 0;
       const prevNow = prev.now ?? 0;
       const clearedCandidates: Readonly<PlayerState>[] = [];
+      let anyMindSwapped = false;
 
       const recordInRoom = (body: Readonly<PlayerState>, seat: PlayerId) => {
         seats.add(seat);
@@ -726,6 +732,7 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
         if (cycle) continue;
 
         const mindSwapped = (prevP.mind ?? prevP.id) !== (p.mind ?? p.id);
+        if (mindSwapped) anyMindSwapped = true;
         const died = prevP.alive && !p.alive;
         // The countdown only rises when a coma starts (or restarts); its per-cycle tick down is not entering one.
         const enteredComa = (p.statusCycles?.coma ?? 0) > (prevP.statusCycles?.coma ?? 0);
@@ -874,6 +881,46 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
             // Only the holder frees a slot (`withdraw_slot`, or `leavePlans` as they leave or die); a death doesn't count.
             else if (prevS.holder !== null && postS.holder === null && postById.get(prevS.holder)?.alive) seats.add(postMind(prevS.holder));
             else if (prevS.kind === "task" && postS.kind === "task" && !prevS.done && postS.done && postS.holder !== null) seats.add(postMind(postS.holder));
+          }
+        }
+      }
+
+      // Comms Officer minigames (#742-#745): schedule, Ship naming submissions & votes, Hangman guesses.
+      // (`cancelMinigame` has no actor on state and is unattributable.)
+      if (!cycle && view.minigame !== prev.minigame) {
+        const prevMg = prev.minigame;
+        const postMg = view.minigame;
+        if (!prevMg?.scheduled && postMg?.scheduled) {
+          seats.add(postMind(postMg.scheduled.by));
+        }
+        const prevSn = prevMg?.running?.shipNaming;
+        const postSn = postMg?.running?.shipNaming;
+        if (postSn && postSn !== prevSn) {
+          const prevEntryIds = new Set((prevSn?.entries ?? []).map((e) => e.id));
+          for (const entry of postSn.entries) {
+            if (!prevEntryIds.has(entry.id)) seats.add(postMind(entry.by));
+          }
+          const prevBallots = new Map((prevSn?.ballots ?? []).map((b) => [b.voter, b.picks]));
+          const postBallots = new Map(postSn.ballots.map((b) => [b.voter, b.picks]));
+          for (const [voter, picks] of postBallots) {
+            const prevPicks = prevBallots.get(voter);
+            if (!prevPicks || prevPicks[1] !== picks[1] || prevPicks[2] !== picks[2] || prevPicks[3] !== picks[3]) {
+              seats.add(postMind(voter));
+            }
+          }
+          for (const voter of prevBallots.keys()) {
+            if (!postBallots.has(voter)) seats.add(postMind(voter));
+          }
+        }
+        const prevHm = prevMg?.running?.hangman;
+        const postHm = postMg?.running?.hangman;
+        if (postHm && postHm !== prevHm && !anyMindSwapped) {
+          if (postHm.guessed.length > (prevHm?.guessed.length ?? 0) && postHm.lastLetterGuesser !== undefined) {
+            seats.add(postMind(postHm.lastLetterGuesser));
+          }
+          const prevWordCycles = prevHm?.wordGuessCycle ?? {};
+          for (const [pid, cyc] of Object.entries(postHm.wordGuessCycle)) {
+            if (prevWordCycles[pid] !== cyc) seats.add(postMind(pid));
           }
         }
       }

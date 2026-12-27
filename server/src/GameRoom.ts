@@ -1404,6 +1404,8 @@ export class GameRoom extends Server<Env> {
     acknowledgeTransfer: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     acknowledgeConversion: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     seeAnnouncement: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    voteShipName: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    hangmanLetter: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     cheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     roleCheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     cheatRoom: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),

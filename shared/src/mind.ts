@@ -5,6 +5,7 @@
 
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { startLogSeen } from "./log.ts";
+import { swapMinigameMinds } from "./minigames.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
 import { stopWatching } from "./watching.ts";
 
@@ -45,6 +46,7 @@ export function swapMinds(state: GameState, a: PlayerState, b: PlayerState): voi
     if (sb !== undefined) spikes[a.id] = sb;
     if (sa !== undefined) spikes[b.id] = sa;
   }
+  swapMinigameMinds(state, a.id, b.id);
   restartBodies(state, a, b);
 }
 

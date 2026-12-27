@@ -8,6 +8,10 @@ export const GLORY_CONFIG = {
   glory: {
     // +1 per cycle to every active living player, whatever the role (owner, 2026-11-28).
     CYCLE_HUMAN: { points: 1, team: "both", scope: "all" },
+    // Winning Hangman (#745; owner, 2026-12-19): +2 glory to the winner, on both ledgers (living only).
+    MINIGAME_HANGMAN: { points: 2, team: "both", scope: "perso" },
+    // Winning Ship naming (#744; owner, 2026-12-19): +1 glory to the winning name's submitter, on both ledgers (living only).
+    MINIGAME_SHIP_NAMING: { points: 1, team: "both", scope: "perso" },
     // +2 per spore that reaches a human, to the Mush who gave it.
     INFECT: { points: 2, team: "mush", scope: "perso" },
     // A conversion: 24 split among the Mush who were already Mush, the leftover to the converter.

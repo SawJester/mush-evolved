@@ -370,6 +370,7 @@
   },
   "crew": {
     "title": "Tripulación del Daedalus",
+    "titleNamed": "Tripulación: {{ship}}",
     "unknown": "Tripulante desconocido",
     "label": "Tripulación: {{summary}}",
     "count": {
@@ -409,9 +410,10 @@
     }
   },
   "idCard": {
+    "defaultShip": "Daedalus",
     "band": {
-      "human": "Daedalus · Humano",
-      "mush": "Daedalus · Mush"
+      "human": "{{ship}} · Humano",
+      "mush": "{{ship}} · Mush"
     }
   },
   "glory": {
@@ -445,6 +447,8 @@
     },
     "causes": {
       "CYCLE_HUMAN": "Ciclo sobrevivido",
+      "MINIGAME_HANGMAN": "Ahorcado ganado",
+      "MINIGAME_SHIP_NAMING": "Nombre de la nave ganado",
       "INFECT": "Infección",
       "NEW_MUSH": "Conversión",
       "HUMAN_DEAD": "Muerte de un humano",
@@ -2691,6 +2695,8 @@
     "pilgredShareUpdated": "{{name}} ha actualizado el progreso de PILGRED.",
     "projectsShared": "Compartido por {{name}}",
     "tradeShared": "Compartido por {{name}}",
+    "minigameStarted": "Ha comenzado un minijuego hoy: {{minigame}}. Ábrelo desde tu iTrackie.",
+    "shipRenamed": "La nave ha pasado a llamarse «{{shipName}}», propuesto por {{name}}.",
     "bricBrocPrevented": "Anuncio: consolidación de los falsos techos completada, vuestra integridad física ha sido preservada.",
     "neronProjectCompleted": "Instalación del módulo «{{project}}»... Protocolos validados. Instalación: éxito.",
     "equipmentBroken": "Equipo averiado: {{equipment}}. Se requiere reparación.",
@@ -4153,6 +4159,74 @@
     "hint": "Solo {{name}} lo lee. La sala ve que contaste un chiste.",
     "cancel": "Cancelar",
     "tell": "Contarlo"
+  },
+  "minigames": {
+    "tab": "Minijuegos",
+    "scheduleHeading": "Programar un minijuego",
+    "scheduledHeading": "Minijuego programado",
+    "scheduleHint": "Programa un minijuego para el día siguiente. Comienza en el ciclo 1 y dura todo el día.",
+    "typeLabel": "Minijuego",
+    "usedUp": "Sin usos restantes",
+    "wordLabel": "Palabra",
+    "wordHint": "De 3 a 40 letras (A–Z, acentos aceptados) y espacios.",
+    "schedule": "Programar para mañana",
+    "cancel": "Cancelar minijuego",
+    "noneScheduled": "Ningún minijuego programado.",
+    "scheduledForDay": "Programado para el día {{day}}.",
+    "scheduledWord": "Palabra: {{word}}",
+    "openPanel": "Abrir minijuego",
+    "close": "Cerrar minijuego",
+    "cyclesLeft_one": "Queda {{count}} ciclo",
+    "cyclesLeft_many": "Quedan {{count}} ciclos",
+    "cyclesLeft_other": "Quedan {{count}} ciclos",
+    "runningPlaceholder": "Este minijuego está en curso hoy.",
+    "types": {
+      "ship_naming": "Nombre de la nave",
+      "hangman": "Ahorcado"
+    },
+    "hangman": {
+      "hp": "Puntos de vida",
+      "runningWord": "Palabra del ahorcado de hoy: {{word}}",
+      "officerWord": "Palabra: {{word}}",
+      "revealWord": "La palabra era: {{word}}",
+      "wordBoard": "Palabra del ahorcado",
+      "lettersLabel": "Proponer una letra",
+      "won": "¡{{name}} ha ganado! (+{{points}} gloria)",
+      "solvedNoWinner": "Palabra completada — sin ganador.",
+      "lost": "Sin puntos de vida — nadie ha ganado.",
+      "muteNotice": "No puedes jugar al ahorcado sin poder hablar.",
+      "officerNotice": "Como organizador o Responsable de Comunicaciones, solo puedes proponer letras y no puedes ganar.",
+      "waitForOther": "Espera a que otro jugador proponga una letra antes de volver a intentarlo.",
+      "wordUsedThisCycle": "Ya propusiste la palabra completa este ciclo.",
+      "guessWordLabel": "Proponer la palabra completa (una vez por ciclo)",
+      "guessWord": "Proponer palabra"
+    },
+    "shipNaming": {
+      "submissionsHint": "Ciclos 1 a 4: propón hasta {{max}} nombres ({{used}}/{{max}} usados).",
+      "muteNotice": "No puedes proponer un nombre de nave sin poder hablar.",
+      "limitReached": "Ya has propuesto el número máximo de nombres.",
+      "submissionsClosed": "Las propuestas se cierran después del ciclo 4.",
+      "votingHint": "Ciclos 5 a 8: emite hasta 3 votos ordenados (① = 3 pts, ② = 2 pts, ③ = 1 pt).",
+      "votingMuteNotice": "No puedes votar sin poder hablar.",
+      "rankButton": "Puesto {{rank}} ({{points}} pts) para {{name}}",
+      "submitBallot": "Enviar voto",
+      "updateBallot": "Actualizar voto",
+      "ballotSubmitted": "Tu voto está registrado. Puedes editarlo y reenviarlo hasta el final del ciclo 8.",
+      "votesLabel": "Votos",
+      "points_one": "{{count}} pt",
+      "points_many": "{{count}} pts",
+      "points_other": "{{count}} pts",
+      "winnerBadge": "Ganador",
+      "won": "¡La nave ahora se llama «{{shipName}}»! Propuesto por {{name}} ({{points}} pts, +{{glory}} gloria).",
+      "wonNoGlory": "¡La nave ahora se llama «{{shipName}}»! Propuesto por {{name}} ({{points}} pts).",
+      "noVotes": "No se ha enviado ningún voto. La nave conserva su nombre.",
+      "nameLabel": "Nombre de la nave",
+      "submit": "Proponer nombre",
+      "empty": "Todavía no se ha propuesto ningún nombre.",
+      "listLabel": "Nombres de nave propuestos",
+      "anonymous": "Anónimo",
+      "yours": "(tuyo)"
+    }
   },
   "announcement": {
     "title": "Anuncio general",

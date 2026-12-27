@@ -2,6 +2,7 @@ import type { BiosState } from "../bios.ts";
 import type { CharacterId } from "../characters.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { CommsState } from "../comms.ts";
+import type { MinigameState } from "../minigames.ts";
 import type { SignalsState } from "../signals.ts";
 import type { DrugDispenserState, DrugEffect } from "../drugs.ts";
 import type { EdenState } from "../eden.ts";
@@ -414,6 +415,10 @@ export interface GameCore {
    * game ends at the next cycle change with no cycle-change processing. Public: every view has it.
    */
   launched: LaunchState | null;
+  /** Comms Officer minigames (#741, #742): scheduled (Comms Officer access only), running (public part), and per-type uses. */
+  minigame: MinigameState;
+  /** Custom ship name chosen by the Ship naming minigame (#744); absent keeps "Daedalus". Public. */
+  shipName?: string;
   /**
    * Explicit ship-wide gameplay statistics (#564, #566): sparse map, written only through `stats.ts`.
    * Stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === "ended"`.

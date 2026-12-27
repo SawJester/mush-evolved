@@ -23,6 +23,7 @@ import { clone } from "./helpers.ts";
 import { startLogSeen } from "./log.ts";
 import { newBios } from "./bios.ts";
 import { callNextRebel, newComms } from "./comms.ts";
+import { newMinigameState } from "./minigames.ts";
 import { startShip } from "./ship.ts";
 import { newSignals } from "./signals.ts";
 import { startHumansLeft } from "./humansLeft.ts";
@@ -161,6 +162,7 @@ export function createGame(
     sharedPilgred: null,
     sharedProjects: null,
     announcement: null,
+    minigame: newMinigameState(),
     expeditions: [],
     nextExpeditionId: 1,
     expedition: null,

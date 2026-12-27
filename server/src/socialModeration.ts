@@ -2,6 +2,7 @@
 // see it. Pure: the room records what was blocked (`GameRoom.recordBlocked`) and applies the input.
 
 import {
+  INVISIBLE,
   moderateChat,
   MAX_CHANNEL_NAME_LENGTH,
   nameRawCap,
@@ -18,6 +19,9 @@ import {
   MAX_POST_IT_LENGTH,
   MAX_POST_IT_LINES,
   MAX_JOKE_LINES,
+  MAX_HANGMAN_WORD_LENGTH,
+  MAX_SHIP_NAME_LENGTH,
+  MINIGAME_TYPES,
   type Action,
   type BlockedText,
   type Input,
@@ -87,6 +91,38 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     if (!text.ok) return { ok: false, error: text.reason, blocked: { type: msg.type, raw: rawText, reason: text.reason } };
     const changed = name.text !== msg.name || text.text !== rawText;
     return { ok: true, input: { ...rest, by, name: name.text, text: text.text }, raw: changed ? `${msg.name}\n---\n${rawText}` : undefined };
+  }
+  if (msg.type === "scheduleMinigame") {
+    if (!MINIGAME_TYPES[msg.minigame].hasWord) {
+      return { ok: true, input: { type: "scheduleMinigame", by, minigame: msg.minigame } };
+    }
+    const raw = msg.word ?? "";
+    const cleaned = raw.replace(INVISIBLE, " ").replace(/\s+/g, " ").trim();
+    if (!cleaned) return { ok: false, error: "minigame_word_invalid", blocked: { type: msg.type, raw, reason: "empty_message" } };
+    const mod = moderateChat(cleaned, undefined, { length: MAX_HANGMAN_WORD_LENGTH, lines: 1 });
+    if (!mod.ok) return { ok: false, error: "minigame_word_invalid", blocked: { type: msg.type, raw, reason: mod.reason } };
+    // Minigame free text that would be censored is rejected (#741 invariant 11, #745 invariant 1).
+    if (mod.text !== cleaned) return { ok: false, error: "minigame_word_censored", blocked: { type: msg.type, raw, reason: "word_censored" } };
+    return { ok: true, input: { type: "scheduleMinigame", by, minigame: msg.minigame, word: mod.text } };
+  }
+  if (msg.type === "hangmanWord") {
+    const raw = msg.word;
+    const cleaned = raw.replace(INVISIBLE, " ").replace(/\s+/g, " ").trim();
+    if (!cleaned) return { ok: false, error: "hangman_word_invalid", blocked: { type: msg.type, raw, reason: "empty_message" } };
+    const mod = moderateChat(cleaned, undefined, { length: MAX_HANGMAN_WORD_LENGTH, lines: 1 });
+    if (!mod.ok) return { ok: false, error: "hangman_word_invalid", blocked: { type: msg.type, raw, reason: mod.reason } };
+    if (mod.text !== cleaned) return { ok: false, error: "minigame_word_censored", blocked: { type: msg.type, raw, reason: "word_censored" } };
+    return { ok: true, input: { type: "hangmanWord", by, word: mod.text } };
+  }
+  if (msg.type === "submitShipName") {
+    const raw = msg.name;
+    const cleaned = raw.replace(INVISIBLE, " ").replace(/\s+/g, " ").trim();
+    if (!cleaned) return { ok: false, error: "ship_name_invalid", blocked: { type: msg.type, raw, reason: "empty_message" } };
+    const mod = moderateChat(cleaned, undefined, { length: MAX_SHIP_NAME_LENGTH, lines: 1 });
+    if (!mod.ok) return { ok: false, error: "ship_name_invalid", blocked: { type: msg.type, raw, reason: mod.reason } };
+    // Ship naming free text that would be censored is rejected (#741 invariant 11, #743 invariant 3).
+    if (mod.text !== cleaned) return { ok: false, error: "ship_name_censored", blocked: { type: msg.type, raw, reason: "word_censored" } };
+    return { ok: true, input: { type: "submitShipName", by, name: mod.text } };
   }
   if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "sharePlanet") {
     return { ok: true, input: { ...msg, by } };

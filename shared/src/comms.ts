@@ -15,6 +15,7 @@ import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE
 import { spawnInRoom } from "./items.ts";
 import { neronProgress } from "./modifiers.ts";
 import { availableProjects, projectActive } from "./projects.ts";
+import { commsMinigameView } from "./minigames.ts";
 import { completeProject } from "./projectEffects.ts";
 import { roll, rollInt, rollWeighted } from "./rng.ts";
 import { START_BLUEPRINT_WEIGHTS } from "./config/shipSetup.ts";
@@ -397,5 +398,6 @@ export function commsTerminalView(state: Readonly<GameState>, viewer: Readonly<P
   if (!signals) return view;
   const last = rebelCalls(state).at(-1);
   const upcoming = nextRebelBase(state);
-  return { ...view, signals, ...(last && upcoming && { nextRebel: { base: upcoming, at: last.arrivedAt + state.config.cyclesPerDay } }) };
+  const minigame = commsMinigameView(state, viewer);
+  return { ...view, signals, ...(minigame && { minigame }), ...(last && upcoming && { nextRebel: { base: upcoming, at: last.arrivedAt + state.config.cyclesPerDay } }) };
 }
