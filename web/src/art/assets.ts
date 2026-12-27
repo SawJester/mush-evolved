@@ -18,14 +18,11 @@ const sprites = urls(
     import: "default",
   }),
 );
-const portraits = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/portraits/*.png", { eager: true, query: "?url", import: "default" }),
-);
 
-// Small pixelated character busts (icons/ui, named by first name, which is our CharacterId).
+// Small pixelated character busts (icons/ui, named by first name, which is our CharacterId), plus `noob`, a generic crew member.
 const busts = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{andie,chao,chun,derek,eleesha,finola,frieda,gioele,hua,ian,janice,jinsu,kuanti,paola,raluca,roland,stephen,terrence}.png",
+    "../../../Mush/www/img/icons/ui/{andie,chao,chun,derek,eleesha,finola,frieda,gioele,hua,ian,janice,jinsu,kuanti,noob,paola,raluca,roland,stephen,terrence}.png",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -38,8 +35,8 @@ const characterArt = urls(
   ),
 );
 
-// Portrait files use full names; jinsu's face strip has a typo in the archive.
-const PORTRAIT_FILE: Record<CharacterId, string> = {
+// The full-length art files use full names.
+const ART_FILE: Record<CharacterId, string> = {
   andie: "andie_graham",
   chao: "wang_chao",
   chun: "zhong_chun",
@@ -78,19 +75,15 @@ export function standsOnStrip(character: CharacterId | undefined): boolean {
   return character !== "andie" && character !== "derek" && !(character && STANDS_FROM_CAST.has(character));
 }
 
-/** Unknown characters (e.g. a game saved before characters existed) fall back to a generic crew sprite. */
+/** Unknown characters (e.g. a game saved before characters existed) fall back to a generic crew sprite. jinsu's face strip has a typo in the archive. */
 export function spriteStrip(character: CharacterId | undefined, facing: "face" | "back"): string {
   const file = character === "jinsu" && facing === "face" ? "jinsu_faec" : `${character}_${facing}`;
   return sprites[file] ?? sprites[`crew_male_${facing}`]!;
 }
 
-export function portrait(character: CharacterId | undefined): string {
-  return (character && portraits[PORTRAIT_FILE[character]]) || portraits["shadow"]!;
-}
-
-/** Small pixelated character bust, for the minimap. Unknown characters get the generic portrait. */
+/** Small (16px) pixelated character bust. Unknown characters get the generic crew bust. */
 export function bustIcon(character: CharacterId | undefined): string {
-  return (character && busts[character]) || portrait(character);
+  return (character && busts[character]) || busts["noob"]!;
 }
 
 // The cast sheet (RGBA, so no keying; lossless WebP of www/img/art/char.png): per character a row of 48px-tall cells at x=127 (walk frames), then a lying pose.
@@ -217,7 +210,7 @@ export function standingSprite(character: CharacterId | undefined, scale = 1) {
 
 /** Full-length character illustration (about 210x300), or undefined for an unknown character. */
 export function characterImage(character: CharacterId | undefined): string | undefined {
-  return character && characterArt[PORTRAIT_FILE[character]];
+  return character && characterArt[ART_FILE[character]];
 }
 
 // All 152 item icons (50x50 JPGs on the original blue tile). Not archive/: older duplicates of some names.

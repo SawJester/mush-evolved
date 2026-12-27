@@ -10242,3 +10242,7 @@ The cheat protects everyone while any player has it on, but each player's switch
 ## 2026-12-27: A graph point at the last step showed nothing (#912)
 
 The last human's death ends the game, so its point leads to an ended step, where the end screen covers the room. `GameView` now closes the end screen when a point is chosen, and graph links carry `end=0`, which opens the replay with it closed. A URL parameter rather than router state, so opening the link in a new tab works too; the page drops it once it writes its own URL. A plain "Watch the replay" link is unchanged. Also removed `GraphPoint.before`, which only a test read, and replaced the graph's own day and cycle maths with `dayOf`.
+
+## 2026-12-27: Chibi portraits deleted
+
+The owner asked for `Mush/www/img/icons/portraits/` to be deleted and everything using it moved to the busts. Most of the UI already used `bustIcon()`; what was left was the inspect panel's fallback (a character without full-length art) and `bustIcon()`'s own fallback, `shadow.png`. The assistant chose `icons/ui/noob.png`, a generic crew bust, as the new fallback for an unknown character. `portrait()` is gone, and `asset-index.txt` and `art-bounds.json` were regenerated. The original Haxe source in `Mush/src` still names the old paths; it is an archive that nothing runs, so it was left as is.

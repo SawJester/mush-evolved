@@ -118,7 +118,7 @@ describe("ChatInput @ mention autocomplete (#638)", () => {
       "Wang Chao (@cwang, dead)",
     ]);
 
-    // Crew entries use pixel busts (bustIcon), never chibi portraits.
+    // Crew entries use pixel busts (bustIcon).
     const paolaImg = options[2]!.querySelector("img.mention-option-bust") as HTMLImageElement;
     expect(paolaImg.getAttribute("src")).toBe(bustIcon("paola"));
     expect(options[3]!.textContent).toContain("Dead");

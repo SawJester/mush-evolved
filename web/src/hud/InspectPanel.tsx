@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
 import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite, portrait } from "../art/assets.ts";
+import { BROKEN_ICON, bustIcon, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
 import { isIntegerDpr } from "../hudPixels.ts";
@@ -342,7 +342,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
       const you = seat?.you ?? (isYou ? view.you : undefined);
       const shownStatuses = seat ? seat.statuses : isYou ? view.statuses : person.statuses;
       return (
-        <CharacterFigure art={art} alt={character ? displayName : ""} fallback={<img className="inspect-portrait" src={portrait(person.character)} alt="" />}>
+        <CharacterFigure art={art} alt={character ? displayName : ""} fallback={<img className="inspect-portrait" src={bustIcon(person.character)} alt="" />}>
             <SkillSlots
               view={view}
               skills={person.skills}

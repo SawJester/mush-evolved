@@ -70,7 +70,7 @@ const SECTOR_ICON_TAGS: Readonly<Record<string, string>> = { crystal_field: "cri
 
 function iconOf(e: EmoteSpec): string | undefined {
   switch (e.category) {
-    // The 16px pixel bust (as on the minimap and item owners), not the chibi mini portrait.
+    // The 16px pixel bust (as on the minimap and item owners).
     case "characters":
       return isCharacterId(e.id) ? bustIcon(e.id) : undefined;
     case "symbols":

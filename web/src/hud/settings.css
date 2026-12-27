@@ -1332,7 +1332,7 @@ li.signal-next {
   border-radius: 4px;
 }
 
-/* The Crew tab (dev servers in pre-selection): the 16px pixel busts (never the chibi portraits), drawn at 3x. */
+/* The Crew tab (dev servers in pre-selection): the 16px pixel busts, drawn at 3x. */
 .kube-item.kube-crew > img {
   /* fixed scale: the dev-only Superkube's grid, whose 50px item icons are fixed too */
   width: calc(16px * var(--art-3));
