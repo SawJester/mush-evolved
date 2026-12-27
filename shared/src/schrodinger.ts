@@ -11,6 +11,7 @@
 // order, as eMush's BFS. A chosen move with nowhere to go leaves him where he is (eMush chains no fallback). Carried,
 // he acts from his carrier's room, and a move takes him out of their hands, as a drone's (owner, 2026-11-21). He
 // rolls on `state.rng`, like every NPC turn. Each move gets public lines in both rooms, like a drone's.
+// The wiki's NPC page words this behaviour by hand (`wiki.npc.cat.*` in wiki/src/content/i18n/, #893): change it there too.
 
 import { CAT_ITEM } from "./itemIds.ts";
 import { catCameIn } from "./modifiers/status/disease/cat_allergy_disease.ts";

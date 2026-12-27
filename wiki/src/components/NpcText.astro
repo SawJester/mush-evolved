@@ -1,0 +1,23 @@
+---
+// A sentence of an NPC page that may hold both links and the game's `:token:` icons (#893): `[[href|label]]` is a link
+// (`npcLink`), and a token is drawn as RichText.astro draws it. The text is the wiki's own, never a player's.
+import { tokenize } from "@mush2/shared";
+import { emoteFor } from "../../../web/src/emotes/emotes.ts";
+import { gameText } from "../game.ts";
+
+interface Props {
+  text: string;
+  lang: string;
+}
+const { text, lang } = Astro.props;
+const html = tokenize(text, (token) => emoteFor(token) !== undefined)
+  .map((p) => {
+    if (!("token" in p)) return p.text;
+    const emote = emoteFor(p.token)!;
+    return `<img class="wiki-emote" src="${emote.url}" alt="${emote.label ?? (emote.nameKey && gameText(lang, emote.nameKey)) ?? p.token}">`;
+  })
+  .join("")
+  .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '<a href="$1">$2</a>');
+---
+
+<Fragment set:html={html} />

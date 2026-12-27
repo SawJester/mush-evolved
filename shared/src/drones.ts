@@ -9,6 +9,7 @@
 // with ties broken by door order, falling back to a random move. It never repairs a hidden item (no new way to learn
 // of one) nor anything someone carries (inventories are private). A broken drone does nothing. Its lines are public in
 // the room; NERON says nothing.
+// The wiki's NPC page words this behaviour by hand (`wiki.npc.drone.*` in wiki/src/content/i18n/, #893): change it there too.
 
 import { repairEquipment } from "./gravity.ts";
 import { isBreakable } from "./breakage.ts";

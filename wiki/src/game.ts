@@ -14,6 +14,7 @@ import {
   wikiLanguage,
   WIKI_ITEM_GROUPS,
   examineFlavourKey,
+  isWikiHostile,
   fillEffectText,
   hybridParents,
   itemDescriptionKey,
@@ -328,3 +329,13 @@ export function roomName(lang: string, room: string): string {
 export function roomFacts(room: string): WikiRoomFacts {
   return wikiRoomFacts(DEFAULT_CONFIG, room);
 }
+
+// ---- NPCs (#893) -----------------------------------------------------------------------------------------------
+
+/** An NPC's name: a hostile kind's, or the item's for the friendly ones. */
+export function npcName(lang: string, id: string): string {
+  return isWikiHostile(id) ? (gameText(lang, `hostiles.names.${id}`) ?? id) : itemName(lang, id);
+}
+
+/** A link inside a sentence that NpcText.astro draws. */
+export const npcLink = (href: string, label: string): string => `[[${href}|${label}]]`;

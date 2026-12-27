@@ -1,0 +1,103 @@
+---
+// The support drone's sections on its NPC page (#893). The order of its turn is drones.ts's, worded in `wiki.npc.drone.*`.
+import { DEFAULT_CONFIG, wikiDroneFacts, wikiItemUrl, wikiUrl } from "@mush2/shared";
+import { DRONE_UPGRADES, type DroneUpgrade } from "@mush2/shared/src/drones.ts";
+import { actionName, factorText, gameText, itemName, percent, roomName, skillName } from "../game.ts";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const pct = (chance: number) => percent(lang, chance);
+const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
+const facts = wikiDroneFacts(DEFAULT_CONFIG);
+const upgradeName = (id: DroneUpgrade) => gameText(lang, `drones.upgrades.${id}`) ?? id;
+const names = { firefighter: upgradeName("firefighter"), sensor: upgradeName("sensor") };
+const robotics = link(wikiUrl(lang, "skills", "robotics"), skillName(lang, "robotics"));
+const upgradeText: Record<DroneUpgrade, string> = {
+  firefighter: t("wiki.npc.drone.firefighter"),
+  turbo: t("wiki.npc.drone.turbo", { percent: pct(facts.turboChance) }),
+  sensor: t("wiki.npc.drone.sensor", names),
+};
+const actions = [
+  { name: actionName(lang, "extinguish"), needs: names.firefighter, chance: pct(facts.extinguishChance), effect: t("wiki.npc.drone.fireEffect") },
+  { name: actionName(lang, "repair"), chance: t("wiki.npc.drone.repairChance", { percent: pct(facts.doorChance) }), effect: t("wiki.npc.drone.repairEffect") },
+  { name: actionName(lang, "move"), chance: pct(1), effect: t("wiki.npc.drone.moveEffect") },
+];
+---
+
+<h2 id="arrival">{t("wiki.npc.arrival")}</h2>
+<ul>
+  {facts.starts.map(({ room, count }) => <li>{t("wiki.npc.drone.start", { count, room: roomName(lang, room) })}</li>)}
+  <li>{t("wiki.npc.drone.project", { project: gameText(lang, "projects.names.EXTRA_DRONE"), count: facts.project.count, room: roomName(lang, facts.project.room) })}</li>
+  {facts.hasBlueprint && <li set:html={t("wiki.npc.drone.blueprint", { blueprint: link(wikiItemUrl(lang, "blueprint"), itemName(lang, "blueprint")), skill: robotics })} />}
+</ul>
+<p>{t("wiki.npc.drone.name", { max: facts.maxSerial })}</p>
+
+<h2 id="turn">{t("wiki.npc.turn")}</h2>
+<p>{t("wiki.npc.turnIntro")}</p>
+<ol>
+  <li>{t("wiki.npc.drone.stepFire", names)}</li>
+  <li>{t("wiki.npc.drone.stepRepair")}</li>
+  <li>{t("wiki.npc.drone.stepMove", names)}</li>
+  <li>{t("wiki.npc.drone.stepStay")}</li>
+</ol>
+<ul>
+  <li>{t("wiki.npc.drone.carried")}</li>
+  <li>{t("wiki.npc.drone.inactive")}</li>
+  <li>{t("wiki.npc.drone.never")}</li>
+</ul>
+
+<h2 id="actions">{t("wiki.actions")}</h2>
+<p>{t("wiki.npc.drone.free")}</p>
+<table class="wiki-actions">
+  <thead>
+    <tr>
+      <th>{t("wiki.action")}</th>
+      <th>{t("wiki.success")}</th>
+      <th>{t("wiki.effect")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      actions.map((a) => (
+        <tr>
+          <td>
+            {a.name}
+            {a.needs && <span class="wiki-requires">{t("wiki.requiresLabel")} {a.needs}</span>}
+          </td>
+          <td>{a.chance}</td>
+          <td>{a.effect}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<p>{t("wiki.npc.drone.failure", { factor: factorText(lang, facts.failureFactor), max: pct(facts.maxChance) })}</p>
+
+<h2 id="upgrades">{t("wiki.npc.drone.upgrades")}</h2>
+<dl class="wiki-facts">
+  {
+    DRONE_UPGRADES.map((id) => (
+      <>
+        <dt>{upgradeName(id)}</dt>
+        <dd>{upgradeText[id]}</dd>
+      </>
+    ))
+  }
+</dl>
+<p set:html={t("wiki.npc.drone.upgradeHow", { skill: robotics, scraps: facts.upgrade.scraps, item: link(wikiItemUrl(lang, "metal_scraps"), itemName(lang, "metal_scraps")) })} />
+<p>{t("wiki.npc.drone.upgradeRisk", { dirty: pct(facts.upgrade.dirtyChance), injury: pct(facts.upgrade.injuryChance) })}</p>
+
+<h2 id="players">{t("wiki.npc.players")}</h2>
+<ul>
+  <li>{t("wiki.npc.drone.carry")}</li>
+  <li>{t("wiki.npc.drone.rename")}</li>
+  <li>{t("wiki.npc.drone.repairIt", { percent: pct(facts.repairChance) })}</li>
+</ul>
+
+<h2 id="breaks">{t("wiki.npc.drone.breaks")}</h2>
+<p>{t("wiki.npc.drone.breaksHow", { percent: pct(facts.fireBreakChance) })}</p>
+<p>{t("wiki.npc.drone.stays")}</p>

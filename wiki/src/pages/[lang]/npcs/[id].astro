@@ -1,0 +1,36 @@
+---
+// An NPC's page (#893), generated at build time from `shared` for every language: its name and art (a hostile's sprite is
+// cut by a class in npc-sprites.css), a friendly one's link to its item page (which keeps the price table), then its own
+// sections (components/DroneNpc.astro, CatNpc.astro, PirateNpc.astro, VerminNpc.astro), then any hand-written prose
+// (src/content/prose/<lang>/npcs/<id>.md). Every number comes from the rules (`wikiNpcs.ts`).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { isWikiHostile, WIKI_BASE, WIKI_LANGUAGES, WIKI_NPC_IDS, wikiItemUrl, type WikiNpcId } from "@mush2/shared";
+import "../../../styles/generated.css";
+import CatNpc from "../../../components/CatNpc.astro";
+import DroneNpc from "../../../components/DroneNpc.astro";
+import PirateNpc from "../../../components/PirateNpc.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import VerminNpc from "../../../components/VerminNpc.astro";
+import { itemDescription, itemIcon, npcName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => WIKI_NPC_IDS.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: WikiNpcId };
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const hostile = isWikiHostile(id);
+const description = hostile ? undefined : itemDescription(lang, id);
+const Sections = { support_drone: DroneNpc, body_cat: CatNpc, pirate: PirateNpc, vermin: VerminNpc }[id];
+---
+
+<StarlightPage frontmatter={{ title: npcName(lang, id), tableOfContents: false, head: hostile ? [{ tag: "link", attrs: { rel: "stylesheet", href: `${WIKI_BASE}/npc-sprites.css` } }] : [] }}>
+  <div class="wiki-card">
+    {hostile ? <div class={`wiki-npc-sprite wiki-npc-${id}`} role="img" aria-label={npcName(lang, id)} /> : <img class="wiki-item-icon" src={itemIcon(id)} alt="" />}
+    {description && <p><RichText text={description} lang={lang} /></p>}
+  </div>
+  {!hostile && <p><a href={wikiItemUrl(lang, id)}>{t("wiki.npc.itemPage")}</a></p>}
+  <Sections lang={lang} />
+  <Prose lang={lang} section="npcs" id={id} />
+</StarlightPage>

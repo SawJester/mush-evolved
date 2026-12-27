@@ -20,6 +20,7 @@
 // (owner, 2026-12-06; actions/depart.ts). Full while such a ship is out there (owner, 2026-12-11), instead of a random
 // move it heads for the closest of that ship's bays by open doors, and in a bay it waits for the ship (ends its turn
 // rather than moving); with no pirate ship out there it moves as usual. Its moves cost MP, not AP (owner, 2026-12-11).
+// The wiki's NPC page words this behaviour by hand (`wiki.npc.pirate.*` in wiki/src/content/i18n/, #893): change it there too.
 
 import type { HostileOption } from "./actions/action.ts";
 import { HOSTILE_ATTACK } from "./actions/attack.ts";
@@ -50,13 +51,13 @@ export function pirateStartWeapon(state: GameState, kind: string): ItemTypeId | 
 }
 
 /** Items it never takes (owner, 2026-12-06). */
-const NEVER_TAKES: ReadonlySet<string> = new Set([HACKER_KIT_ITEM, MAD_KUBE_ITEM, CAT_ITEM, SUPPORT_DRONE_ITEM, CORPSE_ITEM]);
+export const NEVER_TAKES: ReadonlySet<string> = new Set([HACKER_KIT_ITEM, MAD_KUBE_ITEM, CAT_ITEM, SUPPORT_DRONE_ITEM, CORPSE_ITEM]);
 
 const SCRAPS: ReadonlySet<string> = new Set(["metal_scraps", "plastic_scraps"]);
 
 /** Its pickup order, most wanted first. The first four are gear it never drops to make room. */
 export const PICKUP_ORDER = ["weapon", "armor", "helmet", "lens", "other", "scrap", "consumable"] as const;
-const KEPT = 4;
+export const KEPT = 4;
 
 /** Where an item type falls in `PICKUP_ORDER` (its index), or null for one it never takes. */
 export function pickupRank(state: Readonly<GameState>, type: ItemTypeId): number | null {

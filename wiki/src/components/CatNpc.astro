@@ -1,0 +1,76 @@
+---
+// Schrödinger's sections on his NPC page (#893). How he moves is schrodinger.ts's, worded in `wiki.npc.cat.*`.
+import { CHARACTERS, DEFAULT_CONFIG, wikiCatFacts, wikiItemUrl, wikiLanguage, wikiUrl } from "@mush2/shared";
+import { actionName, diseaseName, factorText, gameText, itemName, percent, roomName, traitName } from "../game.ts";
+import RichText from "./RichText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const pct = (chance: number) => percent(lang, chance);
+const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
+const itemLink = (type: string) => link(wikiItemUrl(lang, type), itemName(lang, type));
+const character = (id: string) => CHARACTERS.find((c) => c.id === id)!.given;
+const facts = wikiCatFacts(DEFAULT_CONFIG);
+const owner = character(facts.owner);
+const odds = { owner, favored: pct(facts.favoredChance), random: pct(facts.randomChance) };
+const cantCaress = new Intl.ListFormat(wikiLanguage(lang)).format(facts.cantCaress.map((id) => link(wikiUrl(lang, "characters", id), character(id))));
+const allergy = diseaseName(lang, "cat_allergy_disease");
+const oedema = link(wikiUrl(lang, "diseases", "quincks_oedema_disease"), diseaseName(lang, "quincks_oedema_disease"));
+---
+
+<h2 id="arrival">{t("wiki.npc.arrival")}</h2>
+<p>{t("wiki.npc.cat.arrival", { room: roomName(lang, facts.room), owner })}</p>
+
+<h2 id="turn">{t("wiki.npc.turn")}</h2>
+<h3 id="owner-alive">{t("wiki.npc.cat.ownerAlive", { owner })}</h3>
+<ol>
+  <li>{t("wiki.npc.cat.withOwner", odds)}</li>
+  <li>{t("wiki.npc.cat.seekOwner", odds)}</li>
+</ol>
+<h3 id="owner-dead">{t("wiki.npc.cat.ownerDead", { owner })}</h3>
+<ol>
+  <li>{t("wiki.npc.cat.withPeople", odds)}</li>
+  <li>{t("wiki.npc.cat.alone", odds)}</li>
+</ol>
+<ul>
+  <li>{t("wiki.npc.cat.blocked")}</li>
+  <li>{t("wiki.npc.cat.carried")}</li>
+  <li>{t("wiki.npc.cat.free")}</li>
+</ul>
+
+<h2 id="players">{t("wiki.npc.players")}</h2>
+<dl class="wiki-facts">
+  <dt>{actionName(lang, "take")}</dt>
+  <dd>{t("wiki.npc.cat.take", { percent: pct(facts.takeScratchChance) })}</dd>
+  <dt>{actionName(lang, "caress")}</dt>
+  <dd><RichText text={t("wiki.npc.cat.caress", { morale: facts.caressMorale, percent: pct(facts.caressScratchChance) })} lang={lang} /></dd>
+  {facts.cantCaress.length > 0 && <dd set:html={t("wiki.npc.cat.cantCaress", { trait: traitName(lang, "germaphobe"), names: cantCaress })} />}
+  <dt>{t("wiki.npc.cat.scratch")}</dt>
+  <dd><RichText text={t("wiki.npc.cat.scratchDesc", { owner })} lang={lang} /></dd>
+  <dd set:html={t("wiki.npc.cat.gloves", { item: itemLink("protection_gloves") })} />
+</dl>
+<p>{t("wiki.npc.cat.research", { research: gameText(lang, "research.names.NCC_LENS"), room: roomName(lang, "LABORATORY") })}</p>
+
+<h2 id="allergy"><a href={wikiUrl(lang, "diseases", "cat_allergy_disease")}>{allergy}</a></h2>
+<p>{t("wiki.npc.cat.allergyIntro")}</p>
+<ul>
+  <li><RichText text={t("wiki.npc.cat.allergyMeet", { morale: facts.allergy.moraleLoss })} lang={lang} /></li>
+  <li>{t("wiki.npc.cat.allergyInjury", { factor: factorText(lang, facts.allergy.injuryFactor) })}</li>
+  <li set:html={t("wiki.npc.cat.allergyTake", { disease: oedema })} />
+</ul>
+<p>{t("wiki.npc.cat.allergyMush")}</p>
+
+<h2 id="mush">{t("wiki.npc.mush")}</h2>
+<ul>
+  <li><RichText text={t("wiki.npc.cat.mushHow", { action: actionName(lang, "mush_caress"), spores: facts.mushCaressSpores })} lang={lang} /></li>
+  <li><RichText text={t("wiki.npc.cat.mushEffect", { spores: facts.scratchSpores })} lang={lang} /></li>
+  <li><RichText text={t("wiki.npc.cat.mushWho")} lang={lang} /></li>
+  <li set:html={t("wiki.npc.cat.mushReveal", { camera: itemLink("camera"), alarm: itemLink("myco_alarm") })} />
+</ul>
+
+<h2 id="leaves">{t("wiki.npc.cat.leaves")}</h2>
+<p>{t("wiki.npc.cat.leavesDesc")}</p>
