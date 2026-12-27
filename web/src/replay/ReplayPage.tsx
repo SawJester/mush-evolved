@@ -482,6 +482,7 @@ export default function ReplayPage() {
             transport={transport}
             snapWalks={walk.snap}
             replayHud={replayHud}
+            startEndClosed={initial.endClosed}
             observer={followedRoom !== null}
             onWatchRoom={watchRoom}
           />

@@ -4,7 +4,7 @@
 // The x axis is game time, one column per cycle from Mush selection to the end. A column is as wide as its points need
 // to be tapped apart, so a busy cycle is wider than a quiet one; the graph scrolls sideways when it doesn't fit.
 
-import type { CharacterId, HumansLeft, HumansMomentKind, PlayerId } from "@mush2/shared";
+import { type CharacterId, dayOf, type HumansLeft, type HumansMomentKind, type PlayerId } from "@mush2/shared";
 
 /** The least room between two points, in CSS px: a finger's target (WCAG 2.5.8's 24px). */
 export const POINT_WIDTH = 24;
@@ -19,8 +19,7 @@ export const MOMENT_KINDS = ["chosen", "converted", "died", "cured"] as const sa
 /** One point: everything that moved the count in one replay step. */
 export interface GraphPoint {
   x: number;
-  /** Humans left before and after it. */
-  before: number;
+  /** Humans left after it. */
   humans: number;
   cycle: number;
   /** The replay step, unless it was never stamped. */
@@ -51,14 +50,12 @@ export function humansGraph({ start, moments }: HumansLeft, endCycle: number, cy
   let width = 0;
   let humans = start;
   for (let cycle = first; cycle <= endCycle; cycle++) {
-    if (cycle === first || (cycle - 1) % cyclesPerDay === 0) days.push({ x: width, day: Math.floor((cycle - 1) / cyclesPerDay) + 1 });
+    if (cycle === first || (cycle - 1) % cyclesPerDay === 0) days.push({ x: width, day: dayOf({ cycle, config: { cyclesPerDay } }).day });
     const here = steps.filter((s) => s[0]!.cycle === cycle);
     for (const [i, step] of here.entries()) {
-      const before = humans;
       for (const m of step) humans += m.kind === "cured" ? 1 : -1;
       points.push({
         x: width + (i + 0.5) * POINT_WIDTH,
-        before,
         humans,
         cycle,
         input: step[0]!.input,

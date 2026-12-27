@@ -7,7 +7,7 @@
 // point shows that and the second opens the replay.
 
 import type { HumansLeft } from "@mush2/shared";
-import { characterGivenName } from "@mush2/shared";
+import { characterGivenName, dayOf } from "@mush2/shared";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -35,7 +35,10 @@ export function HumansGraph({ humansLeft, endCycle, cyclesPerDay, replayId }: { 
   const grid = [top, ...Array.from({ length: Math.ceil(top / GRID_STEP) }, (_, i) => i * GRID_STEP).filter((n) => top - n >= GRID_STEP / 2)];
   const path = `M0 0${points.map((p) => `H${p.x}V${top - p.humans}`).join("")}H${width}`;
 
-  const when = (p: GraphPoint) => t(($) => $.replay.dayCycle, { day: Math.floor((p.cycle - 1) / cyclesPerDay) + 1, cycle: ((p.cycle - 1) % cyclesPerDay) + 1 });
+  const when = (p: GraphPoint) => {
+    const { day, cycleOfDay } = dayOf({ cycle: p.cycle, config: { cyclesPerDay } });
+    return t(($) => $.replay.dayCycle, { day, cycle: cycleOfDay });
+  };
   const what = (p: GraphPoint) =>
     [
       ...p.changes.map((c) => t(($) => $.gameOver.humansLeft[c.kind], { names: names.format(c.characters.map(characterGivenName)) })),
@@ -65,9 +68,10 @@ export function HumansGraph({ humansLeft, endCycle, cyclesPerDay, replayId }: { 
         else if (opens && openMoment) openMoment(p.input!, p.mind);
       },
     };
-    // An all-seeing replay at that step, following the player it happened to (`parseReplayParams`).
+    // An all-seeing replay at that step, following the player it happened to, with the end screen closed in case the
+    // step ended the game (`parseReplayParams`).
     return opens && !openMoment ? (
-      <Link {...props} to={`/replay/${encodeURIComponent(replayId!)}?${new URLSearchParams({ input: String(p.input), seat: p.mind, reveal: "1" })}`} />
+      <Link {...props} to={`/replay/${encodeURIComponent(replayId!)}?${new URLSearchParams({ input: String(p.input), seat: p.mind, reveal: "1", end: "0" })}`} />
     ) : (
       <button type="button" {...props} />
     );

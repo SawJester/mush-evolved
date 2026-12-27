@@ -37,7 +37,7 @@ const readout = () => document.querySelector(".humans-readout")!.textContent;
 describe("humansGraph", () => {
   it("gives each replay step one point, and keeps points of one cycle a finger apart", () => {
     const { points, width } = humansGraph(LEFT, 20, 8);
-    expect(points.map((p) => [p.before, p.humans])).toEqual([[16, 14], [14, 13], [13, 12], [12, 13]]);
+    expect(points.map((p) => p.humans)).toEqual([14, 13, 12, 13]);
     expect(points[0]!.changes).toEqual([{ kind: "chosen", characters: ["chun", "ian"] }]);
     for (const [i, p] of points.entries()) if (i > 0) expect(p.x - points[i - 1]!.x).toBeGreaterThanOrEqual(POINT_WIDTH);
     expect(points.at(-1)!.x).toBeLessThan(width);
@@ -61,7 +61,7 @@ describe("HumansGraph", () => {
     ]);
     const [path, query] = links[2]!.getAttribute("href")!.split("?");
     expect(path).toBe("/replay/room-1");
-    expect(parseReplayParams(query!)).toMatchObject({ input: 81, seat: "p4", allSeeing: true, room: null });
+    expect(parseReplayParams(query!)).toMatchObject({ input: 81, seat: "p4", allSeeing: true, room: null, endClosed: true });
   });
 
   it("says what a point is on focus, without opening anything", () => {

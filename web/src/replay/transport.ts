@@ -521,7 +521,7 @@ export function playInterval(speed: Speed, gapMs: number | null): number {
 
 // ---- URL ------------------------------------------------------------------------
 
-/** What `?input=<seq>&seat=<seat>&room=<room>&reveal=1&only=1&channel=<id>` asks for. Junk values are dropped. */
+/** What `?input=<seq>&seat=<seat>&room=<room>&reveal=1&only=1&channel=<id>&end=0` asks for. Junk values are dropped. */
 export interface ReplayParams {
   /** The position; missing opens at the launch state. */
   input?: number;
@@ -535,6 +535,8 @@ export interface ReplayParams {
   only: boolean;
   /** The channel followed (#655), or null. One filter at a time: with `only` on, none. */
   channel: ChannelId | null;
+  /** `end=0`: opens with the end screen closed, if the step is the game's last (#912). Read on opening only: the page's own URLs never carry it. */
+  endClosed?: true;
 }
 
 const SEAT = /^[A-Za-z0-9_-]{1,32}$/;
@@ -571,7 +573,8 @@ export function parseReplayParams(search: string | URLSearchParams): ReplayParam
   const only = params.get("only") === "1";
   const rawChannel = params.get("channel");
   const channel = !only && rawChannel !== null && followableChannel(rawChannel) ? rawChannel : null;
-  return { ...(input !== undefined && input >= -1 && { input }), seat, room, allSeeing, only, channel };
+  const endClosed = params.get("end") === "0";
+  return { ...(input !== undefined && input >= -1 && { input }), seat, room, allSeeing, only, channel, ...(endClosed && { endClosed }) };
 }
 
 /** The URL for a moment: `room` or `seat`, `reveal` only when all-seeing, `only` only when on, `channel` only when following one. */

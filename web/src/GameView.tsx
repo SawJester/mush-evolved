@@ -113,6 +113,8 @@ export interface GameViewProps {
    * everyone. Only the replay page passes it; `GameScreen` never does, so a live game has no way to show any of it.
    */
   replayHud?: ReplayHud | undefined;
+  /** A replay opened from a point on the end screen's graph (#912): the end screen starts closed, so the room shows even at the last step. */
+  startEndClosed?: boolean | undefined;
   /**
    * Room-camera mode (a replay's, #652, and a watched ship's, #846): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
    * every "you" surface, lists room occupants in the left panel when nothing is selected, and excludes `view.you` from
@@ -144,7 +146,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false, onWatchRoom }: GameViewProps) {
+export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud: givenHud, startEndClosed = false, observer = false, onWatchRoom }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -226,8 +228,20 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   // replays its × lets you look around. A replay stepping back from the end reopens it for the next time the end comes
   // (the derived-state pattern). A live multiplayer game's can't be closed: the room view is no use once it's over.
   const endClosable = readOnly || postGame === null;
-  const [endClosed, setEndClosed] = useState(false);
+  const [endClosed, setEndClosed] = useState(startEndClosed);
   if (endClosed && view.phase !== "ended") setEndClosed(false);
+  // A point on its graph (#912) closes it too: the point may be the last step, where moving the replay alone shows nothing.
+  const replayHud = useMemo((): ReplayHud | null => {
+    const openMoment = givenHud?.openMoment;
+    if (!givenHud || !openMoment) return givenHud ?? null;
+    return {
+      ...givenHud,
+      openMoment: (input, seat) => {
+        setEndClosed(true);
+        openMoment(input, seat);
+      },
+    };
+  }, [givenHud]);
   // Early post-game page (#632): opened from the Leave ship row or Settings' Leave ship button while dead in multiplayer.
   const [postGameOpen, setPostGameOpen] = useState(false);
   if (postGameOpen && (view.phase === "ended" || ownAlive || postGame === null)) setPostGameOpen(false);
@@ -594,7 +608,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   return (
     <GameTransportProvider value={gameTransport}>
     <ServerClockContext.Provider value={clock}>
-    <ReplayHudProvider value={replayHud ?? null}>
+    <ReplayHudProvider value={replayHud}>
     <BackdropContext value={mobile ? null : backdrop}>
     <MentionsProvider view={view} observer={observer}>
     <main className="game" ref={mainRef}>

@@ -412,6 +412,7 @@ describe("URL", () => {
     expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", room: null, allSeeing: false, only: false, channel: null });
     expect(parseReplayParams("?room=COMMAND_CENTER")).toEqual({ seat: null, room: "COMMAND_CENTER", allSeeing: false, only: false, channel: null });
     expect(parseReplayParams("?room=COMMAND_CENTER&seat=p1&reveal=1")).toEqual({ seat: null, room: "COMMAND_CENTER", allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=3&seat=p1&end=0")).toMatchObject({ input: 3, endClosed: true });
     expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
     expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
     // A room's channel isn't followed (#654 follows a room), nor junk; with "only this player" on, no channel.

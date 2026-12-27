@@ -10238,3 +10238,7 @@ The rules now record each human lost or won back since Mush selection, and the e
 ## 2026-12-27: Invincible ship stayed on after being switched off
 
 The cheat protects everyone while any player has it on, but each player's switch only changed their own flag. The local dev game showed one seat with it off and another with it still on. `setCheat` now switches ship-wide cheats (`SHIP_CHEATS`: `invincible` and `fastExpeditions`, which had the same fault) for every seat, so any player can turn them off and every checkbox agrees.
+
+## 2026-12-27: A graph point at the last step showed nothing (#912)
+
+The last human's death ends the game, so its point leads to an ended step, where the end screen covers the room. `GameView` now closes the end screen when a point is chosen, and graph links carry `end=0`, which opens the replay with it closed. A URL parameter rather than router state, so opening the link in a new tab works too; the page drops it once it writes its own URL. A plain "Watch the replay" link is unchanged. Also removed `GraphPoint.before`, which only a test read, and replaced the graph's own day and cycle maths with `dayOf`.
