@@ -14,7 +14,7 @@ import { grantCarePoints } from "./gameInit.ts";
 import { gravityCycle } from "./gravity.ts";
 import { expirePlans, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
-import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
+import { applyCheats, makeHuman, SHIP_CHEATS, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, type ActionDef, doorTo } from "./actions.ts";
 import { endByActing, wasAttacked } from "./preoccupation.ts";
 import { getUp } from "./bed.ts";
@@ -236,15 +236,18 @@ bindExpoPerform(performAction);
 
 /**
  * Switches a development cheat on or off for a player and tops up the stat at once. The server decides whether
- * cheats are allowed at all; the rules only apply them.
+ * cheats are allowed at all; the rules only apply them. A ship-wide cheat (`SHIP_CHEATS`) switches for every seat, so
+ * anyone can turn off what someone else turned on, and every player's checkbox shows what the ship is doing.
  */
 export function setCheat(state: GameState, playerId: PlayerId, cheat: Cheat, on: boolean): ActionResult {
   if (state.phase !== "playing") return fail("game_over");
   if (!findPlayer(state, playerId)) return fail("unknown_player");
   const next = cloneState(state);
   const p = findPlayer(next, playerId)!;
-  p.cheats = p.cheats.filter((c) => c !== cheat);
-  if (on) p.cheats.push(cheat);
+  for (const seat of SHIP_CHEATS.includes(cheat) ? next.players : [p]) {
+    seat.cheats = seat.cheats.filter((c) => c !== cheat);
+    if (on) seat.cheats.push(cheat);
+  }
   applyCheats(next, p);
   return { ok: true, state: next };
 }

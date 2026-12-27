@@ -314,4 +314,24 @@ describe("any-skill cheat", () => {
     damageShip(s, 40);
     expect(s.ship.hull).toBeLessThan(hull);
   });
+
+  it.each(["invincible", "fastExpeditions"] as const)("%s is ship-wide: anyone can turn off what someone else turned on", (c) => {
+    let s = cheat(cheat(fresh(), "p0", c), "p1", c);
+    expect(s.players.every((p) => p.cheats.filter((x) => x === c).length === 1)).toBe(true);
+    s = cheat(s, "p1", c, false);
+    expect(s.players.some((p) => p.cheats.includes(c))).toBe(false);
+  });
+
+  it("invincible: once another player turns it off, crew lose HP and morale again", () => {
+    // One seat has it on and the others don't, as in games saved before the switch was ship-wide.
+    let s = fresh();
+    player(s, "p0").cheats.push("invincible");
+    s = cheat(s, "p1", "invincible", false);
+    const p2 = player(s, "p2");
+    const { hp, morale } = p2;
+    damage(s, p2, 1, "injury");
+    gainMorale(s, p2, -1);
+    expect(p2.hp).toBeLessThan(hp);
+    expect(p2.morale).toBeLessThan(morale);
+  });
 });

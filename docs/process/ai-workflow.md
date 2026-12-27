@@ -10225,3 +10225,7 @@ A second review pass, later the same day, checked the work after those fixes.
 
 - **Two tabs, again (fixed):** reopening a terminal the server never took you from (its closing walk was refused) left the opening waiting for a change of seat that never came, so that tab stopped following the other one. The answer now clears it, with a test.
 - **Known, not fixed:** the closing walk avoids roommates the server leaves out on purpose (at a door, or with no spot yet), so the cell someone gets when the server takes them from a terminal can differ from the one closing it gives. The owner chose to fix only the first finding.
+
+## 2026-12-27: Invincible ship stayed on after being switched off
+
+The cheat protects everyone while any player has it on, but each player's switch only changed their own flag. The local dev game showed one seat with it off and another with it still on. `setCheat` now switches ship-wide cheats (`SHIP_CHEATS`: `invincible` and `fastExpeditions`, which had the same fault) for every seat, so any player can turn them off and every checkbox agrees.
