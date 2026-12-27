@@ -216,8 +216,13 @@ export function replayGame(setup: GameSetup, inputs: readonly Input[]): GameStat
  * The rules have no clock, so the server stamps each new state, and a rebuild
  * stamps it the same way. Both lists only grow at the end, so walk back until
  * we reach one already stamped. Changes `state` in place.
+ *
+ * `input` is the position in the record of the input just applied (-1 for the launch), stamped the same way on the
+ * moments the end screen's graph links to the replay (#912). Without it they stay unlinked.
  */
-export function stampEntries(state: GameState, at: number): GameState {
+export function stampEntries(state: GameState, at: number, input?: number): GameState {
+  const moments = state.humansLeft?.moments ?? [];
+  if (input !== undefined) for (let i = moments.length - 1; i >= 0 && moments[i]!.input === undefined; i--) moments[i]!.input = input;
   for (const list of [state.log, state.chat]) {
     for (let i = list.length - 1; i >= 0 && list[i]!.at === undefined; i--) list[i]!.at = at;
   }
@@ -231,11 +236,11 @@ export function stampEntries(state: GameState, at: number): GameState {
  * rules code nor `DEFAULT_CONFIG` changed while the game was live: a live game resolves its config again on each load.
  */
 export function rebuildGame(setup: GameSetup, record: readonly RecordedInput[]): GameState {
-  let state = stampEntries(startGame(setup), setup.launchedAt ?? 0);
+  let state = stampEntries(startGame(setup), setup.launchedAt ?? 0, -1);
   for (const [i, { at, input }] of record.entries()) {
     const result = applyInput(state, input);
     if (!result.ok) throw new Error(`Rebuild diverged at input ${i} (${input.type}): ${result.error}`);
-    state = stampEntries(result.state, at);
+    state = stampEntries(result.state, at, i);
     takeChatOutbox(state);
   }
   return state;

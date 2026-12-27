@@ -26,6 +26,8 @@ export interface ReplayHud {
   characterOf: CharacterOf;
   /** Moves the replay to the step that wrote log line or message `id` (`at`: its server time, if stamped). Stable. */
   jump: (kind: "log" | "chat", id: number, at: number | undefined) => void;
+  /** Moves the replay to step `input`, all-seeing, following `seat`: a point on the end screen's graph (#912). Stable. */
+  openMoment?: (input: number, seat: PlayerId) => void;
   /**
    * A channel for the iTrackie to open, at message `seq` (#653: the followed seat posted there in this step). It opens
    * once per `key`, so browsing other channels while the step stays on screen isn't undone. Only the iTrackie's own

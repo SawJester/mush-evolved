@@ -406,9 +406,11 @@ describe("GET /api/games/<id>/end (#792)", () => {
     expect(body).toMatchObject({ winner: "humans", ending: "sol", singlePlayer: false, cyclesPerDay: g.config.cyclesPerDay });
     expect(body.crew.map((c) => c.id)).toEqual(["p0", "p1", "p2"]);
     expect(body.crew[0]).toMatchObject({ role: "mush" });
+    expect(body.humansLeft).toEqual(g.humansLeft);
+    expect(body.humansLeft!.moments[0]).toMatchObject({ kind: "chosen", mind: "p0" });
     expect(body.postGame).toEqual({ p0: { commentary: null, upvotes: 1 }, p1: { commentary: "gg", upvotes: 0 }, p2: { commentary: null, upvotes: 0 } });
     // Only the end screen's fields: nothing of the state itself (rooms, items, the RNG, the log).
-    expect(Object.keys(body).sort()).toEqual(["crew", "cycle", "cyclesPerDay", "ending", "finalTrackers", "postGame", "rebels", "shipStats", "singlePlayer", "winner"]);
+    expect(Object.keys(body).sort()).toEqual(["crew", "cycle", "cyclesPerDay", "ending", "finalTrackers", "humansLeft", "postGame", "rebels", "shipStats", "singlePlayer", "winner"]);
   });
 
   it("keys commentary and upvotes by body after a Transfer, and leaves out bots", async () => {

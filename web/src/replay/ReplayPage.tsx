@@ -324,6 +324,17 @@ export default function ReplayPage() {
     setSearching(null);
     setJumping({ kind, id, at });
   }, []);
+  // A point on the end screen's graph of humans left (#912).
+  const openMoment = useCallback(
+    (input: number, seat: PlayerId) => {
+      setPlaying(false);
+      setSeat(seat);
+      setRoom(null);
+      setAllSeeing(true);
+      userSeek(input);
+    },
+    [userSeek],
+  );
   const shown = replay.view;
   // "Only this player": a step where that seat posted opens the channel, at its newest message (the step's). Keyed by
   // the step, so the iTrackie opens it once and browsing other channels meanwhile isn't undone.
@@ -364,10 +375,11 @@ export default function ReplayPage() {
             channels: shown.view.privateChannels,
             characterOf: characterLookup(shown.view),
             jump,
+            openMoment,
             openChannel,
           }
         : undefined,
-    [shown, jump, openChannel],
+    [shown, jump, openMoment, openChannel],
   );
 
   // The channel picker: the channels this perspective reads at the step (the seat's own, or every one in all-seeing),

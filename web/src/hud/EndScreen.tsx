@@ -47,6 +47,7 @@ import { CharacterFigure } from "./CharacterFigure.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { EndStats } from "./EndStats.tsx";
 import { FEATURE_ICONS } from "./FeatureRow.tsx";
+import { HumansGraph } from "./HumansGraph.tsx";
 import { Hint } from "./IconButton.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
@@ -173,6 +174,8 @@ export function EndScreen({
     <>
       {/* Once ended, the verdict and the ending art open the Overview tab rather than sit over the tabs. */}
       {ended && ending !== "retired" && <EndOutcome heading={title} ending={ending} />}
+      {/* Null in a game from before the count was kept (#912). */}
+      {ended && view.humansLeft && <HumansGraph humansLeft={view.humansLeft} endCycle={view.cycle} cyclesPerDay={view.config.cyclesPerDay} replayId={replayId} />}
       {early && <p className="end-still-running">{t(($) => $.postGame.stillRunning)}</p>}
       <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
         {(ended ? crew : postGame!.entries).map((seat) => {
@@ -405,6 +408,7 @@ export function FinishedEndScreen({ end, replayId, links, facts }: { end: Finish
                 )
               }
             />
+            {end.humansLeft && <HumansGraph humansLeft={end.humansLeft} endCycle={end.cycle} cyclesPerDay={end.cyclesPerDay} replayId={replayId} />}
             <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
               {end.crew.map((member) => {
                 const entry = end.postGame?.[member.id];

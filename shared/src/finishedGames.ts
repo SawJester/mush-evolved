@@ -5,7 +5,7 @@
 import type { CharacterId } from "./characters.ts";
 import type { RebelStatuses } from "./comms.ts";
 import type { LobbyLanguage } from "./lobby.ts";
-import type { CrewReveal, Ending, FinalTrackers, PlayerId, PlayerView, Role, Winner } from "./types.ts";
+import type { CrewReveal, Ending, FinalTrackers, HumansLeft, PlayerId, PlayerView, Role, Winner } from "./types.ts";
 
 /** Most games one page holds; also the default. */
 export const MAX_GAMES_PAGE = 20;
@@ -95,6 +95,8 @@ export interface FinishedGameEnd {
   finalTrackers: FinalTrackers;
   /** The comms tracker's rebel bases (`PlayerView.comms.rebels`). */
   rebels: RebelStatuses;
+  /** The count of living humans over the game (`PlayerView.humansLeft`, #912); null for a game from before it was kept. */
+  humansLeft: HumansLeft | null;
   /**
    * Commentary and upvotes received, by body (`CrewReveal.id`) as the live post-game entries are: people only, never
    * a bot. Null in single player, which has no post-game.

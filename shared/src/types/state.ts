@@ -61,6 +61,28 @@ export interface TitleTenure {
   to?: number;
 }
 
+/** What moved the count of living humans (#912): chosen as Mush at selection, converted, killed while human, or cured. */
+export type HumansMomentKind = "chosen" | "converted" | "died" | "cured";
+
+/** One person's change to the count of living humans (#912, humansLeft.ts). Never names a killer or who caused a conversion. */
+export interface HumansMoment {
+  kind: HumansMomentKind;
+  /** The 1-based game cycle (`GameState.cycle`). */
+  cycle: number;
+  /** The seat it happened to (`PlayerState.mind`), which a replay follows across a Transfer. */
+  mind: PlayerId;
+  /** The body that seat played at the time. */
+  character: CharacterId;
+  /** The recorded input it happened in (-1 for the launch): the replay's step. The server stamps it (`stampEntries`). */
+  input?: number;
+}
+
+/** The count of living humans over the game (#912): `start` people aboard at Mush selection, then every change in order. */
+export interface HumansLeft {
+  start: number;
+  moments: HumansMoment[];
+}
+
 /**
  * The game's own data: every `GameState` field except the config (resolved from the overrides on each load), the RNG and
  * the chat outbox. Both the live game (`GameState`) and a replay frame (`FullView`) extend it, and its normalizer
@@ -365,6 +387,11 @@ export interface GameCore {
    * Stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === "ended"`.
    */
   shipStats: Partial<Record<ShipStatId, number>>;
+  /**
+   * The count of living humans since Mush selection (#912, humansLeft.ts). Null before selection, and in a game whose
+   * selection came before this was stored. Never sent while playing; revealed as `PlayerView.humansLeft` once ended.
+   */
+  humansLeft: HumansLeft | null;
   /**
    * Server time (ms) of the latest action input or tick (queue.ts); 0 before the first. The rules' only clock, for
    * deadlines such as accommodation offers. Never sent.

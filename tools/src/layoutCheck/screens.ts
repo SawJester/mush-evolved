@@ -14,7 +14,7 @@ const TERMINAL = "Research lab";
 const CORE = "NERON's core";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 
@@ -100,6 +100,8 @@ export const SCREENS: Record<string, Screen> = {
     },
   },
   room: { seat: "human", open: stay },
+  // The post-game page, its graph of humans left (#912) with a point's text showing.
+  "end-screen": { seat: "ended", open: (page) => page.locator(".humans-point").nth(5).focus() },
   inventory: {
     seat: "human",
     open: async (page) => {
@@ -170,5 +172,6 @@ export interface Exception {
 export const EXCEPTIONS: readonly Exception[] = [
   { kind: "overlap", selector: ".item-tile", other: ".status-icon", reason: "An item's marks (Heavy, Broken) are badges on its tile, each with its own tooltip." },
   { kind: "overlap", selector: ".unread-bar", reason: "The new messages bar floats over the top of the feed, which scrolls under it." },
+  { kind: "overlap", selector: ".end-screen *", other: ":not(.end-screen *)", reason: "The post-game page covers the whole room view, which stays mounted underneath (your ID card)." },
   { kind: "cut", selector: ".overhead-name", reason: "Names over heads move with the room, which the camera shows only part of." },
 ];

@@ -65,6 +65,7 @@ const END: FinishedGameEnd = {
   shipStats: {},
   finalTrackers: { research: {}, projects: {}, discardedProjects: [], plants: [], pilgred: 40, planets: [] },
   rebels: {},
+  humansLeft: null,
   postGame: { p0: { commentary: "Great teamwork on day 2!", upvotes: 3 }, p1: { commentary: null, upvotes: 0 } },
   singlePlayer: false,
 };

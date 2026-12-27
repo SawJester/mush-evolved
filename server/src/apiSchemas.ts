@@ -540,6 +540,21 @@ export const FinishedGameEndSchema = named(
     shipStats: z.record(z.string(), z.number()),
     finalTrackers: z.record(z.string(), z.unknown()).meta({ description: "The ship's real tracker state at the end (shared `FinalTrackers`)." }),
     rebels: z.record(z.string(), z.enum(["complete", "transmitting", "lost"])),
+    humansLeft: z
+      .object({
+        start: z.int().meta({ description: "Everyone aboard when the Mush were chosen." }),
+        moments: z.array(
+          z.object({
+            kind: z.enum(["chosen", "converted", "died", "cured"]).meta({ description: "`cured` adds a human; the others take one away." }),
+            cycle: z.int(),
+            mind: z.string().meta({ description: "The seat it happened to." }),
+            character: CharacterIdSchema,
+            input: z.int().optional().meta({ description: "The replay step it happened in." }),
+          }),
+        ),
+      })
+      .nullable()
+      .meta({ description: "Humans left over the game; null for a game from before this was kept." }),
     postGame: z.record(z.string(), z.object({ commentary: z.string().nullable(), upvotes: z.int().min(0) })).nullable(),
     singlePlayer: z.boolean(),
   }),

@@ -32,6 +32,7 @@ import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
+import { humansLeftView } from "./humansLeft.ts";
 import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
 import { navigationView, orbitName } from "./navigation.ts";
@@ -181,6 +182,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // Names and roles are hidden while the game runs, and when staff retire a ship (#353: neutral notice, no role reveal).
     crew: crewRevealView(state),
     shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
+    humansLeft: humansLeftView(state),
     rooms: state.config.rooms,
     inventorySlots: inventorySlots(state, you),
     logSeen: you.logSeen,

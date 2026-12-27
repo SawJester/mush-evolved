@@ -36,6 +36,7 @@ import {
   type FinishedGameStats,
   type FinishedPostGame,
   finalTrackersView,
+  humansLeftView,
   type PlayerId,
   readFrame,
   rebelStatuses,
@@ -183,6 +184,7 @@ export async function gameEndRoute(roomId: string, deps: ReplayRouteDeps): Promi
       shipStats: structuredClone(state.shipStats),
       finalTrackers,
       rebels: rebelStatuses(state),
+      humansLeft: humansLeftView(state),
     };
     // As the live post-game entries (`postGameViewFor`): people only, keyed by body, never a bot or an unclaimed body.
     bodies = state.players.filter((p) => !p.isBot && !p.unclaimed).map((p) => ({ id: p.id, mind: p.mind }));

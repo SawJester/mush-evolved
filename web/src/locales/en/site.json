@@ -191,7 +191,19 @@
     "you": "You",
     "nameHidden": "Name hidden",
     "results": "Results",
-    "watchReplay": "Watch the replay"
+    "watchReplay": "Watch the replay",
+    "humansLeft": {
+      "heading": "Humans left",
+      "chosen": "Chosen as Mush: {{names}}.",
+      "converted": "Became Mush: {{names}}.",
+      "died": "Died: {{names}}.",
+      "cured": "Cured: {{names}}.",
+      "count_one": "{{count}} human left.",
+      "count_other": "{{count}} humans left.",
+      "pick": "Select a point to open the replay at that moment.",
+      "pickNoReplay": "Select a point to see what happened.",
+      "tapAgain": "Tap again to open the replay here."
+    }
   },
   "postGame": {
     "title": "Post-game",

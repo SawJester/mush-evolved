@@ -23,7 +23,7 @@ import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
 import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
 import type { ShipStatId, StatId } from "../statIds.ts";
-import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
+import type { DoorId, ExpeditionReport, GameState, HumansLeft, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */
 export interface EquipmentView {
@@ -394,6 +394,8 @@ export interface PlayerView {
   crew: CrewReveal[] | null;
   /** Explicit ship-wide gameplay statistics, only once the game has ended; null while playing (#564, #566). */
   shipStats: Partial<Record<ShipStatId, number>> | null;
+  /** The count of living humans over the game (#912), only once the game has ended; null while playing, on a staff-retired ship, and in a game from before it was kept. */
+  humansLeft: HumansLeft | null;
   rooms: Readonly<Record<RoomId, readonly RoomId[]>>;
   /** What you carry. Other players' inventories are never sent. */
   inventory: ItemView[];

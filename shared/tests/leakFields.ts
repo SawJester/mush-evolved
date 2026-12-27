@@ -135,6 +135,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
     test: "leaks.test.ts",
     note: "Explicit ship-wide gameplay statistics (#564, #566): stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === \"ended\"` (stats.test.ts).",
   },
+  humansLeft: { reach: "never", test: "leaks.test.ts", note: "Who was chosen, converted, cured or killed (#912): never sent while playing; revealed as `PlayerView.humansLeft` once `phase === \"ended\"`, unless staff retired the ship (humansLeft.test.ts)." },
   now: { reach: "never", test: "leaks.test.ts", note: "The rules' clock; offers' expiry times reach their owner only." },
 };
 
@@ -306,6 +307,7 @@ export const COMA_FIELDS: Record<string, string> = {
   ending: "Null until the game ends.",
   crew: "Names and roles only once the game ends.",
   shipStats: "Null until the game ends.",
+  humansLeft: "Null until the game ends.",
   finalTrackers: "Null until the game ends.",
   rooms: "Fixed by the config.",
   config: "The public config.",

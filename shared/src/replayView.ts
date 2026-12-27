@@ -47,6 +47,7 @@ import { sharedPilgredView } from "./sharedPilgred.ts";
 import { retiredProjects } from "./projectEffects.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
+import { humansLeftView } from "./humansLeft.ts";
 import { shipView } from "./ship.ts";
 import { otherPlayerView, placePeople, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
@@ -430,6 +431,7 @@ export function roomViewFor(
       ending: state.ending,
       crew: crewRevealView(state),
       shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
+      humansLeft: humansLeftView(state),
       rooms: state.config.rooms,
       inventory: [],
       inventorySlots: 0,
