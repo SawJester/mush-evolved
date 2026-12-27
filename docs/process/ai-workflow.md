@@ -10116,6 +10116,21 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **Corrected by the owner:** "the original" means Motion Twin's files in `Mush/`, not eMush. The log line there (`AC_NERON_DEPRESS`, `DataEvents.ods`) is the one already used, with a typo fixed; the French action name now follows `DataAction.ods`.
 - **Owner's follow-up:** NERON announces it with the original's three mood lines (`NERON_DEPRESSED`); the assistant had left the announcement out.
 
+### 2026-12-27: Wiki NPC pages, part 1 (#893)
+
+- **What changed:** the wiki has an NPCs section: an overview, and pages for the support drone and Schrödinger, in en/fr/es. The pirate and the vermin are part 2; the overview names them without a link.
+- **Assistant's choices:** the story was split in two (owner approved). The item pages keep the price tables and the NPC pages explain behaviour, linked both ways. Numbers come from the config; the order of an NPC's choices is worded by hand, with a note in `drones.ts` and `schrodinger.ts` to keep it in step.
+- **What worked:** reading the built pages as plain text caught "a 80%" and "by ×1.25", which the filled placeholders had hidden.
+- **Needed correction:** running the test suites beside the wiki build, to save time, went with 7 timeouts in `shared` (no failed assertions).
+- **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
+
+### 2026-12-27: Wiki NPC pages, part 2 (#893)
+
+- **What changed:** pages for the pirate (its ship, starting weapon odds by day, weapon and pickup order, escape) and the vermin (one ordered list per state, breeding, Mush vermin), and links to them from the overview.
+- **Assistant's choices:** the pirate's weapon groups and odds are worked out from the config, not listed; new state names (Hungry, Full, Pregnant) in three languages, since the game never shows them.
+- **What worked:** checking the text against `choose()` in each hostile's class, not its header comment.
+- **Needed correction:** a name dropped into a sentence broke Spanish gender ("Un nave pirata"), seen only on the built page.
+- **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
 ### 2026-12-26: Rebel base tracker shows transmitting bases
 
 - **What changed:** at the owner's request, the iTrackie's rebel base tracker tells an open call ("Transmitting") from a base that has not called ("Not transmitting"), and "Lost" now reads "Signal lost". `rebelStatuses` sends the open call to every view, with no decode progress.

@@ -2,8 +2,8 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { wikiDiseasesUrl, wikiLanguage, wikiPlantsUrl, wikiRoomsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
-import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, roomName, roomPages, skillName, skills } from "./game.ts";
+import { WIKI_NPC_IDS, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiRoomsUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, npcName, roomName, roomPages, skillName, skills } from "./game.ts";
 
 type Entry = { id: string; label: string };
 
@@ -41,6 +41,9 @@ export const onRequest = defineRouteMiddleware((context) => {
     if (path === overview) g.collapsed = false;
     return g;
   });
+  const npcs = group(t("wiki.npcs"), "npcs", WIKI_NPC_IDS.map((id) => ({ id, label: npcName(lang, id) })));
+  const npcsOverview = wikiNpcsUrl(lang);
+  npcs.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: npcsOverview, isCurrent: path === npcsOverview, badge: undefined, attrs: {} });
   route.sidebar.push(
     { type: "link", label: gameText(lang, "minimap.title")!, href: map, isCurrent: path === map, badge: undefined, attrs: {} },
     group(gameText(lang, "emotes.picker.categories.characters")!, "characters", characters.map((c) => ({ id: c.id, label: c.name }))),
@@ -48,6 +51,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     rooms,
+    npcs,
     // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
     ...diseaseGroups,
   );

@@ -1,0 +1,59 @@
+---
+// The NPCs overview page (#893), for every language: the NPCs aboard and what they share. The intruder, which only test
+// tools make, is never named (`WIKI_HOSTILES`).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_BASE, WIKI_FRIENDLY_NPCS, WIKI_HOSTILES, WIKI_LANGUAGES, wikiGuardingHostiles, wikiLanguage, wikiNpcPage, wikiUrl } from "@mush2/shared";
+import "../../../styles/generated.css";
+import RichText from "../../../components/RichText.astro";
+import { actionName, itemIcon, npcName, skillName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+const elusive = `<a href="${wikiUrl(lang, "skills", "escape")}">${skillName(lang, "escape")}</a>`;
+---
+
+<StarlightPage frontmatter={{ title: t("wiki.npcs"), tableOfContents: false, head: [{ tag: "link", attrs: { rel: "stylesheet", href: `${WIKI_BASE}/npc-sprites.css` } }] }}>
+  <p>{t("wiki.npc.intro")}</p>
+
+  <h2 id="friendly">{t("wiki.npc.friendly")}</h2>
+  <p>{t("wiki.npc.friendlyDesc")}</p>
+  <ul class="wiki-list">
+    {
+      WIKI_FRIENDLY_NPCS.map((id) => (
+        <li>
+          <img src={itemIcon(id)} alt="" />
+          <a href={wikiNpcPage(lang, id)}>{npcName(lang, id)}</a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2 id="hostiles">{t("wiki.npc.hostile")}</h2>
+  <p>{t("wiki.npc.hostileDesc")}</p>
+  <ul class="wiki-list">
+    {
+      WIKI_HOSTILES.map((kind) => (
+        <li>
+          <span class={`wiki-npc-sprite wiki-npc-${kind} wiki-npc-small`} aria-hidden="true" />
+          <a href={wikiNpcPage(lang, kind)}>{npcName(lang, kind)}</a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2 id="shared">{t("wiki.npc.shared")}</h2>
+  <ul>
+    <li>{t("wiki.npc.sharedWhen")}</li>
+    <li>{t("wiki.npc.sharedDoors")}</li>
+    <li>{t("wiki.npc.sharedCount")}</li>
+    <li set:html={t("wiki.npc.sharedGuards", { names: list(wikiGuardingHostiles(DEFAULT_CONFIG).map((kind) => npcName(lang, kind))), skill: elusive })} />
+    <li>{t("wiki.npc.sharedPlayerGuard", { action: actionName(lang, "guard") })}</li>
+    <li><RichText text={t("wiki.npc.sharedMelee", { punch: actionName(lang, "punch"), throwOut: actionName(lang, "throw_out") })} lang={lang} /></li>
+  </ul>
+</StarlightPage>

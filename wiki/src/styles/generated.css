@@ -438,3 +438,16 @@
   height: auto;
   margin: 0;
 }
+/* A game icon inside a sentence (NpcText.astro), as RichText.astro draws it. */
+.wiki-emote {
+  display: inline;
+  margin: 0;
+  height: 1.2em;
+  width: auto;
+  vertical-align: -0.2em;
+  image-rendering: pixelated;
+}
+/* A hostile's sprite; its crop comes from npc-sprites.css. */
+.wiki-npc-sprite {
+  flex: none;
+}
