@@ -27,6 +27,7 @@ import { startShip } from "./ship.ts";
 import { newSignals } from "./signals.ts";
 import { startHumansLeft } from "./humansLeft.ts";
 import { newHunters, startHunters } from "./hunters.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { newPatrolShips } from "./patrol.ts";
 import { ambitiousGlory, assignTitles, initialTitleHistory, noLaunchKeys, noTitles } from "./titles.ts";
 import { emptyGlory } from "./glory.ts";
@@ -200,6 +201,7 @@ export function createGame(
     comms: newComms(config, startBlueprints),
     shipStats: {},
     humansLeft: null,
+    keyMoments: [],
     now: 0,
   };
   // Mark equipment that starts the game broken (`config.startBrokenEquipment`), silently without a NERON breakdown announcement.
@@ -215,6 +217,7 @@ export function createGame(
     rollAtSelection(state);
     recordSelection(state);
     startHumansLeft(state);
+    recordPublicMoment(state, "mushChosen");
     spawnSelectionItems(state);
     state.titleHistory = initialTitleHistory(state.titles, state.cycle);
     ambitiousGlory(state);

@@ -19,6 +19,7 @@ import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
 import { bodySpot } from "./spot.ts";
 import { recordHumansMoment } from "./humansLeft.ts";
+import { recordDeathMoment } from "./moments.ts";
 import { removeStatus } from "./statuses.ts";
 import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
@@ -165,6 +166,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   closeSessions(state);
   recordShipStat(state, "total_deaths");
   if (player.role === "human") recordHumansMoment(state, player, "died");
+  recordDeathMoment(state, player);
   const causeStat = deathCauseStat(cause, opts.disease);
   if (causeStat) recordShipStat(state, causeStat);
   const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;

@@ -4,6 +4,7 @@
 // and the views' crew lists never count them. For now only tests and the Superkube make one (no natural spawn).
 
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { logPublic, withoutActor } from "./log.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { rollInt } from "./rng.ts";
@@ -56,6 +57,7 @@ export function boardingCycle(state: GameState): void {
     if (boarding.hostile === PIRATE) recordShipStat(state, "pirates_boarded", boarding.count);
     ship.countdown = null;
     neronAnnounce(state, "piratesBoarded");
+    recordPublicMoment(state, "piratesBoarded");
   }
 }
 

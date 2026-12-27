@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright";
 import type { PlayerView } from "@mush2/shared";
-import { fakeSite } from "./fakeSite.ts";
+import { type FakeReplay, fakeSite } from "./fakeSite.ts";
 import { type Exception, EXCEPTIONS, NEXT_CYCLE_AT, NOW, type ProblemKind, type Viewer, SCREENS, type Size, SIZES } from "./screens.ts";
 
 export interface Problem {
@@ -40,11 +40,11 @@ async function settle(page: Page): Promise<void> {
 }
 
 /** Opens one screen at one size in a browser context of its own, and measures it. `shot` is saved if anything is wrong. */
-export async function checkScreen(browser: Browser, url: string, views: Record<Viewer, PlayerView>, name: string, size: Size, shot?: string): Promise<Problem[]> {
+export async function checkScreen(browser: Browser, url: string, views: Record<Viewer, PlayerView>, name: string, size: Size, shot?: string, replay?: FakeReplay): Promise<Problem[]> {
   const screen = SCREENS[name]!;
   const context = await browser.newContext({ ...SIZES[size], reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC" });
   try {
-    await fakeSite(context, { view: views[screen.at ? "spectator" : (screen.seat ?? "human")], now: NOW, nextCycleAt: NEXT_CYCLE_AT });
+    await fakeSite(context, { view: views[screen.at ? "spectator" : (screen.seat ?? "human")], now: NOW, nextCycleAt: NEXT_CYCLE_AT, ...(replay && { replay }) });
     // Nothing that differs between runs: the clock stands still, and tip cards (over the room on purpose) are off.
     await context.clock.setFixedTime(NOW);
     await context.addInitScript(`localStorage.setItem("mush2.tips", '{"on":false}');`);

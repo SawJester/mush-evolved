@@ -45,14 +45,18 @@ import {
   keepSeen,
   lineSeq,
   marksOf,
+  momentStops,
   nextCycle,
   nextFiltered,
+  nextMoment,
   nextStop,
   ownsKey,
   parseReplayParams,
+  pipsBeside,
   playInterval,
   prevCycle,
   prevFiltered,
+  prevMoment,
   prevStop,
   publicFollowableChannel,
   replayParams,
@@ -210,26 +214,31 @@ export default function ReplayPage() {
     if (followedRoom !== null && !allSeeing && !publicFollowableChannel(channel)) return { channel, unreachable: true };
     return seen ? { channel, seen } : { channel };
   }, [only, followedRoom, roomPublic, followed, channel, allSeeing, seen]);
+  // The key moments shown (#913): they follow All-seeing and whoever is followed.
+  const moments = useMemo(
+    () => (index ? momentStops(index, { allSeeing, seat: followed, room: followedRoom }, start) : []),
+    [index, allSeeing, followed, followedRoom, start],
+  );
   const targets = useMemo((): TransportProps["targets"] => {
-    if (!index) return { stepBack: null, stepForward: null, eventBack: null, eventForward: null, cycleBack: null, cycleForward: null };
+    if (!index) return { stepBack: null, stepForward: null, momentBack: null, momentForward: null, cycleBack: null, cycleForward: null };
     const mode = skip ? "skip" : "raw";
     // Nothing before `start` (the empty ship waiting for its crew): a stop before it goes to it, or nowhere from it.
     const back = <T extends FilteredStop>(to: T): T | number | null => (to === null || typeof to !== "number" || to >= start ? to : position > start ? start : null);
     return {
       stepBack: back(filter !== null ? prevFiltered(index, activity, position, filter) : prevStop(index, marks, position, mode)),
       stepForward: filter !== null ? nextFiltered(index, activity, position, filter) : nextStop(index, marks, position, mode),
-      eventBack: back(prevStop(index, marks, position, "event")),
-      eventForward: nextStop(index, marks, position, "event"),
+      momentBack: prevMoment(moments, position),
+      momentForward: nextMoment(moments, position),
       cycleBack: back(prevCycle(index, position)),
       cycleForward: nextCycle(index, position),
     };
-  }, [index, marks, activity, position, start, skip, filter]);
+  }, [index, marks, activity, moments, position, start, skip, filter]);
   const pips = useMemo((): Pip[] => {
     if (!index) return [];
     const n = chunkOf(index, position);
     if (filter !== null) return filteredSteps(activity, n, filter).map((s) => ({ step: s, kind: "channel" in filter ? "chat" : "own" }));
-    return [...(marks[n] ?? [])];
-  }, [index, position, marks, activity, filter]);
+    return pipsBeside(marks[n] ?? [], index, moments);
+  }, [index, position, marks, activity, filter, moments]);
 
   // A move the user asked for ends any search.
   const userSeek = useCallback(
@@ -436,6 +445,7 @@ export default function ReplayPage() {
       targets={targets}
       go={go}
       pips={pips}
+      moments={moments}
       only={only}
       onOnly={setOnly}
       channel={channel}

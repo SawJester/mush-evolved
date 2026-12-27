@@ -2105,6 +2105,19 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(refusal(next, "p0", { type: "land", equipment: commandId(LONGANE) })).toBe("on_expedition");
   });
 
+  it("losing the crew is a key moment for a patrol ship as for the Icarus, not with Magnetic return (#913)", () => {
+    const lost = (s: GameState) => {
+      strandExpedition(s);
+      return s.keyMoments!.filter((m) => m.kind === "expeditionLost").length;
+    };
+    const patrol = () => must(applyAction(flying({ events: only({ kind: "nothing", weight: 1 }) }), "p0", landOn));
+    expect(lost(patrol())).toBe(1);
+    expect(lost(go(timedGame()))).toBe(1);
+    const magnetic = patrol();
+    magnetic.projects.AUTO_RETURN_ICARUS = 100;
+    expect(lost(magnetic)).toBe(0);
+  });
+
   it("a pilot with U-turn or Traitor sees the next sector of their solo landing", () => {
     for (const skill of ["fast_backward", "traitor"]) {
       const s = flying({ events: only({ kind: "nothing", weight: 1 }) });

@@ -12,6 +12,8 @@ vi.hoisted(() => {
   window.matchMedia = (query: string) =>
     ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
   Element.prototype.getAnimations = () => [];
+  // jsdom has no pointer capture, which the slider uses.
+  Object.assign(Element.prototype, { setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture: () => false });
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -22,6 +24,7 @@ vi.hoisted(() => {
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import { Transport, type TransportProps } from "../../src/replay/Transport.tsx";
+import type { MomentStop } from "../../src/replay/transport.ts";
 
 afterEach(() => {
   cleanup();
@@ -62,9 +65,10 @@ function makeProps(overrides: Partial<TransportProps> = {}): TransportProps {
     cyclesPerDay: 8,
     mobile: false,
     clock: { frozen: 0 },
-    targets: { stepBack: null, stepForward: 1, eventBack: null, eventForward: 1, cycleBack: null, cycleForward: null },
+    targets: { stepBack: null, stepForward: 1, momentBack: null, momentForward: 1, cycleBack: null, cycleForward: null },
     go: vi.fn(),
     pips: [],
+    moments: [],
     only: false,
     onOnly: vi.fn(),
     channel: null,
@@ -224,5 +228,57 @@ describe("Transport timeline zoom (#804)", () => {
     fireEvent.click(screen.getByRole("button", { name: "jump" }));
     expect(range()).toEqual([0, HOUR]);
     expect(Number(slider().value)).toBe(600_000);
+  });
+});
+
+describe("Transport key moments (#913)", () => {
+  const MOMENTS: MomentStop[] = [
+    { step: 1, at: 100, moments: [{ kind: "died", cycle: 1, public: true, knownBy: [], character: "chun" }, { kind: "died", cycle: 1, public: true, knownBy: [], character: "ian" }] },
+    { step: 4, at: 400, moments: [{ kind: "hunterWave", cycle: 1, public: true, knownBy: [] }] },
+  ];
+  const at = (mobile: boolean, seek = vi.fn()) => {
+    const base = makeProps();
+    render(<Transport {...base} mobile={mobile} moments={MOMENTS} replay={{ ...base.replay, seek }} />);
+    return seek;
+  };
+  const wave = () => screen.getByRole("button", { name: "Day 1 · cycle 1. Hostile ships arrived." });
+
+  it.each([false, true])("lists them with what and when before any cycle loads, and selecting one goes to its step (phone: %s)", (mobile) => {
+    const seek = at(mobile);
+    const list = screen.getByRole("list", { name: "Key moments" });
+    expect(within(list).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Day 1 · cycle 1. Died: Chun and Ian.", "Day 1 · cycle 1. Hostile ships arrived."]);
+    fireEvent.click(wave());
+    expect(seek).toHaveBeenCalledExactlyOnceWith(4);
+  });
+
+  it("keeps telling the focused notch's moment when an earlier one leaves the list", () => {
+    const base = makeProps();
+    const { container, rerender } = render(<Transport {...base} moments={MOMENTS} />);
+    fireEvent.focus(wave());
+    rerender(<Transport {...base} moments={MOMENTS.slice(1)} />);
+    expect(container.querySelector(".replay-moment-tip")?.textContent).toContain("Hostile ships arrived.");
+  });
+
+  it("goes only to the notch's own step on a press, once, though the browser clicks too", () => {
+    const seek = at(false);
+    fireEvent.pointerDown(wave(), { button: 0, clientX: 5, isPrimary: true });
+    fireEvent.pointerUp(wave(), { clientX: 5 });
+    fireEvent.click(wave());
+    expect(seek).toHaveBeenCalledExactlyOnceWith(4);
+  });
+
+  it("doesn't select a notch a drag started on", () => {
+    const seek = at(false);
+    fireEvent.pointerDown(wave(), { button: 0, clientX: 5, isPrimary: true });
+    fireEvent.pointerMove(wave(), { clientX: 60 });
+    fireEvent.pointerUp(wave(), { clientX: 60 });
+    expect(seek).not.toHaveBeenCalledWith(4);
+  });
+
+  it("disables the moment buttons with nowhere to go", () => {
+    const base = makeProps();
+    render(<Transport {...base} targets={{ ...base.targets, momentForward: null }} />);
+    for (const name of ["Previous moment", "Next moment"]) expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("list", { name: "Key moments" })).toBeNull();
   });
 });

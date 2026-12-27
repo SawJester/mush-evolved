@@ -13,6 +13,7 @@
 // countdown runs out it puts pirates aboard in a bay (`boardingCycle`, hostiles.ts) and stays until no pirates are left aboard (`crewGone`).
 
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { killPlayer } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { newItemId, sameContainer } from "./items.ts";
@@ -50,6 +51,7 @@ export function startHunters(state: GameState): void {
   for (let i = 0; i < count; i++) state.hunters.list.push(newHunter(state, "hunter"));
   recordShipStat(state, "hunters_arrived", count);
   neronAnnounce(state, "hunterWave", { count });
+  recordPublicMoment(state, "hunterWave");
 }
 
 /** Turrets in the player's room. */
@@ -234,6 +236,7 @@ function asteroidImpact(state: GameState, asteroid: Hunter): void {
   damageShip(state, asteroid.hp, "asteroid");
   dropDebris(state, state.config.hunters.types.asteroid.debris);
   neronAnnounce(state, "asteroidImpact");
+  recordPublicMoment(state, "asteroidImpact");
 }
 
 /**
@@ -362,6 +365,7 @@ function spawnWave(state: GameState, day: number): void {
   if (nonAsteroids > 0) recordShipStat(state, "hunters_arrived", nonAsteroids);
   if (asteroids > 0) recordShipStat(state, "asteroids_arrived", asteroids);
   neronAnnounce(state, "hunterWave", { count: size });
+  recordPublicMoment(state, "hunterWave");
 }
 
 /**

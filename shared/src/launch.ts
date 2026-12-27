@@ -5,6 +5,7 @@ import { endIfAllInactive, killPlayer, withEndDeferred } from "./death.ts";
 import { abandonExpedition } from "./expeditions.ts";
 import { loseShipsInFlight } from "./hunters.ts";
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { offShip } from "./patrol.ts";
 import type { GameState, LaunchDestination, PlayerState } from "./types.ts";
 import { endGame, mushWinOnDeath } from "./victory.ts";
@@ -18,6 +19,7 @@ import { endGame, mushWinOnDeath } from "./victory.ts";
 export function launchShip(state: GameState, player: Readonly<PlayerState>, destination: LaunchDestination): void {
   state.launched = { destination, by: player.id };
   neronAnnounce(state, destination === "sol" ? "returnedToSol" : "returnedToEden", { name: player.character });
+  recordPublicMoment(state, "launched", { destination });
   withEndDeferred(() => {
     loseShipsInFlight(state);
     abandonExpedition(state);

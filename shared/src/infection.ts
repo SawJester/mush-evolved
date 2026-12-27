@@ -8,6 +8,7 @@ import { grantGlory, grantGlorySplit } from "./glory.ts";
 import { recordHumansMoment } from "./humansLeft.ts";
 import { logPrivate } from "./log.ts";
 import { bodyOf } from "./mind.ts";
+import { recordRoleMoment } from "./moments.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
 import { rollFloat, rollShuffle, type HasRng } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
@@ -125,7 +126,10 @@ export function convert(state: GameState, player: PlayerState): void {
   player.role = "mush";
   player.alpha = false;
   recordShipStat(state, "total_conversions");
-  if (player.alive) recordHumansMoment(state, player, "converted");
+  if (player.alive) {
+    recordHumansMoment(state, player, "converted");
+    recordRoleMoment(state, player, "converted");
+  }
   player.satiety = 0;
   player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
@@ -137,14 +141,17 @@ export function convert(state: GameState, player: PlayerState): void {
 /**
  * The anti-Mush serum's effect (owner, 2026-10-25). A Mush becomes human again: spores and Mush skills go, and human
  * satiety restarts at 0 from now. A human with some contamination loses it. Returns whether anything was cured; a
- * healthy human is untouched. Mutates a state that the caller already cloned. Choosing human skills again is not built.
+ * healthy human is untouched. `by` gave it, and learns that it worked. Mutates a state that the caller already cloned. Choosing human skills again is not built.
  */
-export function cure(state: GameState, player: PlayerState): boolean {
+export function cure(state: GameState, player: PlayerState, by?: Readonly<PlayerState>): boolean {
   if (player.role === "mush") {
     player.role = "human";
     player.alpha = false;
     recordShipStat(state, "total_mush_cured");
-    if (player.alive) recordHumansMoment(state, player, "cured");
+    if (player.alive) {
+      recordHumansMoment(state, player, "cured");
+      recordRoleMoment(state, player, "cured", by);
+    }
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds

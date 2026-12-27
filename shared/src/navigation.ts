@@ -3,6 +3,7 @@
 // known planet lies puts it in orbit. `GameState.navigation`; the actions are actions/turn_ship.ts, travel.ts and
 // leave_orbit.ts.
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { grantGlory } from "./glory.ts";
 import { logPrivate } from "./log.ts";
@@ -85,6 +86,7 @@ export function arriveShip(state: GameState): void {
   ensureOrbitEntry(state, planet); // #675: the orbited planet's Astrophysics entry and thread
   recordShipStat(state, "planets_orbited");
   neronAnnounce(state, "shipInOrbit");
+  recordPublicMoment(state, "orbited");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });
   grantGlory(state, "NEW_PLANET", "humans"); // #544
   // #548: Frieda's, and Jin Su's while he is Commander.

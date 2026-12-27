@@ -75,6 +75,7 @@ import type {
   HunterTarget,
   HumansLeft,
   HumansMoment,
+  KeyMoment,
   Report,
   DocumentRow,
   DocumentState,
@@ -1137,6 +1138,23 @@ export function normalizeHumansMoment(raw: Partial<HumansMoment>): HumansMoment 
   });
 }
 
+export function normalizeKeyMoment(raw: Partial<KeyMoment>): KeyMoment {
+  const t = "KeyMoment";
+  return stripUndefined<KeyMoment>({
+    kind: need(raw, "kind", t),
+    cycle: need(raw, "cycle", t),
+    public: raw.public,
+    knownBy: copy(need(raw, "knownBy", t)),
+    character: raw.character,
+    title: raw.title,
+    project: raw.project,
+    research: raw.research,
+    destination: raw.destination,
+    input: raw.input,
+    at: raw.at,
+  });
+}
+
 export function normalizeHumansLeft(raw: Partial<HumansLeft>): HumansLeft {
   const t = "HumansLeft";
   return stripUndefined<HumansLeft>({ start: need(raw, "start", t), moments: need(raw, "moments", t).map(normalizeHumansMoment) });
@@ -1465,6 +1483,8 @@ export function normalizeGame(raw: Partial<Omit<GameState, "config">>, overrides
         : raw.hybrids,
       normalizeFruit,
     ),
+    // Key moments (#913): a game under way when they were added has lost its earlier ones, so it never gets any.
+    keyMoments: orNull(added(raw, "keyMoments", null), (list) => list.map(normalizeKeyMoment)),
     chatOutbox: normalizeOutbox(need(raw, "chatOutbox", t)),
   });
 }

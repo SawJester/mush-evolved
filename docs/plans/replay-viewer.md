@@ -110,6 +110,7 @@ The logic the page needs, kept out of components (architecture rule 3).
   - The scrubber is over cycles (chunks), not steps; the step pips are story 5.
   - **Changed 2026-12-04 (owner):** the scrubber is a timeline on game time, from the first input to the last with idle stretches included, read from the index's chunk `from`/`to`. Playback still jumps stop to stop (each wait capped at 2 s); the thumb glides between the two stops' times, so it crosses an idle stretch during that wait. Dragging seeks to the last input at the thumb's time (over an unloaded cycle: its start, then the time once it loads). The phone strip has it too, full width above the controls (a YouTube-style overlay may come later).
   - **Added 2026-12-26 (#804):** the timeline zooms from the whole game down to a minute (wheel, pinch, − and + buttons), labels the days and, zoomed in, marks the cycles. The visible range follows the thumb whenever the position changes; panning or zooming alone never moves the replay.
+  - **Changed 2026-12-27 (owner, #913):** the event buttons and Shift+arrows became Previous and Next moment. They stop only at the game's key moments, which come in the index (`ReplayIndex.moments`) and are marked on the timeline for the whole game before any cycle loads. The per-cycle pips stay, without the ones a notch already shows. An older replay has no list: no notches, and the moment buttons are disabled.
 
 ### 5. (#371) All-seeing details in the HUD. Size M. Label `leak-risk`. **Built 2026-12-05** (`web/src/hud/replayHud.tsx`, `RevealedStats.tsx`).
 

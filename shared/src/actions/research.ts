@@ -3,6 +3,7 @@ import { canWorkResearch, friendCpuBonus, neronFriendsAboard } from "../bios.ts"
 import { ANTI_MUSH_RESEARCH, ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_GLORY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
 import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
+import { recordPublicMoment } from "../moments.ts";
 import { hasMushDied } from "../death.ts";
 import { resetDrugDispenser } from "../drugs.ts";
 import { equipmentHere } from "../equipment.ts";
@@ -143,6 +144,7 @@ function finishAtOnce(state: GameState, player: PlayerState, research: ResearchI
 /** Completion's effects (owner, 2026-10-25/31), at the assay that leaves the research at 100. Its lines name nobody. */
 function completeResearch(state: GameState, room: RoomId, research: ResearchId): void {
   logPublic(state, room, "researchCompleted", { research });
+  recordPublicMoment(state, "researchDone", { research });
   // Its glory category's points to every living human (#544).
   const glory = RESEARCH_GLORY[research];
   if (glory) grantGlory(state, glory, "humans");

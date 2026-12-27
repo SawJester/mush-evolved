@@ -4,6 +4,7 @@
 
 import { updateMaxValues } from "./adjustStats.ts";
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { grantGlory } from "./glory.ts";
 import { buildForProject } from "./builtEquipment.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
@@ -154,6 +155,7 @@ export function completeProject(state: GameState, project: ProjectId, retire: re
   // Kuan Ti's +2 per NERON project, however it was completed (#547).
   grantGlory(state, "MAGELLAN_ARK", "all");
   neronAnnounce(state, "neronProjectCompleted", { project });
+  recordPublicMoment(state, "projectDone", { project });
 }
 
 /**

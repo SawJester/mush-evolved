@@ -17,6 +17,8 @@ const CORE = "NERON's core";
 export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
+/** The finished game the replay screen opens (fakeGame.ts `fakeReplay`). */
+export const REPLAY_ID = "replay-test";
 
 export const SIZES = {
   // 360px wide: the narrowest width we support (web/CLAUDE.md).
@@ -102,6 +104,11 @@ export const SCREENS: Record<string, Screen> = {
   room: { seat: "human", open: stay },
   // The post-game page, its graph of humans left (#912) with a point's text showing.
   "end-screen": { seat: "ended", open: (page) => page.locator(".humans-point").nth(5).focus() },
+  // A replay with key moments (#913) alone and grouped, one's text showing.
+  replay: {
+    at: { path: `/replay/${REPLAY_ID}`, ready: '[data-art="ready"]' },
+    open: (page) => page.locator(".replay-moment").last().focus(),
+  },
   inventory: {
     seat: "human",
     open: async (page) => {

@@ -3,6 +3,7 @@ import { equipmentHere } from "../equipment.ts";
 import { OXYGEN_CAPSULE_ITEM } from "../itemIds.ts";
 import { hasSpace, produceItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordPublicMoment } from "../moments.ts";
 import { recordShipMin, recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { OXYGEN_PER_CAPSULE } from "../itemTypes.ts";
@@ -38,6 +39,7 @@ export class TakeOxygenAction extends Action<TakeOxygenActionData> {
 
   override apply(state: GameState, player: PlayerState, _target: TakeOxygenActionData): void {
     state.ship.oxygen -= OXYGEN_PER_CAPSULE;
+    if (state.ship.oxygen === 0) recordPublicMoment(state, "oxygenOut");
     recordShipMin(state, "lowest_oxygen_reached", state.ship.oxygen);
     produceItem(state, player, OXYGEN_CAPSULE_ITEM);
     recordStat(state, player, "oxygen_capsules_moved");

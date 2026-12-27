@@ -9,17 +9,23 @@ import {
   CAMERA_EQUIPMENT,
   cameraEquipmentId,
   type ChannelId,
+  chunkHistory,
+  recordPublicMoment,
   createChannel,
   createGame,
   createThread,
   DEFAULT_CONFIG,
   endGame,
   type GameState,
+  HISTORY_VERSION,
+  type HistoryStep,
   killPlayer,
   type PlayerId,
   type PlayerView,
   fullViewFor,
   publicSpectatorView,
+  replayIndex,
+  STATE_VERSION,
   seatStarts,
   pushChat,
   roomChannel,
@@ -28,9 +34,11 @@ import {
   stampEntries,
   viewFor,
 } from "@mush2/shared";
-import { CHANNEL_NAME, NOW, type Viewer, THREAD_NAME } from "./screens.ts";
+import type { FakeReplay } from "./fakeSite.ts";
+import { CHANNEL_NAME, NOW, REPLAY_ID, type Viewer, THREAD_NAME } from "./screens.ts";
 
 const SEED = 1;
+const DAY = 24 * 60 * 60_000;
 /** Everyone starts here: it has people, a terminal (TERMINAL), equipment and doors. */
 const ROOM = "LABORATORY";
 
@@ -134,4 +142,33 @@ function ended(from: GameState): PlayerView {
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
   return { ...cameras(state), ...projects(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+}
+
+/** A replay of that ship: a day a chunk, each one step, with key moments of every group, some close together. */
+export function fakeReplay(): FakeReplay {
+  let state = stampEntries(build(), NOW - 7 * DAY, -1);
+  const starts = seatStarts(state);
+  const record: { at: number; history: HistoryStep }[] = [];
+  const act = [
+    () => (state = ok(setRoleCheat(state, "p3", "mush"))),
+    () => killPlayer(state, state.players.find((p) => p.id === "p4")!, "burnt"),
+    () => (state = ok(setRoleCheat(state, "p3", "human"))),
+    () => recordPublicMoment(state, "projectDone", { project: state.projectDeck[0]! }),
+    () => killPlayer(state, state.players.find((p) => p.id === "p5")!, "injury"),
+    () => (state = ok(setRoleCheat(state, "p6", "mush"))),
+  ];
+  act.forEach((run, i) => {
+    state = structuredClone(state);
+    state.cycle += 8;
+    run();
+    // The last two are an hour apart, so they share a notch.
+    const at = NOW - 6 * DAY + Math.min(i, 4) * DAY + (i > 4 ? DAY / 24 : 0);
+    stampEntries(state, at, i);
+    record.push({ at, history: { v: HISTORY_VERSION, full: fullViewFor(state, starts), build: { rulesVersion: "test", stateVersion: STATE_VERSION } } });
+  });
+  const chunks = chunkHistory(record);
+  return {
+    index: replayIndex({ roomId: REPLAY_ID, rulesVersion: "test", endedAt: NOW, starts, moments: state.keyMoments }, chunks.map((c) => c.info)),
+    chunks: chunks.map((c) => c.entries),
+  };
 }

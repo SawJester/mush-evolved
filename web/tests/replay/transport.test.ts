@@ -11,6 +11,7 @@ import {
   type HistoryFrame,
   type Input,
   type Mark,
+  type KeyMoment,
   type ReplayIndex,
   roomChannel,
   seatStarts,
@@ -44,6 +45,15 @@ import {
   marksOf,
   nextCycle,
   nextFiltered,
+  type MomentViewer,
+  pipsBeside,
+  momentStops,
+  nextMoment,
+  notches,
+  notchGroup,
+  notchStep,
+  prevMoment,
+  type Span,
   nextStop,
   ownsKey,
   parseReplayParams,
@@ -106,19 +116,82 @@ describe("stops", () => {
     expect(prevStop(index, only(2), 20, "skip")).toBe(10);
     expect(prevStop(index, only(0), 12, "skip")).toBeNull();
   });
+});
 
-  it("stops only on events, and moves to the first chunk ahead that isn't loaded", () => {
-    expect(nextStop(index, all, -1, "event")).toBe(3);
-    expect(nextStop(index, all, 3, "event")).toBe(14);
-    expect(nextStop(index, all, 14, "event")).toBe(29);
-    expect(nextStop(index, only(0), 3, "event")).toBe(10);
-    expect(nextStop(index, only(0, 1), 3, "event")).toBe(14);
-    expect(nextStop(index, only(0, 1), 14, "event")).toBe(20);
-    expect(prevStop(index, all, 29, "event")).toBe(14);
-    expect(prevStop(index, all, 14, "event")).toBe(3);
-    expect(prevStop(index, all, 3, "event")).toBe(-1);
-    expect(prevStop(index, only(1, 2), 25, "event")).toBe(14);
-    expect(prevStop(index, only(2), 25, "event")).toBe(10);
+describe("key moments (#913)", () => {
+  const m = (input: number, kind: KeyMoment["kind"], more: Partial<KeyMoment> = {}): KeyMoment => ({ kind, cycle: 1, input, at: input * 100, public: true, knownBy: ["p0", "p1"], ...more });
+  const game = {
+    chunks: [
+      { cycle: 1, firstInput: 0, inputs: 10, from: 0, to: 900 },
+      { cycle: 2, firstInput: 10, inputs: 10, from: 1000, to: 1900 },
+    ],
+    moments: [m(-1, "hunterWave"), m(3, "converted", { public: undefined, knownBy: ["p1"] } as never), m(5, "died"), m(5, "titlePassed"), m(15, "orbited", { knownBy: ["p1"] })],
+  };
+  const all = { allSeeing: true, seat: "p0", room: null };
+  const steps = (viewer: MomentViewer, start = -1) => momentStops(game, viewer, start).map((s) => s.step);
+
+  it("shows every moment with All-seeing, else what the seat knew, or a room's public ones", () => {
+    expect(steps(all)).toEqual([-1, 3, 5, 15]);
+    expect(steps({ allSeeing: false, seat: "p0", room: null })).toEqual([-1, 5]);
+    expect(steps({ allSeeing: false, seat: "p1", room: null })).toEqual([-1, 3, 5, 15]);
+    expect(steps({ allSeeing: false, seat: null, room: "LABORATORY" })).toEqual([-1, 5, 15]);
+    expect(steps({ allSeeing: false, seat: null, room: null })).toEqual([]);
+  });
+
+  it("joins a step's moments, and puts one from before anyone was aboard at the first step shown", () => {
+    const stops = momentStops(game, all, 2);
+    expect(stops.map((s) => [s.step, s.at])).toEqual([[2, 0], [3, 300], [5, 500], [15, 1500]]);
+    expect(stops[2]!.moments.map((x) => x.kind)).toEqual(["died", "titlePassed"]);
+  });
+
+  it("steps between them with no cycle loaded, and stops at either end", () => {
+    const stops = momentStops(game, all, -1);
+    expect(nextMoment(stops, 5)).toBe(15);
+    expect(nextMoment(stops, 15)).toBeNull();
+    expect(prevMoment(stops, 15)).toBe(5);
+    expect(prevMoment(stops, -1)).toBeNull();
+  });
+
+  it("has none in an older replay without the list, so the buttons have nowhere to go", () => {
+    const stops = momentStops({ chunks: game.chunks }, all, -1);
+    expect(stops).toEqual([]);
+    expect([nextMoment(stops, 5), prevMoment(stops, 5)]).toEqual([null, null]);
+  });
+
+  it("groups notches too close to select, zooming in separates them, and panning doesn't regroup them", () => {
+    const stops = momentStops(game, all, -1);
+    const shape = (win: Span, width: number) => notches(stops, win, width).map((n) => n.stops.map((s) => s.step));
+    expect(shape({ start: 0, end: 1900 }, 190)).toEqual([[-1], [3, 5], [15]]);
+    expect(shape({ start: 0, end: 950 }, 190)).toEqual([[-1], [3], [5]]);
+    expect(shape({ start: 100, end: 2000 }, 190)).toEqual([[3, 5], [15]]);
+  });
+
+  it("keeps notches far enough apart to select when the range starts inside a group", () => {
+    const stops = [0, 23, 25, 60].map((at, step) => ({ step, at, moments: [] }));
+    const drawn = (start: number) => notches(stops, { start, end: start + 100 }, 100).map((n) => [n.at, n.stops.map((s) => s.step)]);
+    expect(drawn(0)).toEqual([[0, [0, 1]], [25, [2]], [60, [3]]]);
+    expect(drawn(10)).toEqual([[23, [0, 1, 2]], [60, [3]]]);
+    expect(drawn(24)).toEqual([[25, [2]], [60, [3]]]);
+    // Wherever the range is, on a crowded timeline.
+    const crowded = Array.from({ length: 60 }, (_, step) => ({ step, at: step * 7 + (step % 3) * 2, moments: [] }));
+    for (let start = 0; start <= 300; start++) {
+      const at = notches(crowded, { start, end: start + 100 }, 100).map((n) => n.at);
+      for (const [i, x] of at.slice(1).entries()) expect(x - at[i]!).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  it("draws no pip for a moment with a notch, and doesn't tell a hidden conversion by one", () => {
+    const marks: Mark[] = [{ step: 3, kind: "conversion" }, { step: 4, kind: "chat" }, { step: 5, kind: "death" }, { step: 15, kind: "cycle" }];
+    const pips = (viewer: MomentViewer) => pipsBeside(marks, game, momentStops(game, viewer, -1));
+    expect(pips(all)).toEqual([marks[1], marks[3]]);
+    expect(pips({ allSeeing: false, seat: "p0", room: null })).toEqual([{ step: 3, kind: "other" }, marks[1], marks[3]]);
+    expect(pipsBeside(marks, {}, [])).toEqual(marks);
+  });
+
+  it("goes through a grouped notch's steps one press at a time", () => {
+    const group = notches(momentStops(game, all, -1), { start: 0, end: 1900 }, 190)[1]!;
+    expect([0, 3, 5].map((pos) => notchStep(group, pos))).toEqual([3, 5, 3]);
+    expect(notchGroup(group)).toBe("mixed");
   });
 });
 
@@ -429,8 +502,8 @@ describe("keyboard", () => {
 
   it("binds arrows, Shift+arrows, PageUp/PageDown and Space, with no other modifier", () => {
     expect(["ArrowLeft", "ArrowRight", "PageUp", "PageDown", " "].map((k) => key(k))).toEqual(["stepBack", "stepForward", "cycleBack", "cycleForward", "playPause"]);
-    expect(key("ArrowLeft", { shiftKey: true })).toBe("eventBack");
-    expect(key("ArrowRight", { shiftKey: true })).toBe("eventForward");
+    expect(key("ArrowLeft", { shiftKey: true })).toBe("momentBack");
+    expect(key("ArrowRight", { shiftKey: true })).toBe("momentForward");
     expect(key("ArrowRight", { ctrlKey: true })).toBeNull();
     expect(key("ArrowLeft", { altKey: true })).toBeNull();
     expect(key("Enter")).toBeNull();

@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { GameServerMessage, PlayerView } from "@mush2/shared";
+import type { ChunkEntry, GameServerMessage, PlayerView, ReplayIndex } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
 
@@ -50,6 +50,12 @@ export async function startBuiltWeb(): Promise<Web> {
   }
 }
 
+/** A finished game's replay as its routes answer. */
+export interface FakeReplay {
+  index: ReplayIndex;
+  chunks: readonly (readonly ChunkEntry[])[];
+}
+
 export interface FakeSite {
   /** What the game room sends on connecting. */
   view: PlayerView;
@@ -58,10 +64,11 @@ export interface FakeSite {
   nextCycleAt?: number | null;
   /** The account already has a seat, so the lobby offers Resume. */
   aboard?: boolean;
+  replay?: FakeReplay;
 }
 
 /** Answers `/api/me`, `/api/games`, the matchmaker and the game room. Other messages the client sends get no answer. */
-export async function fakeSite(context: BrowserContext, { view, now = Date.now(), nextCycleAt = null, aboard = false }: FakeSite): Promise<void> {
+export async function fakeSite(context: BrowserContext, { view, now = Date.now(), nextCycleAt = null, aboard = false, replay }: FakeSite): Promise<void> {
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   const lineup = { waiting: 1, seats: 16, taken: [], unclaimed: [] };
   // Playwright tries the latest route first, so this one gets what the others don't: never a Worker that happens to run.
@@ -87,6 +94,14 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
     ),
   );
   await context.route("**/api/games*", (route) => route.fulfill(json({ games: [], next: null })));
+  if (replay) {
+    const base = `**/api/games/${replay.index.roomId}/replay`;
+    await context.route(base, (route) => route.fulfill(json(replay.index)));
+    await context.route(`${base}/*`, (route) => {
+      const chunk = replay.chunks[Number(new URL(route.request().url()).pathname.split("/").at(-1))];
+      return chunk ? route.fulfill(json(chunk)) : route.fallback();
+    });
+  }
   await context.route("**/api/watch", (route) =>
     route.fulfill(json({ ships: [{ id: "ship-test", language: "en", day: 3 }, { id: "ship-other", language: "fr", day: 12 }] })),
   );

@@ -15,7 +15,7 @@
 // `rateLimited`, #339, #157, #531) before the index, under a key the public replay routes never serve, so room storage can be reclaimed 48 hours
 // after archiving.
 
-import type { PlayerId } from "./types.ts";
+import type { KeyMoment, PlayerId } from "./types.ts";
 import type { RecordedInput } from "./replay.ts";
 import type { SeatStart } from "./fullView.ts";
 import { STATE_VERSION } from "./normalizeState.ts";
@@ -66,6 +66,8 @@ export interface ReplayIndex {
   realTime?: boolean;
   seats: IndexSeat[];
   chunks: ChunkInfo[];
+  /** The game's key moments (#913), in order, for the timeline and its moment buttons. Missing on indexes and games from before they were kept. */
+  moments?: KeyMoment[];
 }
 
 /** The cycle of a step's copy, or null for a step that is only a change (it can't start a chunk). */
@@ -129,6 +131,8 @@ export interface ReplayMeta {
   /** `ReplayIndex.realTime`. */
   realTime?: boolean;
   starts: Record<PlayerId, SeatStart>;
+  /** `GameState.keyMoments`. */
+  moments?: readonly KeyMoment[] | null;
   /** Per seat and holder, messages rejected by the rate limiters (#339, #157, #531). */
   rateLimited?: RateLimitCount[];
 }
@@ -195,6 +199,7 @@ export function replayIndex(
     ...(meta.realTime !== undefined && { realTime: meta.realTime }),
     seats,
     chunks: [...chunks],
+    ...(meta.moments && { moments: [...meta.moments] }),
   };
 }
 

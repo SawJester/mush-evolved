@@ -1,5 +1,5 @@
 // The replay page's transport (#370, docs/plans/replay-viewer.md, story 4), as pure functions so it is tested
-// without React or a DOM: where step, skip, event and cycle buttons go, the cycle label, the playback speed, the URL,
+// without React or a DOM: where step, skip, moment and cycle buttons go, the cycle label, the playback speed, the URL,
 // and which keys the page binds. The page (ReplayPage.tsx) and the bar (Transport.tsx) only call these.
 //
 // Positions are record positions, as in replayState.ts: -1 is the launch state, the last input the end.
@@ -16,11 +16,12 @@ import {
   GRAVEYARD_CHANNEL,
   MUSH_CHANNEL,
   type GameConfig,
+  type KeyMoment,
+  type KeyMomentKind,
   type FullView,
   HistoryError,
   lineStep,
   type Mark,
-  type MarkKind,
   type PlayerId,
   type ReplayIndex,
   type RoomId,
@@ -33,9 +34,6 @@ import {
 import { chunkOf, lastSeq, type LoadedChunk } from "./replayState.ts";
 
 // ---- Marks ---------------------------------------------------------------------
-
-/** The marks that count as events (owner, 2026-11-08): Shift+arrows and the event buttons stop only on these. */
-export const EVENT_KINDS: ReadonlySet<MarkKind> = new Set<MarkKind>(["death", "conversion", "fire", "chat"]);
 
 /** Each loaded chunk's marks, by chunk number. Unloaded chunks are missing. */
 export type ChunkMarks = Readonly<Record<number, readonly Mark[]>>;
@@ -195,8 +193,8 @@ export function roomPublicOf(
 
 // ---- Stops ---------------------------------------------------------------------
 
-/** Raw steps every input; skip stops on every mark; event only on `EVENT_KINDS` marks. */
-export type StopMode = "raw" | "skip" | "event";
+/** Raw steps every input; skip stops on every mark. */
+export type StopMode = "raw" | "skip";
 
 type Index = Pick<ReplayIndex, "chunks">;
 
@@ -205,14 +203,10 @@ export function cycleStart(index: Index, n: number): number {
   return n === 0 ? -1 : index.chunks[n]!.firstInput;
 }
 
-const wanted = (mode: StopMode) => (m: Mark) => mode === "skip" || EVENT_KINDS.has(m.kind);
-
 /**
  * The next stop after `pos`, or null (at the end, or `pos`'s chunk isn't loaded yet: the button waits).
  * - raw: the next input.
  * - skip: the next mark of `pos`'s chunk, else the next chunk's start.
- * - event: the next event mark, looking through the loaded chunks ahead; at the first chunk ahead that isn't loaded,
- *   its start, so playback moves on and loads it.
  * Past the last mark of the game, the end is the last stop.
  */
 export function nextStop(index: Index, marks: ChunkMarks, pos: number, mode: StopMode): number | null {
@@ -220,16 +214,11 @@ export function nextStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
   if (pos >= last) return null;
   if (mode === "raw") return pos + 1;
   const n = chunkOf(index, pos);
-  if (!marks[n]) return null;
-  const match = wanted(mode);
-  for (let c = n; c < index.chunks.length; c++) {
-    const own = marks[c];
-    if (!own) return index.chunks[c]!.firstInput;
-    const found = own.find((m) => m.step > pos && match(m));
-    if (found) return found.step;
-    if (mode === "skip" && c + 1 < index.chunks.length) return index.chunks[c + 1]!.firstInput;
-  }
-  return last;
+  const own = marks[n];
+  if (!own) return null;
+  const found = own.find((m) => m.step > pos);
+  if (found) return found.step;
+  return n + 1 < index.chunks.length ? index.chunks[n + 1]!.firstInput : last;
 }
 
 /**
@@ -241,11 +230,10 @@ export function prevStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
   if (mode === "raw") return pos - 1;
   const n = chunkOf(index, pos);
   if (!marks[n]) return null;
-  const match = wanted(mode);
   for (let c = n; c >= 0; c--) {
     const own = marks[c];
     if (!own) return cycleStart(index, c);
-    for (let i = own.length - 1; i >= 0; i--) if (own[i]!.step < pos && match(own[i]!)) return own[i]!.step;
+    for (let i = own.length - 1; i >= 0; i--) if (own[i]!.step < pos) return own[i]!.step;
   }
   return -1;
 }
@@ -328,6 +316,133 @@ export function prevCycle(index: Index, pos: number): number | null {
   const own = cycleStart(index, n);
   if (pos > own) return own;
   return n > 0 ? cycleStart(index, n - 1) : null;
+}
+
+// ---- Key moments (#913) ------------------------------------------------------------
+//
+// The game's key moments come with the index, so the timeline marks the whole game, and the moment buttons work, before
+// any cycle loads. An index without the list (an older replay) has none: no notches, and the buttons are disabled.
+
+/** The groups of moments, each with its own shape on the timeline. */
+export type MomentGroup = "crew" | "travel" | "danger" | "achievement" | "power";
+
+export const MOMENT_GROUPS: Readonly<Record<KeyMomentKind, MomentGroup>> = {
+  mushChosen: "crew",
+  died: "crew",
+  converted: "crew",
+  cured: "crew",
+  traveled: "travel",
+  orbited: "travel",
+  leftOrbit: "travel",
+  launched: "travel",
+  expeditionLost: "travel",
+  hunterWave: "danger",
+  piratesBoarded: "danger",
+  asteroidImpact: "danger",
+  shieldBreach: "danger",
+  oxygenOut: "danger",
+  pilgredDone: "achievement",
+  projectDone: "achievement",
+  researchDone: "achievement",
+  solLinked: "achievement",
+  titlePassed: "power",
+  neronInhibited: "power",
+  neronUninhibited: "power",
+};
+
+/** One step with key moments: everything that happened in it. */
+export interface MomentStop {
+  step: number;
+  /** Its time on the timeline (server ms). */
+  at: number;
+  moments: readonly KeyMoment[];
+}
+
+/** Whose moments to show: every one with All-seeing, else those the followed seat knew of then, or for a room the public ones. */
+export interface MomentViewer {
+  allSeeing: boolean;
+  seat: PlayerId | null;
+  room: RoomId | null;
+}
+
+/** The steps with a moment `viewer` is shown, in order. Those before `start` (nobody aboard yet) are put at it, the first step that can be shown. */
+export function momentStops(index: Pick<ReplayIndex, "chunks" | "moments">, { allSeeing, seat, room }: MomentViewer, start: number): MomentStop[] {
+  const span = timeSpan(index);
+  const stops: { step: number; at: number; moments: KeyMoment[] }[] = [];
+  for (const m of index.moments ?? []) {
+    if (m.input === undefined || m.at === undefined) continue;
+    if (!allSeeing && !(room !== null ? m.public : seat !== null && m.knownBy.includes(seat))) continue;
+    const step = Math.max(start, m.input);
+    const last = stops.at(-1);
+    if (last && last.step === step) last.moments.push(m);
+    else stops.push({ step, at: span ? Math.min(span.end, Math.max(span.start, m.at)) : m.at, moments: [m] });
+  }
+  return stops;
+}
+
+/** The step of the next moment after `pos`, or null after the last one. */
+export const nextMoment = (stops: readonly MomentStop[], pos: number): number | null => stops.find((s) => s.step > pos)?.step ?? null;
+
+/** The step of the moment before `pos`, or null before the first one. */
+export const prevMoment = (stops: readonly MomentStop[], pos: number): number | null => stops.filter((s) => s.step < pos).at(-1)?.step ?? null;
+
+/** The least room between two notches, in CSS px: a finger's target (WCAG 2.5.8's 24px). */
+export const NOTCH_WIDTH = 24;
+
+/** One notch on the timeline: a step with moments, or several steps too close together to select apart. */
+export interface Notch {
+  at: number;
+  stops: readonly MomentStop[];
+}
+
+/**
+ * The notches in the range, on a timeline `width` px wide. Which stops share one depends on the zoom and not on where
+ * the range is, so panning doesn't regroup them, except at the left edge: a notch sits at its first stop in the range,
+ * so one whose first stops are out of it can come too close to the next, and then takes that one in.
+ */
+export function notches(stops: readonly MomentStop[], win: Span, width: number): Notch[] {
+  const scale = width / (win.end - win.start);
+  const groups: MomentStop[][] = [];
+  for (const stop of stops) {
+    const group = groups.at(-1);
+    if (group && width > 0 && (stop.at - group[0]!.at) * scale < NOTCH_WIDTH) group.push(stop);
+    else groups.push([stop]);
+  }
+  const drawn = groups.flatMap((group) => {
+    const first = group.find((s) => inWindow(win, s.at));
+    return first ? [{ at: first.at, stops: group }] : [];
+  });
+  // Only the first drawn can be partly out on the left, and the third is always far enough from the second.
+  const [first, second, ...rest] = drawn;
+  if (!first || !second || width <= 0 || (second.at - first.at) * scale >= NOTCH_WIDTH) return drawn;
+  return [{ at: first.at, stops: [...first.stops, ...second.stops] }, ...rest];
+}
+
+/** Where selecting a notch goes: its first step, or from one of its steps to the next, so pressing it again goes through them all. */
+export function notchStep({ stops }: Notch, pos: number): number {
+  const here = stops.findIndex((s) => s.step === pos);
+  return stops[(here + 1) % stops.length]!.step;
+}
+
+/** The group a notch is drawn as: `mixed` when its moments are of several. */
+export function notchGroup({ stops }: Notch): MomentGroup | "mixed" {
+  const groups = new Set(stops.flatMap((s) => s.moments.map((m) => MOMENT_GROUPS[m.kind])));
+  return groups.size === 1 ? [...groups][0]! : "mixed";
+}
+
+/**
+ * The current cycle's marks to draw as pips beside the notches. A mark whose moment has a notch isn't drawn again
+ * (a fire, a message or a new cycle in the same step still is), and a death or conversion the viewer isn't shown is
+ * drawn as a plain step. A replay without the list keeps every mark as it is.
+ */
+export function pipsBeside(marks: readonly Mark[], index: Pick<ReplayIndex, "moments">, stops: readonly MomentStop[]): Mark[] {
+  if (!index.moments) return [...marks];
+  const notched = new Set(stops.map((s) => s.step));
+  return marks.flatMap((m) => {
+    const told = m.kind === "death" || m.kind === "conversion";
+    if (notched.has(m.step)) return told || m.kind === "other" ? [] : [m];
+    return [told ? { ...m, kind: "other" as const } : m];
+  });
 }
 
 // ---- Timeline --------------------------------------------------------------------
@@ -604,16 +719,16 @@ export function replayParams({
 
 // ---- Keyboard ---------------------------------------------------------------------
 
-export type TransportKey = "stepBack" | "stepForward" | "eventBack" | "eventForward" | "cycleBack" | "cycleForward" | "playPause";
+export type TransportKey = "stepBack" | "stepForward" | "momentBack" | "momentForward" | "cycleBack" | "cycleForward" | "playPause";
 
-/** The page's bindings: ←/→ step, Shift+←/→ event, PageUp/PageDown cycle, Space play/pause. Other modifiers: none. */
+/** The page's bindings: ←/→ step, Shift+←/→ moment, PageUp/PageDown cycle, Space play/pause. Other modifiers: none. */
 export function transportKey(e: { key: string; shiftKey: boolean; ctrlKey: boolean; altKey: boolean; metaKey: boolean }): TransportKey | null {
   if (e.ctrlKey || e.altKey || e.metaKey) return null;
   switch (e.key) {
     case "ArrowLeft":
-      return e.shiftKey ? "eventBack" : "stepBack";
+      return e.shiftKey ? "momentBack" : "stepBack";
     case "ArrowRight":
-      return e.shiftKey ? "eventForward" : "stepForward";
+      return e.shiftKey ? "momentForward" : "stepForward";
     case "PageUp":
       return e.shiftKey ? null : "cycleBack";
     case "PageDown":

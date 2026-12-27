@@ -45,7 +45,7 @@ export class VaccinateAction extends Action<VaccinateActionData> {
     recordStat(state, player, "vaccinations_given");
     logPublic(state, player.room, "vaccinated", { name: player.character, target: patient.character });
     const wasMush = patient.role === "mush";
-    const cured = cure(state, patient);
+    const cured = cure(state, patient, player);
     logPrivate(state, player.id, cured ? "vaccineWorked" : "vaccineNothing", { target: patient.character });
     // Curing a Mush: sealed glory for the vaccinator (owner, 2026-11-28, #543), learned only at the end.
     if (cured && wasMush) grantGlory(state, "MUSH_CURED", player.id);

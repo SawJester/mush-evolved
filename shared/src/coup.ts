@@ -1,6 +1,7 @@
 // The Politician's coup (owner, 2026-11-12; any title, 2026-12-06), resolved at a cycle change.
 
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { eligibleForTitle, setTitleHolder, successionLine, TITLE_IDS, type TitleId } from "./titles.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
@@ -29,5 +30,6 @@ export function coupCycle(state: GameState): void {
     if (state.titles[title] === winner.id) continue;
     setTitleHolder(state, title, winner.id);
     neronAnnounce(state, "titlePassed", { name: winner.character, title });
+    recordPublicMoment(state, "titlePassed", { character: winner.character, title });
   }
 }

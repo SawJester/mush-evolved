@@ -56,6 +56,7 @@ import { grantGlory } from "./glory.ts";
 import { findSpore } from "./mushLedger.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { isTraveling } from "./navigation.ts";
 import { retargetNow } from "./hunters.ts";
 import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpedition, PATROL_SHIPS, patrolShip, type PatrolShip, withCrew } from "./patrol.ts";
@@ -582,6 +583,7 @@ export function abandonExpedition(state: GameState): void {
     const craft = expeditionCraft(state);
     endExpedition(state, away);
     recordShipStat(state, "expeditions_lost_or_stranded");
+    recordPublicMoment(state, "expeditionLost");
     if (!away.ship) {
       state.icarusLost = true;
       recordShipStat(state, "icarus_lost");
@@ -609,6 +611,7 @@ function strandCrew(state: GameState): void {
   const craft = expeditionCraft(state);
   endExpedition(state, away);
   recordShipStat(state, "expeditions_lost_or_stranded");
+  recordPublicMoment(state, "expeditionLost");
   // Its pilot's death loses a patrol ship, with its own NERON line (death.ts).
   if (!away.ship) {
     state.icarusLost = true;
@@ -940,6 +943,7 @@ function getLost(ctx: Ctx, event: ExpeditionEvent, all: PlayerState[]): void {
   planet.sectors.push({ tag: "LOST", known: true });
   ctx.redraw = true;
   neronAnnounce(state, "crewLost", { name: p.character, planet: planet.name });
+  recordPublicMoment(state, "expeditionLost", { character: p.character });
 }
 
 /**

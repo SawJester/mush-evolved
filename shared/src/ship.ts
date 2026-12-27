@@ -7,6 +7,7 @@
 import { neronAnnounce } from "./chat.ts";
 import { shipInvincible } from "./cheats.ts";
 import { damage } from "./death.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { hullLostGlory } from "./glory.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { rollFloat, rollInt } from "./rng.ts";
@@ -79,7 +80,9 @@ export function burnOxygen(state: GameState, oxygenSaved = false): void {
  */
 export function loseOxygen(state: GameState, amount: number): void {
   const floor = state.preselection ? Math.min(state.config.ship.oxygen.preselectionFloor, state.ship.oxygen) : 0;
-  state.ship.oxygen = Math.max(floor, state.ship.oxygen - amount);
+  const before = state.ship.oxygen;
+  state.ship.oxygen = Math.max(floor, before - amount);
+  if (before > 0 && state.ship.oxygen === 0) recordPublicMoment(state, "oxygenOut");
   recordShipMin(state, "lowest_oxygen_reached", state.ship.oxygen);
 }
 
@@ -112,5 +115,8 @@ export function damageShip(state: GameState, amount: number, source?: "hunter" |
     else if (source === "asteroid") recordShipStat(state, "hull_lost_to_asteroids", hullLost);
   }
   recordShipMin(state, "lowest_hull_reached", ship.hull);
-  if (toShield > 0 && ship.plasmaShield === 0) neronAnnounce(state, "shieldBreach");
+  if (toShield > 0 && ship.plasmaShield === 0) {
+    neronAnnounce(state, "shieldBreach");
+    recordPublicMoment(state, "shieldBreach");
+  }
 }

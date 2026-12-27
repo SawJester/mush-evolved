@@ -31,6 +31,7 @@ import { rollAtSelection } from "./lostAnalysis.ts";
 import { recordSelection } from "./theList.ts";
 import { startHumansLeft } from "./humansLeft.ts";
 import { startHunters } from "./hunters.ts";
+import { recordPublicMoment } from "./moments.ts";
 import { rollShuffle, streamFor } from "./rng.ts";
 import { catArrival } from "./schrodinger.ts";
 import { newPlayer, spawnSelectionItems, startInventory } from "./gameInit.ts";
@@ -257,6 +258,7 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
     logPrivate(state, p.id, "chosenMush");
   }
   startHumansLeft(state);
+  recordPublicMoment(state, "mushChosen");
   // Its own stream, derived from the current one without moving it, so later rolls stay where they were.
   contaminateAtSelection(state, { rng: streamFor(state.rng, "starting-contamination") });
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "mushChosen" } });

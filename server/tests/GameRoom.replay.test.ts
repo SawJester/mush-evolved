@@ -146,6 +146,8 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     const index = await bucket.json<ReplayIndex>(replayKeys.index("test-room"));
     expect(index).toMatchObject({ v: HISTORY_VERSION, roomId: "test-room", rulesVersion: "test", realTime: true });
     expect(index.seats).toHaveLength(8);
+    expect(index.moments!.length).toBeGreaterThan(0);
+    expect(index.moments).toEqual((inner as unknown as { game: { keyMoments: unknown } }).game.keyMoments);
     expect(index.seats.find((s) => s.seat === "p0")).toMatchObject({ role: "mush" });
     expect(JSON.stringify(index)).not.toContain("Human 0");
     // Launch to the first cycle, then the cycle onward.

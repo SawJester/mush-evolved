@@ -16,6 +16,7 @@ import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { ProjectId } from "../projects.ts";
 import type { ProjectRelay } from "../projectRelay.ts";
 import type { RelayPool, ResearchPool } from "../relay.ts";
+import type { ResearchId } from "../research.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
 import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
@@ -75,6 +76,37 @@ export interface HumansMoment {
   character: CharacterId;
   /** The recorded input it happened in (-1 for the launch): the replay's step. The server stamps it (`stampEntries`). */
   input?: number;
+}
+
+/** What a key moment is (#913, moments.ts). Permanent ids: the locales hold what players see. */
+export const KEY_MOMENT_KINDS = [
+  "mushChosen", "died", "converted", "cured",
+  "traveled", "orbited", "leftOrbit", "launched", "expeditionLost",
+  "hunterWave", "piratesBoarded", "asteroidImpact", "shieldBreach", "oxygenOut",
+  "pilgredDone", "projectDone", "researchDone", "solLinked",
+  "titlePassed", "neronInhibited", "neronUninhibited",
+] as const;
+export type KeyMomentKind = (typeof KEY_MOMENT_KINDS)[number];
+
+/** One key moment of the game, for the replay's timeline (#913, moments.ts). Never names a killer or who caused a conversion. */
+export interface KeyMoment {
+  kind: KeyMomentKind;
+  /** The 1-based game cycle (`GameState.cycle`). */
+  cycle: number;
+  /** Everyone's view or NERON's announcements told it, so following a room without All-seeing shows it too. */
+  public?: true;
+  /** The seats (`PlayerState.mind`) who knew of it when it happened. */
+  knownBy: PlayerId[];
+  /** Who died, was converted or cured, was lost on an expedition, or took the title. */
+  character?: CharacterId;
+  title?: TitleId;
+  project?: ProjectId;
+  research?: ResearchId;
+  /** Where the ship was launched to (`launched`). */
+  destination?: LaunchDestination;
+  /** The recorded input it happened in (-1 for the launch) and its server time (ms). The server stamps both (`stampEntries`). */
+  input?: number;
+  at?: number;
 }
 
 /** The count of living humans over the game (#912): `start` people aboard at Mush selection, then every change in order. */
@@ -446,6 +478,8 @@ export interface GameState extends GameCore {
   jukeboxSeed: RngState;
   /** Every pair's graft hybrid (#438), drawn at launch; a hybrid is copied into `fruits` once grafted. Server-only: not in the full view, never sent to anyone. */
   hybrids: Record<string, FruitEffect>;
+  /** The key moments so far (#913, moments.ts), null in a game that was under way before they were kept. Server-only until the game ends, then in the replay's index: not in the full view. */
+  keyMoments: KeyMoment[] | null;
   /** Pages to store and delete, which the server takes after every input. Not in the full view. */
   chatOutbox: ChatOutbox;
 }

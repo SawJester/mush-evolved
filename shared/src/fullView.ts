@@ -48,8 +48,8 @@ export function seatStarts(state: Readonly<GameState>): SeatStarts {
 export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatStarts> | null): FullView {
   // The outbox only carries copies of pages already in the history, on their way to storage. The NPCs' queue lists
   // names not yet given (npcs.ts). The lost analysis's stream and rows are server-only until printed (#394). THE List keeps only when the Mush were chosen and whether it was printed. The
-  // graft hybrids (#438) are server-only until grafted, when they join `fruits`.
-  const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: list, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, chatOutbox: _outbox, ...rest } = state;
+  // graft hybrids (#438) are server-only until grafted, when they join `fruits`. The key moments (#913) go in the replay's index.
+  const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: list, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, keyMoments: _keyMoments, chatOutbox: _outbox, ...rest } = state;
   const theList = { selectedAt: list.selectedAt, printed: list.printed };
   const jukeboxSong = songAt(state)?.id;
   return { ...clone({ ...rest, starts, theList, ...(jukeboxSong !== undefined && { jukeboxSong }) }), config } as FullView;

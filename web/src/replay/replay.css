@@ -183,8 +183,8 @@ button.replay-older-build:focus-visible {
 .replay-scrubber {
   flex: 1;
   min-width: 8rem;
-  /* Room for half the thumb at the end, beside the zoom buttons. */
-  margin-right: 0.4rem;
+  /* Room for half a key moment's notch at either end: the screen's edge, and the zoom buttons. */
+  margin: 0 0.4rem 0 0.5rem;
 }
 
 .replay-timeline {
@@ -195,9 +195,9 @@ button.replay-older-build:focus-visible {
   display: flex;
   align-items: flex-start;
   box-sizing: border-box;
-  /* The track's band, then the day labels'. */
-  height: 2.2rem;
-  padding-top: 0.6rem;
+  /* The key moments' band, the track's, then the day labels'. */
+  height: 3.1rem;
+  padding-top: 1.5rem;
   touch-action: none;
 }
 
@@ -253,6 +253,93 @@ button.replay-older-build:focus-visible {
 /* Never seen: as wide as the widest label, for Timeline to measure. */
 .replay-day-label.sizer {
   visibility: hidden;
+}
+
+/* The key moments (#913): buttons above the track, each a shape by group or a number of steps. A deliberate exception
+   to the button art, like the graph's points: they are marks on the timeline. */
+.replay-moments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.replay-moments > li {
+  position: absolute;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+}
+
+button.replay-moment,
+button.replay-moment:hover,
+button.replay-moment:active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  min-width: 0;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--moment, var(--text));
+  cursor: pointer;
+}
+.replay-moment[data-group="crew"] {
+  --moment: var(--text);
+}
+.replay-moment[data-group="travel"] {
+  --moment: var(--accent);
+}
+.replay-moment[data-group="danger"] {
+  --moment: var(--danger);
+}
+.replay-moment[data-group="achievement"] {
+  --moment: var(--highlight);
+}
+.replay-moment[data-group="power"] {
+  --moment: var(--human-skill);
+}
+
+.replay-moment > svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.replay-moment-count {
+  min-width: 1rem;
+  padding: 0 0.2rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: var(--panel-fill);
+  color: var(--moment);
+  font-size: 0.7rem;
+  line-height: 0.95rem;
+  text-align: center;
+}
+
+button.replay-moment:hover > *,
+button.replay-moment:focus-visible > * {
+  filter: brightness(1.4);
+}
+button.replay-moment:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}
+
+.replay-moment-tip {
+  position: absolute;
+  bottom: 32px;
+  display: grid;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: min(18rem, 100%);
+  pointer-events: none;
 }
 
 /* Out of the visible range: still focusable, for the arrow keys. */

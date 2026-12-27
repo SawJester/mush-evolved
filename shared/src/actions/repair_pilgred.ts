@@ -1,5 +1,6 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { neronAnnounce } from "../chat.ts";
+import { recordPublicMoment } from "../moments.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { contribute, poolProgress, tokenBase } from "../relay.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere } from "../pilgred.ts";
@@ -66,6 +67,7 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     recordStat(state, player, "pilgred_repaired");
     logPublic(state, player.room, "pilgredDone", { name: player.character });
     neronAnnounce(state, "pilgredDoneCrew", { name: player.character });
+    recordPublicMoment(state, "pilgredDone");
   }
 }
 

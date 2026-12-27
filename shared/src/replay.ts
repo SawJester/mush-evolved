@@ -218,13 +218,18 @@ export function replayGame(setup: GameSetup, inputs: readonly Input[]): GameStat
  * we reach one already stamped. Changes `state` in place.
  *
  * `input` is the position in the record of the input just applied (-1 for the launch), stamped the same way on the
- * moments the end screen's graph links to the replay (#912). Without it they stay unlinked.
+ * moments the end screen's graph links to the replay (#912) and on the key moments (#913). Without it they stay unlinked.
  */
 export function stampEntries(state: GameState, at: number, input?: number): GameState {
   const moments = state.humansLeft?.moments ?? [];
   if (input !== undefined) for (let i = moments.length - 1; i >= 0 && moments[i]!.input === undefined; i--) moments[i]!.input = input;
   for (const list of [state.log, state.chat]) {
     for (let i = list.length - 1; i >= 0 && list[i]!.at === undefined; i--) list[i]!.at = at;
+  }
+  const key = state.keyMoments ?? [];
+  for (let i = key.length - 1; i >= 0 && key[i]!.at === undefined; i--) {
+    key[i]!.at = at;
+    if (input !== undefined) key[i]!.input = input;
   }
   // A page sealed by the input that filled it (a burst of system messages) holds copies the walk above didn't reach.
   for (const page of state.chatOutbox.sealed) for (const m of page.messages) m.at ??= at;

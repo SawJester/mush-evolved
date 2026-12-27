@@ -10246,3 +10246,16 @@ The last human's death ends the game, so its point leads to an ended step, where
 ## 2026-12-27: Chibi portraits deleted
 
 The owner asked for `Mush/www/img/icons/portraits/` to be deleted and everything using it moved to the busts. Most of the UI already used `bustIcon()`; what was left was the inspect panel's fallback (a character without full-length art) and `bustIcon()`'s own fallback, `shadow.png`. The assistant chose `icons/ui/noob.png`, a generic crew bust, as the new fallback for an unknown character. `portrait()` is gone, and `asset-index.txt` and `art-bounds.json` were regenerated. The original Haxe source in `Mush/src` still names the old paths; it is an archive that nothing runs, so it was left as is.
+
+## 2026-12-27: Key moments on the replay's timeline (#913)
+
+The owner found that the replay's event buttons rarely had anywhere to go. The rules now note the whole game's key moments as they happen, with who knew of each; the list ships in the replay's index, so the timeline marks the whole game and the buttons work before any cycle loads.
+
+- **Decided by the owner:** the list of moments, that they follow All-seeing, the word "moments", and that the buttons are greyed out in older replays, which have no list.
+- **Chosen without asking:** who counts as having known each moment (in `rules-design.md`), and that notches under 24px apart share one, whose steps repeated presses go through.
+- **Handed over between two sessions.** The second reviewed the first's work and found: a patrol ship's lost expedition wasn't recorded, only the Icarus's; with All-seeing off, the current cycle's own mark still said "Conversion" for one the followed player didn't know of; a notch was tracked by its place in the list, so its text or a press could land on another notch when the range moved; and the first notch was cut off by the screen's edge, seen only by looking at a screenshot, since `layout-check` passed.
+- **Checked:** in Chromium at 360px (French) by keyboard and pinch, and on desktop; the first session tried Firefox. The leak review was done inline. French and Spanish are drafts for a native speaker.
+
+## 2026-12-27: Replay notches overlapping at the left edge (#913)
+
+A review found that when the visible range began inside a group of key moments, its notch was drawn at its first visible step and could cover the next one. It now takes the next one in when they'd be under 24px apart. The earlier panning test compared only which steps were grouped; the new one checks the spacing at every position of the range.

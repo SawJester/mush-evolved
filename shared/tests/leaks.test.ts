@@ -229,6 +229,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.pilgred.pool.tokens.push({ by: "p3", base: 1, roll: roll("pilgredRoll") });
   s.shipStats = { rooms_moved: num("shipStats", []) };
   s.humansLeft = { start: num("humansLeftStart", []), moments: [{ kind: "converted", cycle: num("humansLeftCycle", []), mind: str("humansLeftMind", []), character: "chun", input: num("humansLeftInput", []) }] };
+  s.keyMoments = [{ kind: "converted", cycle: num("keyMomentCycle", []), knownBy: [str("keyMomentKnownBy", [])], character: "chun", input: num("keyMomentInput", []), at: num("keyMomentAt", []) }];
   s.items.push({ id: str("floor-here", ["p0", "p1", "p2"]), type: "wrench", at: { kind: "room", id: HERE } });
   s.items.push({ id: str("floor-elsewhere", ["p3"]), type: "wrench", at: { kind: "room", id: ELSEWHERE } });
   // Who spiked food or infected the cat, kept for their glory (#543), goes to nobody, the Mush included.

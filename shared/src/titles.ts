@@ -6,6 +6,7 @@
 // until somebody is. The lines and who holds each title are public.
 
 import { neronAnnounce } from "./chat.ts";
+import { recordPublicMoment } from "./moments.ts";
 import type { CharacterId } from "./characters.ts";
 import { grantGlory } from "./glory.ts";
 import { dayOf } from "./helpers.ts";
@@ -219,8 +220,10 @@ export function refreshTitles(state: GameState, displaced?: PlayerId): void {
     if (after === before) continue;
     setTitleHolder(state, id, after);
     const holder = state.players.find((p) => p.id === after);
-    if (holder) neronAnnounce(state, "titlePassed", { name: holder.character, title: id });
-    else neronAnnounce(state, "titleVacant", { title: id });
+    if (holder) {
+      neronAnnounce(state, "titlePassed", { name: holder.character, title: id });
+      recordPublicMoment(state, "titlePassed", { character: holder.character, title: id });
+    } else neronAnnounce(state, "titleVacant", { title: id });
   }
 }
 

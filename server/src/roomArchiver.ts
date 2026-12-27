@@ -275,6 +275,7 @@ export class RoomArchiver {
         // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
         realTime: !this.host.singlePlayer(),
         starts: this.host.starts() ?? {},
+        moments: game?.keyMoments ?? null,
         rateLimited: this.host.rateLimited(),
       },
       game?.chat ?? [],

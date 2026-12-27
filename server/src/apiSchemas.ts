@@ -42,6 +42,7 @@ import {
   type SiteBannedResponse,
   type NotificationsResponse,
   type TestNotificationResponse,
+  KEY_MOMENT_KINDS,
   MAX_NAME_LENGTH,
   MAX_PRESELECTION_DAYS,
   MAX_REPORT_NOTE_LENGTH,
@@ -58,6 +59,8 @@ import {
   MUSH_COUNTS,
   MUSH_SEAT_MARGIN,
   type PostSetupRequest,
+  PROJECT_IDS,
+  type ProjectId,
   PUBLIC_ID,
   type PublicProfile,
   type PostSetupResponse,
@@ -65,6 +68,7 @@ import {
   type DoubleMushOddsResponse,
   type ReplayIndex,
   REPORT_REASONS,
+  RESEARCH_IDS,
   type ReportSeatsResponse,
   type SetupListResponse,
   type SetupLookupResponse,
@@ -82,6 +86,7 @@ import {
   type StaffShipsResponse,
   type SubmitReportRequest,
   type SubmitReportResponse,
+  TITLE_IDS,
 } from "@mush2/shared";
 import * as z from "zod";
 
@@ -630,6 +635,24 @@ export const ReplayIndexSchema = named(
         to: z.int(),
       }),
     ),
+    moments: z
+      .array(
+        z.object({
+          kind: z.enum(KEY_MOMENT_KINDS),
+          cycle: z.int(),
+          public: z.literal(true).optional().meta({ description: "Everyone could know of it, so a room's public view shows it too." }),
+          knownBy: z.array(z.string()).meta({ description: "The seats who knew of it when it happened." }),
+          character: CharacterIdSchema.optional(),
+          title: z.enum(TITLE_IDS).optional(),
+          project: z.enum(PROJECT_IDS as [ProjectId, ...ProjectId[]]).optional(),
+          research: z.enum(RESEARCH_IDS).optional(),
+          destination: z.enum(["sol", "eden"]).optional(),
+          input: z.int().optional().meta({ description: "The replay step it happened in; -1 is the launch." }),
+          at: z.int().optional(),
+        }),
+      )
+      .optional()
+      .meta({ description: "The game's key moments, in order. Missing for a game from before they were kept." }),
   }),
 );
 

@@ -136,6 +136,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
     note: "Explicit ship-wide gameplay statistics (#564, #566): stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === \"ended\"` (stats.test.ts).",
   },
   humansLeft: { reach: "never", test: "leaks.test.ts", note: "Who was chosen, converted, cured or killed (#912): never sent while playing; revealed as `PlayerView.humansLeft` once `phase === \"ended\"`, unless staff retired the ship (humansLeft.test.ts)." },
+  keyMoments: { reach: "never", test: "leaks.test.ts", note: "The replay timeline's moments (#913), conversions among them: in no view, live or ended, nor the full view; only in the finished game's replay index (moments.test.ts)." },
   now: { reach: "never", test: "leaks.test.ts", note: "The rules' clock; offers' expiry times reach their owner only." },
 };
 

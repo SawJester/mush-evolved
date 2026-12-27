@@ -41,6 +41,7 @@ async function main(): Promise<number> {
   // Through Vite: plain Node refuses the shared package's JSON imports.
   const { module } = await runnerImport<typeof import("./fakeGame.ts")>(join(import.meta.dirname, "fakeGame.ts"), { logLevel: "silent" });
   const views = module.fakeViews();
+  const replay = module.fakeReplay();
   // A browser for each page: headless Chromium draws WebGL on the CPU in one process per browser, so pages sharing one wait.
   const browsers = await Promise.all(Array.from({ length: Math.min(PAGES, jobs.length) }, () => chromium.launch()));
   const lines: string[][] = jobs.map(() => []);
@@ -52,7 +53,7 @@ async function main(): Promise<number> {
         const { name, size } = jobs[at]!;
         const shot = values.shots ? join(SHOTS, `${name}-${size}.png`) : undefined;
         try {
-          const problems = await checkScreen(browser, web.url, views, name, size, shot);
+          const problems = await checkScreen(browser, web.url, views, name, size, shot, replay);
           lines[at] = problems.map((p) => `${name} (${size}): ${p.element} ${p.detail}`);
         } catch (e) {
           lines[at] = [`${name} (${size}): could not be opened: ${(e as Error).message.split("\n").slice(0, 3).join(" ")}`];

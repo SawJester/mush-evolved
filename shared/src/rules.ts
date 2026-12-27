@@ -34,6 +34,7 @@ import { itemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters } from "./charges.ts";
 import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, recordSkillOdds, rollRefill, restApBonus, mpGain, cycleChanged, dailyMoraleLoss, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds } from "./modifiers.ts";
 import { recordHumansMoment } from "./humansLeft.ts";
+import { recordRoleMoment } from "./moments.ts";
 import { convert } from "./infection.ts";
 import { isComatose, isHungry, removeStatus } from "./statuses.ts";
 import { coupCycle } from "./coup.ts";
@@ -261,7 +262,10 @@ export function setRoleCheat(state: GameState, playerId: PlayerId, role: RoleChe
   const p = findPlayer(next, playerId)!;
   if (role === "mush" && p.role === "human") convert(next, p);
   else if (role === "human") {
-    if (p.role === "mush" && p.alive) recordHumansMoment(next, p, "cured");
+    if (p.role === "mush" && p.alive) {
+      recordHumansMoment(next, p, "cured");
+      recordRoleMoment(next, p, "cured");
+    }
     makeHuman(p, next.cycle);
   }
   updateMaxValues(next, p); // a role change changes which diseases the cap folds count (#267)

@@ -5,7 +5,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
-import { type ChannelId, characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
+import { type ChannelId, characterGivenName, dayOf, type KeyMoment, type KeyMomentKind, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, TAB_ICONS, UNCHECK_ICON } from "../art/assets.ts";
@@ -29,6 +29,11 @@ import {
   glideAt,
   inWindow,
   minWindow,
+  type MomentStop,
+  type Notch,
+  notches,
+  notchGroup,
+  notchStep,
   panWindow,
   seqAtTime,
   type Span,
@@ -60,6 +65,8 @@ export interface TransportProps {
   go: (key: Exclude<TransportKey, "playPause">) => void;
   /** The current cycle's pips on the timeline: its marks, or with a filter on, its matching steps. */
   pips: readonly Pip[];
+  /** The key moments shown (#913), over the whole game. */
+  moments: readonly MomentStop[];
   /** "Only this player" (#653) or "Only this room" (#654). */
   only: boolean;
   onOnly: (only: boolean) => void;
@@ -111,6 +118,7 @@ export function Transport(props: TransportProps) {
             ? t(($) => $.replay.pipsChannel)
             : t(($) => $.replay.pips)
       }
+      moments={props.moments}
       position={replay.position}
       stale={replay.stale}
       clock={props.clock}
@@ -153,11 +161,11 @@ export function Transport(props: TransportProps) {
         <>
           <div className="replay-row replay-timeline">{timeline}</div>
           <div className="replay-row">
-            {stepButton("eventBack", "⇤")}
+            {stepButton("momentBack", "⇤")}
             {stepButton("stepBack", "◀")}
             {play}
             {stepButton("stepForward", "▶")}
-            {stepButton("eventForward", "⇥")}
+            {stepButton("momentForward", "⇥")}
             <SpeedSelect speed={props.speed} onSpeed={props.onSpeed} />
             <label className="replay-skip">
               <input type="checkbox" checked={props.skip} onChange={(e) => props.onSkip(e.target.checked)} />
@@ -194,6 +202,7 @@ interface TimelineProps {
   pips: readonly Pip[];
   /** What the pips are, for a screen reader. */
   pipsLabel: string;
+  moments: readonly MomentStop[];
   position: number;
   /** The clock is still an earlier position's: this one's cycle is loading. */
   stale: boolean;
@@ -233,6 +242,11 @@ const WHEEL_ZOOM = 0.004;
 /** The most one wheel event counts for, in px (Firefox may send whole pages). */
 const WHEEL_MAX = 200;
 
+/** How far a press on a notch may wander and still select it, in px. */
+const PRESS_SLOP = 5;
+/** A click this soon after a press on a notch ended belongs to that press. */
+const CLICK_AFTER_MS = 100;
+
 /** Two fingers on the timeline: the range when they landed, their middle (a fraction of the track) and how far apart. */
 interface Pinch {
   view: Span;
@@ -246,7 +260,7 @@ interface Pinch {
  * seeks to the last input at the thumb's time; over a cycle not loaded yet it seeks to the cycle's start (the page dims
  * the stage) and, once that loads, on to the time. The range follows the thumb whenever the position changes.
  */
-function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock, cyclesPerDay, seek }: TimelineProps) {
+function Timeline({ span, index, chunks, pips, pipsLabel, moments, position, stale, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
   const shown = useGlide(clock);
@@ -263,6 +277,8 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
     latest.current = next;
     setView(next);
   };
+  // The step a notch was last selected for: its text stays up while the replay is there, as a finger can't hover.
+  const [told, setTold] = useState<number | null>(null);
   const days = useMemo(() => dayStarts(index, { cyclesPerDay }), [index, cyclesPerDay]);
   const track = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLDivElement>(null);
@@ -396,7 +412,14 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
     const s = spread();
     pinch.current = s && { ...s, view: latest.current };
   };
+  // A press on a notch (#913) goes to its step on release. Until it moves it seeks nowhere; once it does it is a drag
+  // like any other, and a second finger makes it a pinch. A notch is named by its first step: playback moving the range
+  // changes its place in the list.
+  const press = useRef<{ notch: number; x: number; y: number; moved: boolean } | null>(null);
+  const released = useRef(Number.NEGATIVE_INFINITY);
   const onPointerDown = (e: PointerEvent) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-notch]") : null;
+    press.current = button && e.button === 0 && fingers.current.size === 0 ? { notch: Number(button.dataset["notch"]), x: e.clientX, y: e.clientY, moved: false } : null;
     if (e.isPrimary || fingers.current.size === 0) {
       fingers.current.clear();
       pinch.current = null;
@@ -416,6 +439,8 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
     anchor();
   };
   const onPointerMove = (e: PointerEvent) => {
+    const pressed = press.current;
+    if (pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > PRESS_SLOP) pressed.moved = true;
     if (!fingers.current.has(e.pointerId)) return;
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const from = pinch.current;
@@ -423,6 +448,12 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
     if (from && to) show(zoomWindow(from.view, span, from.apart / to.apart, from.middle, to.middle));
   };
   const onPointerEnd = (e: PointerEvent) => {
+    const pressed = press.current;
+    press.current = null;
+    if (pressed) {
+      released.current = e.timeStamp;
+      if (!pressed.moved && e.type === "pointerup") pick(pressed.notch);
+    }
     if (fingers.current.delete(e.pointerId)) anchor();
   };
 
@@ -440,7 +471,7 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
   };
   const onChange = (value: number, reason: string) => {
     if (reason !== "drag" && reason !== "track-press") return moveTo(value);
-    if (pinched.current) return;
+    if (pinched.current || (press.current && !press.current.moved)) return;
     dragTo(value);
     setPull(reason === "drag" ? edgePull((value - view.start) / length) : 0);
   };
@@ -448,6 +479,17 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
   const visible = inWindow(view, at);
   const zoomBy = (factor: number) => show(zoomWindow(view, span, factor, visible ? (at - view.start) / length : 0.5));
   const labels = useMemo(() => fitLabels(days, view, size.width, size.label, LABEL_GAP), [days, view, size]);
+  const marks = useMemo(() => notches(moments, view, size.width), [moments, view, size.width]);
+  const pick = (step: number) => {
+    const notch = marks.find((n) => n.stops.some((s) => s.step === step));
+    if (!notch) return;
+    const to = notchStep(notch, position);
+    setDrag(null);
+    setPending(null);
+    setHeld(null);
+    setTold(to);
+    if (to !== position) seek(to);
+  };
   const cycles = useMemo(() => cycleNotches(index, days, view, size.width), [index, days, view, size.width]);
   return (
     <>
@@ -485,6 +527,16 @@ function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock
               {t(($) => $.replay.day, { day: days.at(-1)?.day ?? 1 })}
             </span>
             <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} view={view} />
+            <Moments
+              notches={marks}
+              view={view}
+              cyclesPerDay={cyclesPerDay}
+              told={told === position && drag === null ? position : null}
+              onPick={(step, time) => {
+                // The browser's own click after a press the pointer handlers already dealt with.
+                if (time - released.current > CLICK_AFTER_MS) pick(step);
+              }}
+            />
             <Slider.Thumb
               className="replay-scrubber-thumb"
               data-out={visible ? undefined : ""}
@@ -537,6 +589,126 @@ function Pips({ index, chunks, pips: list, label, chunk, view }: { index: Replay
         );
       })}
     </ul>
+  );
+}
+
+/** The most lines a notch's tooltip lists; the rest are counted. */
+const TIP_LINES = 6;
+
+/** The moments told together, by who they happened to. */
+const PERSON_MOMENTS = ["died", "converted", "cured"] as const;
+type PersonMoment = (typeof PERSON_MOMENTS)[number];
+type OtherMoment = Exclude<KeyMomentKind, PersonMoment>;
+const isOther = (m: KeyMoment): m is KeyMoment & { kind: OtherMoment } => !(PERSON_MOMENTS as readonly string[]).includes(m.kind);
+
+/** What happened in a step, one sentence each, people it happened to together. */
+function useMomentText() {
+  const { t, i18n } = useTranslation();
+  const names = useNames();
+  const list = useMemo(() => new Intl.ListFormat(i18n.language, { type: "conjunction" }), [i18n.language]);
+  const one = (m: KeyMoment & { kind: OtherMoment }): string => {
+    const { kind } = m;
+    const name = m.character === undefined ? "" : characterGivenName(m.character);
+    switch (kind) {
+      case "titlePassed":
+        return t(($) => $.replay.moment.titlePassed, { name, title: names.title(m.title ?? "") });
+      case "projectDone":
+        return t(($) => $.replay.moment.projectDone, { project: names.project(m.project ?? "") });
+      case "researchDone":
+        return t(($) => $.replay.moment.researchDone, { research: names.research(m.research ?? "") });
+      case "launched":
+        return m.destination === "eden" ? t(($) => $.replay.moment.launchedEden) : t(($) => $.replay.moment.launchedSol);
+      case "expeditionLost":
+        return m.character === undefined ? t(($) => $.replay.moment.icarusLost) : t(($) => $.replay.moment.crewLost, { name });
+      default:
+        return t(($) => $.replay.moment[kind]);
+    }
+  };
+  return ({ moments }: MomentStop): string[] => {
+    const people = PERSON_MOMENTS.flatMap((kind) => {
+      const who = moments.filter((m) => m.kind === kind).flatMap((m) => (m.character ? [characterGivenName(m.character)] : []));
+      return who.length ? [t(($) => $.gameOver.humansLeft[kind], { names: list.format(who) })] : [];
+    });
+    return [...people, ...moments.filter(isOther).map(one)];
+  };
+}
+
+/** Each group's shape, in a 10 by 10 box: told apart without the colours. */
+const MOMENT_SHAPES: Readonly<Record<ReturnType<typeof notchGroup>, string>> = {
+  crew: "M5 0.5A4.5 4.5 0 1 0 5 9.5A4.5 4.5 0 1 0 5 0.5Z",
+  travel: "M1 0.5L9.5 5L1 9.5Z",
+  danger: "M5 0L10 5L5 10L0 5Z",
+  achievement: "M5 0L6.5 3.4L10 3.8L7.4 6.2L8.1 10L5 8.1L1.9 10L2.6 6.2L0 3.8L3.5 3.4Z",
+  power: "M1 1H9V9H1Z",
+  mixed: "M3.5 0H6.5V3.5H10V6.5H6.5V10H3.5V6.5H0V3.5H3.5Z",
+};
+
+/**
+ * The key moments on the timeline (#913), over the whole game: a list of buttons above the track. A notch shows its
+ * group's shape, or for several steps their number. A press goes through the slider's own handlers (`Timeline`), so a
+ * drag or pinch may start on one; `onPick` gets the keyboard's and a screen reader's clicks.
+ */
+function Moments({ notches: list, view, cyclesPerDay, told, onPick }: { notches: readonly Notch[]; view: Span; cyclesPerDay: number; told: number | null; onPick: (step: number, time: number) => void }) {
+  const { t } = useTranslation();
+  const text = useMomentText();
+  // The first step of the notch under the mouse or with the focus.
+  const [active, setActive] = useState<number | null>(null);
+  if (!list.length) return null;
+  const line = (stop: MomentStop) => {
+    const { day, cycleOfDay } = dayOf({ cycle: stop.moments[0]!.cycle, config: { cyclesPerDay } });
+    return { when: t(($) => $.replay.dayCycle, { day, cycle: cycleOfDay }), what: text(stop) };
+  };
+  const holding = (step: number | null) => list.find((n) => n.stops.some((s) => s.step === step));
+  const shown = holding(active) ?? holding(told);
+  const left = shown && percentAt(view, shown.at);
+  const lines = shown?.stops.flatMap((s) => {
+    const { when, what } = line(s);
+    return what.map((w, i) => ({ key: `${s.step}-${i}`, when, what: w }));
+  });
+  return (
+    <>
+      <ol className="replay-moments" aria-label={t(($) => $.replay.moments)}>
+        {list.map((n) => {
+          const group = notchGroup(n);
+          const first = n.stops[0]!.step;
+          return (
+            <li key={first} style={{ left: percentAt(view, n.at) }}>
+              <button
+                type="button"
+                className="replay-moment"
+                data-notch={first}
+                data-group={group}
+                aria-label={n.stops.map((s) => `${line(s).when}. ${line(s).what.join(" ")}`).join(" ")}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setActive(first)}
+                onPointerLeave={() => setActive(null)}
+                onFocus={() => setActive(first)}
+                onBlur={() => setActive(null)}
+                onClick={(e) => onPick(first, e.timeStamp)}
+              >
+                {n.stops.length > 1 ? (
+                  <span className="replay-moment-count">{n.stops.length}</span>
+                ) : (
+                  <svg viewBox="0 0 10 10" aria-hidden="true">
+                    <path d={MOMENT_SHAPES[group]} />
+                  </svg>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {lines && (
+        // Slid along like the drag's tip, so it never runs off either end. The buttons' own names say this to a screen reader.
+        <span className="tooltip replay-moment-tip" style={{ left, transform: `translateX(-${left})` }} aria-hidden="true">
+          {lines.slice(0, TIP_LINES).map((l) => (
+            <span key={l.key}>
+              <strong>{l.when}</strong> {l.what}
+            </span>
+          ))}
+          {lines.length > TIP_LINES && <span>{t(($) => $.replay.momentsMore, { count: lines.length - TIP_LINES })}</span>}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -700,11 +872,11 @@ function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps)
   );
 }
 
-/** The phone strip's overflow: events, cycles, All-seeing, skip, only this player and speed. */
+/** The phone strip's overflow: moments, cycles, All-seeing, skip, only this player and speed. */
 function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onOnly, allSeeing, onPerspective }: TransportProps) {
   const { t } = useTranslation();
   const target = perspectiveTarget(replay);
-  const item = (key: "eventBack" | "eventForward" | "cycleBack" | "cycleForward") => (
+  const item = (key: "momentBack" | "momentForward" | "cycleBack" | "cycleForward") => (
     <Menu.Item render={<button type="button" />} nativeButton disabled={targets[key] === null} onClick={() => go(key)}>
       {t(($) => $.replay[key])}
     </Menu.Item>
@@ -717,8 +889,8 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" side="top" className="menu-positioner">
           <Menu.Popup className="menu-popup replay-menu">
-            {item("eventBack")}
-            {item("eventForward")}
+            {item("momentBack")}
+            {item("momentForward")}
             {item("cycleBack")}
             {item("cycleForward")}
             {target && (
