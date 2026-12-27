@@ -1,7 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import type { PlayerView, RelayTargetView, ResearchBatchView, RoomId } from "@mush2/shared";
 import type { TFunction } from "i18next";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { ArtImg } from "../art/ArtImg.tsx";
@@ -39,18 +38,17 @@ export function openSessionShare(target: RelayTargetView | undefined): number {
 }
 
 /**
- * Under a target's progress bar: its tokens (who made each and what it is worth now, as a floppy-disk chip with their
+ * A target's tokens (who made each and what it is worth now, as a floppy-disk chip with their
  * bust that opens its details), in the order they were made. A research shows only its pending samples as chips, and
- * each verified batch as one chip that opens its details (#722). `lead` (the Progress button) starts the chips' row, and
- * shows even with no target. A NERON project (#831) shows each ended session as one chip and its open session's tokens
- * as the rest, then whether your session is paused, what the session holds back, and the contributions still waiting for
- * someone in the Nexus. Only the view's own numbers; nothing is computed here.
+ * each verified batch as one chip that opens its details (#722). The chips stay on one line, which scrolls sideways. A NERON project (#831) shows each ended session as one chip and its open session's tokens
+ * as the rest, then whether your session is paused, what the session holds back, and an older game's contributions still
+ * waiting for the project's next session. Only the view's own numbers; nothing is computed here.
  * `chipsOnly` leaves the two lines out, for a project tile's panel: its tile shows them (`RelayLines`).
  */
-export function RelayDetails({ target, view, lead, chipsOnly = false }: { target: RelayTargetView | undefined; view: PlayerView; lead?: ReactNode; chipsOnly?: boolean }) {
+export function RelayDetails({ target, view, chipsOnly = false }: { target: RelayTargetView | undefined; view: PlayerView; chipsOnly?: boolean }) {
   const { t } = useTranslation();
   const names = useNames();
-  if (!target) return lead ? <div className="relay-row">{lead}</div> : null;
+  if (!target) return null;
   const characterOf = (id: string) => [view.you, ...view.players].find((p) => p.id === id)?.character;
   const who = (id: string) => {
     const character = characterOf(id);
@@ -62,7 +60,6 @@ export function RelayDetails({ target, view, lead, chipsOnly = false }: { target
   const waitingTokens = target.waitingTokens ?? [];
   const row = (
     <div className="relay-row">
-      {lead}
       {target.batches && target.batches.length > 0 && (
         <ul className="relay-batches" aria-label={isProject ? t(($) => $.relay.endedSessions) : t(($) => $.relay.batches)}>
           {target.batches.map((batch) => (
@@ -72,7 +69,7 @@ export function RelayDetails({ target, view, lead, chipsOnly = false }: { target
           ))}
         </ul>
       )}
-      {sessions.map((session) => (
+      {sessions.map((session) => session.tokens.length > 0 && (
         // At most one session per room.
         <TokenList key={session.room} label={t(($) => $.relay.sessionTokens)} tokens={session.tokens} who={who} />
       ))}
@@ -89,7 +86,9 @@ export function RelayDetails({ target, view, lead, chipsOnly = false }: { target
       {!chipsOnly && <RelayLines target={target} />}
       {waitingTokens.length > 0 && (
         <div className="relay-waiting">
-          <TokenList label={t(($) => $.relay.waitingTokens)} tokens={waitingTokens} who={who} />
+          <div className="relay-row">
+            <TokenList label={t(($) => $.relay.waitingTokens)} tokens={waitingTokens} who={who} />
+          </div>
         </div>
       )}
     </>

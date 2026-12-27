@@ -174,7 +174,7 @@ describe("RFS coma (#489)", () => {
   });
 
   it("blocks all actions and inputs except ready while comatose", () => {
-    const manual = noCharacterModifiers(testConfig({ maxAp: 99, startAp: 50, manualCycles: true, sharedSpots: true }));
+    const manual = noCharacterModifiers(testConfig({ maxAp: 99, startAp: 50, manualCycles: true }));
     const s = createGame(seats, manual, 3);
     s.players.forEach((p) => {
       p.role = p.id === "p1" ? "mush" : "human";

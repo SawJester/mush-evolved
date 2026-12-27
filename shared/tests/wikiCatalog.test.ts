@@ -135,6 +135,8 @@ const NEEDS_SITUATION: Record<string, string> = {
   "FUEL_TANK/return_fuel": "a fuel capsule carried",
   "OXYGEN_TANK/return_oxygen": "an oxygen capsule carried",
   "ICARUS_COMMAND/board_icarus": "a planet in orbit",
+  "NERON_CORE/start_project_session": "a core in the Nexus",
+  "NERON_CORE/project": "a session open",
   "NEROX_MACHINE/print_blueprint": "the daily print unused",
   "PATROL_INTERFACE/takeoff": "a docked patrol ship",
   "PATROL_COMMAND/patrol_attack": "flying, with hunters",

@@ -180,6 +180,7 @@ describe("finalTrackersView (#767)", () => {
     expect(ft.projects[firstOffered]).toBe(55);
     expect(ft.projects[secondOffered]).toBe(0);
     expect(Object.values(ft.projects)).toContain(20); // discarded project with 20% progress
+    expect(ft.discardedProjects).toEqual(Object.keys(ft.projects).filter((id) => ft.projects[id] === 20));
     expect(ft.projects[secondOffered]).not.toBe(90); // lying share ignored
 
     // PILGRED: real repair percent, not the lying 99% share.

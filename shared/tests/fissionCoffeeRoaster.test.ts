@@ -6,7 +6,7 @@ import { PILGRED_COMPLETE } from "../src/pilgred.ts";
 import { PROJECT_COMPLETE, projectStatus } from "../src/projects.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, nextCycle, noIncidents, offered, setProgress } from "./support.ts";
+import { makeSeats, mustApply, nextCycle, noIncidents, offered, setProgress, mustWork } from "./support.ts";
 
 // No incidents or hunter waves: random breakdowns or hull loss would make the schedule depend on the seed.
 const config = { ...noIncidents(DEFAULT_CONFIG), hunters: { ...DEFAULT_CONFIG.hunters, waveChance: 0 } };
@@ -215,7 +215,7 @@ describe("Fission Coffee Roaster project and coffee regeneration schedule", () =
 
       // Work on Roaster to 100%
       setProgress(s, { project: "FISSION_COFFEE_ROASTER" }, PROJECT_COMPLETE - 1);
-      s = mustApply(s, "p0", workRoaster);
+      s = mustWork(s, "p0", workRoaster);
       expect(s.projects.FISSION_COFFEE_ROASTER).toBe(PROJECT_COMPLETE);
 
       // At cycle 4, cycle 4 is not a regen cycle so it's still empty

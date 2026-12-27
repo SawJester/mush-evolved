@@ -10,20 +10,25 @@ import { deskWorkReserve, mostAdvanced, workAt } from "./work.ts";
  */
 export const BOT_PROJECT_ORDER: readonly ProjectId[] = ["FIRE_SENSOR"];
 
-/** Bots never work from an auxiliary terminal: with no session open in the Nexus it adds no progress (#830). Using sessions well is #448. */
+/** Bots never work from an auxiliary terminal: it can only join a session started in the Nexus (#830). Using sessions well is #448. */
 const CORE_ROOM: RoomId = "NEXUS_ROOM";
 
-/** The first offered project in `BOT_PROJECT_ORDER`, else the most advanced one. */
+/**
+ * Work on the open session's project; with none open, start one on the first offered project in `BOT_PROJECT_ORDER`, else
+ * on the most advanced one.
+ */
 export function pickProject(view: PlayerView): ActionOption | undefined {
+  const work = view.actions.find((o) => o.action.type === "project");
+  if (work) return work;
   for (const id of BOT_PROJECT_ORDER) {
-    const option = view.actions.find((o) => o.action.type === "project" && o.action.project === id);
+    const option = view.actions.find((o) => o.action.type === "start_project_session" && o.action.project === id);
     if (option) return option;
   }
-  return mostAdvanced(view, "project", (a) => view.projects[a.project] ?? 0);
+  return mostAdvanced(view, "start_project_session", (a) => view.projects[a.project] ?? 0);
 }
 
 /**
- * Work on a NERON project at the core: those in `BOT_PROJECT_ORDER` first, then the most advanced. Designer and Computer points make a round free. Refuses
+ * Work on a NERON project at the core, the open session's, or start a session: those in `BOT_PROJECT_ORDER` first, then the most advanced. Designer and Computer points make a round free. Refuses
  * dirty players, like research; `assumeClean` asks as if the bot were clean (for the shower goal).
  */
 export function projectOptions(view: PlayerView, memory: BotMemory, assumeClean = false): Goal[] {
@@ -35,7 +40,7 @@ export function projectOptions(view: PlayerView, memory: BotMemory, assumeClean 
   if (memory.ended.has(`project:${CORE_ROOM}`)) return [];
   if (view.you.room === CORE_ROOM && pickProject(view) === undefined) return [];
   if (!canAfford(view, CORE_ROOM, cost, deskWorkReserve(view, memory), memory)) return [];
-  return [workAt("project", CORE_ROOM, `Work on NERON projects at a terminal ${where(view, CORE_ROOM)}, Fire Detector first, then the most advanced`, pickProject, deskWorkReserve)];
+  return [workAt("project", CORE_ROOM, `Work on NERON projects at a terminal ${where(view, CORE_ROOM)}: the open session's, or start one, Fire Detector first, then the most advanced`, pickProject, deskWorkReserve)];
 }
 
 export const project: GoalDef = { id: "project", priority: 50, options: (view, memory) => projectOptions(view, memory) };

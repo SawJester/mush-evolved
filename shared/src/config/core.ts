@@ -25,8 +25,6 @@ export const CORE_CONFIG = {
   manualCycles: false,
   cheatRoom: false,
   instantExpeditions: false,
-  // Owner, 2026-10-20 (#17, #21): on by default; a setup can turn it off (#231).
-  sharedSpots: true,
   setupId: null,
   moralePerDay: 2,
   // Owner, 2026-12-01: picking a skill that grants points each day grants double its daily amount at once (`skillPicked`).

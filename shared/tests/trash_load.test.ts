@@ -7,7 +7,7 @@ import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts
 import { createGame } from "../src/rules.ts";
 import { SKILL_BOOK_WEIGHTS } from "../src/skills.ts";
 import type { GameState, ItemState } from "../src/types.ts";
-import { clone, makeSeats, mustApply, setProgress } from "./support.ts";
+import { clone, makeSeats, mustApply, setProgress, mustWork } from "./support.ts";
 
 // Scrap heap (TRASH_LOAD; owner, 2026-11-16): completing it spawns one item from each pool across the storage rooms in shuffled order.
 const work = { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: "TRASH_LOAD" } as const;
@@ -38,7 +38,7 @@ describe("Scrap heap project (TRASH_LOAD)", () => {
 
   it("spawns one item per pool across the storage rooms in wrapped shuffled order when completed", () => {
     const s = ship();
-    const done = mustApply(s, "p0", work);
+    const done = mustWork(s, "p0", work);
     const added = addedItems(s, done);
     expect(added).toHaveLength(7);
 
@@ -75,7 +75,7 @@ describe("Scrap heap project (TRASH_LOAD)", () => {
 
   it("spawns none before it is complete", () => {
     const s = ship(0);
-    const after = mustApply(s, "p0", work);
+    const after = mustWork(s, "p0", work);
     expect(addedItems(s, after)).toHaveLength(0);
   });
 
@@ -85,7 +85,7 @@ describe("Scrap heap project (TRASH_LOAD)", () => {
     const firstRooms = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
       const s = ship(PROJECT_COMPLETE - 1, seed);
-      const done = mustApply(s, "p0", work);
+      const done = mustWork(s, "p0", work);
       const added = addedItems(s, done);
       firstRooms.add(added[0]!.at.id);
       blueprints.add(added[3]!.builds!);

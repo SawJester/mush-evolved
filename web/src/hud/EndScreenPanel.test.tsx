@@ -75,6 +75,7 @@ describe("EndScreen post-game final trackers (#767)", () => {
     finalTrackers: {
       research: { MYCOSCAN: RESEARCH_COMPLETE, ANTI_MUSH_SERUM: 35 },
       projects: { PLASMA_SHIELD: PROJECT_COMPLETE, FIRE_SENSOR: 40 },
+      discardedProjects: [],
       plants: [
         {
           species: "fruit_banana",

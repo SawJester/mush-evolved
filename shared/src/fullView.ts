@@ -58,12 +58,13 @@ export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatSta
 /**
  * `full` as a game state for a view function (`viewFor`, `readableFrom`): a shallow copy without `starts`, whose `rng`
  * throws when read (after calling `onRngRead`), since no view may depend on the RNG the full view leaves out.
+ * It is not enumerable, so a view may still copy the state (`{ ...state, players }`): the copy has no `rng`.
  */
 export function stateOfFull(full: Readonly<FullView>, onRngRead?: () => void): GameState {
   const { starts: _starts, ...rest } = full;
   const state = { ...rest } as GameState;
   Object.defineProperty(state, "rng", {
-    enumerable: true,
+    enumerable: false,
     get: () => {
       onRngRead?.();
       throw new Error("A view read the RNG, which the full view leaves out");

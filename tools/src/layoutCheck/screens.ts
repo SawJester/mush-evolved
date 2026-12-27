@@ -10,9 +10,11 @@ export const THREAD_NAME = "Filler thread with quite a long name";
 export const CHANNEL_NAME = "Filler channel name";
 /** The terminal the terminal screen opens, in the room the made-up game is in. */
 const TERMINAL = "Research lab";
+/** NERON's core, in the Nexus. */
+const CORE = "NERON's core";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead" | "watchman" | "watching";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 
@@ -34,6 +36,17 @@ export interface Screen {
 
 const stay = async () => {};
 
+/** The window of the room's terminal called `name`. */
+const terminal = (name: string, seat: Seat = "human"): Screen => ({
+  seat,
+  open: async (page, size) => {
+    await selectInRoom(page, "equipment", name);
+    const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
+    await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
+    await page.locator(".terminal-popup").waitFor();
+  },
+});
+
 async function panel(page: Page, size: Size, name: "Inspect" | "iTrackie"): Promise<void> {
   if (size === "phone") await page.locator(".bottom-nav").getByRole("button", { name: new RegExp(name) }).click();
 }
@@ -44,6 +57,17 @@ const tab = (name: string, seat: Seat = "human", then: (page: Page) => Promise<v
     await panel(page, size, "iTrackie");
     await page.locator(".itrackie-tabs").getByRole("tab", { name: new RegExp(`^${name}`) }).click();
     await then(page);
+  },
+});
+
+/** The tracker panel on one feature's tab, once `ready` is on it. */
+const tracker = (name: string, ready: string): Screen => ({
+  seat: "human",
+  open: async (page) => {
+    await page.getByRole("button", { name: /^Trackers/ }).filter({ visible: true }).first().click();
+    await page.locator(".trackers-card").waitFor();
+    await page.getByRole("tab", { name: new RegExp(`^${name}`) }).filter({ visible: true }).click();
+    await page.locator(`.trackers-card ${ready}`).waitFor();
   },
 });
 
@@ -76,6 +100,8 @@ export const SCREENS: Record<string, Screen> = {
     },
   },
   room: { seat: "human", open: stay },
+  // The post-game page, its graph of humans left (#912) with a point's text showing.
+  "end-screen": { seat: "ended", open: (page) => page.locator(".humans-point").nth(5).focus() },
   inventory: {
     seat: "human",
     open: async (page) => {
@@ -112,15 +138,13 @@ export const SCREENS: Record<string, Screen> = {
   "tab-search": tab("Search"),
   thread: tab("Threads", "human", row(THREAD_NAME)),
   "private-channel": tab("Private", "human", row(CHANNEL_NAME)),
-  terminal: {
-    seat: "human",
-    open: async (page, size) => {
-      await selectInRoom(page, "equipment", TERMINAL);
-      const actions = page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions");
-      await actions.getByRole("button", { name: /^Access/ }).click({ clickCount: 2 }); // actions take a double press
-      await page.locator(".terminal-popup").waitFor();
-    },
-  },
+  terminal: terminal(TERMINAL),
+  // NERON's core with no project session open, then with one that has contributions.
+  "terminal-projects": terminal(CORE, "projects"),
+  "terminal-session": terminal(CORE, "session"),
+  "tracker-comms": tracker("Comms", ".rebel-bases"),
+  "tracker-research": tracker("Research", ".signal-groups"),
+  "tracker-neron": tracker("NERON", ".signal-groups"),
   settings: {
     seat: "human",
     open: async (page, size) => {
@@ -148,5 +172,6 @@ export interface Exception {
 export const EXCEPTIONS: readonly Exception[] = [
   { kind: "overlap", selector: ".item-tile", other: ".status-icon", reason: "An item's marks (Heavy, Broken) are badges on its tile, each with its own tooltip." },
   { kind: "overlap", selector: ".unread-bar", reason: "The new messages bar floats over the top of the feed, which scrolls under it." },
+  { kind: "overlap", selector: ".end-screen *", other: ":not(.end-screen *)", reason: "The post-game page covers the whole room view, which stays mounted underneath (your ID card)." },
   { kind: "cut", selector: ".overhead-name", reason: "Names over heads move with the room, which the camera shows only part of." },
 ];

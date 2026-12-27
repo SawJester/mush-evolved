@@ -184,11 +184,14 @@ describe("Space Tactics", () => {
     expect(s.hunters.points).toBe(plain.hunters.points);
     expect(s.chat.findLast((m) => m.channel === "announcements" && m.system?.key === "hunterWave")).toMatchObject({ from: null, system: { key: "hunterWave", params: { count: s.hunters.list.length } } });
     expect(full).toBeGreaterThanOrEqual(4);
+    // Only the holder is told (#868).
+    expect(s.log.filter((e) => e.key === "spaceTacticsWorked").map((e) => e.visibleTo)).toEqual([["p2"]]);
   });
 
   it("does nothing when the roll fails, with no holder, or once the holder is dead", () => {
     const full = waves(false, 1).hunters.list.length;
     expect(waves(true, 0).hunters.list).toHaveLength(full);
+    expect(waves(true, 0).log.some((e) => e.key === "spaceTacticsWorked")).toBe(false);
     expect(waves(false, 1).hunters.list).toHaveLength(full);
     // A dead crew member thins the wave by itself (#241), so the dead holder is weighed against the same crew.
     expect(waves(true, 1, false).hunters.list).toHaveLength(waves(false, 1, false).hunters.list.length);

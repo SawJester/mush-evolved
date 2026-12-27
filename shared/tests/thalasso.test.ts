@@ -5,7 +5,7 @@ import { addDisease } from "../src/diseases.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, player, setProgress, testConfig } from "./support.ts";
+import { makeSeats, mustApply, player, setProgress, testConfig, mustWork } from "./support.ts";
 
 const config = testConfig({ maxAp: 99, startAp: 10, shower: { injuryChance: 0 } });
 const shower: Action = { type: "shower", equipment: "BEDROOM_A:SHOWER" };
@@ -185,7 +185,7 @@ describe("Thalasso (THALASSO)", () => {
     s.projectDeck = ["THALASSO", ...s.projectDeck.filter((id) => id !== "THALASSO")];
     setProgress(s, { project: "THALASSO" }, PROJECT_COMPLETE - 1);
 
-    const done = mustApply(s, "p1", workCore("THALASSO"));
+    const done = mustWork(s, "p1", workCore("THALASSO"));
     expect(done.projects.THALASSO).toBe(PROJECT_COMPLETE);
 
     const commsGame = game();

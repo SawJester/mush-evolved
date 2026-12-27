@@ -29,6 +29,7 @@ import { callNextRebel } from "./comms.ts";
 import { contaminateAtSelection } from "./infection.ts";
 import { rollAtSelection } from "./lostAnalysis.ts";
 import { recordSelection } from "./theList.ts";
+import { startHumansLeft } from "./humansLeft.ts";
 import { startHunters } from "./hunters.ts";
 import { rollShuffle, streamFor } from "./rng.ts";
 import { catArrival } from "./schrodinger.ts";
@@ -71,6 +72,7 @@ export function joinShip(state: GameState, seat: Seat, doubled?: readonly Player
     updateMaxValues(next, player); // `newPlayer` stores the configured caps; fold in starting skills and modifiers (#267)
     startLogSeen(next, player);
     for (const item of [...startInventory(next.config, seat.id), ...catArrival(next.config, seat.character, seat.id)]) next.items.push({ id: newItemId(next), ...item });
+    logPublic(next, player.room, "crewAwoke", { name: player.character }); // NEW_CREW_MEMBER (#869); a takeover has its own line
   }
   if (claimedPlayers(next).length >= rules.seats) selectMush(next, doubled);
   return { ok: true, state: next };
@@ -130,7 +132,7 @@ function vacate(state: GameState, body: PlayerState, inactiveFrom: number): void
   body.queue = [];
   body.unclaimed = true;
   // A super inactive player kicked for inactivity (#714) stays super inactive.
-  goInactive(body, body.inactivity ?? "inactive", inactiveFrom);
+  goInactive(state, body, body.inactivity ?? "inactive", inactiveFrom);
   logPublic(state, body.room, "leftShip", { name: body.character });
 }
 
@@ -254,6 +256,7 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
     p.convertedNotice = true; // the pop-up with their goal (web hud/ConvertedDialog.tsx)
     logPrivate(state, p.id, "chosenMush");
   }
+  startHumansLeft(state);
   // Its own stream, derived from the current one without moving it, so later rolls stay where they were.
   contaminateAtSelection(state, { rng: streamFor(state.rng, "starting-contamination") });
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "mushChosen" } });

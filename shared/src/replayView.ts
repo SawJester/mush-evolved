@@ -44,8 +44,10 @@ import { emptyResources } from "./resources.ts";
 import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
+import { retiredProjects } from "./projectEffects.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
+import { humansLeftView } from "./humansLeft.ts";
 import { shipView } from "./ship.ts";
 import { otherPlayerView, placePeople, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
@@ -429,6 +431,7 @@ export function roomViewFor(
       ending: state.ending,
       crew: crewRevealView(state),
       shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
+      humansLeft: humansLeftView(state),
       rooms: state.config.rooms,
       inventory: [],
       inventorySlots: 0,
@@ -463,7 +466,7 @@ export function roomViewFor(
       hunters: huntersView(state, false),
       research: Object.fromEntries(Object.entries(state.research).filter(([, p]) => p >= RESEARCH_COMPLETE)),
       projects: Object.fromEntries(Object.entries(state.projects).filter(([, p]) => p >= PROJECT_COMPLETE)),
-      discardedProjects: [],
+      discardedProjects: retiredProjects(state),
       pilgred: null,
       relay: { research: {}, projects: {}, pilgred: null },
       yourTokens: { research: {}, pilgred: 0 },
@@ -783,7 +786,9 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
               p.spot.kind === "cell" &&
               prevP.spot.sitting === true &&
               !p.spot.sitting);
-          if (!stoodUpOnReady) {
+          // Something took them away from a terminal (`leaveTerminal`): not their doing. Closing its window is a `walk`, which leaves `now`.
+          const tookSeat = now !== prevNow && prevP.spot?.kind === "occupancy" && p.spot.kind === "cell";
+          if (!stoodUpOnReady && !tookSeat) {
             if (p.pushedBy !== undefined) {
               seats.add(preMind(p.pushedBy));
               if (p.alive) rooms.add(p.room);
@@ -914,7 +919,6 @@ export function roomPublicStep(
   for (const p of prior.players ?? []) prevById.set(p.id, p);
   const now = view.now ?? 0;
   const prevNow = prior.now ?? 0;
-  const sharedSpots = view.config?.sharedSpots !== false;
   const busyCandidates: PlayerId[] = [];
 
   for (const p of viewPlayers) {
@@ -934,7 +938,6 @@ export function roomPublicStep(
 
     // Visible walk in this room (covert door-listening spots are omitted in room-public view).
     if (
-      sharedSpots &&
       p.alive &&
       p.spot !== undefined &&
       p.spot.kind !== "door" &&

@@ -766,6 +766,7 @@ describe("actions from a client", () => {
     research: [{ type: "research", equipment: "e1", research: "r1" }],
     spoil_research: [{ type: "spoil_research", equipment: "e1", research: "r1" }],
     contaminate: [{ type: "contaminate", equipment: "e1", research: "r1" }],
+    start_project_session: [{ type: "start_project_session", equipment: "e1", project: "p1" }],
     project: [{ type: "project", equipment: "e1", project: "p1" }],
     repair_pilgred: [{ type: "repair_pilgred", equipment: "e1" }],
     return_to_sol: [{ type: "return_to_sol", equipment: "e1" }],

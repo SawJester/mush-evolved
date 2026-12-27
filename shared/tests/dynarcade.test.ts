@@ -5,7 +5,7 @@ import { DYNARCADE_EQUIPMENT } from "../src/equipment.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { costOf, makeSeats, mustApply, offered, option, player, setProgress } from "./support.ts";
+import { costOf, makeSeats, mustApply, offered, option, player, setProgress, mustWork } from "./support.ts";
 
 const BAY = "SPACESHIP_BAY_AA";
 const DYNARCADE_ID = `${BAY}:${DYNARCADE_EQUIPMENT}`;
@@ -24,7 +24,7 @@ function ship(progress = PROJECT_COMPLETE - 1): GameState {
 function builtShip(seed = 7): GameState {
   const s = ship(PROJECT_COMPLETE - 1);
   s.rng = seed;
-  return mustApply(s, "p0", work);
+  return mustWork(s, "p0", work);
 }
 
 describe("Dynarcade project (CALL_OF_DIRTY)", () => {
@@ -42,7 +42,7 @@ describe("Dynarcade project (CALL_OF_DIRTY)", () => {
     expect(offered(s, "p1")).not.toContainEqual(play);
     expect(applyAction(s, "p1", play)).toEqual({ ok: false, error: "illegal_action" });
 
-    const partial = mustApply(s, "p0", work);
+    const partial = mustWork(s, "p0", work);
     expect(partial.equipment[BAY]!.some((e) => e.type === DYNARCADE_EQUIPMENT)).toBe(false);
 
     const done = builtShip();

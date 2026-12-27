@@ -14,6 +14,7 @@ export const ACTION_NAME_KEYS = {
   research: "actions.research",
   spoil_research: "actions.spoilResearch",
   contaminate: "actions.contaminate",
+  start_project_session: "actions.startProjectSession",
   project: "actions.project",
   repair_pilgred: "actions.repairPilgred",
   return_to_sol: "actions.returnToSol",

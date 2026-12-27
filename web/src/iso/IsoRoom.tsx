@@ -124,6 +124,8 @@ interface Wish extends Omit<CellWish, "sits"> {
   notOn?: { x: number; y: number };
   /** How you sit, if you get the first cell. */
   seat?: Seat | undefined;
+  /** Sent without the way you end up facing. */
+  unturned?: boolean;
 }
 
 /** Kept as one array, so leaving hostiles out doesn't look like a change on every render. */
@@ -560,9 +562,13 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   // Acting on something walks you up to it: the best free one of equipment's standing spots, the last cell before a
   // person or a body on the floor, or the door you're moving through (or the free cell nearest it, #799). Things not in this room, or not on its floor
   // (an item in an inventory), stay where they are.
+  /** The last request answered: one taken away and given again (its `n` no newer) walks nowhere. */
+  const answered = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new request walks; the rest is read as it stands then.
   useEffect(() => {
-    if (!actingOn || !roomLayout || !myWalker || leaving) return;
+    if (!actingOn || actingOn.n <= answered.current) return;
+    answered.current = actingOn.n;
+    if (!roomLayout || !myWalker || leaving) return;
     // Going about with someone, you stay with them unless what you do parts you.
     if ((myLeader || myFollower) && actingOn.party === "stay") return;
     const { target } = actingOn;
@@ -590,27 +596,38 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
 
   // At a terminal (#192): you go to the chair the server gave you, or stand at it. Once its window is closed here (or
   // you were already seated when this view loaded, after a reload), you get up and step to its standing spot, which
-  // ends it for your roommates too. Seated from another tab (the game open twice), where the window is, you stay put:
-  // a walk from here would end the seat under that window.
+  // ends it for your roommates too. Seated from another tab (the game open twice), you stay put until the window opens
+  // here too (useTerminalWindow.ts): a walk from here would end the seat under that window.
   const occupancyKey = mySpot?.kind === "occupancy" ? `${mySpot.equipment}:${mySpot.chair ?? ""}:${mySpot.stand ?? 0}` : "";
   /** This tab may get you up: it opened a terminal window since you last got up here, or loaded with you seated. */
   const mayGetUp = useRef<boolean | undefined>(undefined);
+  /** The walk that put you in the seat the server gave you, while it has you there. */
+  const seatWalk = useRef<typeof walk>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new seat, or the window closing, moves you.
   useEffect(() => {
     const at = atTerminalOf(mySpot);
     if (atTerminal) mayGetUp.current = true;
     else mayGetUp.current ??= !!at;
+    if (!at && seatWalk.current) {
+      // The server took you away from it (or has heard you got up): stand where it says, unless you have walked since.
+      const from = seatWalk.current;
+      seatWalk.current = null;
+      mayGetUp.current = false;
+      setWalk((w) => (w === from ? null : w));
+    }
     if (!at || !roomLayout || leaving) return;
     if (atTerminal || !mayGetUp.current) {
       lastWalk.current = null;
-      setWalk({ visit: visit.current.n, cell: at.cell, ...(at.chair !== undefined && { seat: seatFor(at.chair || undefined) }) });
+      seatWalk.current = { visit: visit.current.n, cell: at.cell, ...(at.chair !== undefined && { seat: seatFor(at.chair || undefined) }) };
+      setWalk(seatWalk.current);
       return;
     }
     mayGetUp.current = false;
     const key = mySpot?.kind === "occupancy" ? [...equipmentByKey].find(([, e]) => e.id === mySpot.equipment)?.[0] : undefined;
     // Standing at it, you stay on your own standing cell rather than step onto someone else's.
     const stand = key && at.chair !== undefined ? standSpots(layout, roomLayout, Number(key.slice(1)), cells) : [];
-    if (onWalk) goTo({ cells: stand.length ? stand : [(me && standing.get(me.id)) ?? at.cell] });
+    // No facing goes with it then: the rules can't know yours, and leave it out too when they take you away (`leaveTerminal`).
+    if (onWalk) goTo({ cells: stand.length ? stand : [(me && standing.get(me.id)) ?? at.cell], unturned: at.chair === undefined });
   }, [occupancyKey, atTerminal]);
 
   // Two people picked one cell and the other was first (#799): walk to the next free cell, never one refused already
@@ -811,7 +828,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     lastWalk.current = share && onWalk ? { visit: visit.current.n, at: cell, wish, alone, tried } : null;
     if (!share) return;
     const turned = led && (endFacing(way?.path) ?? led.facing);
-    onWalk?.(cell, !!seat, way?.behind, turned ? gridFacing(turned) : facingAfter(cell), !free);
+    onWalk?.(cell, !!seat, way?.behind, wish.unturned ? undefined : turned ? gridFacing(turned) : facingAfter(cell), !free);
   };
   /** Walk to `cell`, sitting there on `seat`, or to the free cell nearest it. */
   const walkTo = (cell: { x: number; y: number }, seat?: Seat) => {

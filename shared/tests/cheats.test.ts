@@ -15,7 +15,7 @@ import { gainMorale } from "../src/adjustStats.ts";
 import { burnOxygen, damageShip } from "../src/ship.ts";
 import { applyAction, createGame, setCheat, setRoleCheat, viewFor } from "../src/rules.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
-import { makeSeats, nextCycle, player, offered } from "./support.ts";
+import { makeSeats, nextCycle, player, offered, mustApply } from "./support.ts";
 
 const seats = makeSeats(3);
 const fresh = () => createGame(seats, DEFAULT_CONFIG, 7);
@@ -193,7 +193,7 @@ describe("relay and title cheats", () => {
     const unoffered = PROJECT_IDS.find((id) => !batch.includes(id))!;
     s.projects[unoffered] = 10;
     expect(viewFor(s, "p1").projects[unoffered]).toBeUndefined();
-    expect(applyAction(s, "p0", { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered }).ok).toBe(false);
+    expect(applyAction(s, "p0", { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered }).ok).toBe(false);
 
     s = cheat(s, "p0", "freeHacking");
     const coreView = viewFor(s, "p0");
@@ -201,10 +201,14 @@ describe("relay and title cheats", () => {
     expect(Object.keys(coreView.relay.projects).sort()).toEqual([...PROJECT_IDS].sort());
     // The ones the crew isn't offered are marked, for the core's Cheat tab.
     expect(PROJECT_IDS.filter((id) => !coreView.relay.projects[id]!.cheat).sort()).toEqual([...batch].sort());
-    expect(offered(s, "p0").filter((a) => a.type === "project").map((a) => a.project).sort()).toEqual([...PROJECT_IDS].sort());
+    expect(offered(s, "p0").filter((a) => a.type === "start_project_session").map((a) => a.project).sort()).toEqual([...PROJECT_IDS].sort());
 
     // Completing an unoffered project with the cheat removes only that project from the deck.
     s.projects[unoffered] = PROJECT_COMPLETE - 1;
+    s = mustApply(s, "p0", { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered });
+    // The crew sees the session's project and can work on it, though it was never offered to them.
+    expect(viewFor(s, "p1").relay.projects[unoffered]!.sessions).toMatchObject([{ status: "open" }]);
+    expect(offered(s, "p1").filter((a) => a.type === "project").map((a) => a.project)).toEqual([unoffered]);
     const afterUnoffered = applyAction(s, "p0", { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: unoffered });
     if (!afterUnoffered.ok) throw new Error(afterUnoffered.error);
     expect(afterUnoffered.state.projects[unoffered]).toBe(PROJECT_COMPLETE);
@@ -309,5 +313,25 @@ describe("any-skill cheat", () => {
     s = cheat(s, "p0", "invincible", false);
     damageShip(s, 40);
     expect(s.ship.hull).toBeLessThan(hull);
+  });
+
+  it.each(["invincible", "fastExpeditions"] as const)("%s is ship-wide: anyone can turn off what someone else turned on", (c) => {
+    let s = cheat(cheat(fresh(), "p0", c), "p1", c);
+    expect(s.players.every((p) => p.cheats.filter((x) => x === c).length === 1)).toBe(true);
+    s = cheat(s, "p1", c, false);
+    expect(s.players.some((p) => p.cheats.includes(c))).toBe(false);
+  });
+
+  it("invincible: once another player turns it off, crew lose HP and morale again", () => {
+    // One seat has it on and the others don't, as in games saved before the switch was ship-wide.
+    let s = fresh();
+    player(s, "p0").cheats.push("invincible");
+    s = cheat(s, "p1", "invincible", false);
+    const p2 = player(s, "p2");
+    const { hp, morale } = p2;
+    damage(s, p2, 1, "injury");
+    gainMorale(s, p2, -1);
+    expect(p2.hp).toBeLessThan(hp);
+    expect(p2.morale).toBeLessThan(morale);
   });
 });

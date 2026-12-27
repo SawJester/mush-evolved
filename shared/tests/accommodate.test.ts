@@ -172,7 +172,7 @@ describe("acting ends the push (owner, 2026-10-24)", () => {
   it("ends when the pusher sends a public action on equipment, as soon as it is sent, publicly", () => {
     const s = must(queueAction(pushed(), "p1", access, 1000));
     expect(player(s, "p0").pushedBy).toBeUndefined();
-    expect(s.log.at(-1)?.key).toBe("accommodationEnded");
+    expect(s.log.slice(-2).map((e) => e.key)).toEqual(["accommodationEnded", "accessedTerminal"]);
     expect(viewFor(s, "p2").log.some((e) => e.key === "accommodationEnded")).toBe(true);
   });
 

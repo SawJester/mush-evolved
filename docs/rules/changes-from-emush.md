@@ -140,12 +140,13 @@ In eMush, lab research adds progress immediately, with no sample spoilage or sab
 
 ### 🟠 NERON Project Relaying
 
-In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, contributions **pool among people in the Nexus at the same time**:
+In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, projects are worked on in **sessions**, and contributions **pool among people in the Nexus at the same time**:
 
-- **Session:** it lasts while someone who contributed there is still there.
+- **Starting a session:** someone in the Nexus picks one of the offered projects, for free. Until the session ends, it is the only project anyone can work on.
+- **Ending:** it lasts while someone who started it or contributed to it there is still there, or until the project is finished.
 - **Late partners:** a partner who joins later wins back progress lost to the penalty.
 - **Working alone:** leaving and returning does not clear your penalty.
-- **Auxiliary terminals:** contributions from one join an open session, or wait without counting until someone contributes in the Nexus.
+- **Auxiliary terminals:** they can contribute to an open session, but not start one.
 
 ### Other Research & Tracking Changes
 
@@ -328,7 +329,7 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
 - **Free exit:** the helper must be an active, non-comatose roommate who has **stood in the room for at least 30 seconds**. This prevents infinite pursuit evasion. The exit still waives heavy items and Broken Ribs, and a public room log names the helper. The −2 MP conversion penalty stays.
 - **Accommodate (pushing):** any roommate can offer to push Terrence without waiting 30 seconds. Offering, accepting and stopping all cost 0 AP, and offers expire after 5 minutes.
   - While pushed, Terrence moves with and is steered by his pusher for 0 MP.
-  - Any public action on equipment or another person ends the push.
+  - Any public action on equipment or another person ends the push, and so does a public attack on either of them.
 
 ---
 

@@ -1152,7 +1152,7 @@ export class GameRoom extends Server<Env> {
       startCycle: cycleOfDay(this.clockCycle, config.cyclesPerDay),
       launchedAt: now,
     };
-    this.game = stampEntries(startGame(setup), now);
+    this.game = stampEntries(startGame(setup), now, -1);
     this.tokens = tokens;
     this.archiver.resetForLaunch();
     this.starts = this.startsAfter(this.game);
@@ -1674,7 +1674,7 @@ export class GameRoom extends Server<Env> {
     if (!result.ok) return { ok: false as const, error: result.error };
     // One time for the stamps and the record, so a rebuild stamps the same (rebuildGame).
     const now = Date.now();
-    const game = stampEntries(result.state, now);
+    const game = stampEntries(result.state, now, this.inputs);
     // Sealed chat pages are stored beside the snapshot, in the same write (#355, chat.ts `pushChat`).
     const outbox = takeChatOutbox(game);
     const starts = this.startsAfter(game);

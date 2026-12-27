@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, mustApply, noIncidents, offered, option, player, setProgress } from "./support.ts";
+import { makeSeats, mustApply, noIncidents, offered, option, player, setProgress, mustWork } from "./support.ts";
 
 const config = DEFAULT_CONFIG;
 const workCore = (project: string): Action => ({ type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project });
@@ -86,7 +86,7 @@ describe("Floor heating (FLOOR_HEATING)", () => {
     s.projectDeck = ["FLOOR_HEATING", ...s.projectDeck.filter((id) => id !== "FLOOR_HEATING")];
     setProgress(s, { project: "FLOOR_HEATING" }, PROJECT_COMPLETE - 1);
 
-    const done = mustApply(s, "p0", workCore("FLOOR_HEATING"));
+    const done = mustWork(s, "p0", workCore("FLOOR_HEATING"));
     expect(done.projects.FLOOR_HEATING).toBe(PROJECT_COMPLETE);
     expect(manualFireInjury(done, "p0")).toBeCloseTo(config.extinguish.manual.injuryChance * config.project.floorHeating.injuryFactor);
 

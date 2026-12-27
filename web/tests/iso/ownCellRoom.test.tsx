@@ -3,7 +3,7 @@
 // The room view asks the server for a free cell, and for another when it is refused one (#799).
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot } from "@mush2/shared";
+import { applyAction, createGame, EQUIPMENT_TYPES, placedEquipment, resolveConfig, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot } from "@mush2/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
 import { shipArt } from "./shipArt.ts";
@@ -21,6 +21,7 @@ vi.mock("../../src/iso/pixi/PixiScene.tsx", () => ({ default: () => null, PixiSc
 
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
+import { withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
 import { IsoRoom } from "../../src/iso/IsoRoom.tsx";
 import { standSpots, terminalSpot, walkableCells } from "../../src/iso/placement.ts";
 import type { RoomViewProps } from "../../src/iso/roomViewProps.ts";
@@ -30,7 +31,7 @@ import { changed, quietRoom, type Changes } from "./roomView.ts";
 afterEach(cleanup);
 
 type Cell = { x: number; y: number };
-const layout = { ...shipArt(), ...(JSON.parse(shipMapJson) as { rooms: RoomLayout[] }) } as ShipLayout;
+const layout = withoutBuiltOnly({ ...shipArt(), ...(JSON.parse(shipMapJson) as { rooms: RoomLayout[] }) } as ShipLayout);
 const room = "LABORATORY" as RoomId;
 const equipment = "LABORATORY:RESEARCH_LAB";
 const lab = layout.rooms.find((r) => r.id === room)!;
@@ -93,6 +94,75 @@ describe("walking to a cell of your own", () => {
     expect(v.asked()).toHaveLength(1);
     expect(v.asked()[0]).toEqual(stands[1]);
     expect(v.asked()[0]).not.toEqual(chair);
+  });
+
+  it("the server taking you from a terminal leaves you just as closing its window does, so nobody can tell them apart (#861)", () => {
+    const seats = (["chun", "jin_su", "raluca", "frieda"] as const).map((character, i) => ({ id: `p${i}`, name: `p${i}`, isBot: false, character }));
+    const compared = { seated: 0, standing: 0 };
+    for (const r of layout.rooms) {
+      for (const t of placedEquipment(r)) {
+        if (!EQUIPMENT_TYPES[t.type]?.terminal || !standSpots(layout, r, t.tile, walkableCells(layout, r)).length) continue;
+        for (const [chair, crowded] of [[0, false], [0, true], [undefined, false], [undefined, true]] as const) {
+          if (chair !== undefined && !t.chairs?.length) continue;
+          const s = createGame(seats, resolveConfig(), 1);
+          const id = r.id as RoomId;
+          const [me, bob] = s.players;
+          for (const p of s.players) p.room = "NEXUS_ROOM" as RoomId;
+          me!.room = bob!.room = id;
+          me!.skills = ["watchman"];
+          for (const at of [id, "REFECTORY" as RoomId]) (s.equipment[at] ??= []).push({ id: `${at}:CAMERA`, type: "CAMERA" });
+          const stands = standSpots(layout, r, t.tile, walkableCells(layout, r));
+          if (crowded) bob!.spot = cell(stands[0]!);
+          const seated: Spot = { kind: "occupancy", equipment: t.id, ...(chair !== undefined && { chair }) };
+          me!.spot = seated;
+          const watched = applyAction(s, "p0", { type: "watch", room: "REFECTORY" });
+          if (!watched.ok) throw new Error(`${t.id}: ${watched.error}`);
+          const v = view({
+            you: { atTerminal: true },
+            room: { id, occupants: [person("me", { spot: seated }), ...(crowded ? [person("bob", { spot: bob!.spot! })] : [])], equipment: [{ id: t.id, type: t.type, actions: [] } as unknown as EquipmentView] },
+          });
+          v.update({ you: { atTerminal: false } });
+          const [to, , , facing] = v.onWalk.mock.calls[0]!;
+          expect(watched.state.players[0]!.spot, `${t.id}${crowded ? " crowded" : ""}${chair === undefined ? " standing" : ""}`).toStrictEqual({ kind: "cell", x: to.x, y: to.y, ...(facing && { facing }) });
+          compared[chair === undefined ? "standing" : "seated"]++;
+          cleanup();
+        }
+      }
+    }
+    expect(compared.seated).toBeGreaterThanOrEqual(20);
+    expect(compared.standing).toBeGreaterThanOrEqual(20);
+  });
+
+  it("taken from a terminal by the server, sends no walk, and none when its window then closes (#861)", () => {
+    const seated: Spot = { kind: "occupancy", equipment, chair: 0 };
+    const v = view({ you: { atTerminal: true }, room: { occupants: [person("me", { spot: seated })] } });
+    v.update({ room: { occupants: [person("me", { spot: cell(stands[1]!) })] } });
+    v.update({ you: { atTerminal: false } });
+    expect(v.asked()).toEqual([]);
+    // Seated again from another tab, where the window is: this one leaves you there.
+    v.update({ room: { occupants: [person("me", { spot: seated })] } });
+    expect(v.asked()).toEqual([]);
+  });
+
+  it("goes from one terminal to another opened in another tab without a walk, and closing that one sends one", () => {
+    const at = (id: string): Spot => ({ kind: "occupancy", equipment: id, chair: 0 });
+    const other = placedEquipment(lab).find((e) => e.id !== equipment && standSpots(layout, lab, e.tile, cells).length)!;
+    const v = view({ you: { atTerminal: true }, room: { occupants: [person("me", { spot: at(equipment) })] } });
+    v.update({ room: { occupants: [person("me", { spot: { kind: "occupancy", equipment: other.id } })] } });
+    expect(v.asked()).toEqual([]);
+    v.update({ you: { atTerminal: false } });
+    expect(v.asked()).toHaveLength(1);
+  });
+
+  it("walks for a request once, however often it is taken away and given back, and for a newer one", () => {
+    const v = view({});
+    v.update({ you: { actingOn: act(1) } });
+    v.update({ you: { actingOn: null } });
+    v.update({ you: { actingOn: act(1) } });
+    expect(v.asked()).toHaveLength(1);
+    v.update({ you: { actingOn: null } });
+    v.update({ you: { actingOn: act(2) } });
+    expect(v.asked()).toHaveLength(2);
   });
 });
 

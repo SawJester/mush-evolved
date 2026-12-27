@@ -69,7 +69,6 @@ export function resolveConfig(o: ConfigOverrides = {}): GameConfig {
     ...(o.manualCycles !== undefined && { manualCycles: o.manualCycles }),
     ...(o.instantExpeditions !== undefined && { instantExpeditions: o.instantExpeditions }),
     ...(o.cycleHours !== undefined && { cycleHours: o.cycleHours, cyclesPerDay: 24 / o.cycleHours }),
-    ...(o.sharedSpots !== undefined && { sharedSpots: o.sharedSpots }),
     ...(o.setupId !== undefined && { setupId: o.setupId }),
     // The cheat room has no doors, so no route reaches it (#170).
     ...(o.cheatRoom && { cheatRoom: true, rooms: { ...DEFAULT_CONFIG.rooms, [CHEAT_ROOM]: [] }, equipment: { ...DEFAULT_CONFIG.equipment, [CHEAT_ROOM]: cheatRoomEquipment() } }),
@@ -82,7 +81,6 @@ export function publicConfigView(state: Readonly<GameState>): PublicConfig {
   return {
     heavyMpPenalty: state.config.heavy.mpPenalty,
     actionQueueCap: state.config.action.queueCap,
-    sharedSpots: state.config.sharedSpots,
     setupId: state.config.setupId,
     returnToSolAp: state.config.pilgred.returnCost.ap,
     edenAp: state.config.pilgred.edenCost.ap,

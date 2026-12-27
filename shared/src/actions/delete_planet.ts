@@ -1,11 +1,12 @@
 import { Action, isString } from "./action.ts";
 import { astroTerminalsHere, planetsOf } from "../planets.ts";
+import { logPrivate } from "../log.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type DeletePlanetActionData = { type: "delete_planet"; equipment: string; planet: string };
 
-/** Delete one of your own planets at once, only at the Astro terminal (owner, 2026-10-19; terminal-only 2026-10-25). Free and silent: no log line. */
+/** Delete one of your own planets at once, only at the Astro terminal (owner, 2026-10-19; terminal-only 2026-10-25). Free; only the player is told (owner, 2026-12-26, #869). */
 export class DeletePlanetAction extends Action<DeletePlanetActionData> {
   override terminal = true;
 
@@ -33,5 +34,6 @@ export class DeletePlanetAction extends Action<DeletePlanetActionData> {
   override apply(state: GameState, player: PlayerState, target: DeletePlanetActionData): void {
     state.planets[player.id] = planetsOf(state, player.id).filter((planet) => planet.id !== target.planet);
     recordStat(state, player, "planets_deleted");
+    logPrivate(state, player.id, "planetDeleted");
   }
 }

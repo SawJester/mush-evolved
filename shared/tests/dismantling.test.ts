@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { clone, makeSeats, mustApply, setProgress } from "./support.ts";
+import { clone, makeSeats, setProgress, mustWork } from "./support.ts";
 
 // Dismantling (DISMANTLING; owner, 2026-11-15): completing it puts 8 metal scraps on the Engine Room floor.
 const work = { type: "project", equipment: "NEXUS_ROOM:NERON_CORE", project: "DISMANTLING" } as const;
@@ -29,7 +29,7 @@ describe("Dismantling project", () => {
     const s = ship();
     const before = engineScraps(s);
     const beforeIds = new Set(before.map((i) => i.id));
-    const done = mustApply(s, "p0", work);
+    const done = mustWork(s, "p0", work);
     const after = engineScraps(done);
     const added = after.filter((i) => !beforeIds.has(i.id));
     expect(added).toHaveLength(s.config.project.dismantling.count);
@@ -47,7 +47,7 @@ describe("Dismantling project", () => {
   it("spawns none before it is complete", () => {
     const s = ship(0);
     const before = engineScraps(s).length;
-    const after = mustApply(s, "p0", work);
+    const after = mustWork(s, "p0", work);
     expect(engineScraps(after)).toHaveLength(before);
   });
 });

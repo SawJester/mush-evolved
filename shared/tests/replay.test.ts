@@ -58,7 +58,7 @@ describe("rebuildGame", () => {
     expect([...rebuilt.log, ...rebuilt.chat].every((e) => e.at !== undefined)).toBe(true);
     // The same game otherwise.
     const unstamped = JSON.parse(JSON.stringify(replayGame(launched, record.map((r) => r.input)))) as GameState;
-    const strip = (s: GameState) => JSON.parse(JSON.stringify(s, (k, v) => (k === "at" && typeof v === "number" ? undefined : v))) as GameState;
+    const strip = (s: GameState) => JSON.parse(JSON.stringify(s, (k, v) => ((k === "at" || k === "input") && typeof v === "number" ? undefined : v))) as GameState;
     expect(strip(rebuilt)).toEqual(strip(unstamped));
   });
 });

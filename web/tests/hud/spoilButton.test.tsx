@@ -32,7 +32,7 @@ it("a spoil's button keeps its visible text, since it has no gain badge", () => 
       <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
     </I18nextProvider>,
   );
-  const label = () => container.querySelector(".relay-row .action-label")!;
+  const label = () => container.querySelector(".research-footer .action-label")!;
   const visible = () => [...label().childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join("");
   expect(label().querySelector(".relay-badge")).toBeTruthy();
   expect(visible()).not.toContain("Progress");
@@ -40,4 +40,30 @@ it("a spoil's button keeps its visible text, since it has no gain badge", () => 
   fireEvent.click(screen.getByRole("button", { name: "Spoil samples" }));
   expect(label().querySelector(".relay-badge")).toBeNull();
   expect(visible()).toContain("Progress");
+});
+
+it("a research row has its name in its card, and its button in the bottom row, after the bar", () => {
+  const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "RESEARCH_LAB")!;
+  const { container } = render(
+    <I18nextProvider i18n={i18n}>
+      <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
+    </I18nextProvider>,
+  );
+  const row = container.querySelector(".research-item-active")!;
+  expect(row.querySelector(".project-card.light > .project-card-title")!.textContent).toBeTruthy();
+  expect(row.lastElementChild!.className).toBe("research-footer");
+  expect(row.lastElementChild!.previousElementSibling!.className).toContain("research-progress");
+  expect(row.lastElementChild!.querySelector("button[data-action=research], button.action-disabled")).toBeTruthy();
+});
+
+it("a research that needs nothing says so, ticked", () => {
+  const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "RESEARCH_LAB")!;
+  render(
+    <I18nextProvider i18n={i18n}>
+      <TerminalBody terminal={terminal} view={view} onAction={() => {}} />
+    </I18nextProvider>,
+  );
+  const line = screen.getAllByText("No requirements")[0]!;
+  expect(line.className).toBe("research-need-met");
+  expect(line.querySelector("img")!.getAttribute("alt")).toBe("Met");
 });

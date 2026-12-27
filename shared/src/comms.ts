@@ -102,14 +102,15 @@ export function rebelContacted(state: Readonly<GameState>, base: RebelBaseId): b
   return rebelCalls(state).some((call) => call.rebel!.base === base && isContacted(call));
 }
 
-/** A rebel base's outcome, for the public tracker: reached (decoded to 100%) or lost (its call ended undecoded). */
-export type RebelStatuses = Partial<Record<RebelBaseId, "complete" | "lost">>;
+/** A rebel base's status, for the public tracker: reached (decoded to 100%), transmitting (its call is open) or lost (its call ended undecoded). */
+export type RebelStatuses = Partial<Record<RebelBaseId, "complete" | "transmitting" | "lost">>;
 
-/** Every base that was reached or lost; one still to call, or whose call is open, is left out. No progress. */
+/** Every base that has called, whether or not the link with Sol is up; one still to call is left out. No progress. */
 export function rebelStatuses(state: Readonly<GameState>): RebelStatuses {
   const out: RebelStatuses = {};
   for (const call of rebelCalls(state)) {
     if (isContacted(call)) out[call.rebel!.base] = "complete";
+    else if (call.status === "active") out[call.rebel!.base] = "transmitting";
     else if (call.status === "lost") out[call.rebel!.base] = "lost";
   }
   return out;

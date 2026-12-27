@@ -4,6 +4,7 @@
 // all-seeing / room-public and mobile layouts, All-seeing toggle while following a room, and "Only this room" filter.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReplayIndex, SeatAt } from "@mush2/shared";
 
@@ -152,5 +153,76 @@ describe("Transport room perspective (#654)", () => {
     fireEvent.click(screen.getByRole("button", { name: "More controls" }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "All-seeing" }));
     expect(onPerspective).toHaveBeenLastCalledWith({ kind: "room", room: "COMMAND_CENTER" }, true);
+  });
+});
+
+describe("Transport timeline zoom (#804)", () => {
+  // Eight cycles of an hour, an input a minute; cycles 1-4 are day 1.
+  const HOUR = 3_600_000;
+  const GAME: ReplayIndex = {
+    ...INDEX,
+    chunks: Array.from({ length: 8 }, (_, n) => ({ cycle: n + 1, firstInput: n * 60, inputs: 60, from: n * HOUR, to: (n + 1) * HOUR })),
+  };
+  const chunks = Object.fromEntries(GAME.chunks.map((c, n) => [n, { at: Array.from({ length: 60 }, (_, i) => c.from + i * 60_000) }])) as unknown as TransportProps["replay"]["chunks"];
+
+  /** The transport at `position`, moved by its own seeks as the page does. */
+  function Page({ start = 240, onSeek, mobile = false }: { start?: number; onSeek?: (seq: number) => void; mobile?: boolean }) {
+    const [position, setPosition] = useState(start);
+    const base = makeProps();
+    const seek = (seq: number) => {
+      onSeek?.(seq);
+      setPosition(seq);
+    };
+    return (
+      <>
+        <button type="button" onClick={() => setPosition(10)}>
+          jump
+        </button>
+        <Transport {...base} mobile={mobile} index={GAME} cyclesPerDay={4} clock={{ frozen: Math.max(0, position) * 60_000 }} replay={{ ...base.replay, position, chunks, seek }} />
+      </>
+    );
+  }
+  const slider = () => screen.getByRole("slider", { name: "Timeline" }) as HTMLInputElement;
+  const range = () => [Number(slider().min), Number(slider().max)];
+  const zoomIn = () => screen.getByRole("button", { name: "Zoom in on the timeline" }) as HTMLButtonElement;
+  const zoomOut = () => screen.getByRole("button", { name: "Zoom out on the timeline" }) as HTMLButtonElement;
+
+  it.each([false, true])("opens on the whole game and zooms around the thumb down to a minute (phone: %s)", (mobile) => {
+    const onSeek = vi.fn();
+    render(<Page onSeek={onSeek} mobile={mobile} />);
+    expect(range()).toEqual([0, 8 * HOUR]);
+    expect(zoomOut().disabled).toBe(true);
+    fireEvent.click(zoomIn());
+    expect(range()).toEqual([2 * HOUR, 6 * HOUR]);
+    for (let i = 0; i < 20 && !zoomIn().disabled; i++) fireEvent.click(zoomIn());
+    expect(zoomIn().disabled).toBe(true);
+    expect(range()[1]! - range()[0]!).toBe(60_000);
+    expect(Number(slider().value)).toBe(4 * HOUR);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
+  it("moves by a share of the visible range, adding up between inputs, and follows the thumb", () => {
+    const onSeek = vi.fn();
+    render(<Page onSeek={onSeek} />);
+    for (let i = 0; i < 20 && !zoomIn().disabled; i++) fireEvent.click(zoomIn());
+    // A twentieth of a minute at a time: the next input, a minute on, takes twenty presses.
+    for (let i = 0; i < 19; i++) fireEvent.keyDown(slider(), { key: "PageUp" });
+    expect(onSeek).not.toHaveBeenCalled();
+    fireEvent.keyDown(slider(), { key: "PageUp" });
+    expect(onSeek).toHaveBeenCalledWith(241);
+    expect(range()[0]).toBeLessThan(4 * HOUR + 60_000);
+    expect(range()[1]).toBeGreaterThan(4 * HOUR + 60_000);
+    // Home and End are the game's ends, not the visible range's.
+    fireEvent.keyDown(slider(), { key: "Home" });
+    expect(onSeek).toHaveBeenLastCalledWith(-1);
+    expect(range()).toEqual([0, 60_000]);
+  });
+
+  it("brings the thumb back into view when something else moves the replay", () => {
+    render(<Page />);
+    for (let i = 0; i < 3; i++) fireEvent.click(zoomIn());
+    fireEvent.click(screen.getByRole("button", { name: "jump" }));
+    expect(range()).toEqual([0, HOUR]);
+    expect(Number(slider().value)).toBe(600_000);
   });
 });

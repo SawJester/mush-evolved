@@ -13,6 +13,7 @@ import {
   createGame,
   createThread,
   DEFAULT_CONFIG,
+  endGame,
   type GameState,
   killPlayer,
   type PlayerId,
@@ -23,6 +24,8 @@ import {
   pushChat,
   roomChannel,
   sendChat,
+  setRoleCheat,
+  stampEntries,
   viewFor,
 } from "@mush2/shared";
 import { CHANNEL_NAME, NOW, type Viewer, THREAD_NAME } from "./screens.ts";
@@ -87,7 +90,48 @@ function cameras(from: GameState): { watchman: PlayerView; watching: PlayerView 
   return { watchman: viewFor(state, HUMAN), watching: viewFor(on, HUMAN) };
 }
 
+/** The human at NERON's core, with no project session open, and in one two people have contributed to. */
+function projects(from: GameState): { projects: PlayerView; session: PlayerView } {
+  const state = structuredClone(from);
+  for (const p of state.players) if (p.id === HUMAN || p.id === "p3") p.room = "NEXUS_ROOM";
+  const work = { equipment: "NEXUS_ROOM:NERON_CORE", project: state.projectDeck[0]! };
+  let on = ok(applyAction(state, HUMAN, { type: "start_project_session", ...work }));
+  for (const by of [HUMAN, "p3", HUMAN]) on = ok(applyAction(on, by, { type: "project", ...work }));
+  return { projects: viewFor(state, HUMAN), session: viewFor(on, HUMAN) };
+}
+
+/** The ship six days later, brought back to Sol: humans lost singly, several in one step, and close together in one cycle. */
+function ended(from: GameState): PlayerView {
+  let state = structuredClone(from);
+  const role = (id: PlayerId, to: "mush" | "human") => {
+    state = ok(setRoleCheat(state, id, to));
+  };
+  const at = (id: PlayerId) => state.players.find((p) => p.id === id)!;
+  const steps: [cycle: number, () => void][] = [
+    [6, () => role("p3", "mush")],
+    [13, () => killPlayer(state, at("p4"), "burnt")],
+    [13, () => killPlayer(state, at("p5"), "burnt")],
+    [13, () => role("p6", "mush")],
+    [21, () => role("p6", "human")],
+    [
+      30,
+      () => {
+        for (const id of ["p7", "p8", "p9", "p10"]) killPlayer(state, at(id), "asphyxia");
+      },
+    ],
+    [31, () => killPlayer(state, at("p11"), "injury")],
+  ];
+  for (const [i, [cycle, happens]] of steps.entries()) {
+    state.cycle = cycle;
+    happens();
+    stampEntries(state, NOW, 100 + i);
+  }
+  state.cycle = 45;
+  endGame(state, "humans", "sol");
+  return viewFor(state, HUMAN);
+}
+
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { ...cameras(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+  return { ...cameras(state), ...projects(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }

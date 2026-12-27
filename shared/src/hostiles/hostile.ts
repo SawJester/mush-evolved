@@ -11,7 +11,7 @@ import type { HostileAction, HostileOption } from "./actions/action.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
 import { hostileAimFactor } from "./gear.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
-import { wasAttacked } from "../attacked.ts";
+import { wasAttacked } from "../preoccupation.ts";
 import { logPublic } from "../log.ts";
 import { escapeOdds, recordDodge, roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";

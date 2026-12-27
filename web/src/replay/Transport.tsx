@@ -6,14 +6,38 @@ import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
 import { type ChannelId, characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
-import { useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, TAB_ICONS, UNCHECK_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { StrokeIcon } from "../hud/IconButton.tsx";
+import { ZOOM_IN_PATH, ZOOM_OUT_PATH } from "../hud/ZoomControls.tsx";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";
-import { chunkAtTime, cycleStart, dayAt, dayStarts, type FilteredStop, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
+import {
+  centerWindow,
+  chunkAtTime,
+  cycleNotches,
+  cycleStart,
+  dayAt,
+  dayStarts,
+  edgePull,
+  type FilteredStop,
+  fitLabels,
+  followWindow,
+  glideAt,
+  inWindow,
+  minWindow,
+  panWindow,
+  seqAtTime,
+  type Span,
+  type Speed,
+  SPEEDS,
+  timeSpan,
+  type TransportKey,
+  zoomWindow,
+} from "./transport.ts";
 import type { Replay } from "./useReplay.ts";
 
 /** A replay's frozen clock: the step's time, and the next stop's while playing. */
@@ -71,8 +95,12 @@ export interface Pip {
 export function Transport(props: TransportProps) {
   const { t } = useTranslation();
   const { replay, index, cyclesPerDay, mobile, targets, go, playing, onPlayPause } = props;
-  const timeline = (
+  const span = useMemo(() => timeSpan(index), [index]);
+  const timeline = span && (
     <Timeline
+      // Another game starts zoomed out again.
+      key={`${span.start}-${span.end}`}
+      span={span}
       index={index}
       chunks={replay.chunks}
       pips={props.pips}
@@ -84,6 +112,7 @@ export function Transport(props: TransportProps) {
             : t(($) => $.replay.pips)
       }
       position={replay.position}
+      stale={replay.stale}
       clock={props.clock}
       cyclesPerDay={cyclesPerDay}
       seek={replay.seek}
@@ -110,7 +139,7 @@ export function Transport(props: TransportProps) {
       </span>
       {mobile ? (
         <>
-          {timeline}
+          <div className="replay-row replay-timeline">{timeline}</div>
           <div className="replay-row replay-strip">
             {stepButton("stepBack", "◀")}
             {play}
@@ -122,7 +151,7 @@ export function Transport(props: TransportProps) {
         </>
       ) : (
         <>
-          <div className="replay-row">{timeline}</div>
+          <div className="replay-row replay-timeline">{timeline}</div>
           <div className="replay-row">
             {stepButton("eventBack", "⇤")}
             {stepButton("stepBack", "◀")}
@@ -158,12 +187,16 @@ function useChunkLabel(index: ReplayIndex, cyclesPerDay: number) {
 }
 
 interface TimelineProps {
+  /** The whole game's time. */
+  span: Span;
   index: ReplayIndex;
   chunks: Replay["chunks"];
   pips: readonly Pip[];
   /** What the pips are, for a screen reader. */
   pipsLabel: string;
   position: number;
+  /** The clock is still an earlier position's: this one's cycle is loading. */
+  stale: boolean;
   /** The step on screen's time, and while playing the glide to the next stop's (`ReplayPage`'s frozen clock). */
   clock: ReplayClock;
   cyclesPerDay: number;
@@ -188,75 +221,296 @@ function useGlide({ frozen, step }: ReplayClock): number {
   return step && glide && glide.from === frozen && glide.to === step.to ? glide.at : frozen;
 }
 
+/** Where time `t` is along the visible range, as a CSS length. */
+const percentAt = (view: Span, t: number) => `${(100 * (t - view.start)) / (view.end - view.start)}%`;
+
+/** The space kept between two day labels, in px. */
+const LABEL_GAP = 8;
+/** How far a drag held at an end pans, in visible ranges a second. */
+const EDGE_SPEED = 0.6;
+/** How fast the wheel zooms: a usual notch (100px) is about one and a half times. */
+const WHEEL_ZOOM = 0.004;
+/** The most one wheel event counts for, in px (Firefox may send whole pages). */
+const WHEEL_MAX = 200;
+
+/** Two fingers on the timeline: the range when they landed, their middle (a fraction of the track) and how far apart. */
+interface Pinch {
+  view: Span;
+  middle: number;
+  apart: number;
+}
+
 /**
- * The timeline: game time from the first input to the last, idle stretches included (owner, 2026-12-04). Its own
- * state (the glide, a drag) re-renders only itself. Dragging seeks to the last input at the thumb's time; over a cycle
- * not loaded yet it seeks to the cycle's start (the page dims the stage) and, once that loads, on to the time.
+ * The timeline: game time from the first input to the last, idle stretches included (owner, 2026-12-04), or the part
+ * of it zoomed in on (#804). Its own state (the glide, a drag, the visible range) re-renders only itself. Dragging
+ * seeks to the last input at the thumb's time; over a cycle not loaded yet it seeks to the cycle's start (the page dims
+ * the stage) and, once that loads, on to the time. The range follows the thumb whenever the position changes.
  */
-function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDay, seek }: TimelineProps) {
+function Timeline({ span, index, chunks, pips, pipsLabel, position, stale, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
   const shown = useGlide(clock);
   const [drag, setDrag] = useState<number | null>(null);
   // A time dragged to whose cycle is still loading: where to go once it comes.
   const [pending, setPending] = useState<number | null>(null);
-  const span = timeSpan(index);
+  // The time the keys moved the thumb to, kept while its step is on screen: a key's move may be shorter than the wait
+  // for the next input, so going back to the step's own time would never get there.
+  const [held, setHeld] = useState<{ at: number; seq: number } | null>(null);
+  // The visible range. The ref is the newest one: several wheel or pointer events can come before a render.
+  const [view, setView] = useState<Span>(span);
+  const latest = useRef(view);
+  const show = (next: Span) => {
+    latest.current = next;
+    setView(next);
+  };
   const days = useMemo(() => dayStarts(index, { cyclesPerDay }), [index, cyclesPerDay]);
+  const track = useRef<HTMLDivElement>(null);
+  const control = useRef<HTMLDivElement>(null);
+  const sizer = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState({ width: 0, label: 0 });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next = { width: track.current?.clientWidth ?? 0, label: sizer.current?.offsetWidth ?? 0 };
+      setSize((s) => (s.width === next.width && s.label === next.label ? s : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (track.current) observer.observe(track.current);
+    if (sizer.current) observer.observe(sizer.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (pending === null) return;
     const hit = seqAtTime(index, chunks, pending);
     if (!hit.exact) return;
     setPending(null);
+    setHeld((h) => h && { ...h, seq: hit.seq });
     // Unless something else moved the replay to another cycle meanwhile.
     if (chunkOf(index, position) === chunkAtTime(index, pending) && hit.seq !== position) seek(hit.seq);
   }, [pending, chunks, index, position, seek]);
 
-  if (!span) return null;
-  const length = span.end - span.start;
-  const onChange = (value: number) => {
-    setDrag(value);
-    const hit = seqAtTime(index, chunks, span.start + value);
-    setPending(hit.exact ? null : span.start + value);
+  // The thumb's time, which may be outside the visible range.
+  const at = Math.min(span.end, Math.max(span.start, drag ?? pending ?? (held?.seq === position && !clock.step ? held.at : shown)));
+
+  // Follow the thumb: to each new position, and as it glides out of view. Panning away on its own changes neither.
+  const followed = useRef(position);
+  const lastAt = useRef(at);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `show` only writes the range.
+  useLayoutEffect(() => {
+    const before = lastAt.current;
+    lastAt.current = at;
+    if (drag !== null || pending !== null || stale) return;
+    const moved = followed.current !== position;
+    followed.current = position;
+    if (moved || (clock.step && inWindow(latest.current, before))) show(followWindow(latest.current, span, at));
+  }, [at, position, drag, pending, stale, clock.step, span]);
+
+  /** Seeks to the last input at `to`, or to its cycle's start until that loads. Returns where it went. */
+  const seekTo = (to: number): number => {
+    const hit = seqAtTime(index, chunks, to);
+    setPending(hit.exact ? null : to);
     if (hit.seq !== position) seek(hit.seq);
+    return hit.seq;
   };
-  const value = (drag ?? (pending === null ? shown - span.start : pending - span.start));
+  const dragged = useRef(at);
+  const dragTo = (to: number) => {
+    dragged.current = to;
+    setDrag(to);
+    setHeld(null);
+    seekTo(to);
+  };
+  /** A key's move (or a screen reader's): from the thumb's real time, in view or not. */
+  const moveTo = (to: number) => {
+    const next = Math.min(span.end, Math.max(span.start, to));
+    setHeld({ at: next, seq: seekTo(next) });
+    const { start, end } = latest.current;
+    // Off the very end too, where a screen reader's gesture couldn't move it on.
+    if (next <= start || next >= end) show(centerWindow(latest.current, span, next));
+  };
+
+  // A drag held at an end pans that way, taking the thumb along, until it leaves the end or the game's is reached.
+  const [pull, setPull] = useState(0);
+  const dragToNow = useRef(dragTo);
+  dragToNow.current = dragTo;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `show` only writes the range.
+  useEffect(() => {
+    if (!pull) return;
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const was = latest.current;
+      const next = panWindow(was, span, (pull * EDGE_SPEED * (was.end - was.start) * Math.max(0, now - last)) / 1000);
+      last = now;
+      if (next.start !== was.start) {
+        show(next);
+        dragToNow.current(dragged.current + next.start - was.start);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [pull, span]);
+  const letGo = () => {
+    setDrag(null);
+    setPull(0);
+  };
+
+  // The wheel zooms around the time under the cursor; Shift or a sideways scroll pans. A native listener, since React's
+  // is passive and couldn't stop the page from scrolling. Ctrl+wheel stays the browser's, as in the room view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `show` only writes the range.
+  useEffect(() => {
+    const el = control.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const box = track.current?.getBoundingClientRect();
+      if (!box?.width) return;
+      // Firefox may count in lines or pages rather than pixels.
+      const px = (delta: number) => Math.min(WHEEL_MAX, Math.max(-WHEEL_MAX, delta * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1)));
+      const was = latest.current;
+      // Browsers differ on whether Shift turns the wheel sideways themselves.
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) show(panWindow(was, span, (px(e.deltaX || e.deltaY) / box.width) * (was.end - was.start)));
+      else if (e.deltaY) show(zoomWindow(was, span, Math.exp(px(e.deltaY) * WHEEL_ZOOM), Math.min(1, Math.max(0, (e.clientX - box.left) / box.width))));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [span]);
+
+  // Pinch: the first finger seeks as any tap does; a second one puts that back, and from then on, until every finger is
+  // lifted, the slider's own moves are ignored (`pinched`).
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<Pinch | null>(null);
+  const pinched = useRef(false);
+  const beforeTouch = useRef({ position, held });
+  const spread = (): Omit<Pinch, "view"> | null => {
+    const [a, b] = [...fingers.current.values()];
+    const box = track.current?.getBoundingClientRect();
+    if (!a || !b || !box?.width) return null;
+    // Never so close that a small move is a huge zoom.
+    return { middle: ((a.x + b.x) / 2 - box.left) / box.width, apart: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  };
+  const anchor = () => {
+    const s = spread();
+    pinch.current = s && { ...s, view: latest.current };
+  };
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.isPrimary || fingers.current.size === 0) {
+      fingers.current.clear();
+      pinch.current = null;
+      pinched.current = false;
+      beforeTouch.current = { position, held };
+    }
+    if (e.pointerType !== "touch") return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size < 2) return;
+    if (!pinched.current) {
+      pinched.current = true;
+      letGo();
+      setPending(null);
+      setHeld(beforeTouch.current.held);
+      if (position !== beforeTouch.current.position) seek(beforeTouch.current.position);
+    }
+    anchor();
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (!fingers.current.has(e.pointerId)) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const from = pinch.current;
+    const to = from && spread();
+    if (from && to) show(zoomWindow(from.view, span, from.apart / to.apart, from.middle, to.middle));
+  };
+  const onPointerEnd = (e: PointerEvent) => {
+    if (fingers.current.delete(e.pointerId)) anchor();
+  };
+
+  const length = view.end - view.start;
+  // Pointer and arrow-key resolution: a thousandth of what is visible; Shift or Page keys move a twentieth.
+  const step = Math.max(1, Math.round(length / 1000));
+  const largeStep = step * 50;
+  // The slider's own keys stop at its ends and start from where it draws the thumb, so the keys are handled here.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const by = e.shiftKey ? largeStep : step;
+    const to = { ArrowRight: at + by, ArrowUp: at + by, ArrowLeft: at - by, ArrowDown: at - by, PageUp: at + largeStep, PageDown: at - largeStep, Home: span.start, End: span.end }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    moveTo(to);
+  };
+  const onChange = (value: number, reason: string) => {
+    if (reason !== "drag" && reason !== "track-press") return moveTo(value);
+    if (pinched.current) return;
+    dragTo(value);
+    setPull(reason === "drag" ? edgePull((value - view.start) / length) : 0);
+  };
+
+  const visible = inWindow(view, at);
+  const zoomBy = (factor: number) => show(zoomWindow(view, span, factor, visible ? (at - view.start) / length : 0.5));
+  const labels = useMemo(() => fitLabels(days, view, size.width, size.label, LABEL_GAP), [days, view, size]);
+  const cycles = useMemo(() => cycleNotches(index, days, view, size.width), [index, days, view, size.width]);
   return (
-    <Slider.Root
-      className="replay-scrubber"
-      value={Math.min(length, Math.max(0, value))}
-      min={0}
-      max={length}
-      // Pointer and arrow-key resolution: a thousandth of the game; Shift or Page keys move a twentieth.
-      step={Math.max(1, Math.round(length / 1000))}
-      largeStep={50}
-      onValueChange={onChange}
-      onValueCommitted={() => setDrag(null)}
-    >
-      <Slider.Control className="replay-scrubber-control">
-        <Slider.Track className="replay-scrubber-track">
-          <Slider.Indicator className="replay-scrubber-fill" />
-          {/* A notch where each day begins; the thumb's value text already says the day, so a screen reader skips these. */}
-          {days.map((d) => (
-            <span key={d.day} className="replay-day-notch" style={{ left: `${(100 * (d.at - span.start)) / length}%` }} aria-hidden="true" />
-          ))}
-          <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} start={span.start} length={length} />
-          <Slider.Thumb
-            className="replay-scrubber-thumb"
-            aria-label={t(($) => $.replay.timeline)}
-            getAriaValueText={(_, v) => chunkLabel(chunkAtTime(index, span.start + v))}
-          >
-            {/* While dragging, the day and cycle the thumb is over, where letting go lands. */}
-            {drag !== null && (
-              // Slid along with the thumb so it never runs off either end: its left edge at the start, its right edge at the end.
-              <span className="tooltip replay-scrubber-tip" style={{ transform: `translateX(${(-100 * Math.min(length, Math.max(0, drag))) / Math.max(1, length)}%)` }} aria-hidden="true">
-                {chunkLabel(chunkAtTime(index, span.start + drag))}
+    <>
+      <Slider.Root
+        className="replay-scrubber"
+        value={Math.min(view.end, Math.max(view.start, at))}
+        min={view.start}
+        max={view.end}
+        step={step}
+        largeStep={largeStep}
+        onValueChange={(value, details) => onChange(value, details.reason)}
+        onValueCommitted={letGo}
+      >
+        <Slider.Control
+          ref={control}
+          className="replay-scrubber-control"
+          onPointerDownCapture={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+        >
+          <Slider.Track ref={track} className="replay-scrubber-track">
+            <Slider.Indicator className="replay-scrubber-fill" />
+            {/* Notches and labels for the days and cycles; the thumb's value text already says them, so a screen reader skips these. */}
+            {cycles.map((c) => (
+              <span key={c} className="replay-cycle-notch" style={{ left: percentAt(view, c) }} aria-hidden="true" />
+            ))}
+            {days.map((d) => inWindow(view, d.at) && <span key={d.day} className="replay-day-notch" style={{ left: percentAt(view, d.at) }} aria-hidden="true" />)}
+            {labels.map((d) => (
+              <span key={d.day} className="replay-day-label" style={{ transform: `translateX(${d.left}px)` }} aria-hidden="true">
+                {t(($) => $.replay.day, { day: d.day })}
               </span>
-            )}
-          </Slider.Thumb>
-        </Slider.Track>
-      </Slider.Control>
-    </Slider.Root>
+            ))}
+            <span ref={sizer} className="replay-day-label sizer" aria-hidden="true">
+              {t(($) => $.replay.day, { day: days.at(-1)?.day ?? 1 })}
+            </span>
+            <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} view={view} />
+            <Slider.Thumb
+              className="replay-scrubber-thumb"
+              data-out={visible ? undefined : ""}
+              aria-label={t(($) => $.replay.timeline)}
+              // The thumb's real time: out of view, the slider's own value is only the nearest end.
+              getAriaValueText={() => chunkLabel(chunkAtTime(index, at))}
+              onKeyDown={onKeyDown}
+            >
+              {/* While dragging, the day and cycle the thumb is over, where letting go lands. */}
+              {drag !== null && (
+                // Slid along with the thumb so it never runs off either end: its left edge at the start, its right edge at the end.
+                <span className="tooltip replay-scrubber-tip" style={{ transform: `translateX(-${percentAt(view, Math.min(view.end, Math.max(view.start, drag)))})` }} aria-hidden="true">
+                  {chunkLabel(chunkAtTime(index, drag))}
+                </span>
+              )}
+            </Slider.Thumb>
+          </Slider.Track>
+        </Slider.Control>
+      </Slider.Root>
+      <button type="button" className="icon-regular" aria-label={t(($) => $.replay.timelineZoomOut)} disabled={length >= span.end - span.start} onClick={() => zoomBy(2)}>
+        <StrokeIcon d={ZOOM_OUT_PATH} />
+      </button>
+      <button type="button" className="icon-regular" aria-label={t(($) => $.replay.timelineZoomIn)} disabled={length <= minWindow(span)} onClick={() => zoomBy(0.5)}>
+        <StrokeIcon d={ZOOM_IN_PATH} />
+      </button>
+    </>
   );
 }
 
@@ -265,18 +519,19 @@ function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDa
  * timeline, at their inputs' times and coloured by kind. They are drawn under the thumb and take no pointer, so dragging works through them; a
  * screen reader reads them as a list.
  */
-function Pips({ index, chunks, pips: list, label, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; pips: readonly Pip[]; label: string; chunk: number; start: number; length: number }) {
+function Pips({ index, chunks, pips: list, label, chunk, view }: { index: ReplayIndex; chunks: Replay["chunks"]; pips: readonly Pip[]; label: string; chunk: number; view: Span }) {
   const { t, i18n } = useTranslation();
   const loaded = chunks[chunk];
   const info = index.chunks[chunk];
-  if (!list.length || !loaded || !info || length <= 0) return null;
+  if (!list.length || !loaded || !info) return null;
   const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   return (
     <ul className="replay-pips" aria-label={label}>
       {list.map((m) => {
         const at = loaded.at[m.step - info.firstInput] ?? info.from;
+        if (!inWindow(view, at)) return null;
         return (
-          <li key={m.step} className={`replay-pip ${m.kind}`} style={{ left: `${(100 * (at - start)) / length}%` }}>
+          <li key={m.step} className={`replay-pip ${m.kind}`} style={{ left: percentAt(view, at) }}>
             <span className="sr-only">{t(($) => $.replay.pip, { kind: t(($) => $.replay.mark[m.kind]), time: time.format(at) })}</span>
           </li>
         );

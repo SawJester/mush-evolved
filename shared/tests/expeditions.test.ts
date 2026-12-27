@@ -770,7 +770,7 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     expect(floor(go(s), expedition.loot.provision)).toBe(3 + 2 * expedition.survivalProvision);
   });
 
-  it("a Mush trap gives human members a spore each at its chance, secretly; Mush and the immune are untouched", () => {
+  it("a Mush trap gives human members a spore each at its chance, secretly; the immune are untouched", () => {
     const s = game({ tags: ["CRISTAL_FIELD"], events: only({ kind: "mushTrap", weight: 1 }), config: { mushTrapChance: 1 } });
     for (const id of crewIds) Object.assign(player(s, id), { modifiers: [], role: "human" });
     player(s, "p1").role = "mush";
@@ -790,6 +790,58 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     const never = game({ tags: ["CRISTAL_FIELD"], events: only({ kind: "mushTrap", weight: 1 }), config: { mushTrapChance: 0 } });
     for (const p of never.players) delete never.contamination[p.id];
     expect(Object.values(go(never).contamination).filter((n) => n > 0)).toHaveLength(0);
+  });
+
+  describe("a Mush in a Mush trap (#888)", () => {
+    const trap = (mushTrapChance = 1) => {
+      const s = game({ tags: ["CRISTAL_FIELD"], events: only({ kind: "mushTrap", weight: 1 }), config: { mushTrapChance } });
+      for (const p of s.players) Object.assign(p, { modifiers: [], role: "human", spores: 0 });
+      for (const id of ["p1", "p2"]) player(s, id).role = "mush";
+      return s;
+    };
+    const lines = (s: GameState) => s.log.filter((e) => e.key === "mushTrapSpore");
+
+    it("gains one spore each, outside the daily limit and the day's record", () => {
+      const s = trap();
+      const next = go(s);
+      expect(["p1", "p2"].map((id) => player(next, id).spores)).toEqual([1, 1]);
+      expect(next.sporesToday).toBe(s.sporesToday);
+      expect(next.mushLedger.map((d) => d.pulled)).toEqual(s.mushLedger.map((d) => d.pulled));
+      expect(["p1", "p2"].map((id) => next.contamination[id] ?? 0)).toEqual([0, 0]);
+    });
+
+    it("tells only the Mush who gained it", () => {
+      const next = go(trap());
+      expect(lines(next).map((e) => [e.visibleTo, e.params])).toEqual(["p1", "p2"].map((id) => [[id], { name: player(next, id).character }]));
+      expect(event(next)).toEqual({ sector: "CRISTAL_FIELD", kind: "mushTrap" });
+      for (const p of next.players) {
+        const seen = viewFor(next, p.id).log.filter((e) => e.key === "mushTrapSpore");
+        expect(seen.map((e) => e.params)).toEqual(p.role === "mush" ? [{ name: p.character }] : []);
+      }
+    });
+
+    it("gains nothing, and is told nothing, at the holding limit, when immune or when the roll fails", () => {
+      const { max } = DEFAULT_CONFIG.spores;
+      const s = trap();
+      player(s, "p1").spores = max;
+      player(s, "p2").statusCycles.immune = 2;
+      const next = go(s);
+      expect(["p1", "p2"].map((id) => player(next, id).spores)).toEqual([max, 0]);
+      expect(lines(next)).toEqual([]);
+      const failed = go(trap(0));
+      expect(["p1", "p2"].map((id) => player(failed, id).spores)).toEqual([0, 0]);
+      expect(lines(failed)).toEqual([]);
+    });
+
+    it("may be stopped by Hygienist", () => {
+      const resist = (resistOdds: number) => {
+        const s = trap();
+        s.config = { ...s.config, strongSkin: { ...s.config.strongSkin, resistOdds } };
+        player(s, "p1").skills.push("strong_skin");
+        return player(go(s), "p1").spores;
+      };
+      expect([resist(1), resist(0)]).toEqual([0, 1]);
+    });
   });
 });
 
@@ -1856,6 +1908,14 @@ describe("expeditions, phase 4, slice D: skills", () => {
     }
     const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
     const others = ["p0", "p2", "p3"];
+
+    it("only the saboteur is told, when the sector went badly (#868)", () => {
+      const told = (t: GameState) => t.log.filter((e) => e.key === "sabotagePaidOff").map((e) => e.visibleTo);
+      expect(told(sabotagedSector("fatigue", 1))).toEqual([["p1"]]);
+      expect(told(sabotagedSector("nothing", 1))).toEqual([]);
+      expect(told(sabotagedSector("fuel", 1))).toEqual([]);
+    });
+
     /** What `id` carries that a Lost item can take (never a spacesuit). */
     const carried = (t: GameState, id: PlayerId) => t.items.filter((i) => i.at.kind === "player" && i.at.id === id && i.type !== expedition.gear.spacesuit).length;
 

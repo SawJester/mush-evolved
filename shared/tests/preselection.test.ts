@@ -47,6 +47,8 @@ describe("a ship in pre-selection", () => {
     expect(s.items.filter((i) => i.at.kind === "player" && i.at.id === "p1").map((i) => i.type)).toEqual([ITRACKIE_ITEM]);
     expect(new Set(s.items.map((i) => i.id)).size).toBe(s.items.length);
     expect(viewFor(s, "p1").preselection).toBe(true);
+    // One public line each in the start room, naming only the character (#869).
+    expect(s.log.filter((e) => e.key === "crewAwoke").map((e) => [e.params, e.room, e.visibleTo])).toEqual(s.players.map((q) => [{ name: q.character }, config.startRoom, "all"]));
   });
 
   it("names the lineup's characters nobody aboard plays as sleepers, and none once the Mush are chosen", () => {

@@ -5,6 +5,7 @@
 import { updateMaxValues } from "./adjustStats.ts";
 import { pushChat } from "./chat.ts";
 import { grantGlory, grantGlorySplit } from "./glory.ts";
+import { recordHumansMoment } from "./humansLeft.ts";
 import { logPrivate } from "./log.ts";
 import { bodyOf } from "./mind.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
@@ -124,6 +125,7 @@ export function convert(state: GameState, player: PlayerState): void {
   player.role = "mush";
   player.alpha = false;
   recordShipStat(state, "total_conversions");
+  if (player.alive) recordHumansMoment(state, player, "converted");
   player.satiety = 0;
   player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
@@ -142,6 +144,7 @@ export function cure(state: GameState, player: PlayerState): boolean {
     player.role = "human";
     player.alpha = false;
     recordShipStat(state, "total_mush_cured");
+    if (player.alive) recordHumansMoment(state, player, "cured");
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds

@@ -1,6 +1,6 @@
 import { Action, peopleHere, isString } from "./action.ts";
 import { grantGlory } from "../glory.ts";
-import { logPublic } from "../log.ts";
+import { logPrivate, logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { refreshTitles } from "../titles.ts";
 import { recordStat } from "../stats.ts";
@@ -14,7 +14,7 @@ export type AnathemaActionData = { type: "anathema"; target: string };
  * actions that roll succeed at `anathema.successFactor` (x0.8, `actionSuccessRate`), and their covert and secret
  * actions are logged publicly (`logCovert`, `logSecret`, `activitySeen`). One Outcast per Persecutor: a new curse moves
  * it. It ends when either of them dies (`endAnathemaOnDeath`) or the Outcast goes inactive (inactivity.ts). No daily or per-game limit. The `outcast` status is
- * public to the room; the Persecutor's identity is never sent. Public room log. While cursed, the Outcast sits at the
+ * public to the room; no view names the Persecutor (the Outcast's own log says when they die, #868). Public room log. While cursed, the Outcast sits at the
  * bottom of every title line (`successionLine`) and loses any title they hold at once (owner, 2026-11-25); a curse moved
  * off someone puts them back in their usual place without giving back a title.
  */
@@ -44,7 +44,11 @@ export class AnathemaAction extends Action<AnathemaActionData> {
 
   override apply(state: GameState, player: PlayerState, target: AnathemaActionData): void {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
-    for (const o of state.players) if (o.outcastBy === player.id) delete o.outcastBy;
+    for (const o of state.players) {
+      if (o.outcastBy !== player.id) continue;
+      delete o.outcastBy;
+      logPrivate(state, o.id, "outcastEnded");
+    }
     victim.outcastBy = player.id;
     recordStat(state, player, "anathemata_cast");
     // The Persecutor's glory (#546; owner, 2026-12-04): each curse, ±8 by the target's role now, sealed.

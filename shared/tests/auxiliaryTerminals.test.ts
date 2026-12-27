@@ -3,6 +3,7 @@ import { breakEquipment, workingBreakable } from "../src/breakage.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, projectStatus } from "../src/projects.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import type { GameState } from "../src/types.ts";
 import { makeSeats, mustApply, offered, player } from "./support.ts";
 
 function ship() {
@@ -14,6 +15,12 @@ function ship() {
   s.titles.commander = "p2";
   s.items.push({ id: "scrap-1", type: "metal_scraps", at: { kind: "room", id: "SICK_BAY" } });
   return s;
+}
+
+/** p2 starts a session on the first offered project in the Nexus. */
+function startSession(s: GameState): GameState {
+  player(s, "p2").room = "NEXUS_ROOM";
+  return mustApply(s, "p2", { type: "start_project_session", equipment: "NEXUS_ROOM:NERON_CORE", project: s.projectDeck[0]! });
 }
 
 describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
@@ -47,7 +54,7 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
 
       // Direct illegal calls fail and leave state unchanged.
       expect(applyAction(s, "p0", { type: "access", equipment }).ok).toBe(false);
-      expect(applyAction(s, "p0", { type: "project", equipment, project: s.projectDeck[0]! }).ok).toBe(false);
+      expect(applyAction(startSession(s), "p0", { type: "project", equipment, project: s.projectDeck[0]! }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "coup", equipment, title: "commander" }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "sabotage", equipment }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "green_jelly", equipment }).ok).toBe(false);
@@ -67,8 +74,9 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
   });
 
   it("enables both auxiliary terminals once AUXILIARY_TERMINAL is complete", () => {
-    const s = ship();
+    let s = ship();
     s.projects.AUXILIARY_TERMINAL = PROJECT_COMPLETE;
+    s = startSession(s);
 
     for (const [room, equipment] of [
       ["SICK_BAY", "SICK_BAY:neron_sick"],
@@ -94,11 +102,11 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
 
       // Access, project, and coup all succeed.
       let next = mustApply(s, "p1", { type: "access", equipment });
-      const offeredId = Object.keys(view.relay.projects)[0]!;
+      const offeredId = s.projectDeck.find((id) => id in view.relay.projects)!;
       next = mustApply(next, "p1", { type: "project", equipment, project: offeredId });
-      // Nobody has opened its session in the Nexus, so the contribution waits (#830, projectRelay.test.ts).
-      expect(next.projects[offeredId] ?? 0).toBe(0);
-      expect(next.relay.projects[offeredId]!.batches).toMatchObject([{ room, status: "waiting" }]);
+      // It joins the session in the Nexus (projectRelay.test.ts).
+      expect(next.projects[offeredId]).toBeGreaterThan(0);
+      expect(next.relay.projects[offeredId]!.batches).toMatchObject([{ room: "NEXUS_ROOM", status: "open", holders: ["p2"], tokens: [{ by: "p1" }] }]);
 
       next = mustApply(next, "p0", { type: "coup", equipment, title: "commander" });
       expect(player(next, "p0").coupPending).toBe("commander");

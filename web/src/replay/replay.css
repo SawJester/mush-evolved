@@ -183,16 +183,21 @@ button.replay-older-build:focus-visible {
 .replay-scrubber {
   flex: 1;
   min-width: 8rem;
+  /* Room for half the thumb at the end, beside the zoom buttons. */
+  margin-right: 0.4rem;
 }
 
-.replay-transport[data-mobile] .replay-scrubber {
-  flex: none;
+.replay-timeline {
+  flex-wrap: nowrap;
 }
 
 .replay-scrubber-control {
   display: flex;
-  align-items: center;
-  height: 1.5rem;
+  align-items: flex-start;
+  box-sizing: border-box;
+  /* The track's band, then the day labels'. */
+  height: 2.2rem;
+  padding-top: 0.6rem;
   touch-action: none;
 }
 
@@ -218,6 +223,41 @@ button.replay-older-build:focus-visible {
   margin-left: -1px;
   background: var(--text);
   opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Where each cycle begins, once zoomed in enough. */
+.replay-cycle-notch {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  height: 8px;
+  background: var(--text);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* The day labels under the track, each placed by Timeline. */
+.replay-day-label {
+  position: absolute;
+  top: 0.75rem;
+  left: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Never seen: as wide as the widest label, for Timeline to measure. */
+.replay-day-label.sizer {
+  visibility: hidden;
+}
+
+/* Out of the visible range: still focusable, for the arrow keys. */
+.replay-scrubber-thumb[data-out] {
+  opacity: 0;
   pointer-events: none;
 }
 

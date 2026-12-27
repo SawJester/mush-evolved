@@ -5,7 +5,7 @@
 import { isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { PlanAction, authorRefusal } from "./plan_slots.ts";
-import { endAccommodationToAct } from "./accommodate.ts";
+import { endByActing } from "../preoccupation.ts";
 import { getUp } from "./lie_down.ts";
 import { MoveAction, type MoveActionData } from "./move.ts";
 import { findPlayer } from "../helpers.ts";
@@ -33,7 +33,7 @@ const MOVE = new MoveAction();
 function step(state: GameState, holder: PlayerState, move: MoveActionData): boolean {
   if (!perform!(state, holder, move)) return false;
   standUp(state, holder, MOVE);
-  endAccommodationToAct(state, holder, move, MOVE.visibility);
+  endByActing(state, holder, { action: move, def: MOVE, visibility: MOVE.visibility }, "doneAtOnce");
   return true;
 }
 

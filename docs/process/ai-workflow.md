@@ -10131,3 +10131,125 @@ The owner made patrol ship and Pasiphae takeoffs and landings public instead of 
 - **What worked:** checking the text against `choose()` in each hostile's class, not its header comment.
 - **Needed correction:** a name dropped into a sentence broke Spanish gender ("Un nave pirata"), seen only on the built page.
 - **Not done:** no Gemini review of the French and Spanish (`agy` isn't installed here).
+### 2026-12-26: Rebel base tracker shows transmitting bases
+
+- **What changed:** at the owner's request, the iTrackie's rebel base tracker tells an open call ("Transmitting") from a base that has not called ("Not transmitting"), and "Lost" now reads "Signal lost". `rebelStatuses` sends the open call to every view, with no decode progress.
+- **Assistant's choice:** it shows even while the link with Sol is down, when NERON does not announce the call; the lost status already ignored the link.
+- **Not done:** the French and Spanish labels have had no native review.
+- **Owner's follow-up:** showing it while the link is down is confirmed. The tracker now groups the bases under a labelled section per status, instead of a caption on every row. The Comms tracker is now a `layout-check` screen (`tracker-comms`).
+
+## 2026-12-26: Sections in the Research and NERON trackers
+
+- **What changed:** at the owner's request, both trackers group their entries under a labelled section per status, like the rebel base tracker. Asked first, since away from the terminals the client doesn't know what is started, on offer or discarded: the owner kept research progress hidden (sharing research comes later) and chose to derive the project sections from shares.
+- **Assistant's choice:** the server remembers which projects were ever shared and names the discarded ones among them. Guessing on the client from a completed card would be wrong after a NERON update, which completes one project without discarding the others.
+- **Not done:** the French and Spanish headings have had no native review.
+- **Owner's correction:** remembering which projects were ever shared was clunky. Discarded projects are now visible to everyone who can read the NERON feature (`view.discardedProjects`), and that extra state is gone.
+
+## 2026-12-26: Descriptions in the trackers, and a new research row
+
+- **What changed:** at the owner's request, the Research, NERON and rebel base trackers show what each entry does without opening its tooltip. A research row now has its title and Progress button on one line above the card, the description, needs and tokens beside the card, and the bar across the row below it. Tokens stay on one line that scrolls sideways.
+- **Assistant's choice:** the trackers and NERON's row tabs share that row, so they changed with it, and PILGRED's and the projects' tokens scroll too. Contaminate stays beside the needs, to leave the title room on a phone. A finished research shows its description instead of "Complete".
+- **Owner's follow-up:** research rows now use the active projects' card, at the same responsive size, with the title in its top band. The requirements moved to a bottom row with Progress (and Contaminate) at their right, replacing the title line above the card. The assistant drew the research cards in the original's light cyan.
+- **Needed correction:** the first version changed the Narcotics Distiller's list by accident, because it borrowed the research row's classes. No check covers its layout. The owner asked for it to have its own UI, so it now has its own markup and styles.
+- **Owner's follow-up:** the trackers keep the original card art at 1x, with the name beside it, so their lists stay short; the large cards are only in the terminals.
+- **Owner's follow-up:** in the research lab, tokens sit at the card's bottom edge, Progress is level with the first requirement, and a research with no requirements says so with a tick. The Mush test strain is now the "Mush sample" (English only).
+
+## 2026-12-26: Project card titles sized to fit
+
+"Armoured corridors" wrapped at every card size, because the title grew with the card and always had 7.5em of room. Measured the names in Kanit SemiBold (9.15em for this one) and lowered the multiplier from 5.6 to 4.2 art pixels, which gives 10em: 36 of 41 English names fit on 3x cards and larger, up from 20. The 0.7rem minimum stays, so 2x cards still wrap.
+
+## 2026-12-26: NERON project sessions started by hand
+
+The owner asked for sessions to be started on a chosen project, which is then the only one that can be worked on, with Start session replacing Progress while none is open and the session's project shown alone as a research row.
+
+- **Decided by the owner before coding:** it ends when the last participant leaves (no End button), auxiliary terminals only join, starting is free, and a lone contributor's session still pauses.
+- **What worked:** an open batch may now have no tokens, so the stored shape didn't change and live games need no upgrade step. Tokens already waiting count in the project's next session, and an older game with several open sessions takes them one at a time.
+- **Needed correction:** a paused session was held by whoever held it open. With a starter who never contributed, that could be someone other than its only contributor, so pausing now hands it to the contributor.
+- Most project tests called the action directly; they now go through one helper, `mustWork`, that starts the session first.
+
+## 2026-12-26: Ship log lines from the original (#869)
+
+Nine candidate lines, matched to our features by name only, were checked against the rules code first. Four events got lines (joining, the liquid map, deleting a planet, goods from a merchant); three lines had no feature behind them, and one waits for drone pilots.
+
+- **Decided by the owner:** the liquid map line is public, as in eMush, though Claude suggested private because it tells the room the scan worked; deleting a planet is no longer silent; the goods line names Front Storage; the oxygen capsule and Mush trap lines get stories of their own.
+- **Needed correction:** Claude's first test for a Nimble officer gave the player a skill id that doesn't exist, so it passed without testing anything. It now asserts that the officer is Nimble.
+
+## 2026-12-26: The ID card's name is no longer a button
+
+The desktop ID card's name was a second button for opening yourself in Inspect, beside the portrait that does the same. The owner disliked its spacing, so the name is plain text again, as on phones; the portrait still opens Inspect.
+
+## 2026-12-26: Replay timeline zoom and day labels (#804)
+
+The timeline now shows a range of the game, from all of it down to a minute, with a label on each day and, zoomed in, a notch per cycle. The range maths are pure functions with tests; the wheel, pinch and edge panning were driven in a real Chromium page around the transport alone.
+
+- **Found while building:** zoomed in, an arrow key's move is shorter than the wait for the next input, so the thumb would have snapped back and never got there. The timeline now keeps the time the keys reached until the next input. It also handles the keys itself, since the slider library stops at the visible range's ends.
+- **Claude's choices:** when the thumb is out of view the buttons zoom around the middle; the range re-centres on a thumb that leaves it; the first finger of a pinch seeks as a tap does and the second puts it back.
+- **Needed correction:** labels centred on their notches pushed day 1 into its neighbour, which then lost its label. They start at their notch instead. Writing the test's expected values showed it.
+- **Not checked:** Firefox (not installed here) and a pinch on a real phone.
+
+## 2026-12-26: Replay crash with a pilot in a bay
+
+- The replay page threw "A view read the RNG" whenever a seat could take off: the landing price (`landApAfter`) copies the state with a spread, and the spread ran the throwing `rng` getter of `stateOfFull`. The getter is now not enumerable, so copies work and a direct read still throws. A copy has no `rng`, so a roll on a copy would not throw; the replay tests that compare with `viewFor` cover that.
+- What was missed: the every-step comparison that could catch this runs only in the slow CI suite. `landingWarning.test.ts` now checks the replay's prices in the normal run.
+
+## 2026-12-26: A Mush gains a spore from a Mush trap (#888)
+
+The owner answered the issue's four open questions with "copy the original". Motion Twin's data holds only the log line, so the numbers come from eMushpedia: a separate roll per member, 1 spore, holding limit 2, protection from Antique Perfume and Hygienist, and a daily limit on extractions only.
+
+- **Inferred, not found:** the Mush odds. The wiki gives one unnumbered chance for every member, so Mush use the humans' 50%. `npm run emush -- spec` could not confirm it: it needs `agy`, which isn't installed here.
+- **Kept from the issue over eMush:** only the player who gained the spore is told; eMush posts the line in the Mush channel.
+- **Needed correction:** the new tests' setup cleared every skill, the pilot's included, so the expedition couldn't take off.
+
+## 2026-12-26: Skill and status log lines from the original (#868)
+
+Checked the issue's ten lines against the rules code first: six fit, four didn't (already covered, or the event can't happen here). The owner decided the Outcast endings and who sees `HERO_IMMUNE`.
+
+- **Found while building:** someone with the Immunity trait can also hold the temporary immunity, so "you have lost your immunity" would have been false for them. And a sabotaged sector can draw a poor find of oxygen or fuel, which isn't an "unfortunate incident"; neither case logs a line.
+
+## 2026-12-26: Removed the shared positions knob (#231)
+
+Reviewing #861 (one idea of being preoccupied) turned up a case it didn't cover: with `sharedSpots` off the server never knew who was at a terminal. The owner no longer wanted the setting, so it went rather than getting a special case. Where you stand is always shared now. Setups already posted with the knob still validate (it is dropped when read), and upgrade step 130 takes it out of running games.
+
+## 2026-12-26: NERON projects show the original's flavour text (#843)
+
+The 39 original texts are in `projects.flavor` (en/fr/es) and show in the tooltip at NERON's core, in the project tracker and on project shares in chat, which all use the same `EntryTip`. The BIOS list prints its descriptions inline with no tooltip, so it stays without. `NEROX` and `BEAT_BOX` have none, as the issue says.
+
+- **Not done:** the Gemini check of the French and Spanish (`agy` isn't installed on this machine). They are drafts for a native speaker.
+- **Worth knowing:** in Playwright's phone mode, `click()` doesn't open these tooltips (it acts as a mouse and the stand-in is swapped mid-click); `tap()` does, as a real finger would.
+- **Corrected in review:** the Spanish drafts said "Icarus" where the ship's name is "Ícaro" (fixed across the whole Spanish catalog), "bananeros" where the catalog has "platanera", and used a masculine form for the player. The owner chose "s" over "z" for English spelling ("optimise"); the rule is in the `i18n` skill.
+
+## 2026-12-26: One idea of being preoccupied (#861)
+
+Being in a bed, at a terminal, watching a camera and in a wheelchair push now start and end through one file, `shared/src/preoccupation.ts`, whose table says what ends each (owner's decisions 1 to 7 in the issue). The kind is worked out from the existing fields, so there is no stored change and nothing new for a view to leak. Attacks end all four, a bite included; fires end none; nobody is in two at once. The client closes a terminal's window when the server takes you away from it, and no longer walks back to an old target after watching ends.
+
+- **Worked:** the issue listed every cell of the behaviour table, so the tests are that table, plus random sequences of starting kinds that check nobody is ever in two.
+- **Worth knowing:** the window closes only once the server had you at that terminal and its answer to the latest opening has come. "It was there and is gone" alone would shut a window closed and reopened at once, when the first closing's walk comes back.
+- **Worth knowing:** a bite used to call `wasAttacked` before its damage. It now does so after, as other attacks do, so someone a bite kills in bed still leaves their body beside it.
+- **Caught by the leak check:** the first version put someone taken from a terminal on the nearest free cell with no facing, unlike the walk that closing the window sends, so a roommate reading the raw view could tell a Watchman had started watching. It now gives the same cell and facing, and a client test compares the two at every terminal with a chair.
+- **Changed along the way:** losing a terminal to the crew lock or a coma puts you on the floor beside it too, instead of leaving you with no place.
+
+## 2026-12-26: Review fixes to being preoccupied (#861)
+
+A code review of the uncommitted #861 work found three problems, all fixed before the commit.
+
+- **Two tabs:** going from terminal A to B in one tab made the other close A's window and send a walk, which ended the seat at B. The owner asked why the window doesn't simply open in both; it now does, since `useTerminalWindow` follows the server's seat. That removed the bug rather than patching it.
+- **Leak:** someone taken from a terminal they stood at got a made-up facing, unlike the one closing the window sends. Now neither has one. The earlier test compared only chairs; it now covers standing at every terminal.
+- **Seat order:** a bite drags its victim out of bed in the middle of the cycle change's hooks, so a sleeper seated after the biter lost their Shrink morale. AP was safe because the refill runs for everyone before any hook.
+
+A second review pass, later the same day, checked the work after those fixes.
+
+- **Two tabs, again (fixed):** reopening a terminal the server never took you from (its closing walk was refused) left the opening waiting for a change of seat that never came, so that tab stopped following the other one. The answer now clears it, with a test.
+- **Known, not fixed:** the closing walk avoids roommates the server leaves out on purpose (at a door, or with no spot yet), so the cell someone gets when the server takes them from a terminal can differ from the one closing it gives. The owner chose to fix only the first finding.
+
+## 2026-12-27: Graph of humans left on the end screen (#912)
+
+The rules now record each human lost or won back since Mush selection, and the end screen draws it as a line whose points open the replay at that step. The owner decided that unclaimed bodies count; the rest was already in the issue.
+
+- **One field, two meanings of "none":** `GameState.humansLeft` is null before selection and stays null in a game whose selection came before the change, so old games show no graph with no extra flag, and no `STATE_VERSION` change was needed. A ship still in pre-selection at the deploy gets a full graph.
+- **Replay step:** the rules don't know it, so `stampEntries` takes the input's position and stamps it beside the times. `rebuildGame` does the same, and the existing rebuild tests compare the two.
+- **Chosen without asking:** on touch, a point's first tap shows what it says and the second opens the replay, since a finger can't hover. A busy cycle is drawn wider so its points stay 24px apart, and the graph scrolls sideways in its own box when it doesn't fit.
+- **Checked:** in Chromium at 360px (French) and Firefox on desktop, and `end-screen` is now one of the `layout-check` screens. The leak review was done inline. French and Spanish are drafts for a native speaker.
+
+## 2026-12-27: Invincible ship stayed on after being switched off
+
+The cheat protects everyone while any player has it on, but each player's switch only changed their own flag. The local dev game showed one seat with it off and another with it still on. `setCheat` now switches ship-wide cheats (`SHIP_CHEATS`: `invincible` and `fastExpeditions`, which had the same fault) for every seat, so any player can turn them off and every checkbox agrees.

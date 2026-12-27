@@ -3,7 +3,7 @@ import { killPlayer } from "../src/death.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, nextDay, offered, player, pickSkill, setProgress, testConfig } from "./support.ts";
+import { makeSeats, nextDay, offered, player, pickSkill, setProgress, testConfig, inSession } from "./support.ts";
 
 // MP starts empty, so each move converts AP.
 const base = testConfig({ startMp: 0 });
@@ -18,6 +18,9 @@ function ship(config = base): GameState {
   player(s, "p2").room = "REFECTORY";
   return pick(s, "p0", "juge");
 }
+
+/** The players whose view has a log line with this key. */
+const whoSees = (s: GameState, key: string) => s.players.filter((p) => viewFor(s, p.id).log.some((e) => e.key === key)).map((p) => p.id);
 
 describe("Persecutor's Anathema", () => {
   it("is offered only to a Persecutor, once per roommate, never for people elsewhere", () => {
@@ -58,6 +61,9 @@ describe("Persecutor's Anathema", () => {
     if (!b.ok) throw new Error(b.error);
     expect(player(b.state, "p1").outcastBy).toBeUndefined();
     expect(player(b.state, "p3").outcastBy).toBe("p0");
+    // Only the one let go is told (#868).
+    expect(whoSees(a.state, "outcastEnded")).toEqual([]);
+    expect(whoSees(b.state, "outcastEnded")).toEqual(["p1"]);
   });
 
   it("has no daily limit", () => {
@@ -111,6 +117,8 @@ describe("Persecutor's Anathema", () => {
     const b = structuredClone(r.state);
     killPlayer(b, player(b, "p0"), "injury");
     expect(player(b, "p1").outcastBy).toBeUndefined();
+    expect(whoSees(b, "outcastEndedDeath")).toEqual(["p1"]);
+    expect(whoSees(b, "outcastEnded")).toEqual([]);
     expect(viewFor(b, "p3").players.find((o) => o.id === "p1")?.statuses ?? []).not.toContain("outcast");
   });
 
@@ -143,7 +151,7 @@ describe("Designer", () => {
     player(s, "p0").resources.core = 2;
     player(s, "p0").resources.comp = 1;
     const ap = player(s, "p0").ap;
-    const r = applyAction(s, "p0", work("PLASMA_SHIELD"));
+    const r = applyAction(inSession(s, "p0", work("PLASMA_SHIELD")), "p0", work("PLASMA_SHIELD"));
     if (!r.ok) throw new Error(r.error);
     expect(player(r.state, "p0").ap).toBe(ap);
     expect([player(r.state, "p0").resources.core, player(r.state, "p0").resources.comp]).toEqual([1, 1]);

@@ -73,6 +73,8 @@ import type {
   GameState,
   Hunter,
   HunterTarget,
+  HumansLeft,
+  HumansMoment,
   Report,
   DocumentRow,
   DocumentState,
@@ -111,7 +113,7 @@ import { UPGRADE_STEPS, type UpgradeStep } from "./upgradeSteps.ts";
  * from an override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 129;
+export const STATE_VERSION = 130;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -1124,6 +1126,22 @@ export function normalizeTitleTenure(raw: Partial<TitleTenure>): TitleTenure {
   });
 }
 
+export function normalizeHumansMoment(raw: Partial<HumansMoment>): HumansMoment {
+  const t = "HumansMoment";
+  return stripUndefined<HumansMoment>({
+    kind: need(raw, "kind", t),
+    cycle: need(raw, "cycle", t),
+    mind: need(raw, "mind", t),
+    character: need(raw, "character", t),
+    input: raw.input,
+  });
+}
+
+export function normalizeHumansLeft(raw: Partial<HumansLeft>): HumansLeft {
+  const t = "HumansLeft";
+  return stripUndefined<HumansLeft>({ start: need(raw, "start", t), moments: need(raw, "moments", t).map(normalizeHumansMoment) });
+}
+
 export function normalizeSector(raw: Partial<Sector>): Sector {
   const t = "Planet.sectors";
   return stripUndefined<Sector>({ tag: need(raw, "tag", t), known: need(raw, "known", t), explored: raw.explored });
@@ -1226,7 +1244,6 @@ export function normalizeOverrides(raw: Partial<ConfigOverrides>): ConfigOverrid
     manualCycles: raw.manualCycles,
     instantExpeditions: raw.instantExpeditions,
     cycleHours: raw.cycleHours,
-    sharedSpots: raw.sharedSpots,
     setupId: raw.setupId,
     cheatRoom: raw.cheatRoom,
     preselection: opt(raw.preselection, normalizePreselection),
@@ -1414,6 +1431,9 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     }) satisfies AllKeys<NonNullable<GameCore["launched"]>>),
     // Explicit ship-wide gameplay statistics (#564, #566): empty in a game stored before them.
     shipStats: dict(added(raw, "shipStats", {})),
+    // The end screen's graph (#912): a game past Mush selection when this was added has lost its earlier moments, so it
+    // never gets one. One still in pre-selection starts its record at selection, as usual.
+    humansLeft: orNull(added(raw, "humansLeft", null), normalizeHumansLeft),
     now: need(raw, "now", t),
   });
 }
@@ -1470,7 +1490,6 @@ export function overridesOf(config: Partial<DeepReadonly<GameConfig>>): ConfigOv
     manualCycles: config.manualCycles,
     instantExpeditions: config.instantExpeditions,
     cycleHours: config.cycleHours,
-    sharedSpots: config.sharedSpots,
     // False in the config means no cheat room, which the overrides say by leaving the key out.
     cheatRoom: config.cheatRoom || undefined,
     // Null in the config means no setup or no pre-selection, which the overrides say by leaving the key out.

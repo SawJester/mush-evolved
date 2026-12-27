@@ -192,7 +192,20 @@
     "you": "Vous",
     "nameHidden": "Nom masqué",
     "results": "Résultats",
-    "watchReplay": "Voir le replay"
+    "watchReplay": "Voir le replay",
+    "humansLeft": {
+      "heading": "Humains restants",
+      "chosen": "Choix des Mush : {{names}}.",
+      "converted": "Conversions en Mush : {{names}}.",
+      "died": "Décès : {{names}}.",
+      "cured": "Guérisons : {{names}}.",
+      "count_one": "{{count}} humain restant.",
+      "count_many": "{{count}} humains restants.",
+      "count_other": "{{count}} humains restants.",
+      "pick": "Sélectionnez un point pour ouvrir le replay à ce moment.",
+      "pickNoReplay": "Sélectionnez un point pour voir ce qui s'est passé.",
+      "tapAgain": "Touchez à nouveau pour ouvrir le replay ici."
+    }
   },
   "postGame": {
     "title": "Fin de partie",

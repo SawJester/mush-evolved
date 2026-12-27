@@ -5,7 +5,7 @@ import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_REQUIRES } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, must, offered, player, testConfig } from "./support.ts";
+import { makeSeats, must, offered, player, testConfig, mustWork } from "./support.ts";
 
 const eureka: Action = { type: "become_genius" };
 const FREE_RESEARCH = RESEARCH_IDS.find((id) => !RESEARCH_REQUIRES[id])!;
@@ -52,11 +52,11 @@ describe("Genius skill", () => {
   it("completes the next project at once", () => {
     const s = must(applyAction(ship("NEXUS_ROOM"), "p0", eureka));
     const first = offeredProjects(s)[0]!;
-    const done = must(applyAction(s, "p0", core(first)));
+    const done = mustWork(s, "p0", core(first));
     expect(done.projects[first]).toBe(PROJECT_COMPLETE);
     expect(player(done, "p0").statuses).not.toContain("genius");
     const nextId = offeredProjects(done)[0]!;
-    const next = must(applyAction(done, "p0", core(nextId)));
+    const next = mustWork(done, "p0", core(nextId));
     expect(next.projects[nextId]).toBeLessThan(PROJECT_COMPLETE);
   });
 

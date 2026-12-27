@@ -12,12 +12,11 @@ import { canAct } from "./actionOptions.ts";
 import { bindExpoPerform } from "./expoPlan.ts";
 import { grantCarePoints } from "./gameInit.ts";
 import { gravityCycle } from "./gravity.ts";
-import { stopWatching } from "./watching.ts";
 import { expirePlans, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
-import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
+import { applyCheats, makeHuman, SHIP_CHEATS, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, type ActionDef, doorTo } from "./actions.ts";
-import { wasAttacked } from "./attacked.ts";
+import { endByActing, wasAttacked } from "./preoccupation.ts";
 import { getUp } from "./bed.ts";
 import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
@@ -34,6 +33,7 @@ import { hopelessAtCycleEnd, hopelessCycle } from "./morale.ts";
 import { itemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters } from "./charges.ts";
 import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, recordSkillOdds, rollRefill, restApBonus, mpGain, cycleChanged, dailyMoraleLoss, inventorySlots, movementRules, recordApSaved, recordRoomApAdded, recordRefillStats, satietyLoss, skillOdds } from "./modifiers.ts";
+import { recordHumansMoment } from "./humansLeft.ts";
 import { convert } from "./infection.ts";
 import { isComatose, isHungry, removeStatus } from "./statuses.ts";
 import { coupCycle } from "./coup.ts";
@@ -115,8 +115,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const dirtyOdds = dirtyChance > 0 ? skillOdds(actor, "oddsDirty", (p) => def.dirtChanceMods(next, p, action)) : [];
   const injuryChance = def.injuryChanceMods(next, actor, action);
   const injuryOdds = injuryChance > 0 ? skillOdds(actor, "oddsInjury", (p) => def.injuryChanceMods(next, p, action)) : [];
-  if (def.timed && action.type !== "lie_down") getUp(actor);
-  if (def.endsWatching) stopWatching(actor);
+  endByActing(next, actor, { action, def, visibility: def.visibility }, "performed");
   next.apSpentToday += apCounted(next, actor, def, action, cost);
   const moveMp = doorTo(action) !== null ? movementRules(next, actor).mpPerMove : cost.mp;
   actor.ap -= cost.ap;
@@ -210,10 +209,9 @@ export function cycleEndsByReady(state: Readonly<GameState>): boolean {
 
 /**
  * An aggressive action the room sees (public) puts a targeted victim off the docked Icarus (owner, 2026-11-21, #469)
- * and drags them out of bed (owner, 2026-11-29), whether it succeeded or not. An area attack (grenade) also drags every
- * other lying person in the room out of bed. Being attacked also ends a Watchman's watching (owner, 2026-12-25, #713),
- * for the target or, by an area attack, everyone else in the room. Covert and private aggressive actions do none of it:
- * the victim leaving the Icarus or bed, or their view changing, would give them away.
+ * and ends what they are preoccupied with (`wasAttacked`; owner, 2026-12-25, #861), whether it succeeded or not; an
+ * area attack (grenade) does so to everyone else in the room. Covert and private aggressive actions do none of it: the
+ * victim leaving the Icarus or bed, or their view changing, would give them away.
  */
 function knockOffTarget(next: GameState, def: ActionDef<Action>, action: Action, actor: Readonly<PlayerState>, room: string): void {
   if (def.visibility !== "public" || !def.tagsFor(next, action).includes("aggressive")) return;
@@ -239,15 +237,18 @@ bindExpoPerform(performAction);
 
 /**
  * Switches a development cheat on or off for a player and tops up the stat at once. The server decides whether
- * cheats are allowed at all; the rules only apply them.
+ * cheats are allowed at all; the rules only apply them. A ship-wide cheat (`SHIP_CHEATS`) switches for every seat, so
+ * anyone can turn off what someone else turned on, and every player's checkbox shows what the ship is doing.
  */
 export function setCheat(state: GameState, playerId: PlayerId, cheat: Cheat, on: boolean): ActionResult {
   if (state.phase !== "playing") return fail("game_over");
   if (!findPlayer(state, playerId)) return fail("unknown_player");
   const next = cloneState(state);
   const p = findPlayer(next, playerId)!;
-  p.cheats = p.cheats.filter((c) => c !== cheat);
-  if (on) p.cheats.push(cheat);
+  for (const seat of SHIP_CHEATS.includes(cheat) ? next.players : [p]) {
+    seat.cheats = seat.cheats.filter((c) => c !== cheat);
+    if (on) seat.cheats.push(cheat);
+  }
   applyCheats(next, p);
   return { ok: true, state: next };
 }
@@ -259,7 +260,10 @@ export function setRoleCheat(state: GameState, playerId: PlayerId, role: RoleChe
   const next = cloneState(state);
   const p = findPlayer(next, playerId)!;
   if (role === "mush" && p.role === "human") convert(next, p);
-  else if (role === "human") makeHuman(p, next.cycle);
+  else if (role === "human") {
+    if (p.role === "mush" && p.alive) recordHumansMoment(next, p, "cured");
+    makeHuman(p, next.cycle);
+  }
   updateMaxValues(next, p); // a role change changes which diseases the cap folds count (#267)
   applyCheats(next, p);
   return { ok: true, state: next };

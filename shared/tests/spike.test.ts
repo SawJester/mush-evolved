@@ -35,6 +35,18 @@ describe("spiking", () => {
     expect(r.state.contamination.p1).toBe(1);
   });
 
+  it("tells only the spiker, and only when the target has the public Immunity trait (#868)", () => {
+    const told = (s: GameState) => must(applyAction(s, "p0", spike("p1"))).log.filter((e) => e.key === "spikeImmune");
+    const trait = ship(true);
+    player(trait, "p1").modifiers.push("immunity");
+    expect(told(trait)).toMatchObject([{ visibleTo: ["p0"], params: { target: player(trait, "p1").character } }]);
+    // A temporary immunity is private to its holder, so the spiker learns nothing of it.
+    const buffed = ship(true);
+    player(buffed, "p1").statusCycles.immune = 2;
+    expect(told(buffed)).toEqual([]);
+    expect(told(ship(true))).toEqual([]);
+  });
+
   it("converts the human on the third spike, after which they can't be spiked", () => {
     let s = ship();
     s.players.find((p) => p.id === "p0")!.spores = 5;

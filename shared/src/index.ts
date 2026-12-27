@@ -79,6 +79,7 @@ export * from "./sharedPilgred.ts";
 export * from "./sharedProjects.ts";
 export * from "./sharedTrades.ts";
 export * from "./finalTrackers.ts";
+export * from "./humansLeft.ts";
 export * from "./announcement.ts";
 export * from "./navigation.ts";
 export * from "./ship.ts";

@@ -140,12 +140,13 @@ describe("Space Rabies", () => {
     expect(player(truce, "p1").hp).toBe(hp);
   });
 
-  it("doesn't drag a lying target out of bed, and a hit gives the target's Cold Blooded a stack", () => {
+  it("drags a lying target out of bed (owner, 2026-12-25), and a hit gives the target's Cold Blooded a stack", () => {
     const s = ship(sure("hit", { hitRabiesChance: 0 }));
     player(s, "p1").modifiers.push("lying_down");
     player(s, "p1").skills = ["cold_blood"];
     rabiesBite(s, player(s, "p0"));
-    expect(player(s, "p1").modifiers).toContain("lying_down");
+    expect(player(s, "p1").modifiers).not.toContain("lying_down");
+    expect(s.log.map((e) => e.key)).toEqual(expect.arrayContaining(["bites", "draggedFromBed"]));
     expect(player(s, "p1").statusStacks[COLD_BLOODED]).toBe(1);
   });
 

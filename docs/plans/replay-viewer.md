@@ -109,6 +109,7 @@ The logic the page needs, kept out of components (architecture rule 3).
   - Walks animate only on one step forward with the same seat; anything else snaps, decided once per frame shown so a re-render doesn't cut a walk short.
   - The scrubber is over cycles (chunks), not steps; the step pips are story 5.
   - **Changed 2026-12-04 (owner):** the scrubber is a timeline on game time, from the first input to the last with idle stretches included, read from the index's chunk `from`/`to`. Playback still jumps stop to stop (each wait capped at 2 s); the thumb glides between the two stops' times, so it crosses an idle stretch during that wait. Dragging seeks to the last input at the thumb's time (over an unloaded cycle: its start, then the time once it loads). The phone strip has it too, full width above the controls (a YouTube-style overlay may come later).
+  - **Added 2026-12-26 (#804):** the timeline zooms from the whole game down to a minute (wheel, pinch, − and + buttons), labels the days and, zoomed in, marks the cycles. The visible range follows the thumb whenever the position changes; panning or zooming alone never moves the replay.
 
 ### 5. (#371) All-seeing details in the HUD. Size M. Label `leak-risk`. **Built 2026-12-05** (`web/src/hud/replayHud.tsx`, `RevealedStats.tsx`).
 

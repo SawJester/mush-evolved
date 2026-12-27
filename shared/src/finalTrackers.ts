@@ -5,7 +5,7 @@
 import { diseaseCyclesLeft, isPlanted } from "./botany.ts";
 import { humanConsumeDeltas } from "./consumeEffects.ts";
 import { itemsIn } from "./items.ts";
-import { offeredProjects } from "./projectEffects.ts";
+import { offeredProjects, retiredProjects } from "./projectEffects.ts";
 import { sharedPlanetsView } from "./sharedPlanets.ts";
 import type { FinalPlantRow, FinalTrackers, GameState, Planet, SharedPlanetView } from "./types.ts";
 
@@ -58,6 +58,7 @@ export function finalTrackersView(state: Readonly<GameState>): FinalTrackers | n
   return {
     research,
     projects,
+    discardedProjects: retiredProjects(state),
     plants,
     pilgred: state.pilgred.progress,
     planets,

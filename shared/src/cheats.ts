@@ -9,6 +9,9 @@ import type { GameState, PlayerState } from "./types.ts";
 export const CHEATS = ["infiniteAp", "infiniteMp", "infiniteMorale", "infiniteHp", "infiniteSpores", "infiniteCharges", "unlimitedAbilities", "instantActions", "noRelayPenalty", "freeHacking", "anySkill", "alwaysClean", "easyTravel", "invincible", "fastExpeditions", "swapCharacter"] as const;
 export type Cheat = (typeof CHEATS)[number];
 
+/** Cheats that act on the whole ship while anyone has them on, so `setCheat` switches them for every seat at once. */
+export const SHIP_CHEATS: readonly Cheat[] = ["invincible", "fastExpeditions"];
+
 /** Instant role switches (one-shot buttons, not toggles). */
 export const ROLE_CHEATS = ["mush", "human"] as const;
 export type RoleCheat = (typeof ROLE_CHEATS)[number];

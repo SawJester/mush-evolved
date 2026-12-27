@@ -245,7 +245,6 @@ export interface ConfigOverrides {
   manualCycles?: boolean; // Single player, and wherever the server allows cheats.
   instantExpeditions?: boolean; // Single player: an expedition resolves at takeoff (owner, 2026-11-07, #356).
   cycleHours?: number; // A setup's cycle length (#230): one of `CYCLE_HOURS` (setups.ts). Also sets `cyclesPerDay`.
-  sharedSpots?: boolean; // A setup's shared positions (#231).
   setupId?: string; // The setup the ship launched with (#232). Its knobs are already in the keys above.
   cheatRoom?: boolean; // The cheat room (#170, cheatRoom.ts): set at launch wherever the server allows cheats.
   // A ship's rules, whole, frozen at launch: an edit to `PRESELECTION` would otherwise move a live ship's deadline or
@@ -360,8 +359,6 @@ export interface GameConfig {
   // An expedition resolves at takeoff instead of one step every `expedition.stepMs` (single player; owner, 2026-11-07, #356).
   instantExpeditions: boolean;
 
-  // Roommates see where you stand and sit (spot.ts). Off: `walk` is refused and nobody's spot is sent. A setup knob (#231).
-  sharedSpots: boolean;
   // The setup a ship launched with (#232), public; its name and author are looked up by id (#237). Null: no setup
   // (single player, tests). The rules never read it: the setup's knobs are already in the fields above.
   setupId: string | null;
@@ -1162,7 +1159,7 @@ export interface GameConfig {
     // artifacts an Artifact event or a fight's loot picks among, uniformly.
     loot: { harvest: ItemTypeId[]; provision: ItemTypeId; starmap: ItemTypeId; artifacts: ItemTypeId[] };
     survivalProvision: number; // Extra steaks per Provision for each living Survival holder in the crew.
-    mushTrapChance: number; // Chance each human member gains a spore in a Mush trap.
+    mushTrapChance: number; // Chance each member, human or Mush, gains a spore in a Mush trap.
     combatDiseaseChance: number; // Chance each surviving member catches one of `diseases.expeditionCombatDiseases` after a lost fight.
     creatures: Record<string, { strength: number[]; loot: CreatureLoot }>; // Fight opponents: a strength drawn uniformly from the list.
     // Event tables by sector tag, plus LANDING (drawn first). A tag with no table explores with nothing happening. A

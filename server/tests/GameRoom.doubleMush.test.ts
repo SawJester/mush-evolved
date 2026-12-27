@@ -18,7 +18,7 @@ describe("GameRoom double Mush odds (#690)", () => {
     text: { en: { name: "Small", description: "" } },
     ownerName: "Ann",
     createdAt: 1,
-    knobs: { seats: 4, preselectionDays: 1, mushCount: 1, cycleHours: 1, sharedSpots: false },
+    knobs: { seats: 4, preselectionDays: 1, mushCount: 1, cycleHours: 1 },
   };
   const CHARACTERS: CharacterId[] = ["chao", "chun", "frieda", "eleesha"];
 

@@ -23,7 +23,7 @@ import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
 import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
 import type { ShipStatId, StatId } from "../statIds.ts";
-import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
+import type { DoorId, ExpeditionReport, GameState, HumansLeft, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */
 export interface EquipmentView {
@@ -199,8 +199,6 @@ export interface PublicConfig {
   heavyMpPenalty: number;
   /** How many actions may wait behind the one under way. */
   actionQueueCap: number;
-  /** Whether walks are shared with roommates (spot.ts). Off, the client keeps walking to itself and sends nothing. */
-  sharedSpots: boolean;
   /** The setup this ship launched with (public by design), or null; the client looks up its name by id (#237). */
   setupId: string | null;
   /** AP the Command terminal's Sol and Eden buttons cost, so the greyed-out ones can show it. */
@@ -396,6 +394,8 @@ export interface PlayerView {
   crew: CrewReveal[] | null;
   /** Explicit ship-wide gameplay statistics, only once the game has ended; null while playing (#564, #566). */
   shipStats: Partial<Record<ShipStatId, number>> | null;
+  /** The count of living humans over the game (#912), only once the game has ended; null while playing, on a staff-retired ship, and in a game from before it was kept. */
+  humansLeft: HumansLeft | null;
   rooms: Readonly<Record<RoomId, readonly RoomId[]>>;
   /** What you carry. Other players' inventories are never sent. */
   inventory: ItemView[];
@@ -567,7 +567,8 @@ export interface PlayerView {
   projects: Record<string, number>;
   /**
    * NERON projects that will never be offered again though unfinished: the other offered ones when one completes, and
-   * those a merchant took. Ids only (no progress), in project order, to the same viewers as the offered ones; otherwise empty.
+   * those a merchant took. Ids only (no progress), in project order, to whoever can read the NERON feature (owner, 2026-12-26)
+   * and the living who can work at a NERON core; otherwise empty.
    */
   discardedProjects: string[];
   /** PILGRED's repair, percent done, only while you are alive in a room with its terminal (owner, 2026-10-21); otherwise null. */
@@ -588,8 +589,9 @@ export interface PlayerView {
   /**
    * The communication center. `linked` (the link with Sol) is public; `terminal`, what the Com center terminal shows
    * read-only to anyone, only while you are alive in a room with one (owner, 2026-10-21), otherwise null. `rebels`, for
-   * the iTrackie's rebel base tracker (owner, 2026-12-03), is public like completed research: each base that was reached
-   * or lost (`rebelStatuses`), no progress; a base not listed is not complete (not called yet, or its call still open).
+   * the iTrackie's rebel base tracker (owner, 2026-12-03), is public like completed research: each base that was reached,
+   * is transmitting (its call is open; owner, 2026-12-26) or was lost (`rebelStatuses`), no progress; a base not listed
+   * has not called yet.
    */
   comms: { linked: boolean; rebels: RebelStatuses; terminal: CommsTerminalView | null };
   /** NERON's BIOS settings, read-only, only while you are alive in a room with a BIOS terminal (owner, 2026-10-21); otherwise null. */
@@ -711,7 +713,7 @@ export interface PlayerView {
 export interface RelayTargetView {
   /** Progress held back only for lack of other contributors (docs/plans/archive/relay-tokens.md). */
   waiting: number;
-  /** How much the target goes up if you contribute now, over your token's roll (or once it counts, with `gainWaits`). */
+  /** How much the target goes up if you contribute now (for a NERON project, in a session on it), over your token's roll. */
   gain: { min: number; max: number };
   /** Contributing now would take a relay penalty (already in `gain`). */
   penalized?: true;
@@ -727,13 +729,11 @@ export interface RelayTargetView {
   pending?: number;
   /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. */
   batches?: ResearchBatchView[];
-  /** NERON projects only: its open relay session, or your own paused one (#830; at most one today). `tokens` stays empty. */
+  /** NERON projects only: the ship's open session if it is on this project (then only it can be worked on), or your own paused one (#830; at most one). `tokens` stays empty. */
   sessions?: ProjectSessionView[];
-  /** NERON projects only: contributions from auxiliary terminals that count for nothing until someone contributes in the Nexus, each at what it would then be worth. */
+  /** NERON projects only: contributions made with no session open, in games from before sessions were started by hand; they count from the project's next contribution, each shown at what the waiting ones are worth together. */
   waitingTokens?: { by: PlayerId; room: RoomId; value: number; penalty?: number; day?: number }[];
-  /** NERON projects only: your contribution would wait too, so `gain` is what it would add once someone contributes in the Nexus. */
-  gainWaits?: true;
-  /** NERON projects only: you can work on it only through the unrestricted terminals cheat; the crew isn't offered it. */
+  /** NERON projects only: the crew isn't offered it. It is here through your unrestricted terminals cheat, or because someone with that cheat started the open session on it. */
   cheat?: true;
 }
 
@@ -778,7 +778,7 @@ export interface ActionOption {
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
    * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Consume on a drug, "drugTaken" (one drug per cycle), or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today), or for Watch, "broken" (the camera here), "cameraBroken" (the one in that room) or "noOtherCamera" (none in any other room). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "notInNexus" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
   /** On an action a skill point pays for (`cost.paidBy`): the AP it costs you once you have no skill points left. */
@@ -855,6 +855,8 @@ export interface FinalTrackers {
   research: Record<string, number>;
   /** Real progress of every offered project at the end, completed project, and any other project with progress. */
   projects: Record<string, number>;
+  /** Unfinished projects that could never be offered again, with or without progress. */
+  discardedProjects: string[];
   /** Real planted hydropots in the garden room, with true status and fruit effects. */
   plants: FinalPlantRow[];
   /** Real PILGRED repair percentage. */

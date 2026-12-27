@@ -27,6 +27,14 @@ import {
   cycleStart,
   dayAt,
   dayStarts,
+  centerWindow,
+  cycleNotches,
+  edgePull,
+  fitLabels,
+  followWindow,
+  minWindow,
+  panWindow,
+  zoomWindow,
   filteredSteps,
   followableChannel,
   glideAt,
@@ -454,13 +462,86 @@ describe("timeline", () => {
     expect(timeSpan(makeIndex(1))).toEqual({ start: 0, end: 900 });
   });
 
-  it("puts a day notch where each day after the first begins", () => {
+  it("puts a day notch where each day begins, the first at the start", () => {
     // Cycles 1..7 at 3 a day: days begin at cycles 4 and 7 (chunks 3 and 6).
     expect(dayStarts(makeIndex(7), { cyclesPerDay: 3 })).toEqual([
+      { day: 1, at: 0 },
       { day: 2, at: 3000 },
       { day: 3, at: 6000 },
     ]);
     expect(dayStarts(makeIndex(0), { cyclesPerDay: 3 })).toEqual([]);
+  });
+
+  describe("the visible range (#804)", () => {
+    const span = { start: 1_000_000, end: 11_000_000 };
+    const mid = { start: 4_000_000, end: 6_000_000 };
+
+    it("zooms around a place, which keeps its time", () => {
+      expect(zoomWindow(mid, span, 0.5, 0.25)).toEqual({ start: 4_250_000, end: 5_250_000 });
+      expect(zoomWindow(mid, span, 2, 0.5)).toEqual({ start: 3_000_000, end: 7_000_000 });
+      // A pinch whose middle moved: the time that was at a quarter is now in the middle.
+      expect(zoomWindow(mid, span, 0.5, 0.25, 0.5)).toEqual({ start: 4_000_000, end: 5_000_000 });
+    });
+
+    it("stops at a minute and at the whole game", () => {
+      const close = zoomWindow(mid, span, 1e-9, 0.5);
+      expect(close.end - close.start).toBe(60_000);
+      expect(zoomWindow(mid, span, 1e9, 0.9)).toEqual(span);
+      // A game shorter than a minute doesn't zoom at all.
+      const short = { start: 0, end: 20_000 };
+      expect(minWindow(short)).toBe(20_000);
+      expect(zoomWindow(short, short, 0.5, 0.5)).toEqual(short);
+    });
+
+    it("pans and centres within the game", () => {
+      expect(panWindow(mid, span, 500_000)).toEqual({ start: 4_500_000, end: 6_500_000 });
+      expect(panWindow(mid, span, -1e9)).toEqual({ start: 1_000_000, end: 3_000_000 });
+      expect(panWindow(mid, span, 1e9)).toEqual({ start: 9_000_000, end: 11_000_000 });
+      expect(centerWindow(mid, span, 1_100_000)).toEqual({ start: 1_000_000, end: 3_000_000 });
+    });
+
+    it("follows a time only when it isn't in view", () => {
+      expect(followWindow(mid, span, 6_000_000)).toBe(mid);
+      expect(followWindow(mid, span, 8_000_000)).toEqual({ start: 7_000_000, end: 9_000_000 });
+    });
+
+    it("pulls only near the ends, harder the nearer", () => {
+      expect(edgePull(0.5)).toBe(0);
+      expect(edgePull(0)).toBe(-1);
+      expect(edgePull(1)).toBe(1);
+      expect(edgePull(0.975)).toBeCloseTo(0.5);
+    });
+
+    it("fits the day labels: none overlap or run off, and panning keeps the same ones", () => {
+      const days = Array.from({ length: 10 }, (_, i) => ({ day: i + 1, at: i * 100 }));
+      const whole = { start: 0, end: 1000 };
+      // 30px a day, labels 40px and 8px apart: every other day.
+      expect(fitLabels(days, whole, 300, 40, 8)).toEqual([
+        { day: 1, left: 0 },
+        { day: 3, left: 60 },
+        { day: 5, left: 120 },
+        { day: 7, left: 180 },
+        { day: 9, left: 240 },
+      ]);
+      expect(fitLabels(days, whole, 1000, 40, 8).map((l) => l.day)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      for (let start = 0; start <= 500; start += 7) {
+        const fit = fitLabels(days, { start, end: start + 500 }, 150, 40, 8);
+        fit.forEach((l, i) => {
+          expect(l.day % 2).toBe(1);
+          expect(l.left).toBeGreaterThanOrEqual(i ? fit[i - 1]!.left + 48 : 0);
+          expect(l.left + 40).toBeLessThanOrEqual(150);
+        });
+      }
+      expect(fitLabels(days, whole, 0, 0, 8)).toEqual([]);
+    });
+
+    it("marks the cycles in view once they are far enough apart, but not a day's first", () => {
+      const game = makeIndex(7);
+      const days = dayStarts(game, { cyclesPerDay: 3 });
+      expect(cycleNotches(game, days, { start: 0, end: 6900 }, 100)).toEqual([]);
+      expect(cycleNotches(game, days, { start: 0, end: 6900 }, 700)).toEqual([1000, 2000, 4000, 5000]);
+      expect(cycleNotches(game, days, { start: 1500, end: 4500 }, 100)).toEqual([2000, 4000]);
+    });
   });
 
   it("finds the chunk on screen at a time, gaps belonging to the chunk before", () => {

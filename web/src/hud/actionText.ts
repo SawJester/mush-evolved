@@ -60,6 +60,7 @@ const STATIC_LACK_KEYS = {
   fragments: "lacksFragments",
   travelUnderway: "lacksTravelUnderway",
   notInPlanRoom: "lacksNotInPlanRoom",
+  notInNexus: "lacksNotInNexus",
   sporesFull: "lacksSporesFull",
   ringTapped: "lacksRingTapped",
   noOutputTube: "lacksNoOutputTube",

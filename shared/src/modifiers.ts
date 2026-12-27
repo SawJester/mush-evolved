@@ -1196,12 +1196,19 @@ export function isDeaf(player: Readonly<PlayerState>, registry: ModifierRegistry
   return modifierIds(player).some((id) => registry[id]?.deaf === true);
 }
 
-/** Spreads each living player's diseases in their room, then runs their onCycle hooks, in seat order. Mutates a state the caller already cloned. */
+/**
+ * Spreads each living player's diseases in their room, then runs their onCycle hooks, in seat order. Whoever was in bed
+ * when it began gets the bed's hook (a Shrink's morale), even if a bite drags them out before their turn: they slept
+ * through the cycle, as their bed AP says (owner, 2026-12-26, #861). Mutates a state the caller already cloned.
+ */
 export function cycleChanged(next: GameState, tools: CycleTools = NO_CYCLE_TOOLS, registry: ModifierRegistry = MODIFIERS): void {
+  const slept = new Set(next.players.filter((p) => p.modifiers.includes("lying_down")).map((p) => p.id));
   for (const player of next.players) {
     if (!player.alive) continue;
     spreadAtCycle(next, player);
-    for (const id of eventIds(next, player)) registry[id]?.onCycle?.(next, player, tools);
+    const ids = eventIds(next, player);
+    if (slept.has(player.id) && !ids.includes("lying_down")) ids.push("lying_down");
+    for (const id of ids) registry[id]?.onCycle?.(next, player, tools);
   }
 }
 

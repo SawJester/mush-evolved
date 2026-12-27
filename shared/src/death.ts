@@ -18,6 +18,7 @@ import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
 import { bodySpot } from "./spot.ts";
+import { recordHumansMoment } from "./humansLeft.ts";
 import { removeStatus } from "./statuses.ts";
 import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
@@ -163,6 +164,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   player.deathCause = cause;
   closeSessions(state);
   recordShipStat(state, "total_deaths");
+  if (player.role === "human") recordHumansMoment(state, player, "died");
   const causeStat = deathCauseStat(cause, opts.disease);
   if (causeStat) recordShipStat(state, causeStat);
   const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
@@ -199,7 +201,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   delete state.contamination[player.id];
   endAccommodationOnDeath(state, player);
   delete player.outcastBy;
-  for (const other of state.players) if (other.outcastBy === player.id) delete other.outcastBy;
+  for (const other of state.players) {
+    if (other.outcastBy !== player.id) continue;
+    delete other.outcastBy;
+    logPrivate(state, other.id, "outcastEndedDeath");
+  }
   delete player.protectedBy;
   for (const other of state.players) if (other.protectedBy === player.id) delete other.protectedBy;
   delete player.hackedEquipment;

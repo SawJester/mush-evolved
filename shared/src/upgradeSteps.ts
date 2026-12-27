@@ -393,5 +393,14 @@ const upgradeTo129: UpgradeStep = {
   },
 };
 
+/** Before 130, a setup could turn off sharing where players stand (`sharedSpots`, #231). It is always shared now (owner, 2026-12-26). */
+const upgradeTo130: UpgradeStep = {
+  to: 130,
+  paths: ["overrides.sharedSpots"],
+  run: (_game, overrides) => {
+    delete overrides.sharedSpots;
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129, upgradeTo130];

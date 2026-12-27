@@ -249,16 +249,17 @@ describe("communication center", () => {
       expect(offered(lapsed, "p0")).not.toContainEqual(decode("WOLF"));
     });
 
-    it("every view gets each base's outcome, complete or lost, with no progress; open and uncalled bases are left out", () => {
+    it("every view gets each base's status, complete, transmitting or lost, with no progress; uncalled bases are left out", () => {
       const s = ship(true);
       player(s, "p2").room = "REFECTORY";
-      expect(viewFor(s, "p2").comms.rebels).toEqual({});
+      expect(viewFor(s, "p2").comms.rebels).toEqual({ WOLF: "transmitting" });
       rebelCalls(s)[0]!.rebel!.progress = 60; // open, partly decoded
-      expect(viewFor(s, "p2").comms.rebels).toEqual({});
+      expect(viewFor(s, "p2").comms.rebels).toEqual({ WOLF: "transmitting" });
+      expect(viewFor(ship(false), "p2").comms.rebels).toEqual({ WOLF: "transmitting" }); // the link is down
       loseSignal(s, rebelCalls(s)[0]!);
       rebelCallAt(s, "SIRIUS", 100);
       rebelCallAt(s, "CENTAURI", 30);
-      expect(viewFor(s, "p2").comms.rebels).toEqual({ WOLF: "lost", SIRIUS: "complete" });
+      expect(viewFor(s, "p2").comms.rebels).toEqual({ WOLF: "lost", SIRIUS: "complete", CENTAURI: "transmitting" });
       expect(JSON.stringify(viewFor(s, "p2").comms)).not.toContain("progress");
     });
 
@@ -623,7 +624,7 @@ describe("communication center", () => {
   it("the link is in every view, the terminal screen only at the terminal and not for the dead", () => {
     const s = ship(true);
     player(s, "p2").room = "REFECTORY";
-    expect(viewFor(s, "p2").comms).toEqual({ linked: true, rebels: {}, terminal: null });
+    expect(viewFor(s, "p2").comms).toEqual({ linked: true, rebels: { WOLF: "transmitting" }, terminal: null });
     expect(viewFor(s, "p1").comms.terminal).not.toBeNull();
     player(s, "p1").alive = false;
     expect(viewFor(s, "p1").comms.terminal).toBeNull();

@@ -75,15 +75,15 @@ export const terminalSamples: { view: PlayerView; terminal: EquipmentView }[] = 
 
 /**
  * NERON project relay sessions (#831), one state per sample, on a project partly done before: alone with penalties, a
- * crowded session, your own paused one beside your waiting contributions, and an auxiliary terminal where others'
- * contributions wait, and two ended sessions before your open one.
+ * crowded session, your own paused one, an auxiliary terminal with no session open, and two ended sessions before your
+ * open one.
  */
 export const SESSION_PROJECT = "ARMOUR_CORRIDOR";
 const ship = offerProject(auxiliaryTerminals(sampleState()), SESSION_PROJECT, 20);
 const alone = workOnProject(ship, SESSION_PROJECT, "NEXUS_ROOM", 3);
 const crowded = ["p1", "p2", "p3", "p4", "p5"].reduce((s, id) => workOnProject(s, SESSION_PROJECT, "NEXUS_ROOM", 3, id), alone);
-const paused = goTo(workOnProject(alone, SESSION_PROJECT, "SICK_BAY", 2), "NEXUS_ROOM");
-const waiting = goTo(workOnProject(workOnProject(ship, SESSION_PROJECT, "SICK_BAY", 2, "p1"), SESSION_PROJECT, "SICK_BAY", 1, "p2"), "SICK_BAY");
+const paused = goTo(goTo(alone, "SICK_BAY"), "NEXUS_ROOM");
+const auxiliary = goTo(ship, "SICK_BAY");
 const leaveNexus = (s: GameState, ids: string[]) => ids.reduce((next, id) => goTo(next, "SICK_BAY", id), s);
 const twice = leaveNexus(workOnProject(workOnProject(ship, SESSION_PROJECT, "NEXUS_ROOM", 1, "p1"), SESSION_PROJECT, "NEXUS_ROOM", 1, "p2"), ["p1", "p2"]);
 const afterSessions = workOnProject(leaveNexus(workOnProject(twice, SESSION_PROJECT, "NEXUS_ROOM", 3, "p3"), ["p3"]), SESSION_PROJECT, "NEXUS_ROOM");
@@ -96,8 +96,8 @@ const atCore = (state: GameState, note: string) => {
 export const projectSessionSamples = {
   alone: atCore(alone, "alone in an open session"),
   crowded: atCore(crowded, "a crowded session"),
-  paused: atCore(paused, "your paused session and waiting contributions"),
-  waiting: atCore(waiting, "waiting contributions at an auxiliary terminal"),
+  paused: atCore(paused, "your paused session"),
+  auxiliary: atCore(auxiliary, "no session, at an auxiliary terminal"),
   ended: atCore(afterSessions, "ended sessions"),
 };
 

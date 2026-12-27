@@ -53,6 +53,7 @@ import { addDisease } from "./diseases.ts";
 import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { grantGlory } from "./glory.ts";
+import { findSpore } from "./mushLedger.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { neronAnnounce } from "./chat.ts";
 import { isTraveling } from "./navigation.ts";
@@ -68,6 +69,7 @@ import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { recordGroupStat, recordShipStat, recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
+import { isImmune } from "./statuses.ts";
 import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
@@ -284,6 +286,9 @@ export const needsSpacesuit = (planet: Readonly<Planet>): boolean => !planet.sec
 /** Whether the player carries a working spacesuit. */
 export const hasSpacesuit = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => carries(state, p, state.config.expedition.gear.spacesuit);
 
+/** What a sabotaged sector can draw that hurts nobody: no line for the saboteur. */
+const SABOTAGE_NO_HARM: ReadonlySet<ExpeditionEvent["kind"]> = new Set<ExpeditionEvent["kind"]>(["nothing", "oxygen", "fuel"]);
+
 /**
  * The next sector of the expedition under way (marked explored). Then the crew comes back if that was the last one or
  * nobody is left with the crew; otherwise the next step is `stepMs` later. Mutates a cloned state; the caller checked
@@ -301,6 +306,9 @@ export function expeditionStep(state: GameState): void {
     recordShipStat(state, "ship_sectors_explored");
     for (const p of members()) if (withCrew(state, p)) recordStat(state, p, "sectors_explored");
     const event = resolve(ctx, sector.tag, rules.events[sector.tag] ?? []);
+    // The saboteur alone is told it brought trouble (#868): not for Nothing, or a poor find of oxygen or fuel.
+    const saboteur = away.sabotageNext ? state.players.find((p) => p.id === away.saboteur) : undefined;
+    if (saboteur?.alive && !SABOTAGE_NO_HARM.has(event.kind)) logPrivate(state, saboteur.id, "sabotagePaidOff");
     // A Traitor's Sabotage covers this one sector (owner, 2026-11-17).
     away.sabotageNext = false;
     // Divert is once per sector (owner, 2026-12-07).
@@ -807,8 +815,12 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       sicken(ctx, event, living());
       break;
     case "mushTrap":
-      // Each human member, independently, may gain a spore. Secret: the report only says the crew walked into a trap.
-      for (const p of living()) if (p.role === "human" && rollFloat(state) < rules.mushTrapChance) contaminate(state, p);
+      // Each member, independently, may gain a spore. Secret: the report only says the crew walked into a trap.
+      for (const p of living()) {
+        if (rollFloat(state) >= rules.mushTrapChance) continue;
+        if (p.role === "human") contaminate(state, p);
+        else collectTrapSpore(state, p);
+      }
       break;
     case "lost":
       // A compass bearer can't get lost (owner, 2026-11-08).
@@ -820,6 +832,16 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       break;
   }
   return event;
+}
+
+/**
+ * A Mush member's spore from a Mush trap (owner, 2026-12-26, #888: as in the original). Immunity and Hygienist stop
+ * it as they do a human's. Only that player is told, and only if they gained it.
+ */
+function collectTrapSpore(state: GameState, mush: PlayerState): void {
+  if (isImmune(mush)) return;
+  if (hasSkill(mush, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) return;
+  if (findSpore(state, mush)) logPrivate(state, mush.id, "mushTrapSpore", { name: mush.character });
 }
 
 /**

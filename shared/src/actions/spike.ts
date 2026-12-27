@@ -1,8 +1,9 @@
 import { Action, COOLDOWN, IN_PRESELECTION, peopleHere, type ActionTag, type ActionVisibility, isString } from "./action.ts";
 import { hostilesHere, hostileWho, isHostileId, VERMIN, type HostileState } from "../hostiles.ts";
-import { logCovert } from "../log.ts";
+import { logCovert, logPrivate } from "../log.ts";
 import { contaminate } from "../infection.ts";
 import { hasSkill } from "../skills.ts";
+import { hasImmunityTrait } from "../statuses.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { spendSpores } from "../mushLedger.ts";
@@ -79,6 +80,8 @@ export class SpikeAction extends Action<SpikeActionData> {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     logCovert(state, player.id, "spiked", { name: player.character, target: victim.character });
     contaminate(state, victim, 1, [player.mind]);
+    // Only for the Immunity trait, which is public: a temporary immunity or a Hygienist's resistance stays secret (owner, 2026-12-26, #868).
+    if (hasImmunityTrait(victim)) logPrivate(state, player.id, "spikeImmune", { target: victim.character });
   }
 }
 

@@ -15,7 +15,7 @@
 .resource-card p {
   margin: var(--space-1) 0 0;
 }
-/* A research's popover with the original game's flavor text: a little wider for the longer blurb, which sits under the effect in italics. */
+/* A research's or project's popover with the original game's flavor text: a little wider for the longer blurb, which sits under the effect in italics. */
 .tooltip.entry-card {
   max-width: min(20rem, calc(100vw - 2rem));
 }
@@ -107,8 +107,8 @@
 }
 /*
  * The card: one cut corner (top right) like a keycard. The fill (card.css's --card-fill) is the faction band over the
- * iTrackie's pale stock. Under the band, three sections split by the clock's dividers: identity top left (the portrait and
- * fields, the button that opens you in Inspect), action top right (AP, MP and the resources), health across the bottom
+ * iTrackie's pale stock. Under the band, three sections split by the clock's dividers: identity top left (the portrait,
+ * the button that opens you in Inspect, and fields), action top right (AP, MP and the resources), health across the bottom
  * (HP and morale).
  */
 .id-card {
@@ -230,21 +230,6 @@
   align-items: start;
   gap: var(--space-1);
   min-width: 0;
-}
-.id-name-btn {
-  width: auto;
-  height: auto;
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-shadow: none;
-}
-.id-name-btn:focus-visible {
-  outline: 2px solid var(--id-faction);
-  outline-offset: 2px;
 }
 .id-value {
   font-size: 0.75rem;

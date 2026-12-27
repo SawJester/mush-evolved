@@ -7,6 +7,7 @@ import { ANTISOCIAL } from "./actions/bond.ts";
 import { NOT_ALONE, NOT_BONDED, SHARED_TODAY } from "./actions/share.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
 import { DRUG_TAKEN, FULL_BELLY } from "./actions/consume.ts";
+import { NOT_IN_NEXUS } from "./actions/start_project_session.ts";
 import { IMMUNE } from "./actions/remove_spore.ts";
 import { FEW_FRAGMENTS } from "./actions/compute_eden.ts";
 import { LIST_PRINTED, MUSH_NOT_SELECTED } from "./actions/print_list.ts";
@@ -79,6 +80,8 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "icarus_takeoff" && refused === NO_SPACESUIT) ||
     (action.type === "print_list" && (refused === MUSH_NOT_SELECTED || refused === LIST_PRINTED || refused === BROKEN)) ||
     (action.type === "summon" && refused === "not_in_plan_room") ||
+    // Start session shows disabled at an auxiliary terminal (owner, 2026-12-26).
+    (action.type === "start_project_session" && refused === NOT_IN_NEXUS) ||
     (action.type === "tube_transfer" && refused === NO_OUTPUT_TUBE) ||
     // Watch shows disabled with a broken camera here or none elsewhere; its picker lists the other broken ones (#713).
     (action.type === "watch" && (refused === BROKEN || refused === CAMERA_BROKEN || refused === NO_OTHER_CAMERA)));
@@ -141,6 +144,7 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === FEW_FRAGMENTS ? (["fragments"] as const) : []),
     ...(refused === TRAVEL_UNDERWAY ? (["travelUnderway"] as const) : []),
     ...(refused === "not_in_plan_room" ? (["notInPlanRoom"] as const) : []),
+    ...(refused === NOT_IN_NEXUS ? (["notInNexus"] as const) : []),
     ...(refused === DIRTY ? (["clean"] as const) : []),
     ...(refused === NO_SPACE ? (["space"] as const) : []),
     ...(refused === COOLDOWN ? (["cooldown"] as const) : []),

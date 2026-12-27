@@ -178,9 +178,10 @@ export function goTo(state: GameState, room: RoomId, id: PlayerId = SAMPLE_SEAT)
   return next;
 }
 
-/** `id` works on `project` from the core in `room`, `times` times, through the rules but with AP to spare. */
+/** `id` works on `project` from the core in `room`, `times` times, through the rules but with AP to spare, starting its session in the Nexus if none is open. */
 export function workOnProject(state: GameState, project: ProjectId, room: keyof typeof CORES, times = 1, id: PlayerId = SAMPLE_SEAT): GameState {
   let next = seat(state, id).room === room ? state : goTo(state, room, id);
+  if (room === "NEXUS_ROOM" && !Object.values(next.relay.projects).some((r) => r.batches.some((b) => b.status === "open"))) next = act(next, { type: "start_project_session", equipment: CORES[room], project }, id);
   for (let i = 0; i < times; i++) {
     next = structuredClone(next);
     seat(next, id).ap = 12;

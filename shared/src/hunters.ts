@@ -17,7 +17,7 @@ import { killPlayer } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { newItemId, sameContainer } from "./items.ts";
 import { isItemTypeId } from "./itemTypes.ts";
-import { logPublic } from "./log.ts";
+import { logPrivate, logPublic } from "./log.ts";
 import { merchantsInSpace } from "./merchants.ts";
 import { followingHuntersShare, hunterPointsPerCycle, waveShrinkChance } from "./modifiers.ts";
 import { isSpacePlace, type PatrolShip, patrolShip, rechargePatrolShips, shipsInFlight } from "./patrol.ts";
@@ -347,7 +347,14 @@ function spawnWave(state: GameState, day: number): void {
     if (rollFloat(state) < shrinkChance) size -= Math.floor(wave.length * state.config.spaceTactics.shrink);
   }
   // Only Space Tactics shrinks a wave: each living holder counts every hunter that didn't come (#762).
-  if (size < wave.length) for (const p of state.players) if (p.alive && hasSkill(p, "space_tactics")) recordStat(state, p, "skill_space_tactics_hunters_avoided", wave.length - size);
+  // Each is told privately (#868).
+  if (size < wave.length) {
+    for (const p of state.players) {
+      if (!p.alive || !hasSkill(p, "space_tactics")) continue;
+      recordStat(state, p, "skill_space_tactics_hunters_avoided", wave.length - size);
+      logPrivate(state, p.id, "spaceTacticsWorked", { skill: "space_tactics" });
+    }
+  }
   const spawned = wave.slice(0, size);
   for (const type of spawned) hunters.list.push(newHunter(state, type));
   const asteroids = spawned.filter((t) => t === "asteroid").length;

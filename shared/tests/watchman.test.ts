@@ -181,7 +181,7 @@ describe("what ends it", () => {
     expect(player(s, "p0").watching).toBeUndefined();
   });
 
-  it("ends by death, a fire starting in their room, and being attacked, hit or miss; not by a fire elsewhere", () => {
+  it("ends by death and being attacked, hit or miss; not by a fire, wherever it starts", () => {
     const dead = clone(watching());
     killPlayer(dead, player(dead, "p0"), "injury");
     expect(player(dead, "p0").watching).toBeUndefined();
@@ -189,7 +189,7 @@ describe("what ends it", () => {
     startFire(far, AWAY);
     expect(viewFor(far, "p0").watching).toMatchObject({ room: AWAY, roomOnFire: true });
     startFire(far, HOME);
-    expect(viewFor(far, "p0").watching).toBeNull();
+    expect(viewFor(far, "p0").watching).toMatchObject({ room: AWAY });
     const seen = new Set<boolean>();
     for (let rng = 1; rng < 40; rng++) {
       const s = clone(watching());
@@ -201,7 +201,7 @@ describe("what ends it", () => {
     expect([...seen].sort()).toEqual([false, true]);
   });
 
-  it("ends by a Space Rabies carrier's weapon and bite, hit or miss; only the weapon drags them out of bed", () => {
+  it("ends by a Space Rabies carrier's weapon and bite, hit or miss, and both drag them out of bed", () => {
     const outcomes = { weapon: new Set<boolean>(), bite: new Set<boolean>() };
     for (let rng = 1; rng < 80; rng++) {
       for (const by of ["weapon", "bite"] as const) {
@@ -217,7 +217,7 @@ describe("what ends it", () => {
         else rabiesBite(s, player(s, "p1"));
         if (s.log.length === lines) continue; // half the time there is no bite
         expect(victim.watching, by).toBeUndefined();
-        expect(victim.lyingIn, by).toBe(by === "weapon" ? undefined : "bed");
+        expect(victim.lyingIn, by).toBeUndefined();
         outcomes[by].add(victim.hp < hp);
       }
     }

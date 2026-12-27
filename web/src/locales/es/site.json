@@ -192,7 +192,20 @@
     "you": "Tú",
     "nameHidden": "Nombre oculto",
     "results": "Resultados",
-    "watchReplay": "Ver la repetición"
+    "watchReplay": "Ver la repetición",
+    "humansLeft": {
+      "heading": "Humanos restantes",
+      "chosen": "Selección de los Mush: {{names}}.",
+      "converted": "Conversiones en Mush: {{names}}.",
+      "died": "Muertes: {{names}}.",
+      "cured": "Curaciones: {{names}}.",
+      "count_one": "Queda {{count}} humano.",
+      "count_many": "Quedan {{count}} humanos.",
+      "count_other": "Quedan {{count}} humanos.",
+      "pick": "Selecciona un punto para abrir la repetición en ese momento.",
+      "pickNoReplay": "Selecciona un punto para ver qué pasó.",
+      "tapAgain": "Toca de nuevo para abrir la repetición aquí."
+    }
   },
   "postGame": {
     "title": "Fin de partida",
@@ -791,7 +804,7 @@
       "expeditions_launched": "Expediciones lanzadas",
       "expeditions_lost_or_stranded": "Expediciones perdidas o varadas",
       "patrol_ships_lost": "Patrulleros perdidos",
-      "icarus_lost": "Icarus perdido",
+      "icarus_lost": "Ícaro perdido",
       "humans_survived": "Humanos vivos al final",
       "mush_survived": "Mush vivos al final",
       "total_deaths": "Muertes",

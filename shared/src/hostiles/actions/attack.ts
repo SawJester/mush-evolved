@@ -11,7 +11,7 @@
 import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
 import { adjustedDamageRange, applyOutcomeEffects, armoredHit, spend } from "../../actions/attack.ts";
-import { wasAttacked } from "../../attacked.ts";
+import { wasAttacked } from "../../preoccupation.ts";
 import { asHostile, asPlayer, combatantArmor, hurt, type Combatant } from "../../combatant.ts";
 import { damage } from "../../death.ts";
 import { damageHostile } from "../../hostiles.ts";

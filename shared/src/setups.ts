@@ -9,8 +9,8 @@
 // A setup made for an older rules version drops off the ballot when it no longer validates; `rulesVersion` is stored
 // for display only (`RULES_VERSION` is "dev" for now).
 //
-// Every knob reaches the game through `setupOverrides`: seats, pre-selection length, Mush count (#229), cycle length
-// (#230) and shared positions (#231).
+// Every knob reaches the game through `setupOverrides`: seats, pre-selection length, Mush count (#229) and cycle length
+// (#230).
 
 import { MAX_THREAD_NAME_LENGTH } from "./chat.ts";
 import { nameFits, nameRawCap } from "./emoteTokens.ts";
@@ -45,7 +45,6 @@ export interface SetupKnobs {
   preselectionDays: number; // Pre-selection ends at the last cycle of this day, or earlier if the ship fills.
   mushCount: SetupMushCount; // "auto": the player-count rule (`PreselectionRules.twoMushAbove`).
   cycleHours: CycleHours;
-  sharedSpots: boolean; // Off: where you stand or sit is only on your own screen.
 }
 
 /** A setup's name and description in one language. The description may be empty. */
@@ -73,7 +72,6 @@ export const STANDARD_KNOBS: Readonly<SetupKnobs> = Object.freeze({
   preselectionDays: 3,
   mushCount: "auto",
   cycleHours: 3,
-  sharedSpots: true,
 });
 
 export const STANDARD_SETUP_ID = "standard";
@@ -89,7 +87,9 @@ export const STANDARD_SETUP: Readonly<Setup> = Object.freeze({
   knobs: STANDARD_KNOBS,
 });
 
-const KNOB_KEYS = ["seats", "preselectionDays", "mushCount", "cycleHours", "sharedSpots"] as const;
+const KNOB_KEYS = ["seats", "preselectionDays", "mushCount", "cycleHours"] as const;
+/** Knobs that are gone, which setups posted before still hold: dropped when read. `sharedSpots` was #231 (removed 2026-12-26, owner). */
+const RETIRED_KNOB_KEYS = ["sharedSpots"];
 const SETUP_KEYS = ["id", "text", "ownerName", "version", "previousId", "rulesVersion", "createdAt", "knobs"];
 
 const hasOnly = (o: Record<string, unknown>, keys: readonly string[]) => Object.keys(o).every((k) => keys.includes(k));
@@ -97,17 +97,16 @@ const intIn = (v: unknown, min: number, max: number): v is number => Number.isIn
 const text = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
 const oneOf = <T>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
 
-/** The knobs, copied, if every one is present and in range and there are no others; otherwise null. */
+/** The knobs, copied without the retired ones, if every one is present and in range and there are no others; otherwise null. */
 export function parseSetupKnobs(value: unknown): SetupKnobs | null {
-  if (!isRecord(value) || !hasOnly(value, KNOB_KEYS)) return null;
-  const { seats, preselectionDays, mushCount, cycleHours, sharedSpots } = value;
+  if (!isRecord(value) || !hasOnly(value, [...KNOB_KEYS, ...RETIRED_KNOB_KEYS])) return null;
+  const { seats, preselectionDays, mushCount, cycleHours } = value;
   if (!intIn(seats, MIN_SEATS, MAX_SEATS)) return null;
   if (!intIn(preselectionDays, MIN_PRESELECTION_DAYS, MAX_PRESELECTION_DAYS)) return null;
   if (!oneOf(MUSH_COUNTS, mushCount)) return null;
   if (mushCount !== "auto" && mushCount > seats - MUSH_SEAT_MARGIN) return null;
   if (!oneOf(CYCLE_HOURS, cycleHours)) return null;
-  if (typeof sharedSpots !== "boolean") return null;
-  return { seats, preselectionDays, mushCount, cycleHours, sharedSpots };
+  return { seats, preselectionDays, mushCount, cycleHours };
 }
 
 /** The texts, copied, if every present language has a non-blank name and both fit their caps; otherwise null. */
@@ -154,7 +153,6 @@ export const cyclesPerDayFor = (cycleHours: CycleHours): number => 24 / cycleHou
 export function setupOverrides(knobs: Readonly<SetupKnobs>): ConfigOverrides {
   return {
     cycleHours: knobs.cycleHours,
-    sharedSpots: knobs.sharedSpots,
     preselection: {
       ...PRESELECTION,
       seats: knobs.seats,

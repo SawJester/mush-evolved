@@ -360,7 +360,6 @@ describe("overridesOf", () => {
       manualCycles: true,
       instantExpeditions: true,
       cycleHours: 3,
-      sharedSpots: false,
       setupId: "classic",
       preselection: { seats: 8, endsOn: { day: 1, cycle: 4 }, inactiveKickFrom: { day: 1, cycle: 2 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 4 },
     };
@@ -371,7 +370,7 @@ describe("overridesOf", () => {
   it("leaves out a null setup and pre-selection, and the keys an old config lacks", () => {
     expect(DEFAULT_CONFIG.setupId).toBeNull();
     expect(DEFAULT_CONFIG.preselection).toBeNull();
-    expect(Object.keys(overridesOf(DEFAULT_CONFIG)).sort()).toEqual(["cycleHours", "instantExpeditions", "manualCycles", "mushCount", "sharedSpots"]);
+    expect(Object.keys(overridesOf(DEFAULT_CONFIG)).sort()).toEqual(["cycleHours", "instantExpeditions", "manualCycles", "mushCount"]);
     expect(overridesOf({ mushCount: 2 })).toStrictEqual({ mushCount: 2 });
   });
 });
@@ -764,6 +763,12 @@ describe("upgrade", () => {
     expect([n1!.statusStacks, n1!.statuses]).toEqual([{ cold_blooded: 1 }, []]);
     expect(n2!.statusStacks).toEqual({});
     for (const oldKey of ["coldBloodStacks", "independentStacks", "terribleVisions"]) expect(oldKey in p0!).toBe(false);
+  });
+
+  it("before 130: drops the setting that hid where players stand", () => {
+    const overrides: Record<string, unknown> = { cycleHours: 2, sharedSpots: false };
+    upgrade({ game: stored(fresh().game), overrides }, 129);
+    expect(overrides).toEqual({ cycleHours: 2 });
   });
 });
 

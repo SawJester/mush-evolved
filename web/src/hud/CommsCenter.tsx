@@ -9,6 +9,7 @@ import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -16,7 +17,6 @@ import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ProgressButton, ProgressWork } from "./ProgressWork.tsx";
 import { gainHint } from "./RelayDetails.tsx";
 import { Signals } from "./Signals.tsx";
-import { EntryTip } from "./TerminalDialog.tsx";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
@@ -144,40 +144,52 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
   );
 }
 
-const REBEL_ORDER = { complete: 0, pending: 1, lost: 2 } as const;
+/** The Comms tracker's sections, in order. */
+const REBEL_SECTIONS = ["complete", "transmitting", "pending", "lost"] as const;
 
 /**
- * The Com center's rebel bases as the Comms tracker (#674), in the Signals tab's rows: every base with its outcome
- * (`view.comms.rebels`, all the view has away from the terminal), decoded ones first, then the rest, the lost last.
- * Read-only; hovering or tapping a name shows what the base gives.
+ * The Com center's rebel bases as the Comms tracker (#674), in the Signals tab's rows: every base under its status
+ * (`view.comms.rebels`, all the view has away from the terminal), one labelled section per status, empty ones left out.
+ * Read-only; what the base gives is under its name.
  */
 export function RebelBasesScreen({ rebels }: { rebels: RebelStatuses }) {
   const { t } = useTranslation();
-  const names = useNames();
-  const status = (id: RebelBaseId) => rebels[id] ?? "pending";
-  const ids = [...REBEL_BASES].sort((a, b) => REBEL_ORDER[status(a)] - REBEL_ORDER[status(b)]);
-  const title = t(($) => $.itrackie.rebelTracker);
   return (
-    <ul className="signal-list rebel-bases" aria-label={title}>
-      {ids.map((id) => {
-        const s = status(id);
-        const statusText = s === "complete" ? t(($) => $.comms.rebelStatus.complete) : s === "lost" ? t(($) => $.comms.rebelStatus.lost) : t(($) => $.comms.rebelStatus.notComplete);
-        const label = names.rebelBase(id);
-        const desc = t(($) => $.comms.rebels[id].effect, { defaultValue: "" }) || undefined;
+    <section className="signal-groups rebel-bases" aria-label={t(($) => $.itrackie.rebelTracker)}>
+      {REBEL_SECTIONS.map((status) => {
+        const bases = REBEL_BASES.filter((id) => (rebels[id] ?? "pending") === status);
+        if (bases.length === 0) return null;
+        const heading = t(($) => $.comms.rebelStatus[status]);
         return (
-          <li key={id} className="list-row signal-entry" data-status={s} aria-label={`${label}: ${statusText}`}>
-            <img className="signal-icon" src={REBEL_BASE_ICONS[id]} alt="" />
-            <span className="signal-entry-main">
-              <EntryTip name={label} desc={desc} trigger={<strong className="signal-entry-name" />}>
-                {label}
-              </EntryTip>
-              <span className="signal-entry-caption" aria-hidden>
-                {statusText}
-              </span>
-            </span>
-          </li>
+          <section key={status} className="signal-group" aria-label={heading}>
+            <h3 className="signal-group-heading">{heading}</h3>
+            <ul className="signal-list">
+              {bases.map((id) => (
+                <RebelBaseRow key={id} base={id} status={status} />
+              ))}
+            </ul>
+          </section>
         );
       })}
-    </ul>
+    </section>
+  );
+}
+
+function RebelBaseRow({ base, status }: { base: RebelBaseId; status: (typeof REBEL_SECTIONS)[number] }) {
+  const { t } = useTranslation();
+  const label = useNames().rebelBase(base);
+  const desc = t(($) => $.comms.rebels[base].effect, { defaultValue: "" }) || undefined;
+  return (
+    <li className="list-row signal-entry" data-status={status}>
+      <img className="signal-icon" src={REBEL_BASE_ICONS[base]} alt="" />
+      <span className="signal-entry-main">
+        <strong className="signal-entry-name">{label}</strong>
+        {desc && (
+          <span className="sub signal-entry-caption">
+            <RichText text={desc} />
+          </span>
+        )}
+      </span>
+    </li>
   );
 }
