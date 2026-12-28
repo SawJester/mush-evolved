@@ -43,6 +43,7 @@ export * from "./wikiActions.ts";
 export * from "./wikiDiseases.ts";
 export * from "./wikiRooms.ts";
 export * from "./wikiNpcs.ts";
+export * from "./wikiResearch.ts";
 export * from "./wikiTitles.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";

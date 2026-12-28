@@ -543,3 +543,48 @@
 .wiki-action-from .wiki-skill-link {
   margin-inline-end: 0.75rem;
 }
+/* The research pages (#899): the card art, and the overview's list, one card and its facts per row. */
+.wiki-research-card {
+  flex: none;
+  width: 50px;
+  height: 75px;
+  margin: 0;
+  image-rendering: pixelated;
+}
+.wiki-research-list {
+  padding: 0;
+  list-style: none;
+}
+.wiki-research-list > li {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.wiki-research-list > li > div {
+  min-width: 0;
+  margin: 0;
+}
+.wiki-research-list p {
+  margin: 0.25rem 0;
+}
+.wiki-research-list dl,
+.wiki-research-list dl > div,
+.wiki-research-list dd {
+  margin: 0;
+}
+.wiki-research-list dl {
+  font-size: var(--sl-text-sm);
+}
+.wiki-research-list dl > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.wiki-research-list dt {
+  flex: none;
+  min-width: 5rem;
+  color: var(--sl-color-gray-3);
+  font-weight: 400;
+}

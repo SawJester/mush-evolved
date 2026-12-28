@@ -1,0 +1,115 @@
+---
+// A research's page (#899), generated at build time from `shared` for every language, at the lower-cased id
+// (`/research/mycoscan/`): card, effect and the original's flavour text, what it needs, its efficiency and what a sample
+// adds, what completing it leaves aboard and the glory it gives (`wikiResearchFacts`), then any hand-written prose
+// (src/content/prose/<lang>/research/<slug>.md). Where a needed item is found is never said: a Mush sample's room is random.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { ANY_CONSUMABLE, RESEARCH_SKILLS, WIKI_LANGUAGES, WIKI_RESEARCH_IDS, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiResearchSlug, wikiResearchUrl, wikiRoomUrl, wikiUrl, type ResearchId } from "@mush2/shared";
+import { RESEARCH_CARDS } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import SampleGains from "../../../components/SampleGains.astro";
+import { actionName, character, equipmentName, fillText, gameText, itemIcon, itemName, npcLink, percent, researchEffect, researchFacts, researchFlavour, researchName, roomName, skillName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => WIKI_RESEARCH_IDS.map((research) => ({ params: { lang, id: wikiResearchSlug(research) }, props: { research } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const { research } = Astro.props as { research: ResearchId };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.research.${key}` as never, { ...values, ...raw } as never) as string;
+
+const { needs, consumes, efficiency, gains, items, equipment, glory } = researchFacts(research);
+const flavour = researchFlavour(lang, research);
+const room = npcLink(wikiRoomUrl(lang, "LABORATORY"), roomName(lang, "LABORATORY"));
+const itemNeeds = needs.flatMap((need) => (typeof need === "object" ? [need.item] : []));
+const conditions = needs.flatMap((need) => (typeof need === "string" ? [need] : []));
+const conditionText = {
+  chun: t("chun", {
+    chun: npcLink(wikiUrl(lang, "characters", "chun"), character("chun")!.name),
+    room,
+    action: actionName(lang, "contact_xyloph"),
+    terminal: npcLink(wikiEquipmentUrl(lang, "COM_CENTER"), equipmentName(lang, "COM_CENTER")),
+  }),
+  postSelection: t("postSelection"),
+  deadMush: t("deadMush"),
+};
+const skills = new Intl.ListFormat(wikiLanguage(lang)).format(RESEARCH_SKILLS.map((skill) => npcLink(wikiUrl(lang, "skills", skill), skillName(lang, skill))));
+const gloryLines = [
+  ...(glory.points ? [t("gloryAll", { points: glory.points })] : []),
+  ...(glory.chun ? [fillText(gameText(lang, "glory.paths.PRECIOUS_BODY")!, { points: glory.chun })] : []),
+  ...(glory.finola ? [fillText(gameText(lang, "glory.paths.MUSH_SPECIALIST")!, { points: glory.finola })] : []),
+];
+const added = [
+  ...items.map((i) => ({ href: wikiItemUrl(lang, i.type), icon: itemIcon(i.type), name: itemName(lang, i.type), count: i.count, room: i.room })),
+  ...equipment.map((e) => ({ href: wikiEquipmentUrl(lang, e.type), icon: undefined, name: equipmentName(lang, e.type), count: 1, room: e.room })),
+];
+const overview = npcLink(wikiResearchUrl(lang), gameText(lang, "research.title")!);
+---
+
+<StarlightPage frontmatter={{ title: researchName(lang, research), tableOfContents: false }}>
+  <div class="wiki-card">
+    <img class="wiki-research-card" src={RESEARCH_CARDS[id]} alt="" />
+    <p><RichText text={researchEffect(lang, research)} lang={lang} /></p>
+  </div>
+  {flavour && <p class="wiki-flavour">{flavour}</p>}
+  <p><NpcText text={t("seeOverview", { page: overview })} lang={lang} /></p>
+
+  <h2 id="needs">{t("needs")}</h2>
+  {needs.length === 0 && <p>{gameText(lang, "research.needNothing")}</p>}
+  {
+    itemNeeds.length > 0 && (
+      <>
+        <ul class="wiki-list">
+          {itemNeeds.map((type) =>
+            type === ANY_CONSUMABLE ? (
+              <li><span>{gameText(lang, "research.anyConsumable")}</span></li>
+            ) : (
+              <li>
+                {itemIcon(type) && <img src={itemIcon(type)} alt="" />}
+                <span><a href={wikiItemUrl(lang, type)}>{itemName(lang, type)}</a>{consumes.includes(type) && ` (${t("usedUp")})`}</span>
+              </li>
+            ),
+          )}
+        </ul>
+        <p><NpcText text={t("itemsWhere", { room })} lang={lang} /></p>
+      </>
+    )
+  }
+  {conditions.length > 0 && <ul>{conditions.map((need) => <li><NpcText text={conditionText[need]} lang={lang} /></li>)}</ul>}
+
+  <h2 id="progress">{t("gains")}</h2>
+  <p>{t("efficiency")}{wikiLanguage(lang) === "fr" ? " : " : ": "}<strong>{percent(lang, efficiency / 100)}</strong></p>
+  <p><NpcText text={t("gainsNote", { skills })} lang={lang} /></p>
+  <SampleGains gains={gains} lang={lang} />
+
+  {
+    added.length > 0 && (
+      <>
+        <h2 id="added">{t("leaves")}</h2>
+        <ul class="wiki-list">
+          {added.map((a) => (
+            <li>
+              {a.icon && <img src={a.icon} alt="" />}
+              <span>{a.count > 1 && `${a.count} × `}<a href={a.href}>{a.name}</a> (<a href={wikiRoomUrl(lang, a.room)}>{roomName(lang, a.room)}</a>)</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  {
+    gloryLines.length > 0 && (
+      <>
+        <h2 id="glory">{gameText(lang, "glory.label")}</h2>
+        <ul>{gloryLines.map((text) => <li><RichText text={text} lang={lang} /></li>)}</ul>
+      </>
+    )
+  }
+
+  <Prose lang={lang} section="research" id={id} />
+</StarlightPage>

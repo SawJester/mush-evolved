@@ -10388,3 +10388,11 @@ A review found that when the visible range began inside a group of key moments, 
 ## 2026-12-27: NERON's Depression as a Mush action, and three wiki listings
 
 - **Fixed:** the two leftovers found in #918. `neron_depress` is now `mushOnly`, so Fungal Vision's statements count its AP and uses and can name it. `EQUIPMENT_ACTIONS` lists Return to Sol and Travel to Eden under the Command terminal, and Land on the planet under the patrol ship's and the Pasiphae's cockpits, so the overrides in `WIKI_ACTION_SOURCES` are gone.
+
+## 2026-12-27: Wiki research pages (#899)
+
+- **Built:** a page per built research and an overview (how research, samples, assays and the Mush's sabotage work), in en/fr/es. What a research leaves aboard is found by completing it on the wiki's probe ship, so no hand-kept list.
+- **AI readings to confirm:** breaking the Research lab counts as a way to sabotage research; Chun's and Finola's own glory is listed with the crew's; the BIOS settings and Printed Circuit Jelly are explained on the overview.
+- **Worked:** opening all 66 pages in a browser at two widths, checking overflow, unfilled placeholders and images, and the links of the English overview.
+- **Needed care:** the first build after changing `content.config.ts` silently dropped the Changes from eMush page (a stale Astro cache); building again brought it back.
+- **To review:** the French and Spanish wording is a draft.

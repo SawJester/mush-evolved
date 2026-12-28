@@ -1,0 +1,132 @@
+---
+// The research overview page (#899), for every language: how research works (cost, samples, assays, what helps), how the
+// Mush can sabotage it and what the crew can see of that, then every research with its effect, needs and efficiency. The
+// rules are actions/research.ts, assay.ts, relay.ts, actions/spoil_research.ts and actions/contaminate.ts, worded in
+// `wiki.research.*`; every number comes from `wikiResearchBasics` and `wikiResearchFacts`.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { ANY_CONSUMABLE, DEFAULT_CONFIG, RESEARCH_SKILLS, WIKI_ACTION_VISIBILITY_PAGE, WIKI_LANGUAGES, WIKI_RESEARCH_IDS, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiResearchBasics, wikiResearchPage, wikiResearchSlug, wikiRoomUrl, wikiUrl, type ResearchId, type ResearchNeed, type SkillId } from "@mush2/shared";
+import { RESEARCH_CARDS } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { actionName, equipmentName, gameText, itemName, npcLink, percent, researchEffect, researchFacts, researchName, roomName, skillName, titleName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.research.${key}` as never, { ...values, ...raw } as never) as string;
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+const points = (n: number) => percent(lang, n / 100);
+const skill = (id: SkillId) => npcLink(wikiUrl(lang, "skills", id), skillName(lang, id));
+const roomLink = (id: string) => npcLink(wikiRoomUrl(lang, id), roomName(lang, id));
+
+const b = wikiResearchBasics(DEFAULT_CONFIG);
+const terminal = npcLink(wikiEquipmentUrl(lang, b.terminal), equipmentName(lang, b.terminal));
+const skills = list(RESEARCH_SKILLS.map(skill));
+const bios = (setting: string) => ({ setting: gameText(lang, `bios.${setting}.name`), value: gameText(lang, `bios.${setting}.values.research`) });
+
+const how = [
+  t("where", { terminal, room: roomLink(b.room) }),
+  t("cost", { ap: b.ap }),
+  t("dirty", { percent: percent(lang, b.dirtyChance) }),
+  t("needsWhen"),
+  t("itemsWhere", { room: roomLink(b.room) }),
+  t("private"),
+  t("lock", { title: titleName(lang, "neron_admin"), skills, ...bios("crew_lock") }),
+];
+const samples = [
+  t("worth", { boost: points(b.skillBoost), skills }),
+  t("repeat", { penalty: points(b.repeatPenalty) }),
+  t("arranged"),
+  t("cpu", { bonus: points(b.cpuBonus), friend: points(b.friendBonus), skill: skill("neron_only_friend"), ...bios("cpu_priority") }),
+  t("jelly", { room: roomName(lang, b.jellyRoom), bonus: points(b.jellyBonus), item: npcLink(wikiItemUrl(lang, "computer_jelly"), itemName(lang, "computer_jelly")) }),
+  t("computer", { skill: skill("computer") }),
+  t("genius", { skill: skill("genius"), action: actionName(lang, "become_genius") }),
+];
+const assays = [
+  t("assayWhen", { marks: list(b.assayMarks.map(points)) }),
+  t("assaySpoil", { percent: percent(lang, b.spoilChance) }),
+  t("assayShort"),
+  t("assayFresh"),
+  t("assaySeen"),
+];
+const spoil = [t("spoil"), t("spoilBefore"), t("spoilAfter", { percent: percent(lang, b.spoilChance) })];
+// Saboteur is a Mush skill, so it has no page.
+const contaminate = [t("contaminate", { skill: skillName(lang, "sapper"), ap: b.contaminateAp }), t("contaminateWhose"), t("contaminateSeen"), t("contaminateNothing")];
+const found = [
+  t("foundPrivate", { spoil: actionName(lang, "spoil_research"), contaminate: actionName(lang, "contaminate") }),
+  t("foundReveal", { interrogate: actionName(lang, "interrogate"), torturer: skill("torturer"), chitchat: actionName(lang, "chitchat"), confident: skill("confident") }),
+  t("foundPage", { page: npcLink(wikiUrl(lang, "mechanics", WIKI_ACTION_VISIBILITY_PAGE), Astro.locals.t("wiki.visibility.title" as never) as string) }),
+];
+const sections = [
+  { id: "how", heading: t("how"), lines: how },
+  { id: "samples", heading: t("samples"), lines: samples },
+  { id: "assays", heading: t("assays"), lines: assays },
+];
+const sabotage = [
+  { id: "spoil", heading: actionName(lang, "spoil_research"), lines: spoil },
+  { id: "contaminate", heading: actionName(lang, "contaminate"), lines: contaminate },
+  { id: "terminal", heading: actionName(lang, "sabotage"), lines: [t("terminal", { terminal, ap: b.sabotageAp })] },
+  { id: "found", heading: t("found"), lines: found },
+];
+
+const needText = (need: ResearchNeed) =>
+  typeof need === "object"
+    ? need.item === ANY_CONSUMABLE
+      ? gameText(lang, "research.anyConsumable")!
+      : npcLink(wikiItemUrl(lang, need.item), itemName(lang, need.item))
+    : gameText(lang, { chun: "research.needChun", postSelection: "research.needPostSelection", deadMush: "research.needDeadMush" }[need])!;
+const needsText = (id: ResearchId) => {
+  const { needs } = researchFacts(id);
+  return needs.length === 0 ? gameText(lang, "research.needNothing")! : needs.map(needText).join(", ");
+};
+const rows = [...WIKI_RESEARCH_IDS].sort((x, y) => researchName(lang, x).localeCompare(researchName(lang, y), lang));
+const headings = [...sections, { id: "sabotage", heading: t("sabotage") }, { id: "all", heading: t("all") }].map(({ id, heading }) => ({ depth: 2, slug: id, text: heading }));
+---
+
+<StarlightPage frontmatter={{ title: gameText(lang, "research.title")! }} headings={headings}>
+  <p>{gameText(lang, "research.basicsWhat")}</p>
+  {
+    sections.map(({ id, heading, lines }) => (
+      <>
+        <h2 id={id}>{heading}</h2>
+        <ul>{lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+      </>
+    ))
+  }
+
+  <h2 id="sabotage">{t("sabotage")}</h2>
+  {
+    sabotage.map(({ id, heading, lines }) => (
+      <>
+        <h3 id={`sabotage-${id}`}>{heading}</h3>
+        <ul>{lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+      </>
+    ))
+  }
+
+  <h2 id="all">{t("all")}</h2>
+  <ul class="wiki-research-list">
+    {
+      rows.map((id) => (
+        <li>
+          <img class="wiki-research-card" src={RESEARCH_CARDS[wikiResearchSlug(id)]} alt="" />
+          <div>
+            <a href={wikiResearchPage(lang, id)}>{researchName(lang, id)}</a>
+            <p><RichText text={researchEffect(lang, id)} lang={lang} /></p>
+            <dl>
+              <div><dt>{t("needs")}</dt><dd><NpcText text={needsText(id)} lang={lang} /></dd></div>
+              <div><dt>{t("efficiency")}</dt><dd>{points(researchFacts(id).efficiency)}</dd></div>
+            </dl>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  <Prose lang={lang} section="research" id="index" />
+</StarlightPage>
