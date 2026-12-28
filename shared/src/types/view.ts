@@ -289,6 +289,8 @@ export type YouView = Omit<
   | "radioHack"
   | "watching"
   | "deathCutoff"
+  | "deathUnknown"
+  | "pendingDeathGlory"
   | "chatMentions"
   | "glory"
   | "stats"

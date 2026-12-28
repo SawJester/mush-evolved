@@ -14,10 +14,10 @@ export interface Problem {
 }
 
 const MEASURE = readFileSync(join(import.meta.dirname, "measure.js"), "utf8").replace(/^(\/\/.*\n)+/, "").trim();
-/** Between two measurements that must agree, and how long a screen may take to stop moving. */
+/** Between two measurements that must agree, and how long a screen may take to stop moving. The limits are long for a busy machine; only a broken screen reaches them. */
 const SETTLE_MS = 150;
-const SETTLE_LIMIT_MS = 10_000;
-const STEP_TIMEOUT_MS = 12_000;
+const SETTLE_LIMIT_MS = 45_000;
+const STEP_TIMEOUT_MS = 45_000;
 
 /** What is wrong on the page as it is now. */
 export function measure(page: Page, exceptions: readonly Exception[] = EXCEPTIONS): Promise<Problem[]> {

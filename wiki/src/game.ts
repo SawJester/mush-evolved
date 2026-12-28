@@ -30,13 +30,16 @@ import {
   wikiRoomSlug,
   type ActionType,
   type CharacterId,
+  wikiResearchFacts,
   type ItemTypeId,
+  type ResearchId,
   type SkillId,
   type TitleId,
   type WikiEquipmentFacts,
   type WikiItemFacts,
   type WikiItemGroup,
   type WikiDiseaseFacts,
+  type WikiResearchFacts,
   type WikiRoomFacts,
 } from "@mush2/shared";
 import { itemIcon, itemViewIcon } from "../../web/src/art/assets.ts";
@@ -350,4 +353,29 @@ export function titleName(lang: string, id: TitleId): string {
 /** A title's one-line description, as the game's own title list gives it. */
 export function titleEffect(lang: string, id: TitleId): string {
   return gameText(lang, `titles.effects.${id}`) ?? "";
+}
+
+// ---- Research (#899) -------------------------------------------------------------------------------------------
+
+export function researchName(lang: string, id: ResearchId): string {
+  return gameText(lang, `research.names.${id}`) ?? id;
+}
+
+export function researchEffect(lang: string, id: ResearchId): string {
+  return gameText(lang, `research.desc.${id}`) ?? "";
+}
+
+/** The original's flavour text, or undefined: a research without one gets none. */
+export function researchFlavour(lang: string, id: ResearchId): string | undefined {
+  return gameText(lang, `research.flavor.${id}`);
+}
+
+const researchFactsCache = new Map<ResearchId, WikiResearchFacts>();
+export function researchFacts(id: ResearchId): WikiResearchFacts {
+  let facts = researchFactsCache.get(id);
+  if (!facts) {
+    facts = wikiResearchFacts(DEFAULT_CONFIG, id);
+    researchFactsCache.set(id, facts);
+  }
+  return facts;
 }

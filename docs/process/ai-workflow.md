@@ -10407,3 +10407,53 @@ A review found that when the visible range began inside a group of key moments, 
 - **What worked:** finding which gear and skills change a sector by switching each one on and comparing the tables. Reading the rendered text of the pages caught wording that the tests couldn't ("1 × Artifacts").
 - **What needed correction:** the typecheck caught a fact read from the wrong place in the config (`combatDamageFloor`) that the first tests had passed, so a test now covers it.
 - **Still by hand:** what each event, skill and piece of gear does is worded in `wiki.sector.*`. The French and Spanish are drafts that need a native speaker's review.
+## 2026-12-27: NERON's Depression as a Mush action, and three wiki listings
+
+- **Fixed:** the two leftovers found in #918. `neron_depress` is now `mushOnly`, so Fungal Vision's statements count its AP and uses and can name it. `EQUIPMENT_ACTIONS` lists Return to Sol and Travel to Eden under the Command terminal, and Land on the planet under the patrol ship's and the Pasiphae's cockpits, so the overrides in `WIKI_ACTION_SOURCES` are gone.
+
+## 2026-12-27: Wiki research pages (#899)
+
+- **Built:** a page per built research and an overview (how research, samples, assays and the Mush's sabotage work), in en/fr/es. What a research leaves aboard is found by completing it on the wiki's probe ship, so no hand-kept list.
+- **AI readings to confirm:** breaking the Research lab counts as a way to sabotage research; Chun's and Finola's own glory is listed with the crew's; the BIOS settings and Printed Circuit Jelly are explained on the overview.
+- **Worked:** opening all 66 pages in a browser at two widths, checking overflow, unfilled placeholders and images, and the links of the English overview.
+- **Needed care:** the first build after changing `content.config.ts` silently dropped the Changes from eMush page (a stale Astro cache); building again brought it back.
+- **To review:** the French and Spanish wording is a draft.
+## 2026-12-27: Unknown deaths, phase 1a (#464)
+
+- **Decided by the owner** (2026-12-06, 2026-12-22, 2026-12-27, in the issue): when a death becomes known, what waits for it, what a living human sees, and that a trade is always announced. Recorded in `rules-design.md`.
+- **What worked:** the issue listed invariants first and a sketch after, so no rule question was left. Storing `deathUnknown` rather than `deathKnown` means saved games and old replays read as "known" with no version bump. Every Mush death's glory goes through the same seal-then-release path, announced or not, so there is one code path.
+- **Beyond the sketch:** the all-seeing replay takes its people from the followed seat's view, so following a living human would have shown an unknown-dead player as alive; `allSeeingPeople` corrects it.
+- **Not covered here:** channels, plans and bonds (#465), titles, expedition crew and the lost (#466) still give a death away. `changes-from-emush.md` is unchanged until those are done.
+
+- **#464, after the leak review** (2026-12-27): it found five signals outside the issue that give an unknown death away. The owner decided: the famine alert, the jukebox's song and THE List count the unknown dead as living (not built, planned with #466); merchant deals and the Pheromodem are accepted leaks.
+
+- **#464, after the code review** (2026-12-27): picking up a body flipped the dead player's marker back to valid, because only bodies on a floor counted as seen. The owner decided that a body in your own inventory counts too. Also decided: Fungal Vision's counts of living Mush and of held spores are accepted leaks, like the Pheromodem. The review also found docs that still described deaths as always announced and the iTrackie as destroyed; fixed.
+
+## 2026-12-27: Report a body (#643)
+
+- **Decided by the owner** (2026-12-06, in the issue): who can report, which bodies, the price, the room line, and that a Defacer doesn't block it. Recorded in `rules-design.md`.
+- **What worked:** #464 had left one function to call (`deathBecameKnown`), so the action is only its conditions and the room line.
+- **Needed correction:** the action first went into `actions/report.ts`, as the issue's sketch said. The wiki's visibility test reads log calls per file, so it then took all the reports for public lines; the action moved to its own file.
+- **AI readings to confirm:** it counts in the "Reports filed" stat; reporting a body on a trapped room's floor sets off the trap, as touching any item there does; a Ninja's name is masked in the room line and Nimble mode hides it, as for other public actions. The French and Spanish strings are drafts.
+
+## 2026-12-27: Checks whose result survives `tail`
+
+- **Problem:** Claude kept piping `verify` through `tail`, which hid failed steps and the exit code, then reran it. `layout-check` screens often "could not be opened" on an overloaded machine.
+- **Built:** `verify` ends with one line giving the whole result. Both checks save their output to `.logs/`. `layout-check` takes `verify`'s lock, and its time limits went from 10s and 12s to 45s.
+- **Why in the scripts:** an instruction not to use `tail` is easy to forget; a last line that says everything works either way.
+
+## 2026-12-27: Claude organizes the release notes at `npm run release`
+
+- **Asked:** release notes in `###` sections, with bullets about the same change merged, without opening the editor.
+- **Built:** `tools/src/ops/organizeNotes.ts` sends the `Changelog:` lines to the `claude` CLI (no tools, JSON schema). The model only proposes a grouping: code checks that every line is in exactly one bullet, keeps unmerged lines' own text and writes the headings. Any failure falls back to the plain list; `r` at the prompt does too.
+- **Why there:** the wiki page and the GitHub Release both read the text approved at that prompt, and it needs no API key in GitHub.
+- **Found:** the last seven releases had 46 lines and 23 published bullets, mostly cuts, some of them rule changes. The owner chose that the pass never drops a line.
+- **Corrected:** trying it on past releases showed the first prompt merged too much (a rule change with a card size, unrelated tracker changes joined by "and"). Asking for one sentence shorter than its lines, and limiting the small-tweaks bullet to sizes, spacing and colours, fixed it. Unit tests could not have shown this.
+
+## 2026-12-27: Clean extraction replaces starting contamination (#917)
+
+- **Decided by the owner** (in the issue): nobody starts contaminated; the alpha Mush share 0 to 2 stacks by humans per Mush, each making one extraction clean. Four defaults were written into the issue rather than specified (in-between player counts round down, 2 at most, the serum removes them, other Mush can't see them); recorded as such in `rules-design.md`.
+- **What worked:** the stacking statuses already had one store (`statusStacks`) and one view projection, so the status needed no new state or view field. Its one exception is Transfer: these stacks go with the mind, the others stay with the body.
+- **Beyond the sketch:** the "had a starting spore" statement was the only one shown at most once per game, so `Statement.once` went with it.
+- **Needed correction:** the first version of the "doesn't kill" test used Open Air Brain, which kills after any action, so it proved nothing about dirt; it now uses the 90% burn.
+- **State version 132** removes `startingSpores`: this must land in a deploy of its own.

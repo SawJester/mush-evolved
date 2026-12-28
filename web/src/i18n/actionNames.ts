@@ -116,6 +116,7 @@ export const ACTION_NAME_KEYS = {
   report_fire: "actions.reportFire",
   report_equipment: "actions.reportEquipment",
   report_door: "actions.reportDoor",
+  report_body: "actions.reportBody",
   get_up: "actions.getUp",
   guard: "actions.guard",
   stop_guarding: "actions.stopGuarding",

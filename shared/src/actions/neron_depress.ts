@@ -17,6 +17,7 @@ export type NeronDepressActionData = { type: "neron_depress" };
 export class NeronDepressAction extends Action<NeronDepressActionData> {
   override visibility: ActionVisibility = "covert";
   override tags: readonly ActionTag[] = ["mush"];
+  override mushOnly = true;
 
   constructor() {
     super("neron_depress");

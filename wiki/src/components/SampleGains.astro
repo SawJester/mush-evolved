@@ -1,0 +1,26 @@
+---
+// What one contribution adds by how many of the skills that help its maker has (#899): the rules' own formula, through
+// `wikiSampleGains`. Works for anything that uses the relay formula (research, NERON projects).
+import type { WikiSampleGain } from "@mush2/shared";
+import { fillText, gameText } from "../game.ts";
+
+interface Props {
+  gains: readonly WikiSampleGain[];
+  lang: string;
+}
+const { gains, lang } = Astro.props;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const range = ({ min, max }: WikiSampleGain) => fillText(gameText(lang, min === max ? "relay.gainOne" : "relay.gain")!, { min, max });
+---
+
+<table class="wiki-actions">
+  <thead>
+    <tr>
+      <th scope="col">{t("wiki.research.skillCount")}</th>
+      <th scope="col">{t("wiki.research.progress")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {gains.map((gain) => <tr><td>{gain.skills}</td><td>{range(gain)}</td></tr>)}
+  </tbody>
+</table>

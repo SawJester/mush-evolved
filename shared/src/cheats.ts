@@ -3,7 +3,8 @@
 // unless ALLOW_CHEATS is set, and the flags only ever appear in your own view.
 
 import { startCharges } from "./charges.ts";
-import { removeStatus } from "./statuses.ts";
+import { CLEAN_EXTRACTION } from "./cleanExtraction.ts";
+import { clearStacks, removeStatus } from "./statuses.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
 export const CHEATS = ["infiniteAp", "infiniteMp", "infiniteMorale", "infiniteHp", "infiniteSpores", "infiniteCharges", "unlimitedAbilities", "instantActions", "noRelayPenalty", "freeHacking", "anySkill", "alwaysClean", "easyTravel", "invincible", "fastExpeditions", "swapCharacter"] as const;
@@ -100,4 +101,5 @@ export function makeHuman(p: PlayerState, cycle: number): void {
   removeStatus(p, "nimble");
   removeStatus(p, "ninja");
   removeStatus(p, "hidden_symptoms");
+  clearStacks(p, CLEAN_EXTRACTION);
 }

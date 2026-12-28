@@ -20,6 +20,7 @@ import {
 } from "../bios.ts";
 import { hasSkill } from "../skills.ts";
 import { neronAnnounce } from "../chat.ts";
+import { announceUnknownDeaths } from "../death.ts";
 import { recordAnnouncedMoment } from "../moments.ts";
 import { logPrivate } from "../log.ts";
 import { isToggleableProject, toggleableProjects } from "../projectEffects.ts";
@@ -150,6 +151,7 @@ export class SetBiosAction extends Action<SetBiosActionData> {
     }
     state.bios[target.option] = target.value;
     logPrivate(state, player.id, LOG_KEYS[target.option][target.value ? "on" : "off"]);
+    if (target.option === "death_announcements" && target.value) announceUnknownDeaths(state);
     // NERON reacts to its AI inhibitors in the announcements (NERON_TRANSITION, #555), without naming who did it.
     if (target.option === "ai_inhibitors") {
       const kind = target.value ? "neronInhibited" : "neronUninhibited";

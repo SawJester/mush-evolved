@@ -3,6 +3,8 @@
 // errors without truncation (for tests, only failed tests/files from Vitest's
 // JSON report, falling back to that workspace's raw output if the report is
 // missing or has no recorded failures). Exits non-zero if any step failed.
+// The last line is the whole result, and names the log with every step's full
+// output (`runLog.ts`), so a run piped through `tail` needs no rerun.
 // Meant to be run once, at the end of a change, so an AI session spends one
 // turn on checks instead of three and doesn't keep pages of passing output in
 // its context.
@@ -23,8 +25,8 @@
 // importing them again for each file, which more than halves its time. `npm test`,
 // and so CI, keeps every file isolated and catches what sharing could hide.
 //
-// Only one verify runs at a time on this machine (`runLock.ts`): a second
-// one prints who holds the lock and waits.
+// Only one verify or layout-check runs at a time on this machine (`runLock.ts`):
+// a second one prints who holds the lock and waits.
 //
 // `--web` runs only `web`'s tests, plus the `tools` tests that scan or import
 // `web/src` (WEB_TOOLS_TESTS), which otherwise only full `verify` would catch.
@@ -34,6 +36,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { availableParallelism, freemem, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { acquireLock } from "./runLock.ts";
+import { startRunLog, verifyResult } from "./runLog.ts";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
 import { SHARED_MODULES_WORKER_BYTES, testWorkers, WORKER_BYTES } from "./testWorkers.ts";
@@ -73,23 +76,26 @@ const steps: [name: string, run: () => { ok: boolean; output: string; summary?: 
 ];
 
 acquireLock("verify", ROOT);
+const log = startRunLog("verify", ROOT);
 
-let failed = 0;
+const failed: string[] = [];
 for (const [name, run] of steps) {
   const started = Date.now();
   const { ok, output, summary: explicitSummary, after = [] } = run();
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   if (ok) {
     const summary = explicitSummary ?? (name === "test" ? testSummary(output) : "");
-    console.log(`ok    ${name} (${seconds}s)${summary ? `: ${summary}` : ""}`);
-    for (const line of after) console.log(line);
+    log.print(`ok    ${name} (${seconds}s)${summary ? `: ${summary}` : ""}`);
+    for (const line of after) log.print(line);
+    log.save(output.trimEnd());
     continue;
   }
-  failed++;
-  console.log(`FAIL  ${name} (${seconds}s):`);
-  console.log(output.trimEnd());
+  failed.push(name);
+  log.print(`FAIL  ${name} (${seconds}s):`);
+  log.print(output.trimEnd());
 }
-process.exit(failed ? 1 : 0);
+log.print(verifyResult(steps.length, failed, log.path));
+process.exit(failed.length ? 1 : 0);
 
 function npm(args: string[], env: NodeJS.ProcessEnv = {}): { ok: boolean; output: string } {
   const run = spawnSync("npm", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", npm_config_loglevel: "notice", ...env } });

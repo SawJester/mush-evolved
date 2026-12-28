@@ -99,8 +99,8 @@ In eMush, completing the Pheromodem research lets any human carrying a Tracker r
 | :--- | :--- | :--- | :--- |
 | 🔴 | **Mush as Disease Carriers** | Mush are immune to diseases and silently cure existing ones at cycle change. | Mush **catch, carry, and spread diseases** with the same odds and delays as humans. They produce symptom logs such as vomiting and sneezing, but suffer no stat penalties (see [How Diseases Work](#how-diseases-work)). |
 | 🔴 | **Body Transfer** | Deletes the victim's human skills, leaving a visible reset trace. Can target inactive players. | Costs 0 AP and **preserves the victim's human skills**, with no reset trace. Cannot target inactive players. In both games, private logs and private channels stay with the body. |
-| 🟠 | **Starting Contamination** | Off by default. An optional setting gives 2–4 random non-immune humans 1 spore each when the ship fills. | **Always on.** At Mush selection, 2 random humans without Immunity start at contamination 1. This is silent: no Hygienist roll, Mush-channel notice or log line. Mush see it only through same-room spore badges. If fewer than 2 humans are eligible, nobody is contaminated. |
 | 🟠 | **Finola's Lost Analysis** | Always marks Chun negative. | **Chun is rolled like any other non-Mush character.** At Mush selection, the analysis marks some non-Mush characters negative: 2.5 per starting Mush, rounded down in total. |
+| 🟡 | **Clean Extraction** | Extracting a spore always makes the Mush dirty. | The starting Mush share up to 2 **Clean extraction** stacks, by the number of humans per Mush when the Mush are chosen: none under 5.5, 1 from 5.5, 2 from 7 (a full ship of 16 with 2 Mush: 1 each). Each extraction uses a stack automatically and then doesn't make the Mush dirty. Only the holder sees them. Mush converted later get none. |
 
 ### Room Log Changes
 

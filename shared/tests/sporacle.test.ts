@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
-import { contaminateAtSelection } from "../src/infection.ts";
 import { CHARACTER_SKILLS, PICKABLE_MUSH_SKILLS, SKILL_BOOK_WEIGHTS } from "../src/skills.ts";
 import { board } from "../src/actions/takeoff.ts";
 import { arrive } from "../src/spot.ts";
@@ -46,7 +45,6 @@ function ship(seed = 3): GameState {
   s.mushLedger = DAYS.map((d) => ({ ...d }));
   s.mushActions = { last: "nightmare", totals: { ...TOTALS } };
   s.mushRooms = { actions: { ...ROOM_ACTIONS }, entries: { ...ROOM_ENTRIES } };
-  s.startingSpores = ["p2"];
   s.mushTogether = 1;
   s.mushChat = [...CYCLES.map((c) => ({ ...c })), { cycle: s.cycle, sent: 3 }];
   return s;
@@ -67,9 +65,7 @@ function isTrue(l: Pick<LogEntry, "key" | "params">): boolean {
   const { count, day } = l.params as { count: number; day?: number };
   if (l.key === "statementSporesHeld" || l.key === "statementMushAlive" || l.key === "statementMushTogether") return count === 1; // p1 is the only Mush
   if (l.key === "statementHumansMet") return DAYS.find((d) => d.day === day)!.met.length === count;
-  const who = ship().players.filter((p) => l.params?.name === p.character).map((p) => p.id);
   if (l.key.startsWith("statementMushAp") && l.key !== "statementMushApSpent") return (player(ship(), "p1").ap % 2 === 0) === (l.key === "statementMushApEven");
-  if (l.key === "statementStartingSpore") return who[0] === "p2";
   const action = l.params?.action as string;
   const held = ["ninja", "sapper"].includes(l.params?.skill as string);
   const more = (counts: Record<string, number>) => (counts[l.params?.room as string] ?? 0) > (counts[l.params?.other as string] ?? 0);
@@ -142,25 +138,20 @@ describe("Sporacle", () => {
     expect(seen[2]).toBeLessThan(seen[3]!);
   });
 
-  it("repeats no type until all the others were shown, and one shown once in a game never", () => {
+  it("repeats no type until all the others were shown", () => {
     const s = ship();
-    const once = STATEMENTS.filter((x) => x.once).map((x) => x.id);
-    expect(once).toEqual(["starting_spore"]);
-    const shown: string[] = [];
     let seen = new Set<string>();
     for (let use = 0; use < 100; use++) {
       drawStatements(s, player(s, "p0"));
       const [a, b] = player(s, "p0").statementsUsed!.slice(-2) as [string, string];
-      if (seen.size === STATEMENTS.length) seen = new Set(once);
+      if (seen.size === STATEMENTS.length) seen = new Set();
       expect(seen).not.toContain(a);
       seen.add(a);
       // The last one of a round counts for the next too, so it can't come twice in one use.
-      if (seen.size === STATEMENTS.length) seen = new Set([...once, a]);
+      if (seen.size === STATEMENTS.length) seen = new Set([a]);
       expect(seen).not.toContain(b);
       seen.add(b);
-      shown.push(a, b);
     }
-    for (const id of once) expect(shown.filter((x) => x === id)).toHaveLength(1);
   });
 
   it("starts with the type left over, then a new round, when an odd one is left", () => {
@@ -169,9 +160,17 @@ describe("Sporacle", () => {
       player(s, "p0").statementsUsed = STATEMENTS.map((x) => x.id).filter((id) => id !== "mush_ap_spent");
       const after = mustApply(s, "p0", vision);
       expect(statements(after)[0]!.key).toBe("statementMushApSpent");
-      expect(player(after, "p0").statementsUsed).toHaveLength(3);
-      expect(player(after, "p0").statementsUsed!.slice(0, 2)).toEqual(["starting_spore", "mush_ap_spent"]);
+      expect(player(after, "p0").statementsUsed).toHaveLength(2);
+      expect(player(after, "p0").statementsUsed![0]).toBe("mush_ap_spent");
     }
+  });
+
+  it("ignores a type that no longer exists in what a stored player has seen", () => {
+    const s = ship();
+    player(s, "p0").statementsUsed = ["starting_spore"];
+    const seen = new Set(Array.from({ length: STATEMENTS.length }, () => drawStatements(s, player(s, "p0"))).flat().map((l) => l.key));
+    expect(seen).not.toContain("statementStartingSpore");
+    expect(player(s, "p0").statementsUsed).not.toContain("starting_spore");
   });
 
   it("tells only its user, keeps no trace, and stores nothing about which is true", () => {
@@ -184,7 +183,7 @@ describe("Sporacle", () => {
     }
     expect(player(after, "p0").history).toEqual([]);
     for (const id of ["p1", "p2"]) expect(JSON.stringify(viewFor(after, id))).not.toMatch(/fungalVision|statement/);
-    expect(JSON.stringify(viewFor(after, "p0"))).not.toMatch(/fungalVisionToday|statementsUsed|mushLedger|mushChat|mushActions|mushRooms|startingSpores|mushTogether/);
+    expect(JSON.stringify(viewFor(after, "p0"))).not.toMatch(/fungalVisionToday|statementsUsed|mushLedger|mushChat|mushActions|mushRooms|mushTogether/);
   });
 });
 
@@ -407,27 +406,6 @@ describe("who is Mush", () => {
     player(s, "p1").alive = player(s, "p2").alive = false;
     expect(statement("mush_ap_parity").available(s)).toBe(false);
   });
-
-  it("names who had a starting spore, and falsely anyone else who could have, dead or Mush included", () => {
-    const s = ship();
-    player(s, "p3").alive = false;
-    for (const p of s.players) p.modifiers = p.id === "p4" ? ["immunity"] : [];
-    expect(told(s, "starting_spore", "p0", true)).toEqual(["p2"]);
-    expect(told(s, "starting_spore", "p0", false)).toEqual(["p0", "p1", "p3"]);
-    for (const none of [[], null]) {
-      s.startingSpores = none;
-      expect(statement("starting_spore").available(s)).toBe(false);
-    }
-  });
-
-  it("keeps who was contaminated when the Mush were chosen, whatever happens to them after", () => {
-    const s = createGame(makeSeats(5), { ...config, infection: { ...config.infection, startingContaminated: 2 } }, 3);
-    expect([...s.startingSpores!].sort()).toEqual(Object.keys(s.contamination).sort());
-    expect(s.startingSpores).toHaveLength(2);
-    const none = createGame(makeSeats(5), config, 3);
-    contaminateAtSelection(none, { rng: 1 });
-    expect(none.startingSpores).toEqual([]);
-  });
 });
 
 describe("who shares a room as a cycle ends", () => {
@@ -542,6 +520,6 @@ describe("the Mush's daily record", () => {
 
   it("knows which actions are Mush-only", () => {
     const mushOnly = Object.entries(ACTIONS).filter(([, def]) => def.mushOnly).map(([type]) => type).sort();
-    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "nightmare", "radio_piracy", "radio_piracy_item", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
+    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "neron_depress", "nightmare", "radio_piracy", "radio_piracy_item", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
   });
 });

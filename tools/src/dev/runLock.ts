@@ -1,8 +1,10 @@
-// One `npm run verify`, and one `npm run perf`, at a time across every session
+// One `npm run verify` or `npm run layout-check`, and one `npm run perf`, at a time across every session
 // and worktree on this machine. Two or three verifies at once each took about
 // 2.5x as long (Vitest uses a worker per core); two perf runs skew each other's
 // timings and race to fill the same dev ship. So a run waits for the one
-// already going. The two locks are separate: a verify doesn't hold up a perf.
+// already going. layout-check takes verify's lock: beside a verify its pages
+// load too slowly and time out. perf's lock is separate: a verify doesn't hold
+// up a perf.
 //
 // A lock is a file in the OS temp folder, created atomically ("wx"), holding
 // the holder's pid, checkout and start time. A lock whose pid is gone, or that
@@ -66,7 +68,7 @@ export function acquireLock(name: "verify" | "perf", root: string, { path = lock
     if (!waited) {
       const { holder } = result;
       const where = holder.root === root ? "this checkout" : holder.root;
-      console.log(`wait  another ${name} is running in ${where} (pid ${holder.pid}, for ${Math.round((Date.now() - holder.started) / 1000)}s)`);
+      console.log(`wait  another ${name === "verify" ? "verify or layout-check" : name} is running in ${where} (pid ${holder.pid}, for ${Math.round((Date.now() - holder.started) / 1000)}s)`);
     }
     waited = true;
     sleepSync(1000);

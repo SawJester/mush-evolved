@@ -228,8 +228,6 @@ export interface GameCore {
   mushActions: MushActions;
   /** How many Mush actions were done in each room this game, and how often a Mush came into it through a door (mushLedger.ts); null in a game that was under way before they were kept. Never sent. */
   mushRooms: MushRooms;
-  /** The bodies contaminated when the Mush were chosen (`contaminateAtSelection`), for Fungal Vision; null in a game whose Mush were chosen before this was kept. Never sent. */
-  startingSpores: PlayerId[] | null;
   /** How many cycles this game ended with two or more living Mush in one room of the Daedalus (mushLedger.ts `recordCycleEnd`); null in a game that was under way before it was kept. Never sent. */
   mushTogether: number | null;
   /** How many messages players sent in the Mush channel in each cycle since the Mush were chosen, oldest first (mushLedger.ts). Never sent. */

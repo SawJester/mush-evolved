@@ -6,7 +6,9 @@
 //   npm run release [-- <commit>] [--yes] [--allow-version-change]
 //                                                  tag a commit on origin/main (default HEAD) with today's next release
 //                                                  tag (YYYY.MM.DD, then .2, .3), show its notes, and push it after a yes
-//                                                  (answer e to edit the patch notes in $VISUAL or $EDITOR first). If
+//                                                  (answer e to edit the patch notes in $VISUAL or $EDITOR first). Claude
+//                                                  sorts the notes into sections and merges lines about the same change
+//                                                  (organizeNotes.ts; answer r for the plain list). If
 //                                                  STATE_VERSION or MIN_STATE_VERSION moved since the previous release,
 //                                                  it asks first and records the approval in the tag, so the staging
 //                                                  deploy doesn't stop at the deploy guard.
@@ -19,6 +21,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { mergeReport, organizedBody, organizeNotes } from "./organizeNotes.ts";
 import {
   changelogEntries,
   DEPLOY_ENVS,
@@ -195,19 +198,39 @@ async function tag(args: string[]): Promise<void> {
   }
 
   // The patch-notes section's text, which `e` lets you edit; the GitHub Release reads it back from the tag.
-  let body = patchNotesBody(entries);
+  const plainBody = patchNotesBody(entries);
+  let body = plainBody;
   const subject = git(["log", "-1", "--format=%h %s", commit])?.trim();
-  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(messages)}`);
+  console.log(`Release ${next} on ${subject}\n`);
+  let merged = "";
+  // One line has nothing to sort or merge, and without a terminal or --yes this stops below.
+  if (entries.length > 1 && (values.yes || process.stdin.isTTY)) {
+    console.log(`Asking Claude to organize ${entries.length} changes...\n`);
+    const organized = organizeNotes(entries);
+    if ("problem" in organized) {
+      console.log(`Couldn't organize the notes (${organized.problem}); using the plain list.\n`);
+    } else {
+      body = organizedBody(organized);
+      merged = mergeReport(organized, entries);
+    }
+  }
+  console.log(`Notes:\n${needsPatchNotes ? `${body}\n` : releaseNotes(messages)}`);
+  if (merged) console.log(`Merged:\n${merged}\n`);
   if (!values.yes) {
     if (!process.stdin.isTTY) fail("no terminal to confirm in: pass --yes.");
     for (;;) {
       const answer = needsPatchNotes
-        ? await ask(`Commit patch notes and push ${next}? It deploys to staging. [y/N, e to edit the notes] `)
+        ? await ask(`Commit patch notes and push ${next}? It deploys to staging. [y/N, e to edit the notes${body === plainBody ? "" : ", r for the plain list"}] `)
         : await ask(`Push ${next}? It deploys to staging. [y/N] `);
       if (needsPatchNotes && answer === "e") {
         body = editNotes(next, body) ?? body;
         const problem = patchNotesBodyProblem(body);
         console.log(problem ? `\nCan't use these notes: ${problem}. Answer e to fix them.\n` : `\nNotes:\n${body}\n`);
+        continue;
+      }
+      if (needsPatchNotes && answer === "r") {
+        body = plainBody;
+        console.log(`\nNotes:\n${body}\n`);
         continue;
       }
       if (answer !== "y") fail("stopped; nothing was tagged.");

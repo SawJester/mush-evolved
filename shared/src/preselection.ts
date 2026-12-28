@@ -26,7 +26,7 @@ import { goInactive } from "./inactivity.ts";
 import { sameContainer } from "./items.ts";
 import { logPrivate, logPublic, startLogSeen } from "./log.ts";
 import { callNextRebel } from "./comms.ts";
-import { contaminateAtSelection } from "./infection.ts";
+import { grantCleanExtractions } from "./cleanExtraction.ts";
 import { rollAtSelection } from "./lostAnalysis.ts";
 import { recordSelection } from "./theList.ts";
 import { startHumansLeft } from "./humansLeft.ts";
@@ -260,7 +260,7 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
   startHumansLeft(state);
   recordPublicMoment(state, "mushChosen");
   // Its own stream, derived from the current one without moving it, so later rolls stay where they were.
-  contaminateAtSelection(state, { rng: streamFor(state.rng, "starting-contamination") });
+  grantCleanExtractions(state, { rng: streamFor(state.rng, "clean-extraction") });
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "mushChosen" } });
   neronAnnounce(state, "neronStartGame");
   state.titles = assignTitles(state.players);

@@ -40,6 +40,11 @@ describe("NERON's Depression", () => {
     expect(player(mustApply(s, "p0", DEPRESS), "p0").ap).toBe(6 - cost.ap);
   });
 
+  it("counts as a Mush action, its AP included", () => {
+    const today = mustApply(ship(), "p0", DEPRESS).mushLedger.at(-1);
+    expect(today).toMatchObject({ ap: cost.ap, actions: { neron_depress: 1 } });
+  });
+
   it("refuses every manual BIOS change until the freeze ends, leaving the settings as they are", () => {
     const s = ship();
     s.research.WHOS_WHO = 100;

@@ -3,7 +3,7 @@ import type { GameConfig } from "../types.ts";
 /** Infection, spores and Mush actions. Part of `DEFAULT_CONFIG` (config.ts). */
 export const MUSH_CONFIG = {
   // Confirmed 2026-10-14: a human converts on reaching 3 contamination (items and skills will raise it).
-  infection: { capacity: 3, mushophageBonus: 1, startingContaminated: 2, startingLevel: 1 },
+  infection: { capacity: 3, mushophageBonus: 1 },
   // Confirmed 2026-10-15: spiking costs 1 AP and 1 spore, and raises a human's contamination by 1.
   // Owner, 2026-11-25: the Infector Mush skill holds 2 spike charges; the first spike starts the cooldown and both come back when it ends.
   spike: { cost: { ap: 1, spores: 1 }, cooldownCycles: 4, infectorCharges: 2 },
@@ -32,5 +32,17 @@ export const MUSH_CONFIG = {
   fungalCuisine: { cost: { ap: 1 } },
   // Confirmed 2026-10-13/14: extracting costs 1 AP and gives 1 spore; each Mush waits 4 cycles between extractions
   // and the faction shares 4 per day (skills and research will raise it).
-  spores: { cost: { ap: 1 }, effect: { spores: 1 }, perDay: 4, max: 2, constipasporeExtraAp: 1, antisporeReduction: 2 },
+  // Owner, 2026-12-27 (#917): the alpha Mush share 1 Clean extraction stack from 5.5 humans per Mush, 2 from 7.
+  spores: {
+    cost: { ap: 1 },
+    effect: { spores: 1 },
+    perDay: 4,
+    max: 2,
+    constipasporeExtraAp: 1,
+    antisporeReduction: 2,
+    cleanExtraction: [
+      { humansPerMush: 5.5, stacks: 1 },
+      { humansPerMush: 7, stacks: 2 },
+    ],
+  },
 } satisfies Partial<GameConfig>;

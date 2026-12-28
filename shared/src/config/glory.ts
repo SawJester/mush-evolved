@@ -106,7 +106,7 @@ export const GLORY_CONFIG = {
     EXPLORATOR: { points: 3, team: "human", scope: "perso", character: "hua" },
     // Chao, per killing blow he deals to anyone else.
     PSYCHOPAT: { points: 3, team: "human", scope: "perso", character: "chao" },
-    // Gioele, per Mush death, any cause. Sealed unless NERON announced the death, as MUSHICIDE.
+    // Gioele, per Mush death, any cause. Sealed until the death is known, as MUSHICIDE (#464).
     MUSH_FEAR: { points: 3, team: "human", scope: "perso", character: "gioele" },
     // Stephen, the first time he holds each title, a starting one included (owner: +6 instead of the original's +4).
     AMBITIOUS: { points: 6, team: "human", scope: "perso", character: "stephen" },

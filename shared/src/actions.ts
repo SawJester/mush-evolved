@@ -140,6 +140,7 @@ import { RadioPiracyRoomAction } from "./actions/radio_piracy_room.ts";
 import { FactoryResetAction } from "./actions/factory_reset.ts";
 import { ProtectAction } from "./actions/protect.ts";
 import { GetUpAction, LieDownAction } from "./actions/lie_down.ts";
+import { ReportBodyAction } from "./actions/report_body.ts";
 import { ReportDoorAction, ReportEquipmentAction, ReportFireAction } from "./actions/report.ts";
 import { ShowerAction } from "./actions/shower.ts";
 import { SneakyShowerAction } from "./actions/sneaky_shower.ts";
@@ -327,6 +328,7 @@ const REGISTRY = {
   report_fire: new ReportFireAction(),
   report_equipment: new ReportEquipmentAction(),
   report_door: new ReportDoorAction(),
+  report_body: new ReportBodyAction(),
   guard: new GuardAction(),
   stop_guarding: new StopGuardingAction(),
   enter_nimble: new EnterNimbleAction(),

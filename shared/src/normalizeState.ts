@@ -51,6 +51,7 @@ import type {
   GloryTally,
   PlayerGlory,
   DeathCutoff,
+  PendingDeathGlory,
   RadioHack,
   MushActions,
   MushCycle,
@@ -116,7 +117,7 @@ import { UPGRADE_STEPS, type UpgradeStep } from "./upgradeSteps.ts";
  * from an override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 131;
+export const STATE_VERSION = 132;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -493,6 +494,11 @@ export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
   });
 }
 
+export function normalizePendingDeathGlory(raw: Partial<PendingDeathGlory>): PendingDeathGlory {
+  const t = "PendingDeathGlory";
+  return stripUndefined<PendingDeathGlory>({ mind: need(raw, "mind", t), cause: need(raw, "cause", t), points: need(raw, "points", t), real: need(raw, "real", t) });
+}
+
 export function normalizeGloryTally(raw: Partial<GloryTally>): GloryTally {
   const t = "GloryTally";
   return stripUndefined<GloryTally>({ n: need(raw, "n", t), points: need(raw, "points", t), sealed: raw.sealed });
@@ -587,6 +593,9 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     radioHack: opt(raw.radioHack, normalizeRadioHack),
     watching: opt(raw.watching, normalizeWatching),
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
+    // #464 (2026-12-27): absent means known, right for anyone who died before the field: their death was already paid for.
+    deathUnknown: raw.deathUnknown,
+    pendingDeathGlory: opt(raw.pendingDeathGlory, (list) => list.map(normalizePendingDeathGlory)),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),
     logSeen: need(raw, "logSeen", t),
@@ -1476,8 +1485,6 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     // No totals for a game whose Mush may already have acted; one still in pre-selection starts from none.
     mushActions: normalizeMushActions(added(raw, "mushActions", { last: null, totals: raw.preselection ? {} : null })),
     mushRooms: normalizeMushRooms(added(raw, "mushRooms", raw.preselection ? { actions: {}, entries: {} } : { actions: null, entries: null })),
-    // Unknown once the Mush are chosen: a contamination of today may be a later one.
-    startingSpores: orNull(added(raw, "startingSpores", raw.preselection ? [] : null), copy),
     // As mushActions: a total can't start halfway.
     mushTogether: added(raw, "mushTogether", raw.preselection ? 0 : null),
     // As mushLedger: counted from the next cycle on.

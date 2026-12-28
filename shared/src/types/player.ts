@@ -46,6 +46,17 @@ export interface PlayerGlory {
   sealed: Partial<Record<GloryCause, { n: number; points: number }>>;
 }
 
+/**
+ * One mind's glory for a Mush's death, sealed until the death is known (#464). `real`: it is also in the earner's
+ * `PlayerGlory.sealed`; otherwise (they were Mush) only their human ledger gains it.
+ */
+export interface PendingDeathGlory {
+  mind: PlayerId;
+  cause: GloryCause;
+  points: number;
+  real: boolean;
+}
+
 /** Inactive, then super inactive (inactivity.ts, #145). */
 export type Inactivity = "inactive" | "super_inactive";
 
@@ -276,6 +287,13 @@ export interface PlayerState extends Seat {
   watching?: Watching;
   /** Frozen cutoff for the room this player died in (death.ts, #605). Never sent, not even to the owner. */
   deathCutoff?: DeathCutoff;
+  /**
+   * This player is dead and the crew doesn't know (death.ts `deathBecameKnown`, #464): living humans still see them as
+   * alive (sight.ts). Absent on the living, on a known death, and on every death from before the field. Never sent.
+   */
+  deathUnknown?: true;
+  /** Glory sealed because of this Mush's unknown death, released by `unsealDeathGlory` (glory.ts). Never sent. */
+  pendingDeathGlory?: PendingDeathGlory[];
   /** True once this hacker has placed a Radio Piracy hack today; cleared at day start; moves with the mind. Sent to the owner only. */
   radioHackToday?: boolean;
   /** Equipment ids in the current room hacked with a hacker kit (actions/hack.ts); cleared on leaving the room. Sent to the owner only. */
@@ -327,9 +345,10 @@ export interface PlayerState extends Seat {
   statusCycles: Partial<Record<StatusId, number>>;
   /**
    * Stacks of each stacking status, which shows while above 0 (statuses.ts `stacksOf`, `addStack`): `cold_blooded`
-   * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts) and `terrible_visions`
-   * (actions/premonition.ts). When stacks come and go is each one's own rule. Stay with the body in a Transfer. Never
-   * sent raw; `viewFor` projects them into `statusCounts`.
+   * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts), `terrible_visions`
+   * (actions/premonition.ts) and `clean_extraction` (cleanExtraction.ts). When stacks come and go is each one's own rule.
+   * Stay with the body in a Transfer, but for `clean_extraction`, which goes with the mind (mind.ts). Never sent raw;
+   * `viewFor` projects them into `statusCounts`.
    */
   statusStacks: Partial<Record<StatusId, number>>;
   /** Disorders calmed by Comfort, Tell joke, or Addiction's drug: cycles left before each acts again. Never sent raw; `viewFor` projects calmed ids into `calmedStatuses`. */

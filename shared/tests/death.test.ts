@@ -445,7 +445,7 @@ describe("private HP change logs", () => {
     const beforeTraded = player(sTraded, "p0").morale;
     killPlayer(sTraded, player(sTraded, "p1"), "traded");
     expect(player(sTraded, "p0").morale).toBe(beforeTraded);
-    // A trade gets its own NERON line with the role (owner, 2026-12-01), but still no room line.
+    // A trade gets its own NERON line with the role (owner, 2026-12-01), even with announcements off (#464), but no room line.
     expect(sTraded.chat.filter((m) => m.system).map((m) => m.system)).toEqual([{ key: "tradedHuman", params: { name: "chun" } }]);
     expect(sTraded.log.some((e) => e.key === "died")).toBe(false);
     player(sTraded, "p2").role = "mush";
@@ -454,7 +454,7 @@ describe("private HP change logs", () => {
     const sOff = ship();
     sOff.bios.death_announcements = false;
     killPlayer(sOff, player(sOff, "p1"), "traded");
-    expect(sOff.chat.some((m) => m.system?.key === "tradedHuman")).toBe(false);
+    expect(sOff.chat.some((m) => m.system?.key === "tradedHuman")).toBe(true);
 
     const sDestroyed = ship();
     const beforeDestroyed = player(sDestroyed, "p0").morale;

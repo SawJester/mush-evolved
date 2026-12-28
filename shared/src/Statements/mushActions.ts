@@ -25,6 +25,7 @@ export const MUSH_ACTIONS: readonly string[] = [
   "ignite",
   "mass_mouldering",
   "mush_caress",
+  "neron_depress",
   "nightmare",
   "radio_piracy",
   "reset_skills",

@@ -50,7 +50,7 @@ import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
 import { humansLeftView } from "./humansLeft.ts";
 import { shipView } from "./ship.ts";
-import { otherPlayerView, placePeople, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
+import { deathKnown, livingAlphaMushSeen, otherPlayerView, placePeople, seemingAlive, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
 import { crewRevealView } from "./victory.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
@@ -203,7 +203,7 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const running = runningMinigameView(stateOfFull(full), body, { allSeeing: true });
   const view: SeatView = {
     ...own,
-    ...allSeeingPlaces(full, own),
+    ...allSeeingPeople(full, own),
     log,
     minigame: { ...own.minigame, running },
     ...allSeeingChat(full, rooms, streams),
@@ -213,20 +213,26 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
 
 /**
  * The minimap of the all-seeing mode (owner, 2026-12-22, #802): everyone where they are, whatever ACTOPI says, plus every
- * iTrackie away from its owner, the followed body's own included. A comatose body's view has no people, so none are placed.
+ * iTrackie away from its owner, the followed body's own included. The dead show as dead, even while the followed body
+ * doesn't know (#464). A comatose body's view has no people, so none are placed.
  */
-function allSeeingPlaces(full: Readonly<FullView>, own: Readonly<SeatView>): Pick<SeatView, "players" | "unidentified" | "invalidMarkers"> {
-  const { players, unidentified, invalidMarkers } = own;
-  if (players.length === 0) return { players, unidentified, invalidMarkers };
+function allSeeingPeople(full: Readonly<FullView>, own: Readonly<SeatView>): Pick<SeatView, "players" | "unidentified" | "invalidMarkers" | "livingAlphaMush"> {
+  const { players, unidentified, invalidMarkers, livingAlphaMush } = own;
+  if (players.length === 0) return { players, unidentified, invalidMarkers, livingAlphaMush };
   const state = stateOfFull(full);
-  const placement = placePeople(state, state.players, { inSight: [], actopi: true, tracking: true, allSeeing: true });
+  const all = { knowsDeath: () => true };
+  const placement = placePeople(state, seemingAlive(state.players, all), { inSight: [], actopi: true, tracking: true, seesItem: () => true, allSeeing: true });
+  const dead = new Map(state.players.filter((p) => !p.alive).map((p) => [p.id, p]));
   return {
-    players: players.map(({ room: _room, ...p }) => {
+    players: players.map(({ room: _room, ...shown }) => {
+      const body = dead.get(shown.id);
+      const p = body ? { ...shown, alive: false, ready: body.ready, ...(body.role === "mush" && { mush: true as const }) } : shown;
       const room = placement.rooms.get(p.id);
       return room === undefined || isSpacePlace(room) ? p : { ...p, room };
     }),
     unidentified: placement.unidentified,
     invalidMarkers: placement.invalidMarkers,
+    livingAlphaMush: livingAlphaMushSeen(state, all),
   };
 }
 
@@ -384,19 +390,23 @@ export function roomViewFor(
   return withItemsFrozen(() => {
     const you = observerYou(full, room);
     const actopi = state.bios.actopi;
-    const placement = placePeople(state, state.players, { inSight: [room], actopi, tracking: true, allSeeing });
+    // Room-public sees known deaths only, as a living human does (#464).
+    const knowsDeath = (o: Readonly<PlayerState>) => deathKnown(o, allSeeing);
+    const seesItem: Sight["seesItem"] = allSeeing ? () => true : (item) => item.hiddenBy === undefined;
+    const placement = placePeople(state, seemingAlive(state.players, { knowsDeath }), { inSight: [room], actopi, tracking: true, seesItem, allSeeing });
     const sight: Sight = {
       here: (r) => r === room,
       placed: (o) => placement.rooms.get(o.id),
       doorSpots: allSeeing,
       curses: allSeeing ? (o) => o.statuses.filter(isCurseId) : () => [],
+      knowsDeath,
       seesLivingMush: allSeeing,
       mushSkills: allSeeing,
       contamination: allSeeing
         ? (o) => (o.role === "human" && (state.contamination[o.id] ?? 0) > 0 ? state.contamination[o.id]! : undefined)
         : () => undefined,
       allBusy: allSeeing,
-      seesItem: allSeeing ? () => true : (item) => item.hiddenBy === undefined,
+      seesItem,
       items: allSeeing ? ALL_ITEM_SIGHT : PUBLIC_ITEM_SIGHT,
       equipment: allSeeing ? ALL_EQUIPMENT_SIGHT : PUBLIC_EQUIPMENT_SIGHT,
       roomSecrets: allSeeing,
@@ -429,7 +439,7 @@ export function roomViewFor(
       ...dayOf(state),
       phase: state.phase,
       preselection: state.preselection,
-      livingAlphaMush: state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
+      livingAlphaMush: livingAlphaMushSeen(state, sight),
       sleepers: !state.preselection ? [] : state.lineup.filter((c) => !state.players.some((p) => p.character === c)),
       winner: state.winner,
       ending: state.ending,
