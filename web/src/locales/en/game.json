@@ -2378,7 +2378,7 @@
     "gaveSelfDisease": "{{name}} takes a deep breath of a strange cloud...",
     "cursedBadLuck": "{{name}} edges up to {{target}}... Once they've moved away, {{target}} seems jinxed.",
     "observantNoticed": "{{name}} noticed something interesting...",
-    "converted": "Your body has been corrupted by the Mush! Your journey is over: you are now part of the Mush.",
+    "converted": "Your body has been corrupted by the Mush!",
     "vaccineWorked": "You vaccinated {{target}} against the Mush. The serum worked.",
     "vaccineNothing": "You vaccinated {{target}} against the Mush. {{target}} doesn't feel any different.",
     "cured": "You throw up. You feel strange. As if you were being cut off from your senses, as if you were nothing any more. You feel alone. The dread of the end to come comes back, and the feeling of fear with it. You are no longer part of the Mush...",

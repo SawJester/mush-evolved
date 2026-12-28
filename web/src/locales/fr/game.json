@@ -2502,7 +2502,7 @@
     "cursedBadLuck_male": "{{name}} se rapproche de {{target}}... Après qu'il s'en est éloigné, {{target}} semble avoir la poisse.",
     "cursedBadLuck_female": "{{name}} se rapproche de {{target}}... Après qu'elle s'en est éloignée, {{target}} semble avoir la poisse.",
     "observantNoticed": "{{name}} a remarqué quelque chose d'intéressant...",
-    "converted": "Votre organisme a été perverti par le Mush ! Vous avez fini votre voyage et faites maintenant partie du Mush.",
+    "converted": "Votre organisme a été perverti par le Mush !",
     "vaccineWorked": "Vous avez vacciné {{target}} contre le Mush. Le sérum a fonctionné.",
     "vaccineNothing": "Vous avez vacciné {{target}} contre le Mush. {{target}} ne sent pas de différence.",
     "cured": "Vous vomissez. Vous vous sentez étrange. Comme si on vous coupait de vos sensations, comme si vous n'étiez plus rien. La solitude vous envahit. Vous retrouvez l'angoisse de la fin qui viendra, vous retrouvez l'émotion de la peur. Vous ne faites plus partie du Mush...",

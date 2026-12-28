@@ -2462,7 +2462,7 @@
     "gaveSelfDisease": "{{name}} inhala profundamente una extraña nube...",
     "cursedBadLuck": "{{name}} se acerca a {{target}}... Tras alejarse, {{target}} parece tener mala suerte.",
     "observantNoticed": "{{name}} notó algo interesante...",
-    "converted": "¡Tu organismo ha sido pervertido por el Mush! Tu viaje ha terminado y ahora formas parte del Mush.",
+    "converted": "¡Tu organismo ha sido pervertido por el Mush!",
     "vaccineWorked": "Has vacunado a {{target}} contra el Mush. El suero ha funcionado.",
     "vaccineNothing": "Has vacunado a {{target}} contra el Mush. {{target}} no nota ninguna diferencia.",
     "cured": "Vomitas. Sientes algo extraño. Como si te cortaran de tus sensaciones, como si ya no fueras nada. La soledad te invade. Vuelve la angustia del final que llegará, vuelve la emoción del miedo. Ya no formas parte del Mush...",
