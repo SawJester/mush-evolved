@@ -2,6 +2,7 @@
 // on every render; what counts is whether the values in them changed.
 
 import type { EquipmentView, RoomId, ShipLayout, SpotFacing, Target } from "@mush2/shared";
+import type { LogPop } from "../scene/logPops.ts";
 import type { Bubble } from "../scene/useSpeechBubbles.ts";
 import type { DoorMove } from "./doorMoves.ts";
 import type { Corpse, Drone, Hostile, Occupant, ScenePoint, ShipPace, ShipTurn } from "./scene.ts";
@@ -35,6 +36,8 @@ export interface RoomScene {
   bubbles: ReadonlyMap<string, Bubble[]>;
   /** Damage flash counts by actor id (`SceneInput.flashes`, #708). */
   flashes?: ReadonlyMap<string, number>;
+  /** New log lines popping up over what they came from, oldest first (#927). */
+  logPops?: readonly LogPop[];
 }
 
 /** What the rest of the ship shows. */

@@ -1,5 +1,5 @@
 // What the room view draws of a `PlayerView`: the `room` and `ship` groups of its props (roomViewProps.ts), as plain data.
-// Pure. What isn't in the view (chat bubbles, door moves, gas and damage flashes, which play once) is `GameView`'s to add.
+// Pure. What isn't in the view (chat bubbles, door moves, gas, damage flashes and log pop-ups, which play once) is `GameView`'s to add.
 
 import { CORPSE_ITEM, SUPPORT_DRONE_ITEM, type CharacterId, type PlayerView, type RoomId, type Spot } from "@mush2/shared";
 import { orbitImage } from "../art/assets.ts";
@@ -11,7 +11,7 @@ import type { RoomScene, ShipScene } from "./roomViewProps.ts";
 import { shipPace, type Occupant } from "./scene.ts";
 
 /** The part of the room that comes straight from the view. */
-export type ViewedRoom = Omit<RoomScene, "gas" | "doorMoves" | "bubbles" | "flashes">;
+export type ViewedRoom = Omit<RoomScene, "gas" | "doorMoves" | "bubbles" | "flashes" | "logPops">;
 
 /** Someone a view places: you, or another player. */
 interface Person {
@@ -74,7 +74,7 @@ export function roomModel(view: PlayerView, observer: boolean, names: Pick<Retur
       // Whose body each is comes from the view (`ItemView.of`).
       corpses: seen.roomItems
         .filter((i) => i.type === CORPSE_ITEM)
-        .map((i) => ({ id: i.id, character: everyone.find((p) => p.id === i.of)?.character, ...(i.cell && { cell: i.cell }) })),
+        .map((i) => ({ id: i.id, character: everyone.find((p) => p.id === i.of)?.character, ...(i.of !== undefined && { of: i.of }), ...(i.cell && { cell: i.cell }) })),
       drones: seen.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id, ...(i.cell && { cell: i.cell }) })),
       hostiles: seen.hostiles.map(({ id, kind, name, statuses, cell }) => ({ id, kind, ...(cell && { cell }), ...(name !== undefined && { name }), ...(statuses && { statuses }) })),
       equipment: seen.roomEquipment,

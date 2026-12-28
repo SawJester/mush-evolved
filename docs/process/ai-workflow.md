@@ -10464,3 +10464,11 @@ A review found that when the visible range began inside a group of key moments, 
 - **Decided by the owner:** equipment is the computer, rooms the room log marker, NPCs the cat, mechanics the gears, the ship map the map page; about, changes and patch notes are info, the new marker and the calendar; every Overview link is the small info icon; pirate and vermin sprites are shrunk; research uses the picture cropped out of its card, as the active project tiles do.
 - **Skipped:** equipment sprites (the owner didn't pick them), single rooms and the corpse, which have no small art.
 - **Needed correction:** the vermin fills so little of its frame that shrinking the whole frame made it invisible; only a screenshot showed it. It is now cropped to the animal.
+
+## 2026-12-28: Log lines pop up in the room view (#927)
+
+- **What was built:** new lines of the room on screen show for 5 seconds over whoever or whatever they came from, with a per-device setting (off, replays only, live games and replays). The skip list holds only the two decided entries; the issue's "to decide" ones pop up until the owner chooses.
+- **Design choice:** the lines are in a layer over the panel, not in the zoomed world the speech bubbles are in. That keeps the text one readable size at ½x and 2x, and lets one pure function place the stacks inside the panel, clear of names, badges, bars, bubbles and the HUD's cards.
+- **Known limits:** entering a room, a public line written in that same moment can't be told from the room's history, so it doesn't pop up (private ones do). A line about one of two identical machines goes to the fixed spot.
+- **What worked:** driving the layout check's made-up game and replay from a throwaway script, in Chromium and Firefox, measured overlaps instead of judging them by eye.
+- **Needed correction:** the first replay script ran four pages at once; on software WebGL the key presses merged into jumps, which rightly pop up nothing, and looked like a bug in the seat view.

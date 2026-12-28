@@ -234,6 +234,12 @@
     "overheadNames": {
       "label": "Afficher les noms au-dessus des personnages"
     },
+    "logPopups": {
+      "label": "Lignes du journal dans la vue de la salle",
+      "off": "Désactivées",
+      "replays": "Replays uniquement",
+      "always": "Parties en cours et replays"
+    },
     "damageFlash": {
       "label": "Flash de dégâts"
     },

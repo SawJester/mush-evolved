@@ -234,6 +234,12 @@
     "overheadNames": {
       "label": "Mostrar los nombres sobre los personajes"
     },
+    "logPopups": {
+      "label": "Líneas del registro en la vista de la sala",
+      "off": "Desactivadas",
+      "replays": "Solo repeticiones",
+      "always": "Partidas en vivo y repeticiones"
+    },
     "damageFlash": {
       "label": "Destello de daño"
     },

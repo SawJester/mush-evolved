@@ -17,6 +17,7 @@ import { parseStarfieldSetting, setStarfieldSetting, STARFIELD_SETTINGS, useEffe
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { resetDoublePressCount, setSinglePress, useDoublePressesDone, useSinglePress } from "../pressMode.ts";
 import { setDamageFlash, useDamageFlashPref } from "../fx/prefs.ts";
+import { LOG_POPUP_SETTINGS, parseLogPopups, setLogPopups, useLogPopups } from "../logPopups.ts";
 import { setOverheadNames, useOverheadNames } from "../overheadNames.ts";
 import { resetTips, setTipsOn, useTipPrefs } from "../tips.ts";
 import { parseUiScale, setUiScale, UI_SCALES, useUiScale } from "../uiScale.ts";
@@ -88,6 +89,7 @@ export function SettingsDialog({
   const singlePress = useSinglePress();
   const damageFlash = useDamageFlashPref();
   const overheadNames = useOverheadNames();
+  const logPopups = useLogPopups();
   const pressesDone = useDoublePressesDone();
   const allOn = CHEATS.every((c) => activeCheats.includes(c));
   return (
@@ -191,6 +193,14 @@ export function SettingsDialog({
             <input type="checkbox" checked={overheadNames} onChange={(e) => setOverheadNames(e.target.checked)} /> {t(($) => $.settings.overheadNames.label)}
           </label>
         </div>
+        <label className="settings-row">
+          <span>{t(($) => $.settings.logPopups.label)}</span>
+          <select value={logPopups} onChange={(e) => setLogPopups(parseLogPopups(e.target.value))}>
+            {LOG_POPUP_SETTINGS.map((s) => (
+              <option key={s} value={s}>{t(($) => $.settings.logPopups[s])}</option>
+            ))}
+          </select>
+        </label>
         {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
         <div className="settings-row">
           <label>

@@ -52,6 +52,8 @@ import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
 import { useRoomModel } from "./iso/useRoomModel.ts";
 import { useFogDepth } from "./fogDepth.ts";
+import { useLogPops } from "./scene/useLogPops.ts";
+import { popsUp, useLogPopups } from "./logPopups.ts";
 import { useSpeechBubbles } from "./scene/useSpeechBubbles.ts";
 import { WakeUpAnnouncement } from "./WakeUp.tsx";
 import { useNames } from "./i18n/names.ts";
@@ -390,6 +392,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const flashes = useDamageFlashes(seen, snapWalks, selfless);
   // A Mass Mushification fills your room with gas for a few seconds.
   const gas = useGas(seenLog, clock, snapWalks);
+  // New lines of the room on screen, over who or what they came from (#927). `replayHud` is what tells a replay.
+  const logPops = useLogPops(seen, popsUp(useLogPopups(), givenHud !== undefined), snapWalks || cameraSwitched, observer);
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
   // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
   // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.
@@ -745,6 +749,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                   doorMoves,
                   bubbles,
                   flashes,
+                  logPops,
                 }}
                 ship={model.ship}
                 you={{

@@ -34,6 +34,8 @@ import { doorWays, standingClaims, walkGoals, type DoorTrip, type Leaver } from 
 import type { RoomViewProps } from "./roomViewProps.ts";
 import { chairAt, seatFor } from "./seats.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
+import { LogPopLayer, type PopStack } from "./LogPopLayer.tsx";
+import { sourceKey, type LogPop, type PopSource } from "../scene/logPops.ts";
 import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
 import { timed } from "../perfMarks.ts";
 import {
@@ -130,7 +132,21 @@ interface Wish extends Omit<CellWish, "sits"> {
 /** Kept as one array, so leaving hostiles out doesn't look like a change on every render. */
 const NO_HOSTILES: Hostile[] = [];
 
+const NO_POPS: readonly LogPop[] = [];
+
 const NO_SPOTS: readonly { x: number; y: number }[] = [];
+
+/** What a log line goes over: the sprite's box in the drawn scene (whose top-left is `box`'s), or the equipment's part of a slab of room (outlines.ts). */
+function popBox(s: PlacedSprite, box: { minX: number; minY: number }): NonNullable<PopStack["over"]> {
+  const at = { x: s.left - box.minX, y: s.top - box.minY };
+  if (s.kind === "actor") return { ...at, width: s.width, height: s.height, walker: s.key.slice(2) };
+  const outline = SLICE_OUTLINES[s.slice];
+  if (!outline) return { ...at, width: s.width, height: s.height };
+  const xs = outline.map(([x]) => (s.flipX ? s.width - x : x));
+  const ys = outline.map(([, y]) => y);
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  return { x: at.x + left, y: at.y + top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
 
 /** Only `RoomView` renders this; everything outside this folder uses that. */
 export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, you, camera, selection, on, leaving, onLeft }: RoomViewProps & {
@@ -139,7 +155,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   onLeft: () => void;
 }) {
   // Unpacked, so the memos below depend on the values and not on the groups, which may be new objects every render.
-  const { id: room, occupants, nearby, corpses, drones, hostiles = NO_HOSTILES, equipment, onFire, gas = null, defaced, brokenDoors, doorMoves, bubbles, flashes } = roomView;
+  const { id: room, occupants, nearby, corpses, drones, hostiles = NO_HOSTILES, equipment, onFire, gas = null, defaced, brokenDoors, doorMoves, bubbles, flashes, logPops = NO_POPS } = roomView;
   const { reportedBroken, burningRooms: burningNeighbors, pilgredRepaired, humanTankFull, projects, research, pace, planet, turn } = ship;
   const { reachable, actingOn, sentCount, atTerminal = false, teleport, refusedWalk = null } = you;
   const { zoom: zoomLevel, pan = null, fogDepth } = camera;
@@ -164,6 +180,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   const viewportRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<FrameTarget | null>(null);
   const overlayRef = useRef<FrameTarget>(null);
+  const popsRef = useRef<FrameTarget>(null);
   // Where you've clicked to walk, drawn at once. The server hears of it too (`onWalk`) and shows it to your
   // roommates, except walks up to what a non-public action is on. It resets when you change rooms (it belongs
   // to one visit; the view's spot says where you came in). Sitting on a chair is the walk's end point plus the seat taken there.
@@ -544,6 +561,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     const frame = { camera: cameraNow(), offsetOf };
     rendererRef.current?.setFrame(frame);
     overlayRef.current?.setFrame(frame);
+    popsRef.current?.setFrame(frame);
   };
   // After every render: put the walkers' in-between pixel shifts (and the camera) back on what was drawn.
   useLayoutEffect(applyWalkers);
@@ -694,6 +712,23 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     const person = s.role === "person" ? byId.get(s.key.slice(2)) : undefined;
     return person ? [{ key: s.key, x: s.x, y: s.y, width: s.width, height: s.height, person }] : [];
   });
+
+  // Log lines go over their source's sprite in this room; those with none, or whose source isn't drawn, share the fixed spot.
+  const spriteOf = ({ kind, id }: PopSource): PlacedSprite | undefined => {
+    if (kind === "equipment") return sprites.find((s) => s.kind !== "actor" && equipmentByKey.get(s.key)?.id === id);
+    // Someone who has died is their body on the floor.
+    const body = kind === "person" ? corpses.find((c) => c.of === id)?.id : undefined;
+    const actors = [...(kind === "person" ? [id] : []), ...(body !== undefined ? [CORPSE_PREFIX + body] : []), ...(kind === "hostile" ? [HOSTILE_PREFIX + id] : []), ...(kind === "drone" ? [DRONE_PREFIX + id] : [])];
+    return sprites.find((s) => s.kind === "actor" && actors.includes(s.key.slice(2)));
+  };
+  const popStacks: PopStack[] = [];
+  for (const pop of logPops) {
+    const sprite = pop.source ? spriteOf(pop.source) : undefined;
+    const key = sprite ? sourceKey(pop.source) : "";
+    const stack = popStacks.find((s) => s.key === key);
+    if (stack) stack.pops = [...stack.pops, pop];
+    else popStacks.push({ key, pops: [pop], over: sprite ? popBox(sprite, box) : null });
+  }
 
   // Dev builds only: what the screenshot tools need to find things to click (the Pixi renderer has no
   // element per sprite). Rebuilt every render, so it reads what's current.
@@ -951,6 +986,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
           {/* Status badges and speech bubbles above the scene, so no sprite or wall can ever cover them. */}
           <SceneOverlay anchors={anchors} width={drawn.width} height={drawn.height} bubbles={bubbles} ref={overlayRef} />
           </div>
+          <LogPopLayer stacks={popStacks} panel={panel} zoom={zoom} ref={popsRef} />
         </div>
       </div>
     </section>

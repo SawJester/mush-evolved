@@ -227,6 +227,12 @@
     "overheadNames": {
       "label": "Show names above characters"
     },
+    "logPopups": {
+      "label": "Log lines in the room view",
+      "off": "Off",
+      "replays": "Replays only",
+      "always": "Live games and replays"
+    },
     "damageFlash": {
       "label": "Damage flash"
     },
