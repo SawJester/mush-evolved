@@ -144,16 +144,17 @@ const NEEDS_SITUATION: Record<string, string> = {
   "PATROL_INTERFACE/takeoff": "a docked patrol ship",
   "PATROL_COMMAND/patrol_attack": "flying, with hunters",
   "PATROL_COMMAND/land": "flying",
+  "PATROL_COMMAND/land_on_planet": "flying, in orbit",
   "PASIPHAE_COMMAND/collect_scrap": "flying, with debris",
   "PASIPHAE_COMMAND/land": "flying",
-  "PILGRED/return_to_sol": "PILGRED repaired",
+  "PASIPHAE_COMMAND/land_on_planet": "flying, in orbit",
   "PILOT_MODULE/travel": "a destination",
   "PILOT_MODULE/turn_ship": "a turn to make",
   "PILOT_MODULE/leave_orbit": "in orbit",
-  "PILOT_MODULE/land_on_planet": "in orbit",
+  "PILOT_MODULE/return_to_sol": "PILGRED repaired",
+  "PILOT_MODULE/travel_to_eden": "Eden computed",
   "RESEARCH_LAB/contaminate": "research under way",
   "SUPER_CALC/compute_eden": "enough fragments",
-  "SUPER_CALC/travel_to_eden": "Eden computed",
 };
 
 /** Every (probe, entry) pair the table holds, a group's entries probed on its first member. */
@@ -231,6 +232,13 @@ describe("wiki catalog", () => {
     }
     expect(missing).toEqual([]);
     expect(ungated).toEqual([]);
+  });
+
+  it("lists launching the ship and landing on the planet where they are done", () => {
+    const at = (action: string) => Object.keys(EQUIPMENT_ACTIONS).filter((type) => EQUIPMENT_ACTIONS[type]!.some((e) => e.action === action));
+    expect(at("return_to_sol")).toEqual(["PILOT_MODULE"]);
+    expect(at("travel_to_eden")).toEqual(["PILOT_MODULE"]);
+    expect(at("land_on_planet")).toEqual(["PATROL_COMMAND", "PASIPHAE_COMMAND"]);
   });
 
   it("reads prices from the rules", () => {

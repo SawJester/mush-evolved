@@ -176,10 +176,6 @@ export const WIKI_ACTION_SOURCES: Readonly<Partial<Record<ActionType, Source>>> 
   leave_icarus: { equipment: ["ICARUS_COMMAND"] },
   renovate: { equipment: ["PATROL_INTERFACE"] },
   uninstall: { items: ["input_tube", "output_tube"], equipment: ["CAMERA"] },
-  // Launching the ship is done at the Command terminal, and a landing from the patrol ship's own command.
-  return_to_sol: { equipment: ["PILOT_MODULE"] },
-  travel_to_eden: { equipment: ["PILOT_MODULE"] },
-  land_on_planet: { equipment: ["PATROL_COMMAND", "PASIPHAE_COMMAND"] },
 };
 
 export interface WikiActionRow {

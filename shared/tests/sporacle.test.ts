@@ -542,6 +542,6 @@ describe("the Mush's daily record", () => {
 
   it("knows which actions are Mush-only", () => {
     const mushOnly = Object.entries(ACTIONS).filter(([, def]) => def.mushOnly).map(([type]) => type).sort();
-    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "nightmare", "radio_piracy", "radio_piracy_item", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
+    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "neron_depress", "nightmare", "radio_piracy", "radio_piracy_item", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
   });
 });

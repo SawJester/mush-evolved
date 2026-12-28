@@ -10384,3 +10384,7 @@ A review found that when the visible range began inside a group of key moments, 
 - **AI readings to confirm:** which differences deserve a note on the page (the rest are explained only in the test), and leaving out End cycle, since it exists only with hand-ended cycles.
 - **Found, not changed:** `neron_depress` has the `mush` tag but not `mushOnly`, so its AP isn't counted as spent on Mush actions. `EQUIPMENT_ACTIONS` lists Return to Sol under PILGRED, Travel to Eden under the Super Calculator and Land on the planet under the Command terminal, though the first two are done at the Command terminal and the last from the patrol ship's own command.
 - **Changed by the owner on review:** the four kinds are one full-width row each instead of a grid of cards, and private actions use the `personnal.png` icon everywhere instead of the padlock, so `LOG_VISIBILITY_ICONS` merged into `VISIBILITY_ICONS`.
+
+## 2026-12-27: NERON's Depression as a Mush action, and three wiki listings
+
+- **Fixed:** the two leftovers found in #918. `neron_depress` is now `mushOnly`, so Fungal Vision's statements count its AP and uses and can name it. `EQUIPMENT_ACTIONS` lists Return to Sol and Travel to Eden under the Command terminal, and Land on the planet under the patrol ship's and the Pasiphae's cockpits, so the overrides in `WIKI_ACTION_SOURCES` are gone.
