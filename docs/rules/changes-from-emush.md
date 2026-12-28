@@ -61,7 +61,7 @@ In eMush, the Commander alone can send the ship to Sol or Eden, so a Mush Comman
 In eMush, Mush morale is locked at 14 and unaffected by food, traits, or penalties, so asking "what's your morale?" works as a test. In Mush: Evolved, **Mush track real morale**, and it naturally mirrors a human's:
 
 - **On conversion:** Mush keep their current morale.
-- **Events:** daily morale loss, incidents, speeches, Comfort, and Demoralizer all affect them. A crew death costs 1 morale, or 2 for Chun, plus 2 more if the victim was Pregnant.
+- **Events:** daily morale loss, incidents, speeches, Comfort, and Demoralizer all affect them. A crew death costs 1 morale, or 2 for Chun, plus 2 more if the victim was Pregnant, once the death is known.
 - **Traits:** innate character traits apply, such as Raluca's Antisocial and Finola's Germaphobe.
 - **Consumables:** food, alien fruits, and drugs change their morale and add satiety. Mush still gain no AP, HP, MP or buffs from them.
 - **At 0 morale:** Mush receive the private Hopeless status just like humans, but never die from it.
@@ -92,6 +92,15 @@ In eMush, completing the Pheromodem research lets any human carrying a Tracker r
 - **Daily query:** once per day ship-wide, anyone holding it or in its room can spend 4 AP to learn privately **whether any Mush are still alive**, never how many.
 - **Social play:** using it leaves a public room log, so a Mush who burns the day's query and lies about the result can be caught.
 - **Item rules:** it can be carried, hidden, broken, and repaired, but not dismantled. It counts as a critical item on takeoff.
+
+### 🟠 Unannounced Deaths Stay Secret
+
+In both games, NERON doesn't announce a death if death announcements are off in the BIOS or the room is defaced. In eMush, the death still shows at once: the crew loses morale, the dead player leaves their private channels, and their titles pass on. In Mush: Evolved, **living humans see the dead player as alive until the death is known**:
+
+- **What waits:** the crew's morale loss, leaving private channels, passing on titles and Launch Keys, and the end of bonds and statuses tied to the dead player.
+- **Who knows anyway:** the Mush and the dead always see who is really dead. Anyone in the room still sees the death's log line and the body.
+- **Reporting a body:** any living player, Mush included, can report a body in their room or inventory for 0 AP. The room sees who reported it, and NERON announces the death to everyone, even from a defaced room.
+- **Turning announcements back on:** NERON announces every death the crew doesn't know about yet, in the order they happened.
 
 ### Other Mush Changes
 
@@ -170,7 +179,7 @@ Demoralizer works the same as eMush's Disheartening Contact, with only its Engli
 In eMush, Radio Piracy costs 3 AP, breaks the target's iTrackie, and lets the Mush write in their place until the target speaks again. In Mush: Evolved, **nothing breaks and nobody is told**:
 
 - **Cost and limit:** once per day, private. It costs 3 AP at the Communication Center on any other living player anywhere, Mush included, or 2 AP on a living roommate or on an iTrackie on the floor or in the Mush's own inventory. It never rings Myco-alarms.
-- **On the iTrackie:** the hack sits on one iTrackie and always acts as its owner. It makes no difference whether they carry it, it was stolen or dropped, or the Mush holds it. It still works while the owner is in a coma. After they die, it works in global chat and threads only.
+- **On the iTrackie:** the hack sits on one iTrackie and always acts as its owner. It makes no difference whether they carry it, it was stolen or dropped, or the Mush holds it. It still works while the owner is in a coma. Once their death is known, it works in global chat and threads only.
 - **Reading:** the Mush reads every channel the iTrackie's owner reads. For private channels, that means new messages only, never history.
 - **Posting:** the Mush can post as the owner anywhere the owner can post. Spoofed messages reach everyone except the owner.
 - **How it ends:** the hack lasts until one of these happens:
