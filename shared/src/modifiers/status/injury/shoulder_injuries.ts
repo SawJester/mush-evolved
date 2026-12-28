@@ -1,6 +1,6 @@
 import { updateMaxValues } from "../../../adjustStats.ts";
 import { ITEM_TYPES } from "../../../itemTypes.ts";
-import { itemsIn } from "../../../items.ts";
+import { itemParams, itemsIn } from "../../../items.ts";
 import { logPublic } from "../../../log.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { isShot } from "../shots.ts";
@@ -35,7 +35,7 @@ function heavyBlockingShoulder({ maxHp, shotFactor, apCost = 0 }: { maxHp: numbe
         const type = ITEM_TYPES[item.type];
         if (!type?.heavy || type.canDrop === false) continue;
         item.at = { kind: "room", id: player.room };
-        logPublic(next, player.room, "dropped", { name: player.character, item: item.type });
+        logPublic(next, player.room, "dropped", { name: player.character, ...itemParams(next, item) });
       }
     },
   };

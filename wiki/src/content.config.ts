@@ -34,8 +34,6 @@ export const collections = {
           "wiki.damage": z.string(),
           "wiki.hitChance": z.string(),
           "wiki.charges": z.string(),
-          "wiki.private": z.string(),
-          "wiki.privateDesc": z.string(),
           "wiki.fixed": z.string(),
           "wiki.fixedDesc": z.string(),
           "wiki.priceAndChance": z.string(),

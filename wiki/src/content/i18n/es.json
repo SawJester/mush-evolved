@@ -21,8 +21,6 @@
   "wiki.damage": "Daño",
   "wiki.hitChance": "Probabilidad de acierto",
   "wiki.charges": "Cargas",
-  "wiki.private": "Privado",
-  "wiki.privateDesc": "Solo su dueño lo ve.",
   "wiki.fixed": "Fijo",
   "wiki.fixedDesc": "No se puede recoger.",
   "wiki.priceAndChance": "{{price}}, {{percent}} de éxito",

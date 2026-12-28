@@ -61,8 +61,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.fairyRingUsed = true;
     p.compulsionGrace = num(`compulsionGrace-${p.id}`, []);
     p.history = [str(`history-${p.id}`, [])];
-    // A hack's counts at placement are never sent, not even to the hacker (the view carries only `radioHack`).
-    p.radioHack = { target: "p1", chatSeq: { global: num(`radioHack-${p.id}`, []) } };
+    // A hack's iTrackie and counts are never sent, not even to the hacker (the view carries only `radioHack`).
+    p.radioHack = { item: str(`radioHackItem-${p.id}`, []), chatSeq: { global: num(`radioHack-${p.id}`, []) } };
     // Watching through a camera (#713) is in no view as such; without a camera it isn't even going on.
     p.watching = { from: p.room, room: str(`watching-${p.id}`, []), seen: num(`watchingSeen-${p.id}`, []) };
     // A dead player's frozen death-room cutoff is never sent, not even to the owner (#605).

@@ -322,13 +322,20 @@ describe("pirates", () => {
       expect(held(s, id)).toHaveLength(3);
     });
 
-    it("never takes the Hacker Kit, the Mad Kube, Schrodinger, a drone, a corpse, a hidden or a private item: it moves on", () => {
+    it("never takes the Hacker Kit, the Mad Kube, Schrodinger, a drone, a corpse, or a hidden item: it moves on", () => {
       const { s, id } = alone("hacker_kit", "mad_kube", "body_cat", "support_drone", "corpse");
       s.items.push({ id: "hid", type: "knife", at: { kind: "room", id: ROOM }, hiddenBy: "p0" });
-      s.items.push({ id: "mine", type: "super_talky", at: { kind: "room", id: ROOM }, privateTo: "p0" });
       const next = nextCycle(s);
       expect(held(next, id)).toEqual([]);
       expect(pirate(next, id)!.room).not.toBe(ROOM);
+    });
+
+    it("takes a dropped iTrackie like any item, naming it by its owner (#916)", () => {
+      const { s, id } = alone();
+      s.items.push({ id: "theirs", type: "super_talky", at: { kind: "room", id: ROOM }, owner: "p0" });
+      const next = nextCycle(s);
+      expect(held(next, id)).toEqual(["super_talky"]);
+      expect(next.log.find((e) => e.key === "hostileTook")!.params).toMatchObject({ item: "super_talky", owner: player(s, "p0").character });
     });
 
     it("doesn't pick up with a player in the room", () => {

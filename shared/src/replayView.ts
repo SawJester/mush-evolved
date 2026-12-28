@@ -12,7 +12,7 @@
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
-import { actionItemType, actionVisibility } from "./actions.ts";
+import { actionVisibility } from "./actions.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
 import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
@@ -66,6 +66,7 @@ import {
   type LogEntry,
   type PlayerId,
   type PlayerState,
+  type RadioHack,
   type RoomId,
   type SeatView,
   type Spot,
@@ -395,7 +396,7 @@ export function roomViewFor(
         ? (o) => (o.role === "human" && (state.contamination[o.id] ?? 0) > 0 ? state.contamination[o.id]! : undefined)
         : () => undefined,
       allBusy: allSeeing,
-      seesItem: allSeeing ? () => true : (item) => item.hiddenBy === undefined && item.privateTo === undefined,
+      seesItem: allSeeing ? () => true : (item) => item.hiddenBy === undefined,
       items: allSeeing ? ALL_ITEM_SIGHT : PUBLIC_ITEM_SIGHT,
       equipment: allSeeing ? ALL_EQUIPMENT_SIGHT : PUBLIC_EQUIPMENT_SIGHT,
       roomSecrets: allSeeing,
@@ -616,6 +617,11 @@ const SHARE_SYSTEM_KEYS = new Set([
   "tradeShared",
 ]);
 
+/** The body a hack posts as in a recorded frame: the hacked iTrackie's owner, or the hack's `target` in a frame stored before version 131. */
+function hackedBody(view: Readonly<FullView>, hack: Readonly<RadioHack>): PlayerId | undefined {
+  return view.items?.find((i) => i.id === hack.item)?.owner ?? (hack as { target?: PlayerId }).target;
+}
+
 const RECALL_SYSTEM_KEYS = new Set(["patrolRecalled", "icarusRecalled"]);
 
 const STEALTH_STATUSES = ["ninja", "nimble", "hidden_symptoms"] as const;
@@ -681,7 +687,7 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
         if (sender && !heardBy(sender, m)) {
           // Radio Piracy spoof: the target never hears their own spoofed message; attribute to the hacker(s).
           for (const h of viewPlayers) {
-            if (h.alive && h.role === "mush" && h.radioHack?.target === m.from) seats.add(postMind(h.id));
+            if (h.alive && h.role === "mush" && h.radioHack && hackedBody(view, h.radioHack) === m.from) seats.add(postMind(h.id));
           }
         } else {
           seats.add(postMind(m.from));
@@ -937,7 +943,7 @@ function hasPublicBusy(state: Readonly<GameState>, room: RoomId, o: Readonly<Pla
     o.room === room &&
     o.current !== null &&
     !isNinja(o) &&
-    activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
+    activitySeen(state, room, actionVisibility(o.current.action.type, o), o)
   );
 }
 

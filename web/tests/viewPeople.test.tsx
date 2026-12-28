@@ -85,14 +85,14 @@ describe("invalid markers (#802)", () => {
       <ShipPlanSvg here={room} people={[]} unidentified={[room]} invalidMarkers={invalidMarkers} pointed={null} interactive={false} onPoint={() => {}} />,
     );
     const titles = [...container.querySelectorAll(".minimap-person.invalid title")].map((x) => x.textContent);
-    expect(titles).toEqual([expect.stringMatching(/^.*Chun.* \(dropped iTrackie\)$/), "Unidentified (dropped iTrackie)"]);
+    expect(titles).toEqual([expect.stringMatching(/^.*Chun.* \(mislocated iTrackie\)$/), "Unidentified (mislocated iTrackie)"]);
     expect(container.querySelectorAll(".minimap-person:not(.invalid)")).toHaveLength(1);
     expect(container.querySelectorAll(".minimap-invalid-badge")).toHaveLength(2);
   });
 
   it("says so in the room tooltip", () => {
     render(<ShipPlanSvg pointed={room} interactive onPoint={() => {}} here={room} people={[]} unidentified={[]} invalidMarkers={invalidMarkers} />);
-    expect(tipLines()).toEqual(["Chun (dropped iTrackie)", "1 unidentified (dropped iTrackie)"]);
+    expect(tipLines()).toEqual(["Chun (mislocated iTrackie)", "1 unidentified (mislocated iTrackie)"]);
   });
 });
 

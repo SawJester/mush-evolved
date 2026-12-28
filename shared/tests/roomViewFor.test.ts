@@ -99,12 +99,6 @@ function richFull(): FullView {
     spoil: "unstable",
     mush: true,
   };
-  const privateItem: ItemState = {
-    id: "i-private",
-    type: "cooked_ration",
-    at: { kind: "room", id: targetRoom },
-    privateTo: mush.id,
-  };
   const equip: Equipment = { id: "e-garden", type: "COMMAND_TERMINAL", broken: false, jelly: 2, shield: 20 };
 
   const log: LogEntry[] = [
@@ -124,7 +118,7 @@ function richFull(): FullView {
     players,
     contamination: { ...base.contamination, [human.id]: 1 },
     // The human in the other room carries their iTrackie, which is what places them (#802).
-    items: [hiddenItem, visibleItem, privateItem, { id: "i-itrackie", type: ITRACKIE_ITEM, at: { kind: "player", id: human.id }, privateTo: human.id }],
+    items: [hiddenItem, visibleItem, { id: "i-itrackie", type: ITRACKIE_ITEM, at: { kind: "player", id: human.id }, owner: human.id }],
     equipment: { ...base.equipment, [targetRoom]: [equip] },
     hostiles: [{ id: "h-mush", kind: "vermin", room: targetRoom, hp: 2, maxHp: 2, mush: true }],
     trappedRooms: [targetRoom],
@@ -172,7 +166,7 @@ describe("roomViewFor (#652)", () => {
     expect(view.chatChannels).toEqual([]);
 
     // Hidden + private items + secret attributes on items/equipment/hostiles/room.
-    expect(view.roomItems.map((i) => i.id)).toEqual(["i-hidden", "i-visible", "i-private"]);
+    expect(view.roomItems.map((i) => i.id)).toEqual(["i-hidden", "i-visible"]);
     expect(view.roomItems.find((i) => i.id === "i-hidden")?.hidden).toBe(true);
     expect(view.roomItems.find((i) => i.id === "i-visible")?.spores).toBe(1);
     expect(view.roomEquipment[0]?.jelly).toBe(2);

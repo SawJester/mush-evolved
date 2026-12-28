@@ -100,6 +100,7 @@ describe("MinigameButton (#742)", () => {
     const itrackie = view.inventory.find((i) => i.type === ITRACKIE_ITEM);
     expect(canOpenMinigameOn(view, itrackie)).toBe(true);
     expect(canOpenMinigameOn(view, itrackie ? { ...itrackie, broken: true } : undefined)).toBe(false);
+    expect(canOpenMinigameOn(view, itrackie ? { ...itrackie, owner: "p1" } : undefined)).toBe(false);
 
     render(
       <I18nextProvider i18n={i18n}>

@@ -1,6 +1,6 @@
 import { Action, type ActionVisibility } from "./action.ts";
 import { recordStat } from "../stats.ts";
-import { itemsIn, visibleItemsIn } from "../items.ts";
+import { itemParams, itemsIn, visibleItemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { examineFlavourKey } from "../names.ts";
 import type { GameState, PlayerState, Target } from "../types.ts";
@@ -53,7 +53,7 @@ export class ExamineAction extends Action<ExamineActionData> {
       case "item": {
         const item = state.items.find((entry) => entry.id === target.target.id);
         const type = item?.type ?? target.target.id;
-        logPrivate(state, player.id, "examineItem", { item: type, flavour: examineFlavourKey("item", type) });
+        logPrivate(state, player.id, "examineItem", { item: type, ...(item && itemParams(state, item)), flavour: examineFlavourKey("item", type) });
         return;
       }
       case "player":

@@ -9,7 +9,7 @@ import { normalizeGame } from "../src/normalizeState.ts";
 import { placeHack, resetHacksOn, spoofChat } from "../src/radioPiracy.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { ANNOUNCEMENTS_CHANNEL, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type GameState, type PlayerId, type PrivateChannelId } from "../src/types.ts";
-import { makeSeats, must, player, testConfig } from "./support.ts";
+import { iTrackieOf, makeSeats, must, player, testConfig } from "./support.ts";
 
 /** Four players in the Bridge, p0 is Mush and p1-p3 are human; everyone holds an iTrackie. */
 function ship(): GameState {
@@ -211,7 +211,7 @@ describe("chat mentions hidden-information and leak checks", () => {
     expect(player(s, "p0").chatMentions).toBeUndefined();
 
     // Place hack on p1.
-    placeHack(s, player(s, "p0"), "p1");
+    placeHack(s, player(s, "p0"), iTrackieOf(s, "p1"));
     // Even if p0 somehow had an older mention below the hack's start seq, viewFor filters it out.
     player(s, "p0").chatMentions = { [ch]: [1] };
     expect(viewFor(s, "p0").you.mentions[ch]).toBeUndefined();
@@ -228,7 +228,7 @@ describe("chat mentions hidden-information and leak checks", () => {
     expect(viewFor(s, "p1").you.mentions[ch]).toBeUndefined();
 
     // Factory reset ends the hack -> tapped channel stops appearing in p0's mentions.
-    resetHacksOn(s, player(s, "p1"));
+    resetHacksOn(s, iTrackieOf(s, "p1")!, player(s, "p1"));
     expect(viewFor(s, "p0").you.mentions[ch]).toBeUndefined();
   });
 
@@ -353,7 +353,7 @@ describe("@everyone (#639)", () => {
   it("Post as uses the target body's limit and never mentions the hacker", () => {
     let s = ship();
     player(s, "p0").mushSkills.push("radio_piracy");
-    placeHack(s, player(s, "p0"), "p1");
+    placeHack(s, player(s, "p0"), iTrackieOf(s, "p1"));
     s = must(spoofChat(s, "p0", "global", "@everyone"));
     expect(player(s, "p1").everyoneCycle).toBe(s.cycle);
     expect(player(s, "p0").everyoneCycle).toBeUndefined();

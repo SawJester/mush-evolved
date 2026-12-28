@@ -21,7 +21,7 @@ function ship(actopi: boolean, p1: RoomId, p2: RoomId = LAB): GameState {
   s.bios.actopi = actopi;
   return giveITrackies(s);
 }
-const trackieOf = (s: GameState, id: string) => s.items.find((i) => i.type === ITRACKIE_ITEM && i.privateTo === id)!;
+const trackieOf = (s: GameState, id: string) => s.items.find((i) => i.type === ITRACKIE_ITEM && i.owner === id)!;
 /** Leaves `id`'s iTrackie on the floor of `room`. */
 function leave(s: GameState, id: string, room: RoomId): GameState {
   trackieOf(s, id).at = { kind: "room", id: room };
@@ -64,8 +64,24 @@ describe("minimap markers follow the iTrackie", () => {
     expect(seen(on)).toEqual({ p1: undefined, dots: [], invalid: [{ room: HERE, character: p1Character(on) }] });
     const off = leave(ship(false, BAY), "p1", HERE);
     expect(seen(off)).toEqual({ p1: undefined, dots: [LAB], invalid: [{ room: HERE }] });
-    // The item itself stays private.
-    expect(viewFor(on, "p0").roomItems).toEqual([]);
+    // The item itself is public and named after its owner, ACTOPI on or off (#916).
+    for (const s of [on, off]) expect(viewFor(s, "p0").roomItems.map((i) => i.ownerCharacter)).toEqual([p1Character(s)]);
+  });
+
+  it("follows an iTrackie someone else carries, a hostile included, and is gone in pirate loot (#916)", () => {
+    const carried = ship(true, BAY);
+    trackieOf(carried, "p1").at = { kind: "player", id: "p2" };
+    expect(seen(carried)).toEqual({ p1: LAB, dots: [], invalid: [] });
+    player(carried, "p2").room = HERE; // the carrier in sight, the owner not
+    expect(seen(carried)).toEqual({ p1: undefined, dots: [], invalid: [{ room: HERE, character: p1Character(carried) }] });
+    const owner = ship(true, HERE); // the owner in sight, the carrier not
+    trackieOf(owner, "p1").at = { kind: "player", id: "p2" };
+    expect(seen(owner)).toEqual({ p1: HERE, dots: [], invalid: [{ room: LAB, character: p1Character(owner) }] });
+    const stolen = ship(true, LAB);
+    stolen.hostiles.push({ id: "hostile:1", kind: "pirate", room: BAY, hp: 5, maxHp: 5, ap: 0, maxAp: 0, mp: 0, maxMp: 0 });
+    trackieOf(stolen, "p1").at = { kind: "hostile", id: "hostile:1" };
+    expect(seen(stolen)).toEqual({ p1: BAY, dots: [], invalid: [] });
+    expect(seen(lose(stolen, "p1")).p1).toBeUndefined();
   });
 
   it("without an iTrackie of your own: no invalid markers, and nobody elsewhere", () => {

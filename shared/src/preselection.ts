@@ -125,7 +125,7 @@ function vacate(state: GameState, body: PlayerState, inactiveFrom: number): void
   const mine = { kind: "player", id } as const;
   for (const item of state.items) {
     // Its own items stay on the body for whoever takes it over (owner, 2026-11-28): the iTrackie, an owned blaster.
-    if (!sameContainer(item.at, mine) || item.privateTo === id || item.owner === id) continue;
+    if (!sameContainer(item.at, mine) || item.owner === id) continue;
     delete item.hiddenBy;
     item.at = { kind: "room", id: body.room };
   }

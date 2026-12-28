@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, ITRACKIE_ITEM, viewPath, type Plan, type PlayerView } from "@mush2/shared";
+import { DEFAULT_CONFIG, ITRACKIE_ITEM, viewPath, type ItemView, type Plan, type PlayerView } from "@mush2/shared";
 import { hasBotSkill } from "../duties.ts";
 import { roomsHolding, type SharedItem } from "../itemShare.ts";
 import { activeSharedPlanet } from "../planetShare.ts";
@@ -87,6 +87,9 @@ function activeExpeditionPlan(view: PlayerView, memory: BotMemory): Plan | undef
     )
   );
 }
+
+/** The bot's own iTrackie, working: it leaves others' where they lie (#916). */
+const isOwnITrackie = (view: PlayerView, item: ItemView): boolean => item.type === ITRACKIE_ITEM && item.owner === view.you.id && !item.broken;
 
 function dropITrackie(view: PlayerView): GoalStep | null {
   const drop = find(view, "drop", (a) => view.inventory.some((i) => i.id === a.item && i.type === ITRACKIE_ITEM));
@@ -201,7 +204,7 @@ function dropToRecoverITrackie(view: PlayerView) {
     const drop = find(view, "drop", (a) => view.inventory.some((i) => i.id === a.item && i.type === type));
     if (drop) return drop;
   }
-  return find(view, "drop", (a) => view.inventory.some((i) => i.id === a.item && i.type !== ITRACKIE_ITEM));
+  return find(view, "drop", (a) => view.inventory.some((i) => i.id === a.item && !isOwnITrackie(view, i)));
 }
 
 function recoverITrackieGoal(): Goal {
@@ -210,7 +213,7 @@ function recoverITrackieGoal(): Goal {
     key: "expeditionPrep:recoverItrackie",
     label: "Pick up your iTrackie after returning from the expedition", // i18n-ignore: model prompt text, not player-visible
     step(v) {
-      const take = find(v, "take", (a) => v.roomItems.some((i) => i.id === a.item && i.type === ITRACKIE_ITEM && !i.broken));
+      const take = find(v, "take", (a) => v.roomItems.some((i) => i.id === a.item && isOwnITrackie(v, i)));
       if (take) return act(take);
       const drop = dropToRecoverITrackie(v);
       return drop ? act(drop) : { kind: "done" };
@@ -231,13 +234,13 @@ export const expeditionPrep: GoalDef = {
   options(view, memory) {
     syncPrepMemory(view, memory);
 
-    const hasITrackie = view.inventory.some((i) => i.type === ITRACKIE_ITEM && !i.broken);
-    const itrackieInRoom = view.roomItems.some((i) => i.type === ITRACKIE_ITEM && !i.broken);
+    const hasITrackie = view.inventory.some((i) => isOwnITrackie(view, i));
+    const itrackieInRoom = view.roomItems.some((i) => isOwnITrackie(view, i));
     if (
       !hasITrackie &&
       itrackieInRoom &&
       (memory.expeditionPrep === null || memory.expeditionPrep.done === true) &&
-      (find(view, "take", (a) => view.roomItems.some((i) => i.id === a.item && i.type === ITRACKIE_ITEM && !i.broken)) ||
+      (find(view, "take", (a) => view.roomItems.some((i) => i.id === a.item && isOwnITrackie(view, i))) ||
         dropToRecoverITrackie(view) !== undefined)
     ) {
       return [recoverITrackieGoal()];

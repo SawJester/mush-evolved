@@ -66,6 +66,7 @@ describe("announceSourceOf (#581)", () => {
     const trackie = both.inventory.find((i) => i.type === ITRACKIE_ITEM)!;
     const mega = both.inventory.find((i) => i.type === MEGAPHONE_ITEM)!;
     expect(announceSourceOf(both, trackie)).toBe("itrackie");
+    expect(announceSourceOf(both, { ...trackie, owner: "p1" })).toBeNull();
     expect(announceSourceOf(both, mega)).toBe("megaphone");
 
     // Mush carrying a Megaphone with no iTrackie.

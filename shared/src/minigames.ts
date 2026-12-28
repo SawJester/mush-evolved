@@ -14,8 +14,7 @@ import { comTerminalsHere } from "./comms.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { grantGlory } from "./glory.ts";
 import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
-import { ITRACKIE_ITEM } from "./itemIds.ts";
-import { isWorking, itemsIn } from "./items.ts";
+import { carriesWorkingITrackie } from "./items.ts";
 import { INVISIBLE } from "./moderation.ts";
 import { isMute } from "./modifiers.ts";
 import { rollInt } from "./rng.ts";
@@ -312,11 +311,11 @@ export function canManageMinigame(state: Readonly<GameState>, player: Readonly<P
   return hasTitleAccess(state, player, "comms_officer");
 }
 
-/** Whether `player` can open the minigame panel now: alive, awake, in play, a minigame is running, and carrying a working iTrackie. */
+/** Whether `player` can open the minigame panel now: alive, awake, in play, a minigame is running, and carrying their own working iTrackie. */
 export function canOpenMinigame(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {
   if (state.phase !== "playing" || state.preselection || !player.alive || isComatose(player)) return false;
   if (state.minigame.running === null) return false;
-  return itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && isWorking(i));
+  return carriesWorkingITrackie(state, player);
 }
 
 /** Whether `playerId` is ineligible to guess the whole word or win Hangman (scheduler or Comms Officer while running). */

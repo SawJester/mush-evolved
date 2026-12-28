@@ -112,6 +112,7 @@
     "master_blueprint": "Plan universel",
     "book": "Apprentron",
     "bookOf": "Apprentron : {{skill}}",
+    "itrackieOf": "iTrackie de {{name}}",
     "hybridOf": "{{a}}–{{b}}",
     "freezer": "Congélateur",
     "microwave": "Micro-onde",

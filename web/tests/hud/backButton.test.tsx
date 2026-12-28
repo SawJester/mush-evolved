@@ -225,7 +225,7 @@ describe("the phone's back button in the game", () => {
     const s = sampleState();
     s.preselection = false;
     if (!s.items.some((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === SAMPLE_SEAT)) {
-      s.items.push({ id: "it-itrackie-back", type: ITRACKIE_ITEM, at: { kind: "player", id: SAMPLE_SEAT } });
+      s.items.push({ id: "it-itrackie-back", type: ITRACKIE_ITEM, at: { kind: "player", id: SAMPLE_SEAT }, owner: SAMPLE_SEAT });
     }
     const made = createChannel(s, SAMPLE_SEAT, "Den", []);
     if (!made.ok) throw new Error(made.error);

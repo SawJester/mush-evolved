@@ -21,8 +21,6 @@
   "wiki.damage": "Damage",
   "wiki.hitChance": "Hit chance",
   "wiki.charges": "Charges",
-  "wiki.private": "Private",
-  "wiki.privateDesc": "Only its owner sees it.",
   "wiki.fixed": "Fixed",
   "wiki.fixedDesc": "It can't be picked up.",
   "wiki.priceAndChance": "{{price}}, {{percent}} success",

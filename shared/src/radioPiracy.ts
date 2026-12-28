@@ -1,19 +1,23 @@
 // ---- Radio Piracy ------------------------------------------------------------
 // The Mush skill `radio_piracy`, reworked (owner, 2026-11-18, rules-design.md "Radio Pirate, reworked"). A hacker places
-// a hack on another player's iTrackie at the Com center (actions/radio_piracy.ts). While it lasts the hacker reads the
-// target's channels from the hack on (never earlier history), private channels included, and can post as the target in
-// every channel the target can post in. A spoof reaches everyone in the channel but the target: it goes into the
-// target's `unheard` like a message a deaf player missed, so the target's view never carries it and it is never unread.
-// Nobody is told. The hack ends on the target's factory reset (actions/factory_reset.ts), the hacker's next hack,
-// either one's death, or the hacker's Transfer.
+// a hack on an iTrackie at the Com center (actions/radio_piracy.ts), on someone in their room (radio_piracy_room.ts), or
+// on one lying there or in their own inventory (radio_piracy_item.ts). It sits on that item and always acts as the
+// item's owner, wherever it is and whoever carries it, the hacker included, and after the owner's death too (owner,
+// 2026-12-27, #916). The hacker reads the owner's channels, private ones included, from the hack on, and can post as
+// them in each. A dead owner has left their private channels, so only global chat and the threads remain, until #465
+// keeps them in. A spoof reaches everyone in the channel but the owner: it goes into their `unheard` like a message a
+// deaf player missed, so their view never carries it and it is never unread. Nobody is told. Broken or adrift in space,
+// the iTrackie gives nothing, but the hack lasts. It ends on that iTrackie's factory reset (actions/factory_reset.ts) or
+// destruction, the hacker's next hack, or the hacker's death.
 //
 // Owner's answers (2026-11-26): the hacker uses the hack through their own iTrackie (no iTrackie, comatose, or no longer
 // Mush with the skill: the hack goes quiet but lasts); a spoof is written as the target would write it (the target's
 // Torn Tongue refuses it, their Missing Teeth drops letters); the gaps a spoof leaves in the target's message numbers
 // are accepted for now (only visible in network data, as for a deaf player).
 
-import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, recordChatStats, roomChannel, withSeq } from "./chat.ts";
+import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, recordChatStats, roomChannel, withITrackie, withSeq } from "./chat.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
+import { iTrackieOwner, isWorking } from "./items.ts";
 import { logPrivate } from "./log.ts";
 import { everyoneRefusal } from "./mentions.ts";
 import { isMute, spokenText } from "./modifiers.ts";
@@ -21,30 +25,35 @@ import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import { MUSH_CHANNEL } from "./types.ts";
-import type { ChannelId, GameState, PlayerId, PlayerState } from "./types.ts";
+import type { ChannelId, GameState, ItemState, PlayerId, PlayerState } from "./types.ts";
 
 /** What an active hack gives its hacker now: the target and the channels the hacker may post in as them. */
 export interface ActiveHack {
+  /** The hacked iTrackie's owner, alive or dead. */
   target: Readonly<PlayerState>;
-  /** The target's posting channels (`chatChannels`) but the Mush channel, which is not a device. */
+  /** What the target reaches with an iTrackie (`withITrackie`) but the Mush channel and room chat, which are not a device's. */
   channels: ChannelId[];
 }
 
 /**
  * The hacker's hack if they can use it now, or null: a living, conscious Mush with the skill, who can reach global chat
- * through their own iTrackie (or the rebel base's brain probes), hacking a living target. The target's channels come
- * from the target's own iTrackie, so a target without one gives an empty list.
+ * themselves (their own iTrackie, never the hacked one, or a stand-in such as the rebel base's brain probes), and whose hacked
+ * iTrackie works and belongs to someone else, alive, dead or in a coma (a hack that went quiet would tell the
+ * hacker of a coma they can't see; owner, 2026-12-27). Where it is and whether its owner still has one don't
+ * matter. A destroyed iTrackie never comes back (item ids aren't reused), so its hack is over.
  */
 export function activeHack(state: Readonly<GameState>, hacker: Readonly<PlayerState>): ActiveHack | null {
   const hack = hacker.radioHack;
   if (!hack || !hacker.alive || hacker.role !== "mush" || !hasSkill(hacker, "radio_piracy") || isComatose(hacker)) return null;
   if (!chatChannels(state, hacker).includes("global")) return null;
-  const target = state.players.find((p) => p.id === hack.target);
-  if (!target || !target.alive) return null;
-  return { target, channels: chatChannels(state, target).filter((c) => c !== MUSH_CHANNEL && !isRoomChannel(c)) };
+  const item = state.items.find((i) => i.id === hack.item);
+  if (!item || !isWorking(item) || item.owner === hacker.id) return null;
+  const target = state.players.find((p) => p.id === item.owner);
+  if (!target) return null;
+  return { target, channels: withITrackie(state, target).filter((c) => c !== MUSH_CHANNEL && !isRoomChannel(c)) };
 }
 
-/** Whether `hackerId` has a usable hack on `targetId` (a chat input's `as` must name the hack's target). */
+/** Whether `hackerId` has a usable hack on `targetId` (a chat input's `as` must name the hacked iTrackie's owner). */
 export function activeHackOn(state: Readonly<GameState>, hackerId: PlayerId, targetId: PlayerId): boolean {
   const hacker = state.players.find((p) => p.id === hackerId);
   return !!hacker && activeHack(state, hacker)?.target.id === targetId;
@@ -88,32 +97,29 @@ export function tappedChannels(state: Readonly<GameState>, player: Readonly<Play
   return activeHack(state, player)?.channels.filter((c) => !own.has(c)) ?? [];
 }
 
-/** Places a hack on `target`, replacing the hacker's last one. Mutates a state that the caller already cloned. */
-export function placeHack(state: GameState, hacker: PlayerState, target: PlayerId): void {
-  hacker.radioHack = { target, chatSeq: { ...state.chatSeq } };
+/**
+ * Places a hack on `item`, replacing the hacker's last one. Without an item (a target with no iTrackie) the last hack
+ * still ends and the daily use is spent; the log line is the same, but the hacker can tell, as no hack shows (accepted by
+ * the owner, 2026-12-27). Mutates a state that the caller already cloned.
+ */
+export function placeHack(state: GameState, hacker: PlayerState, item: Readonly<ItemState> | undefined): void {
+  if (item) hacker.radioHack = { item: item.id, chatSeq: { ...state.chatSeq } };
+  else delete hacker.radioHack;
   hacker.radioHackToday = true;
   recordStat(state, hacker, "radio_piracy_uses");
 }
 
 /**
- * The target's factory reset: every hack on their iTrackie ends, and each hacker who lost one gets a private line.
- * Returns how many ended. Mutates a state that the caller already cloned.
+ * `resetter`'s factory reset of `item`: every hack on it ends, and each hacker who lost one gets a private line naming
+ * the iTrackie by its owner. Mutates a state that the caller already cloned.
  */
-export function resetHacksOn(state: GameState, target: Readonly<PlayerState>): number {
-  let ended = 0;
+export function resetHacksOn(state: GameState, item: Readonly<ItemState>, resetter: Readonly<PlayerState>): void {
   for (const p of state.players) {
-    if (p.radioHack?.target !== target.id) continue;
+    if (p.radioHack?.item !== item.id) continue;
     delete p.radioHack;
-    logPrivate(state, p.id, "radioHackLost", { target: target.character });
-    ended++;
+    // An iTrackie has no owner only in a game stored before they had one.
+    logPrivate(state, p.id, "radioHackLost", { target: iTrackieOwner(state, item) ?? resetter.character });
   }
-  return ended;
-}
-
-/** A death ends the dead player's own hack and every hack on them, silently. Mutates a state the caller already cloned. */
-export function endHacksOnDeath(state: GameState, dead: PlayerState): void {
-  delete dead.radioHack;
-  for (const p of state.players) if (p.radioHack?.target === dead.id) delete p.radioHack;
 }
 
 /**
@@ -125,6 +131,8 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   if (!hacker) return fail("unknown_player");
   const hack = activeHack(state, hacker);
   if (!hack || !hack.channels.includes(channel)) return fail("cant_post");
+  // Astrophysics has no general thread, only one per planet, as in `sendChat` (#675).
+  if (channel === "astrophysics") return fail("cant_post");
   if (isMute(hack.target)) return fail("cant_speak");
   if (text.trim().length > MAX_CHAT_LENGTH) return fail("message_too_long");
   const body = spokenText(hack.target, text.trim()).trim();

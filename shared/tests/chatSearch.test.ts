@@ -12,7 +12,7 @@ import { replayChatAccess, replayChatPage as chatPageWith, replayChatSearch as s
 import { swapMinds } from "../src/mind.ts";
 import { createGame } from "../src/rules.ts";
 import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type GameState, type PlayerId } from "../src/types.ts";
-import { clone, makeSeats, must, player } from "./support.ts";
+import { clone, iTrackieOf, makeSeats, must, player } from "./support.ts";
 
 const seats = makeSeats(4, "others");
 /** Default config without the opening hunter wave, so global chat starts empty at seq 0. */
@@ -325,7 +325,7 @@ describe("replay chat search and paging (#606)", () => {
     const s = clone(g.state);
     const hacker = player(s, mush.id);
     if (!hacker.skills.includes("radio_piracy")) hacker.skills.push("radio_piracy");
-    placeHack(s, hacker, target!.id);
+    placeHack(s, hacker, iTrackieOf(s, target!.id));
     g.state = s;
     g.say(target!.id, channel, "piracy after hack");
     const frame = fullViewFor(g.state, seatStarts(g.state));

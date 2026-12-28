@@ -211,6 +211,11 @@ describe("Comms Officer minigames (#742)", () => {
     dropped.items.find((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p2")!.at = { kind: "room", id: "LABORATORY" };
     expect(viewFor(dropped, "p2").minigame.canOpen).toBe(false);
 
+    // Only someone else's iTrackie: hidden (owner, 2026-12-27, #916).
+    const stolen = clone(dropped);
+    stolen.items.find((i) => i.type === ITRACKIE_ITEM && i.owner === "p1")!.at = { kind: "player", id: "p2" };
+    expect(viewFor(stolen, "p2").minigame.canOpen).toBe(false);
+
     // Dead player: hidden.
     const dead = clone(s);
     player(dead, "p2").alive = false;

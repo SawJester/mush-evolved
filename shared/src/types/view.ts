@@ -88,8 +88,10 @@ export interface ItemView {
   drone?: { name: string; serial: number; upgrades: string[] };
   /** For a document (#394): its kind and rows (characters and marks), public to whoever can see it. */
   document?: DocumentState;
-  /** For an owned friendly NPC, plant, or customized blaster: the owning player's id, public to whoever can see the item. */
+  /** For an owned friendly NPC, plant, customized blaster or iTrackie: the owning player's id, public to whoever can see the item. */
   owner?: PlayerId;
+  /** For an iTrackie: the character it is named after (its owner's), public to whoever can see the item (#916). */
+  ownerCharacter?: CharacterId;
   /** Custom name set by the owner (`rename.ts`), public to whoever can see the item. */
   customName?: string;
   /** For the Alien Holographic TV: you have already seen its show (actions/public_projection.ts). Only ever about the viewer. */

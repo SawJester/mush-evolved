@@ -1,6 +1,6 @@
 import type { Cheat } from "../cheats.ts";
 import type { CharacterId } from "../characters.ts";
-import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "../types.ts";
+import type { Action, ChannelId, ItemId, PlayerId, Role, RoomId, Seat, SeqRange } from "../types.ts";
 import type { StatusId } from "../statuses.ts";
 import type { PendingDisease } from "../fruits.ts";
 import type { TitleId } from "../titles.ts";
@@ -263,10 +263,9 @@ export interface PlayerState extends Seat {
    */
   everyoneCycle?: number;
   /**
-   * This hacker's Radio Piracy hack (radioPiracy.ts; owner, 2026-11-18): whose iTrackie it sits on, and each channel's
-   * message count when it was placed (`GameState.chatSeq` then), so the hacker reads only what came after. Ended by the
-   * target's factory reset, the next hack, either one's death, or the hacker's Transfer. Stays with the body (the
-   * Transfer that would move it ends it). Never sent, not even to its owner: the view carries `radioHack` instead.
+   * This hacker's Radio Piracy hack (radioPiracy.ts; owner, 2026-11-18, 2026-12-27): the iTrackie it sits on, and each
+   * channel's message count (`GameState.chatSeq`) when it was placed, so the hacker reads only what came after. Ended by that iTrackie's factory reset or destruction, the next hack or the
+   * hacker's death. Moves with the mind. Never sent, not even to its owner: the view carries `radioHack` instead.
    */
   radioHack?: RadioHack;
   /**
@@ -405,8 +404,8 @@ export interface Watching {
 
 /** A Radio Piracy hack (`PlayerState.radioHack`). */
 export interface RadioHack {
-  /** The hacked body. */
-  target: PlayerId;
+  /** The hacked iTrackie. It may no longer exist: the hack is then over (`activeHack`). */
+  item: ItemId;
   /** Each channel's message count when the hack was placed; a channel missing here had none. */
   chatSeq: Partial<Record<ChannelId, number>>;
 }

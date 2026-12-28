@@ -10339,3 +10339,30 @@ A review found that when the visible range began inside a group of key moments, 
 - **Corrected on the way:** a link check over the built pages found that Bypass is a Mush skill with no page, so it is named without a link.
 - **Added beyond the issue, from the code:** Icarus magnetic return, Trail Minimizer and Extreme Tinnitus on a trip; Magnetic net and magnetic return not helping on a launch.
 - **Second opinion:** Gemini reviewed the fr/es strings and found eight wording problems, all fixed. They still need a native speaker.
+
+## 2026-12-27: public iTrackies and Radio Piracy on the item (#916)
+
+- **Decided by the owner** in the issue: iTrackies are public items named after their owner, drop on death, and a Radio Piracy hack sits on the item and follows it to whoever carries it, forward only from the pickup.
+- **Built:** `ItemState.privateTo` became `owner` for iTrackies, `RadioHack.target` became `item`, with `upgradeTo131` (`STATE_VERSION` 131, so it needs a deploy of its own). `ItemType.private` and the item-dependent `actionVisibility` are gone.
+- **Differs from the issue's sketch:** no stored `carrier`. `activeHack` reads the carrier from where the item is, and a pickup moves `chatSeq` forward (`restartHacksOn`). A hack on a destroyed iTrackie isn't cleared but can never be used again, since item ids aren't reused; that avoids a hook in every place an item is removed.
+- **Worked:** the issue's invariants answered every rule question, so nothing had to be asked. **Needed care:** a bot returning from an expedition picked up any iTrackie in the room, which was only right while it could see just its own.
+
+### 2026-12-27: Radio Piracy always acts as the iTrackie's owner (#916)
+
+- **Owner's request:** hack an iTrackie on the ground or in your own inventory, so a stolen one can be spoken from and a dead player's can be hacked. This contradicted the issue's rule, built earlier the same day, that a hack follows the carrier, so I asked before coding.
+- **Decided (owner):** the hack always acts as the iTrackie's owner; a dead owner's reaches global chat and threads, and their private channels once #465 lands; 2 AP under the shared daily limit. I had recommended "carrier, else owner"; the owner's choice is simpler and removed the restart on pickup.
+- **Built:** `radio_piracy_item`, and `activeHack` on the owner through `withITrackie`. No change to the stored shape.
+- **Needed correction:** the earlier #916 work had left unused imports (lint) and broken `layout-check`'s iTrackie selector; both only showed in the full checks.
+
+### 2026-12-27: only your own iTrackie works for you (#916)
+
+- **Decided (owner):** holding someone else's iTrackie must give no more than holding none. This replaces "anyone's gives you your own channels and tracking", built earlier the same day.
+- **Built:** the ownership check in `carriesITrackie` and the new `carriesWorkingITrackie`, which chat, minigames and announcements now share. The iTrackie description and the "you need an iTrackie" messages say "your" in en/fr/es.
+- **Also fixed:** a spoof could post in the general astrophysics channel, which nobody can post in; returning expedition bots counted a stolen iTrackie as their own.
+- **Worked:** a handoff note from the earlier Gemini session listed the decisions, open bugs and test files, so this session started from it directly.
+- **Leak review:** a hack going quiet during its owner's coma told the hacker of a coma they couldn't see. That was an AI reading of the rule, never asked. The owner decided the hack keeps working through a coma, accepted that a hacker can tell when there was no iTrackie to hack, and kept Factory reset usable on any carried iTrackie.
+
+### 2026-12-27: Two Radio Piracy review fixes (#916)
+
+- **Fixed:** the in-room hack's log line names the hacked iTrackie's owner instead of the crewmate carrying it, so `radioHacked` is back to "you read their channels" in en/fr/es. A spoofed `@everyone` as a dead owner now alerts readers and uses the owner's one per cycle.
+- **Needed correction:** the second was an AI reading pinned by a test but never listed as one. It would have shown the crew that the owner was dead once unknown deaths (#464) land.

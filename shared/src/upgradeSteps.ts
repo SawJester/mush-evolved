@@ -402,5 +402,32 @@ const upgradeTo130: UpgradeStep = {
   },
 };
 
+/**
+ * Before 131, an iTrackie was a private item (`privateTo`) and a Radio Piracy hack sat on a player (`target`). Now every
+ * iTrackie has a public `owner`, and a hack sits on an iTrackie (owner, 2026-12-27, #916): the target's own, or none if
+ * it is gone. One without `privateTo` (stored before 2026-11-25) belongs to whoever carries it.
+ */
+const upgradeTo131: UpgradeStep = {
+  to: 131,
+  paths: ["game.items[].privateTo", "game.items[].owner", "game.players[].radioHack"],
+  run: (game) => {
+    const items = Array.isArray(game.items) ? (game.items as Array<Record<string, unknown>>) : [];
+    for (const item of items) {
+      const at = item.at as { kind?: unknown; id?: unknown } | undefined;
+      const owner = item.privateTo !== undefined ? item.privateTo : at?.kind === "player" ? at.id : undefined;
+      if (item.type === "super_talky" && owner !== undefined) item.owner = owner;
+      delete item.privateTo;
+    }
+    const players = Array.isArray(game.players) ? (game.players as Array<Record<string, unknown>>) : [];
+    for (const p of players) {
+      const hack = p.radioHack as { target?: unknown; chatSeq?: unknown } | undefined;
+      if (!hack) continue;
+      const item = items.find((i) => i.type === "super_talky" && i.owner === hack.target);
+      if (item) p.radioHack = { item: item.id, chatSeq: hack.chatSeq };
+      else delete p.radioHack;
+    }
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129, upgradeTo130];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129, upgradeTo130, upgradeTo131];

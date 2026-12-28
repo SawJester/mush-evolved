@@ -27,7 +27,7 @@ import { baseLineup } from "./lineup.ts";
 import { resolveConfig } from "./config.ts";
 import { clone } from "./helpers.ts";
 import { emptyGlory } from "./glory.ts";
-import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
+import type { ItemTypeId } from "./itemIds.ts";
 import { isItemTypeId } from "./itemTypes.ts";
 import { newNpcState, type NpcState } from "./npcs.ts";
 import { HOSTILE_ID_PREFIX, type HostileState } from "./hostiles/hostile.ts";
@@ -115,7 +115,7 @@ import { UPGRADE_STEPS, type UpgradeStep } from "./upgradeSteps.ts";
  * from an override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 130;
+export const STATE_VERSION = 131;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -361,9 +361,7 @@ function nextHostileIdOf(list: readonly Partial<HostileState>[]): number {
 export function normalizeItem(raw: Partial<ItemState>): ItemState {
   const t = "ItemState";
   const at = normalizeContainer(need(raw, "at", t));
-  // Private items (2026-11-18): an iTrackie stored before them belongs to whoever carries it; one on a floor stays public.
-  const privateTo = raw.privateTo !== undefined ? raw.privateTo : need(raw, "type", t) === ITRACKIE_ITEM && at.kind === "player" ? at.id : undefined;
-  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, privateTo, installed: raw.installed, spot: opt(raw.spot, normalizeFloorSpot) });
+  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, installed: raw.installed, spot: opt(raw.spot, normalizeFloorSpot) });
 }
 
 export function normalizeDrug(raw: Partial<DrugEffect>): DrugEffect {
@@ -434,7 +432,7 @@ type AccommodationOffer = NonNullable<PlayerState["accommodationOffers"]>[number
 
 export function normalizeRadioHack(raw: Partial<RadioHack>): RadioHack {
   const t = "RadioHack";
-  return stripUndefined<RadioHack>({ target: need(raw, "target", t), chatSeq: dict(need(raw, "chatSeq", t)) });
+  return stripUndefined<RadioHack>({ item: need(raw, "item", t), chatSeq: dict(need(raw, "chatSeq", t)) });
 }
 
 export function normalizeWatching(raw: Partial<Watching>): Watching {
@@ -1314,6 +1312,7 @@ export function normalizeExpeditionEvent(raw: Partial<ExpeditionEvent>): Expedit
     kind: need(raw, "kind", t),
     amount: raw.amount,
     item: opt(raw.item, (item) => knownItemType(item, t, "item")),
+    owner: raw.owner,
     creature: raw.creature,
     found: opt(raw.found, (list) => list.map(found)),
     fight: opt(raw.fight, fight),

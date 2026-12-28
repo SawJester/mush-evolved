@@ -96,7 +96,7 @@ export function useEventLines(): (event: ExpeditionEvent) => { sector: string; l
         lines.push(t(($) => $.expedition.events.found, { count, item: names.item(event.item ?? "") }));
         break;
       case "lostItem":
-        lines.push(t(($) => $.expedition.events.lostItem, { item: names.item(event.item ?? "") }));
+        lines.push(t(($) => $.expedition.events.lostItem, { item: names.item(event.item ?? "", undefined, event.owner) }));
         break;
       case "lost":
       case "found":

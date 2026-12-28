@@ -21,8 +21,6 @@
   "wiki.damage": "Dégâts",
   "wiki.hitChance": "Chance de toucher",
   "wiki.charges": "Charges",
-  "wiki.private": "Privé",
-  "wiki.privateDesc": "Seul son propriétaire le voit.",
   "wiki.fixed": "Fixe",
   "wiki.fixedDesc": "Il ne peut pas être ramassé.",
   "wiki.priceAndChance": "{{price}}, {{percent}} de réussite",

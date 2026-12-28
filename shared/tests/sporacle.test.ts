@@ -233,11 +233,11 @@ describe("Mush actions", () => {
     return s;
   }
 
-  it("names Mush-only actions a history keeps, the two iTrackie hacks as one", () => {
+  it("names Mush-only actions a history keeps, the three iTrackie hacks as one", () => {
     const names = MUSH_ACTIONS;
     const flagged = Object.entries(ACTIONS).filter(([, def]) => def.mushOnly && def.recorded).map(([type]) => mushActionName(type));
     expect([...names].sort()).toEqual([...new Set(flagged)].sort());
-    for (const hidden of ["become_ninja", "become_normal", "eject", "hide_symptoms", "show_symptoms", "sneaky_shower", "radio_piracy_room", "punch"]) expect(names).not.toContain(hidden);
+    for (const hidden of ["become_ninja", "become_normal", "eject", "hide_symptoms", "show_symptoms", "sneaky_shower", "radio_piracy_room", "radio_piracy_item", "punch"]) expect(names).not.toContain(hidden);
   });
 
   it("never names the same action twice in one use, and half the time names one that was used", () => {
@@ -542,6 +542,6 @@ describe("the Mush's daily record", () => {
 
   it("knows which actions are Mush-only", () => {
     const mushOnly = Object.entries(ACTIONS).filter(([, def]) => def.mushOnly).map(([type]) => type).sort();
-    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "nightmare", "radio_piracy", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
+    expect(mushOnly).toEqual(["become_ninja", "become_normal", "body_transfer", "consume_spore", "contaminate", "delog", "demoralize", "eject", "enter_nimble", "exit_nimble", "extract_spore", "fungal_cuisine", "give_disease", "green_jelly", "grow_fairy_ring", "hide_symptoms", "ignite", "mass_mouldering", "mush_caress", "nightmare", "radio_piracy", "radio_piracy_item", "radio_piracy_room", "reset_skills", "sabotage", "sabotage_door", "sabotage_expedition", "show_symptoms", "sneaky_shower", "spike", "spoil_research", "tap_fairy_ring", "trap_room"]);
   });
 });

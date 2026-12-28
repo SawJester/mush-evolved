@@ -21,7 +21,7 @@ function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
 }
 
 function give(s: GameState, id: string, itemId: string, type: string, extra: Partial<ItemState> = {}): void {
-  s.items.push({ id: itemId, type, at: { kind: "player", id }, ...extra } as ItemState);
+  s.items.push({ id: itemId, type, at: { kind: "player", id }, ...(type === ITRACKIE_ITEM && { owner: id }), ...extra } as ItemState);
 }
 
 function drop(s: GameState, room: RoomId, itemId: string, type: string, extra: Partial<ItemState> = {}): void {
@@ -211,7 +211,8 @@ describe("Social, Chat, Leadership & Pets stats (v2)", () => {
 
     // Radio Piracy spoofChat credits the hacker (p0) on the target's channel
     player(s, "p0").mushSkills.push("radio_piracy");
-    player(s, "p0").radioHack = { target: "p1", chatSeq: {} };
+    player(s, "p0").radioHack = { item: "it1", chatSeq: {} };
+    s.items.find((i) => i.id === "it1")!.owner = "p1";
     s = must(spoofChat(s, "p0", "global", "spoof"));
     expect(player(s, "p0").stats.chat_messages_global).toBe(1);
     expect(player(s, "p0").stats.chat_characters_typed).toBe(9);

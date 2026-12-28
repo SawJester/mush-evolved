@@ -46,15 +46,15 @@ describe("death", () => {
     expect(ITEM_TYPES[CORPSE_ITEM]?.heavy).toBe(true);
   });
 
-  it("destroys the iTrackie and drops everything else into the room", () => {
+  it("drops everything they carried into the room, the iTrackie included", () => {
     const s = ship();
     give(s, "p1", "wrench");
     give(s, "p1", "soap");
     const after = punchToDeath(s);
     expect(itemsIn(after, { kind: "player", id: "p1" })).toEqual([]);
     const floor = itemsIn(after, { kind: "room", id: "SICK_BAY" }).map((i) => i.type);
-    expect(floor.sort()).toEqual([CORPSE_ITEM, "soap", "wrench"].sort());
-    expect(after.items.filter((i) => i.type === ITRACKIE_ITEM)).toHaveLength(3);
+    expect(floor.sort()).toEqual([CORPSE_ITEM, ITRACKIE_ITEM, "soap", "wrench"].sort());
+    expect(after.items.filter((i) => i.type === ITRACKIE_ITEM)).toHaveLength(4);
   });
 
   it("announces the death and role crew-wide, and logs it in the room without the role", () => {

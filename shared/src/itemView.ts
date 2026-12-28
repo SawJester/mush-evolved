@@ -1,6 +1,6 @@
 import { isBotanistRole, plantView } from "./botany.ts";
 import { TABULATOR_ITEM } from "./itemIds.ts";
-import { visibleItemsIn } from "./items.ts";
+import { iTrackieOwner, visibleItemsIn } from "./items.ts";
 import { copyDocument } from "./lostAnalysis.ts";
 import { hasSkill } from "./skills.ts";
 import { seesSpoil } from "./spoilage.ts";
@@ -67,6 +67,7 @@ function listSizeField(state: Readonly<GameState>): { listSize?: number } {
 export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
   const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
   const cell = itemCell(item);
+  const ownerCharacter = iTrackieOwner(state, item);
   return {
     id,
     type,
@@ -87,6 +88,7 @@ export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState
     ...(drone && { drone: droneView(drone) }),
     ...(document && { document: copyDocument(document) }),
     ...(owner !== undefined && { owner }),
+    ...(ownerCharacter && { ownerCharacter }),
     ...(customName !== undefined && { customName }),
     ...(sight.seen(watchedBy) && { seen: true as const }),
     ...(type === TABULATOR_ITEM && listSizeField(state)),

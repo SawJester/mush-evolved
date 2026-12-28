@@ -29,7 +29,7 @@ import type { PlayerState } from "./player.ts";
 import type { ShipStatId } from "../statIds.ts";
 
 /** An item floating in space: an item without a container (and no one's hiding place). */
-export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "installed" | "spot">;
+export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "installed" | "spot">;
 
 /** The side that won the game (victory.ts). */
 export type Winner = "mush" | "humans";
@@ -553,6 +553,8 @@ export interface ExpeditionEvent {
   amount?: number;
   /** The item type found (harvest, provision, artifact, starmap) or destroyed (lostItem). */
   item?: ItemTypeId;
+  /** For a destroyed iTrackie (lostItem): the character it was named after (#916). */
+  owner?: CharacterId;
   /** A fight's creature (`expedition.creatures`). */
   creature?: string;
   /** What a won fight brought back, by item type. */
