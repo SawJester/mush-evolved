@@ -47,5 +47,6 @@ export class NightmareAction extends Action<NightmareActionData> {
     logCovert(state, player.id, "cursedBadLuck", { name: player.character, target: victim.character });
     recordStat(state, player, "nightmares_given");
     addCurse(state, victim, "bad_luck_curse");
+    if (victim.modifiers.includes("bad_luck_curse")) victim.badLuckBy = player.mind;
   }
 }

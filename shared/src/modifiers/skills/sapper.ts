@@ -4,4 +4,5 @@ import type { Modifier } from "../../modifiers.ts";
 // alike, is `sabotage.sapperFactor` times as high (3; the engine caps a chance at 0.99). Its Contaminate action is actions/contaminate.ts.
 export const sapper: Modifier = {
   actionSucessRate: (chance, { action, state }) => (action.type === "sabotage" ? chance * state.config.sabotage.sapperFactor : chance),
+  skillStats: { oddsSuccess: "skill_sapper_sabotages_gained" },
 };

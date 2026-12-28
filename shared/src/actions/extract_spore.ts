@@ -49,7 +49,10 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: ExtractSporeActionData): void {
-    if (freeExtraction(player)) player.fertileToday = true;
+    if (freeExtraction(player)) {
+      player.fertileToday = true;
+      recordStat(state, player, "skill_fertile_free_extractions");
+    }
     pullSpores(state, player, state.config.spores.effect.spores);
     recordStat(state, player, "spores_extracted", state.config.spores.effect.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);

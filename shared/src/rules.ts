@@ -36,6 +36,7 @@ import { actionDone, actionFailed, escapeOdds, MAX_ROLLED_CHANCE, recordDodge, r
 import { recordHumansMoment } from "./humansLeft.ts";
 import { recordRoleMoment } from "./moments.ts";
 import { convert } from "./infection.ts";
+import { injuryRisk, rollInjury } from "./injury.ts";
 import { isComatose, isHungry, removeStatus } from "./statuses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
@@ -48,7 +49,8 @@ import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helper
 
 export { dayOf };
 import { damage, healDaily } from "./death.ts";
-import { endDefacing, logPrivate, pruneLog, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
+import { endDefacing, pruneLog, withLogActor, withLogAggressive, withNimbleActor, withNinjaActor } from "./log.ts";
+import { bodyOf } from "./mind.ts";
 import { recordAction } from "./history.ts";
 import { openMushCycle, openMushDay, recordCycleEnd, recordMushAction, recordMushAp } from "./mushLedger.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
@@ -115,8 +117,8 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const determined = chance < 1 && chance >= MAX_ROLLED_CHANCE && actor.statuses.includes("determination") && def.chanceWithoutDetermination(next, actor, action) < MAX_ROLLED_CHANCE;
   const dirtyChance = def.dirtChanceMods(next, actor, action);
   const dirtyOdds = dirtyChance > 0 ? skillOdds(actor, "oddsDirty", (p) => def.dirtChanceMods(next, p, action)) : [];
-  const injuryChance = def.injuryChanceMods(next, actor, action);
-  const injuryOdds = injuryChance > 0 ? skillOdds(actor, "oddsInjury", (p) => def.injuryChanceMods(next, p, action)) : [];
+  const injury = injuryRisk(next, actor, def, action);
+  const aggressive = def.tagsFor(next, action).includes("aggressive");
   endByActing(next, actor, { action, def, visibility: def.visibility }, "performed");
   next.apSpentToday += apCounted(next, actor, def, action, cost);
   const moveMp = doorTo(action) !== null ? movementRules(next, actor).mpPerMove : cost.mp;
@@ -160,7 +162,17 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       def.apply(next, actor, action, cost);
     }
   };
-  withLogActor(actor.id, () => withNinjaActor(isNinja(actor) ? actor.id : null, () => withNimbleActor(isNimble(actor) ? actor.id : null, run)));
+  const onNinjaMasked = () => {
+    const holder = next.players.find((p) => p.id === bodyOf(next, mind));
+    if (!holder) return;
+    recordStat(next, holder, "skill_ninja_anonymous_actions");
+    if (aggressive) recordStat(next, holder, "skill_ninja_anonymous_aggressive_actions");
+  };
+  withLogActor(actor.id, () =>
+    withLogAggressive(aggressive, () =>
+      withNinjaActor(isNinja(actor) ? actor.id : null, () => withNimbleActor(isNimble(actor) ? actor.id : null, run), onNinjaMasked),
+    ),
+  );
   if (triggersTrap && actor.alive) triggerRoomTrap(next, actor, room);
   knockOffTarget(next, def, action, actor, room);
   // After apply, so an action that reveals your own history (Chitchat) doesn't show itself.
@@ -173,20 +185,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       if (actor.statuses.includes("dirty")) recordSkillOdds(next, actor, dirtyOdds, dirtRoll);
     }
   }
-  if (injuryChance > 0) {
-    const injuryRoll = rollFloat(next);
-    if (injuryRoll < injuryChance) {
-      if (itemsIn(next, { kind: "player", id: actor.id }).some((i) => i.type === "protection_gloves")){
-        logPrivate(next, actor.id, "glovesBlockedInjury", { name: actor.character });
-      }
-      else{
-      recordSkillOdds(next, actor, injuryOdds, injuryRoll);
-      logPrivate(next, actor.id, "randomInjury", { name: actor.character });
-      damage(next, actor, 2, "injury");
-      def.onInjury(next, actor, action);
-      }
-    }
-  }
+  rollInjury(next, actor, def, action, injury);
   // After the action's own log lines; rings on a failure too (owner, 2026-10-18).
   if (def.tags.includes("spore")) ringMycoAlarms(next, room);
   // After the action and its dirt and injury rolls (Open Air Brain kills here).

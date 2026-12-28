@@ -989,6 +989,10 @@ export function capBreakdown(
 export const damageTaken = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
   fold("damageTaken", base, state, player, registry);
 
+/** HP a loss of `amount` would really cost `player` now: raised by `damageTaken`, capped at the HP they have, 0 if dead. For stats. */
+export const hpLoss = (state: Readonly<GameState>, player: Readonly<PlayerState>, amount: number): number =>
+  player.alive && amount > 0 ? Math.min(player.hp, damageTaken(state, player, amount)) : 0;
+
 /**
  * Combat damage after the target's protection (Plastenite Armor, Hard-boiled): `amount` less the sum of their
  * `combatAbsorb` hooks, never below `combatDamageFloor` (1; owner, 2026-11-22) and never raised by it. The callers
@@ -1009,6 +1013,22 @@ export function combatDamage(
   }
   if (absorb <= 0) return amount;
   return Math.max(Math.min(amount, state.config.combatDamageFloor), amount - absorb);
+}
+
+/**
+ * The damage a real combat hit deals `victim`: `combatDamage`, or all of `amount` on a critical, which goes through
+ * protection. Every punch, bite, weapon hit and blast on a player goes through here, just before `damage`, so what
+ * Hard-boiled (`tough`) blocked is counted in this one place (#765). `combatDamage` itself is pure, for "what if" sums.
+ */
+export function absorbHit(state: GameState, victim: PlayerState, amount: number, critical: boolean): number {
+  if (critical) return amount;
+  const dealt = combatDamage(state, victim, amount, "hit");
+  if (hasSkill(victim, "tough")) {
+    const without = combatDamage(state, withoutSkill(victim, "tough"), amount, "hit");
+    const blocked = hpLoss(state, victim, without) - hpLoss(state, victim, dealt);
+    if (blocked > 0) recordStat(state, victim, "skill_tough_damage_blocked", blocked);
+  }
+  return dealt;
 }
 
 /** Max Hp */

@@ -16,11 +16,12 @@ import { damageHostile } from "./hostiles.ts";
 import { grantGloryToMind, hullLostGlory } from "./glory.ts";
 import { destroyShip } from "./hunters.ts";
 import { logPublic } from "./log.ts";
+import { bodyOf } from "./mind.ts";
 import { projectActive } from "./projects.ts";
 import { forgetReports } from "./reports.ts";
 import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
-import { recordShipMax, recordShipMin, recordShipStat } from "./stats.ts";
+import { recordShipMax, recordShipMin, recordShipStat, recordStat } from "./stats.ts";
 import type { GameState, ItemState, PlayerId, RoomId } from "./types.ts";
 
 /** The Daedalus's own rooms: every room but the patrol ships' (incidents and fire stay aboard). */
@@ -54,6 +55,8 @@ export function startFire(state: GameState, room: RoomId, by?: PlayerId): void {
   else {
     state.fireBy[room] = by;
     grantGloryToMind(state, "FIRE_CASCADE", by);
+    const pyro = state.players.find((p) => p.id === bodyOf(state, by));
+    if (pyro) recordStat(state, pyro, "skill_pyromane_fires_caused");
   }
   forgetReports(state, { room }); // A relit fire starts unreported (#444).
   neronAnnounce(state, "fireStarted");

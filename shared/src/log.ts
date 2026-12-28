@@ -17,6 +17,7 @@ import type { ActionVisibility } from "./actions/action.ts";
 import type { CharacterId } from "./characters.ts";
 import { inRanges, withSeq } from "./chat.ts";
 import { CAMERA_EQUIPMENT, hasCamera } from "./equipment.ts";
+import { bodyOf } from "./mind.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
@@ -30,13 +31,19 @@ export { DELOGGED_KEY, SOMEONE };
 /** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
 export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "cycle">): void {
   const masked = ninjaMasked(state, entry);
+  const swallowed = masked.room !== undefined && isDefaced(state, masked.room);
   if (masked !== entry && ninjaActorId !== null) {
     const ninja = state.players.find((p) => p.id === ninjaActorId);
     if (ninja) recordStat(state, ninja, "ninja_dodges");
+    if (!swallowed && !ninjaActionMasked) {
+      ninjaActionMasked = true;
+      ninjaOnMasked?.();
+    }
   }
-  const swallowed = masked.room !== undefined && isDefaced(state, masked.room);
+  const aggressive = logAggressive ? { aggressive: true as const } : {};
   let stored = masked;
   if (swallowed) {
+    recordDefacedLine(state, state.deloggedBy[masked.room!], { ...masked, ...aggressive });
     // Nobody sees a swallowed line in the live game: drop `leaked` (and the level that `spilled` paired with it).
     const { leaked, ...rest } = masked;
     const withoutSpill = leaked && (rest.level === "warning" || rest.level === "danger") ? (({ level: _level, ...r }) => r)(rest) : rest;
@@ -59,7 +66,7 @@ export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "
     }
     if (Object.keys(map).length > 0) privateSeq = map;
   }
-  const line: LogEntry = { id: state.nextLogId++, seq, ...(privateSeq && { privateSeq }), ...actor, cycle: state.cycle, ...stored };
+  const line: LogEntry = { id: state.nextLogId++, seq, ...(privateSeq && { privateSeq }), ...actor, ...aggressive, cycle: state.cycle, ...stored };
   state.log.push(line);
   for (const p of state.players) {
     if (isComatose(p)) p.missedLogs = withSeq(p.missedLogs ?? [], line.id);
@@ -76,6 +83,24 @@ export function isDefaced(state: Readonly<GameState>, room: RoomId): boolean {
   return state.deloggedRooms.includes(room);
 }
 
+function readableByOthers(e: Pick<LogEntry, "visibleTo" | "defaced">): boolean {
+  return !e.defaced && (e.visibleTo === "all" || e.visibleTo.length > 1);
+}
+
+function recordDefacedLine(
+  state: GameState,
+  by: PlayerId | undefined,
+  e: Pick<LogEntry, "visibleTo" | "defaced" | "kind" | "aggressive">,
+): void {
+  if (by === undefined || !readableByOthers(e)) return;
+  const defacer = state.players.find((p) => p.id === bodyOf(state, by));
+  if (!defacer) return;
+  recordStat(state, defacer, "skill_defacer_lines_hidden");
+  if (e.kind === "covert") recordStat(state, defacer, "skill_defacer_covert_hidden");
+  if (e.kind === "secret") recordStat(state, defacer, "skill_defacer_secret_hidden");
+  if (e.aggressive) recordStat(state, defacer, "skill_defacer_aggressive_hidden");
+}
+
 /**
  * Defacer's Clear the logs (owner, 2026-11-22, as in eMush): erases every line in `room`, whoever could see it
  * (private ones too — destructive on `state.log`, so it also clears a dead player's frozen log lines in that room,
@@ -84,11 +109,15 @@ export function isDefaced(state: Readonly<GameState>, room: RoomId): boolean {
  * `visibleTo: []` and `defaced: true` for all-seeing replays, never sent in live views). The notice is not Nimble's
  * or a ninja's to change. Mutates a state the caller already cloned.
  */
-export function deface(state: GameState, room: RoomId, actor?: CharacterId): void {
+export function deface(state: GameState, room: RoomId, actor?: CharacterId, byMind?: PlayerId): void {
   if (isDefaced(state, room)) return; // nothing but the notice is there
+  for (const e of state.log) {
+    if (e.room === room) recordDefacedLine(state, byMind, e);
+  }
   state.log = state.log.filter((e) => e.room !== room);
   pushLog(state, { key: DELOGGED_KEY, room, visibleTo: "all", level: "danger", ...(actor !== undefined && { maskedActor: actor }) });
   state.deloggedRooms.push(room);
+  if (byMind !== undefined) state.deloggedBy[room] = byMind;
 }
 
 /** As a cycle begins: defaced rooms record again, and their notice goes (eMush hides it then). Mutates a state the caller already cloned. */
@@ -97,6 +126,7 @@ export function endDefacing(state: GameState): void {
   const rooms = new Set(state.deloggedRooms);
   state.log = state.log.filter((e) => !(e.key === DELOGGED_KEY && e.room !== undefined && rooms.has(e.room)));
   state.deloggedRooms = [];
+  state.deloggedBy = {};
 }
 
 /**
@@ -214,7 +244,10 @@ export function startLogSeen(state: GameState, p: PlayerState): void {
 
 let nimbleActorId: PlayerId | null = null;
 let ninjaActorId: PlayerId | null = null;
+let ninjaOnMasked: (() => void) | null = null;
+let ninjaActionMasked = false;
 let logActorId: PlayerId | null = null;
+let logAggressive = false;
 
 /** Runs `fn` with `actor` recorded as the author of every log line written inside (auto-read for `actor`, never exposed to others). */
 export function withLogActor<T>(actor: PlayerId | null, fn: () => T): T {
@@ -227,6 +260,17 @@ export function withLogActor<T>(actor: PlayerId | null, fn: () => T): T {
   }
 }
 
+/** Runs `fn` with `aggressive` recorded on every log line written inside (server-only mark for Defacer stats). */
+export function withLogAggressive<T>(aggressive: boolean, fn: () => T): T {
+  const prev = logAggressive;
+  logAggressive = aggressive;
+  try {
+    return fn();
+  } finally {
+    logAggressive = prev;
+  }
+}
+
 /** The log params that name a character (the client's `logLine` resolves the same ones). */
 const CHARACTER_PARAMS = ["name", "target", "body"] as const;
 
@@ -235,19 +279,25 @@ const CHARACTER_PARAMS = ["name", "target", "body"] as const;
  * meanwhile that anyone besides the actor can see names them `SOMEONE` instead (`ninjaMasked`). Ship-wide lines keep
  * their name, as NERON's do in eMush.
  */
-export function withNinjaActor<T>(actor: PlayerId | null, fn: () => T): T {
-  const prev = ninjaActorId;
+export function withNinjaActor<T>(actor: PlayerId | null, fn: () => T, onMasked?: () => void): T {
+  const prevActor = ninjaActorId;
+  const prevOnMasked = ninjaOnMasked;
+  const prevMasked = ninjaActionMasked;
   ninjaActorId = actor;
+  ninjaOnMasked = onMasked ?? null;
+  ninjaActionMasked = false;
   try {
     return fn();
   } finally {
-    ninjaActorId = prev;
+    ninjaActorId = prevActor;
+    ninjaOnMasked = prevOnMasked;
+    ninjaActionMasked = prevMasked;
   }
 }
 
-/** Runs `fn` as no one's action: neither Nimble, Ninja, nor `actor` applies to a death line or a line about someone pushed along. */
+/** Runs `fn` as no one's action: neither Nimble, Ninja, `actor`, nor `aggressive` applies to a death line or a line about someone pushed along. */
 export function withoutActor<T>(fn: () => T): T {
-  return withLogActor(null, () => withNimbleActor(null, () => withNinjaActor(null, fn)));
+  return withLogActor(null, () => withLogAggressive(false, () => withNimbleActor(null, () => withNinjaActor(null, fn))));
 }
 
 /** `entry` with the acting ninja's character params replaced by `SOMEONE`, when it is a room line someone else may see. */

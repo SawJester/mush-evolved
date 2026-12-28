@@ -10,7 +10,7 @@
 
 import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
-import { adjustedDamageRange, applyOutcomeEffects, armoredHit, spend } from "../../actions/attack.ts";
+import { adjustedDamageRange, applyOutcomeEffects, spend } from "../../actions/attack.ts";
 import { wasAttacked } from "../../preoccupation.ts";
 import { asHostile, asPlayer, combatantArmor, hurt, type Combatant } from "../../combatant.ts";
 import { damage } from "../../death.ts";
@@ -18,6 +18,7 @@ import { damageHostile } from "../../hostiles.ts";
 import { isWorking } from "../../items.ts";
 import { logPublic } from "../../log.ts";
 import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
+import { absorbHit } from "../../modifiers.ts";
 import { roll, rollWeighted } from "../../rng.ts";
 import type { DeepReadonly, WeaponStats } from "../../types/config.ts";
 import type { GameState, ItemState, PlayerState } from "../../types.ts";
@@ -78,7 +79,6 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const stats = state.config.weapons.types[weapon.type]!;
     const outcome = stats.hitOutcomes[rollWeighted(state, stats.hitOutcomes.map((o) => o.weight))]!;
     const effects = outcome.effects;
-    const armored = armoredHit(!!outcome.critical);
     const who = hostileWho(self);
     const item = weapon.type;
     const people = peopleNear(state, self);
@@ -89,7 +89,8 @@ class AttackAction extends HostileAction<AttackHostileData> {
       logPublic(state, self.room, "hostileAttackArea", { ...who, item });
       const range = adjustedDamageRange(stats.damage, effects);
       for (const c of splash) {
-        hurt(state, c, combatantArmor(state, c, roll(state, range), !!outcome.critical));
+        const hit = roll(state, range);
+        hurt(state, c, combatantArmor(state, c, hit, !!outcome.critical));
       }
       for (const v of people) wasAttacked(state, v);
     } else {
@@ -101,7 +102,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       } else {
         const base = victim.role === "mush" && stats.mushDamage ? stats.mushDamage : stats.damage;
         const hit = roll(state, adjustedDamageRange(base, effects));
-        const dealt = armored(state, victim, hit);
+        const dealt = absorbHit(state, victim, hit, !!outcome.critical);
         logPublic(state, self.room, hit > 0 && dealt === 0 ? "hostileAttackArmor" : "hostileAttackHit", params);
         damage(state, victim, dealt, "assassinated");
         coldBloodHit(victim, dealt);

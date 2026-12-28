@@ -224,6 +224,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     enteredRoomAt: _enteredRoomAt,
     pendingDiseases: _pendingDiseases,
     diseaseImmunity: _diseaseImmunity,
+    badLuckBy: _badLuckBy,
     statusCycles: _statusCycles,
     statusStacks: _statusStacks,
     calmedDisorders: _calmedDisorders,
@@ -235,6 +236,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
     watching: _watching, // the view's own `watching` has the room, checked (`watchedRoom`)
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
+    radioHackedOwners: _radioHackedOwners, // server-only set of hacked iTrackie owners for Radio Piracy stats (#765)
     deathUnknown: _deathUnknown,
     pendingDeathGlory: _pendingDeathGlory,
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)

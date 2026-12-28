@@ -7,7 +7,7 @@ import { damage } from "./death.ts";
 import { addDisease } from "./diseases.ts";
 import { damageHostile, hostileCombatDamage, type HostileState } from "./hostiles.ts";
 import { dropWeapon } from "./items.ts";
-import { combatDamage } from "./modifiers.ts";
+import { absorbHit } from "./modifiers.ts";
 import { coldBloodHit } from "./modifiers/skills/cold_blood.ts";
 import { STUNNED } from "./modifiers/status/injury/stunned_injury.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "./types.ts";
@@ -36,10 +36,10 @@ export function alive(state: Readonly<GameState>, c: Combatant): boolean {
   return "player" in c ? c.player.alive : state.hostiles.includes(c.hostile);
 }
 
-/** A weapon hit's damage after the victim's armor (`combatDamage` or `hostileCombatDamage`); a critical hit skips armor. */
-export function combatantArmor(state: Readonly<GameState>, c: Combatant, amount: number, critical: boolean): number {
-  if (critical) return amount;
-  return "player" in c ? combatDamage(state, c.player, amount, "hit") : hostileCombatDamage(state, c.hostile, amount);
+/** A weapon hit's damage after the victim's armor (`absorbHit` or `hostileCombatDamage`); a critical hit skips armor. Call once per real hit. */
+export function combatantArmor(state: GameState, c: Combatant, amount: number, critical: boolean): number {
+  if ("player" in c) return absorbHit(state, c.player, amount, critical);
+  return critical ? amount : hostileCombatDamage(state, c.hostile, amount);
 }
 
 /** Deals weapon or splash damage to a combatant (players also trigger Cold Blooded stacks and `"assassinated"` death). */

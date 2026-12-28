@@ -279,6 +279,8 @@ export interface PlayerState extends Seat {
    * hacker's death. Moves with the mind. Never sent, not even to its owner: the view carries `radioHack` instead.
    */
   radioHack?: RadioHack;
+  /** Owners whose iTrackies this mind has hacked (#765), for Radio Piracy's stats. Moves with the mind; never sent. */
+  radioHackedOwners?: PlayerId[];
   /**
    * The room this Watchman watches through a camera (watching.ts, #713): `from` is the room they watch from, and `seen`
    * how many log lines of `room` they have seen arrive. May be out of date within an input: read it with `watchedRoom`.
@@ -343,6 +345,8 @@ export interface PlayerState extends Seat {
   statuses: string[];
   /** Remaining cycles on every timed status effect (buffs, coma, timed injuries, diseases, curses). Decremented each cycle change and removed at 0 (#732). Never sent raw; `viewFor` projects fixed-duration counts into `statusCounts`. */
   statusCycles: Partial<Record<StatusId, number>>;
+  /** Mind (`PlayerState.mind`) that last cursed this body with `bad_luck_curse` (#765), for Nightmarish's stats. Stays with the body; cleared when the curse is removed; never sent. */
+  badLuckBy?: PlayerId;
   /**
    * Stacks of each stacking status, which shows while above 0 (statuses.ts `stacksOf`, `addStack`): `cold_blooded`
    * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts), `terrible_visions`

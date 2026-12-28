@@ -115,6 +115,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   apSpentToday: { reach: "never", test: "leaks.test.ts", note: "The crew's AP spent today (#241), behind the activity overload." },
   pendingFires: { reach: "never", test: "leaks.test.ts", note: "Rooms a Pyromaniac set to ignite at the next cycle change (2026-11-03)." },
   deloggedRooms: { reach: "room", test: "defacer.test.ts", note: "Rooms a Defacer cleared this cycle (2026-11-22): only as the public `delogged` notice and `roomDefaced` (owner, 2026-12-22, #827), to the living in the room; never who did it." },
+  deloggedBy: { reach: "never", test: "leaks.test.ts", note: "Mind that cleared each defaced room this cycle (#765), for Defacer's stats. Never sent." },
   trappedRooms: { reach: "room", test: "trapper.test.ts", note: "Rooms booby-trapped with a spore (#473): only as `PlayerView.roomTrapped` to a living, non-blind Mush in that room; other rooms, humans, and the dead always receive `false` (leaks.test.ts too)." },
   trapSetBy: { reach: "never", test: "glory.test.ts", note: "Who set each trap (a mind), for their glory (#543). Never sent (leaks.test.ts)." },
   fireBy: { reach: "never", test: "gloryUpkeep.test.ts", note: "The Mush Pyromaniac mind behind a pending or burning fire's chain, for their glory (#545). Never sent (leaks.test.ts)." },
@@ -215,6 +216,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   showeredToday: { reach: "own", test: "aquaphobia.test.ts", note: "Only gates Aquaphobia's one shower a day; roommates never see it." },
   delogToday: { reach: "own", test: "defacer.test.ts", note: "Only gates Clear the logs; roommates never see it." },
   radioHack: { reach: "never", test: "radioPiracy.test.ts", note: "A Radio Piracy hack: the iTrackie it sits on and each channel's count when it was placed. The hacker gets only `PlayerView.radioHack` (its owner and the channels they may post in as them) while they can use it; the owner and carrier are never told." },
+  radioHackedOwners: { reach: "never", test: "leaks.test.ts", note: "Owners whose iTrackies this mind has hacked (#765), for Radio Piracy's stats. Moves with the mind; never sent." },
   watching: { reach: "never", test: "watchman.test.ts", note: "The room a Watchman watches through its camera, from where, and how many of its log lines they saw (#713). Only their own view shows the room, as `PlayerView.watching`; no other seat learns they are watching, a dead Mush teammate watching them included." },
   deathCutoff: { reach: "never", test: "roomChat.test.ts", note: "Frozen death-room log/chat cutoff (#605); applied by `seesLine` and `readableFrom`, never sent in any view." },
   deathUnknown: { reach: "never", test: "deathKnown.test.ts", note: "The crew doesn't know of this death (#464): a living human sees the player as alive and ready. The Mush and the dead see the truth. Accepted: `humanTankFull` (for now), merchant deals an inactive crewmate's death blocks, and the Pheromodem's answer (owner, 2026-12-27). To fix: what #465 and #466 cover, and the famine alert, the jukebox's song and THE List, which should count the unknown dead as living (owner, 2026-12-27)." },
@@ -234,6 +236,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   privateLogSeq: { reach: "never", test: "logRead.test.ts", note: "Own private log line counter (reset on Transfer); only used as `LogLine.seq` on this body's own private lines." },
   missedLogs: { reach: "never", test: "vaccinate.test.ts", note: "Log ids missed during coma; never sent (#489)." },
   diseaseImmunity: { reach: "never", test: "leaks.test.ts", note: "Server-only timers after a disease wears off; blocks catching it again silently." },
+  badLuckBy: { reach: "never", test: "leaks.test.ts", note: "Mind that last cursed this body with Bad Luck (#765), for Nightmarish's stats. Never sent." },
   pendingDiseases: { reach: "never", test: "leaks.test.ts", note: "Delayed diseases queued from eating alien fruits; hidden from everyone until they manifest." },
   spores: { reach: "own", test: "leaks.test.ts" },
   glory: {

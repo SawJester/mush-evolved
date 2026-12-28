@@ -41,6 +41,6 @@ export class DelogAction extends Action<DelogActionData> {
   override apply(state: GameState, player: PlayerState): void {
     player.delogToday = true;
     recordStat(state, player, "delogs_performed");
-    deface(state, player.room, player.character);
+    deface(state, player.room, player.character, player.mind);
   }
 }

@@ -11,7 +11,7 @@ import type { ActionTag } from "../../actions/action.ts";
 import { damage } from "../../death.ts";
 import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
 import { isInactive } from "../../inactivity.ts";
-import { combatDamage } from "../../modifiers.ts";
+import { absorbHit } from "../../modifiers.ts";
 import { logPublic } from "../../log.ts";
 import { maybeBreakNose, rollPunch, rollPunchFumble } from "../../punchRoll.ts";
 import type { GameState, PlayerState } from "../../types.ts";
@@ -46,7 +46,7 @@ class PunchAction extends HostileAction<PunchHostileData> {
   override apply(state: GameState, self: HostileState, data: PunchHostileData): void {
     const victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
     const { kind, critical, amount: hit } = rollPunch(state);
-    const dealt = critical ? hit : combatDamage(state, victim, hit, "hit");
+    const dealt = absorbHit(state, victim, hit, critical);
     const key = kind === "crit" ? "hostilePunchCrit" : kind === "nose" ? "hostilePunchNose" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
     logPublic(state, self.room, key, { ...hostileWho(self), target: victim.character });
     damage(state, victim, dealt, "assassinated");

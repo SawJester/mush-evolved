@@ -397,6 +397,8 @@ export interface GameCore {
   fairyRings: FairyRing[];
   /** Rooms a Defacer cleared this cycle (log.ts `deface`): nothing is written there until the cycle ends. Never sent as a list: those in the room get its `delogged` notice and `PlayerView.roomDefaced`. */
   deloggedRooms: RoomId[];
+  /** Mind (`PlayerState.mind`) that cleared each defaced room this cycle (#765), for Defacer's stats. Never sent. */
+  deloggedBy: Partial<Record<RoomId, PlayerId>>;
   /** A Gravity Simulator was repaired this cycle and gravity comes back at the next cycle change (owner, 2026-11-22, `gravity.ts`). Public: the alert bar shows it. */
   gravityRestarting: boolean;
   /** Progress toward Eden (eden.ts, #478). An object so the star map tree can extend it. Public: Compute's success is logged and the Command terminal shows it. */

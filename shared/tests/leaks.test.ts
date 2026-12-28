@@ -63,6 +63,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.history = [str(`history-${p.id}`, [])];
     // A hack's iTrackie and counts are never sent, not even to the hacker (the view carries only `radioHack`).
     p.radioHack = { item: str(`radioHackItem-${p.id}`, []), chatSeq: { global: num(`radioHack-${p.id}`, []) } };
+    p.radioHackedOwners = [str(`radioHackedOwners-${p.id}`, [])];
+    p.badLuckBy = str(`badLuckBy-${p.id}`, []);
     // Watching through a camera (#713) is in no view as such; without a camera it isn't even going on.
     p.watching = { from: p.room, room: str(`watching-${p.id}`, []), seen: num(`watchingSeen-${p.id}`, []) };
     // A dead player's frozen death-room cutoff is never sent, not even to the owner (#605).
@@ -132,6 +134,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     s.failureStreaks[p.id] = { scan_planet: num(`failureStreaks-${p.id}`, []) };
     s.pendingFires = [str("pendingFires", [])];
     s.trappedRooms = [str("trappedRooms", [])];
+    s.deloggedBy[HERE] = str("deloggedBy", []);
     s.trapSetBy[HERE] = str("trapSetBy", []);
     // Who started a fire or disease chain, for their glory (#545), goes to nobody, the Mush included.
     s.fireBy[HERE] = str("fireBy", []);
@@ -151,7 +154,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
         ],
       },
     ];
-    s.log.push({ id: 10_000 + s.log.length, cycle: s.cycle, key: "test", params: { x: str(`privateLog-${p.id}`, own) }, room: p.room, visibleTo: [p.id] });
+    s.log.push({ id: 10_000 + s.log.length, cycle: s.cycle, key: "test", params: { x: str(`privateLog-${p.id}`, own) }, room: p.room, visibleTo: [p.id], aggressive: true });
   }
 
   // Contamination is hidden from its owner; only a living Mush in their room sees it (p1 here, not p3 elsewhere).
@@ -340,6 +343,7 @@ describe("hidden information in a public spectator's view (#844)", () => {
   it("names no role and carries no log or chat ids", () => {
     expect(json).not.toMatch(/"mush"|"role":"mush"|"alpha":true/);
     expect([...view.log, ...view.chat].filter((e) => "id" in e)).toEqual([]);
+    expect(view.log.filter((e) => "aggressive" in e)).toEqual([]);
   });
 });
 

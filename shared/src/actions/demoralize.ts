@@ -44,6 +44,7 @@ export class DemoralizeAction extends Action<DemoralizeActionData> {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     logCovert(state, player.id, "demoralized", { name: player.character, target: victim.character });
     recordStat(state, player, "demoralizes_used");
-    gainMorale(state, victim, -state.config.demoralize.morale);
+    const delta = gainMorale(state, victim, -state.config.demoralize.morale);
+    recordStat(state, player, "skill_disheartening_contact_morale_removed", -delta);
   }
 }

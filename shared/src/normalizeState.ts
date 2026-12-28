@@ -591,6 +591,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     chatMentions: opt(raw.chatMentions, dict),
     everyoneCycle: raw.everyoneCycle,
     radioHack: opt(raw.radioHack, normalizeRadioHack),
+    radioHackedOwners: opt(raw.radioHackedOwners, copy),
     watching: opt(raw.watching, normalizeWatching),
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     // #464 (2026-12-27): absent means known, right for anyone who died before the field: their death was already paid for.
@@ -614,6 +615,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     satietyZeroSince: need(raw, "satietyZeroSince", t),
     statuses: copy(need(raw, "statuses", t)),
     statusCycles: dict(need(raw, "statusCycles", t)),
+    badLuckBy: raw.badLuckBy,
     statusStacks: dict(need(raw, "statusStacks", t)),
     calmedDisorders: opt(raw.calmedDisorders, dict),
     missedLogs: opt(raw.missedLogs, clone),
@@ -669,6 +671,7 @@ export function normalizeLogEntry(raw: Partial<LogEntry>): LogEntry {
     leaked: raw.leaked,
     maskedActor: raw.maskedActor,
     defaced: raw.defaced,
+    aggressive: raw.aggressive,
   });
 }
 
@@ -1570,6 +1573,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     fairyRings: added(raw, "fairyRings", []).map(normalizeFairyRing),
     // Defacer (owner, 2026-11-22): no room defaced in a game stored before it.
     deloggedRooms: copy(added(raw, "deloggedRooms", [])),
+    deloggedBy: dict(added(raw, "deloggedBy", {})),
     // Gravity restart (owner, 2026-11-22): a game stored before it restored gravity at once, so nothing is restarting.
     gravityRestarting: added(raw, "gravityRestarting", false),
     // Eden (#478): nothing could compute it in a game stored before it.

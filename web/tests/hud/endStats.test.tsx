@@ -89,4 +89,31 @@ describe("EndStats skill section (#764)", () => {
     expect(within(esSection).getByText("Psicólogo")).toBeTruthy();
     expect(within(esSection).getByRole("rowheader", { name: "Consuelos dados" })).toBeTruthy();
   });
+
+  it("renders Mush skill stats in the Skills section across en, fr, and es (#765)", async () => {
+    const crew = [
+      seat("p0", "paola", { skill_pyromane_fires_caused: 3, delogs_performed: 1, skill_defacer_lines_hidden: 5 }),
+      seat("p1", "kuanti", { doors_sabotaged: 2, skill_doorman_ap_spent: 2 }),
+    ];
+
+    const { rerender } = render(<EndStats crew={crew} shipStats={undefined} youId="p0" fmt={fmt} />);
+    const enSection = screen.getByRole("heading", { name: "Skills" }).closest("section")!;
+    expect(within(enSection).getByText("Pyromaniac")).toBeTruthy();
+    expect(within(enSection).getByText("Defacer")).toBeTruthy();
+    expect(within(enSection).getByText("Doorman")).toBeTruthy();
+    expect(within(enSection).getByRole("rowheader", { name: "Fires caused" })).toBeTruthy();
+    expect(within(enSection).getByRole("rowheader", { name: "Log lines hidden" })).toBeTruthy();
+
+    await i18n.changeLanguage("fr");
+    rerender(<EndStats crew={crew} shipStats={undefined} youId="p0" fmt={new Intl.NumberFormat("fr")} />);
+    const frSection = screen.getByRole("heading", { name: "Compétences" }).closest("section")!;
+    expect(within(frSection).getByText("Pyromane")).toBeTruthy();
+    expect(within(frSection).getByRole("rowheader", { name: "Incendies provoqués" })).toBeTruthy();
+
+    await i18n.changeLanguage("es");
+    rerender(<EndStats crew={crew} shipStats={undefined} youId="p0" fmt={new Intl.NumberFormat("es")} />);
+    const esSection = screen.getByRole("heading", { name: "Habilidades" }).closest("section")!;
+    expect(within(esSection).getByText("Pirómano")).toBeTruthy();
+    expect(within(esSection).getByRole("rowheader", { name: "Incendios provocados" })).toBeTruthy();
+  });
 });

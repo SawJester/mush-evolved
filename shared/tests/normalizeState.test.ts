@@ -97,6 +97,8 @@ function handFilled() {
     determinedToday: true,
     accommodationOffers: [{ by: b.id, until: 500 }],
     statusCycles: { cold_disease: 3, immune: 2, treat_disease: 4, energize: 2, perception: 3 },
+    badLuckBy: b.mind,
+    radioHackedOwners: [b.id],
     statusStacks: { independent: 2 },
     calmedDisorders: { depression_disorder: 2 },
     pendingDiseases: [{ id: "cold_disease", atCycle: 14 }],
@@ -108,7 +110,7 @@ function handFilled() {
   game.doors = { "CORRIDOR_A|LABORATORY": { broken: true } };
   game.space = [{ id: "d1", type: "metal_scraps", plant: { species: "fruit_banana", age: 1, thirst: 0, sick: false } }];
   game.equipment.BRIDGE = [{ id: "BRIDGE:X", type: "X", broken: true, jelly: 2 }];
-  game.log.push({ id: 77, seq: 0, cycle: 1, at: 5, key: "k", params: { n: 1, s: "t" }, room: "BRIDGE", visibleTo: [a.id], level: "warning" });
+  game.log.push({ id: 77, seq: 0, cycle: 1, at: 5, key: "k", params: { n: 1, s: "t" }, room: "BRIDGE", visibleTo: [a.id], level: "warning", aggressive: true });
   game.chat.push({ id: 78, seq: 0, cycle: 1, at: 6, channel: "mush", from: null, isBot: false, text: "", system: { key: "s", params: { n: 2 } } });
   game.chat.push({ id: 79, seq: 0, cycle: 1, at: 7, channel: "global", from: a.id, isBot: false, text: "to the bridge", announcement: 3 });
   game.channels.push({ id: "pc-1", name: "", members: [a.id, b.id], createdBy: a.id, planningClosed: true, day: 1, cycleOfDay: 2 });
@@ -130,6 +132,7 @@ function handFilled() {
   game.planets[a.id] = [{ id: "pl-1", name: "Zed", direction: game.navigation.heading, distance: 3, sectors: [{ tag: "FOREST" as never, known: true, explored: true }] }];
   game.sharedPlanets.push({ id: "sp-1", name: "Pila", sectors: ["OXYGEN", null], text: "nice", by: a.id, day: 1, cycleOfDay: 3, stale: true, planet: "pl-1", reports: ["ex-1"] });
   game.sharedPlants = { plants: [{ species: "fruit_banana", effects: "+1 AP", thirst: 1, sickCycles: 2, young: false }], text: "water me", by: a.id, day: 1, cycleOfDay: 4 };
+  game.deloggedBy = { LABORATORY: a.mind };
   game.trapSetBy = { LABORATORY: a.mind };
   game.fireBy = { LABORATORY: a.mind };
   game.diseaseBy = { [b.id]: { cold_disease: a.mind } };

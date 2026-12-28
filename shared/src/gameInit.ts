@@ -187,6 +187,7 @@ export function createGame(
     trapSetBy: {},
     fairyRings: [],
     deloggedRooms: [],
+    deloggedBy: {},
     gravityRestarting: false,
     eden: { computed: false },
     failureStreaks: {},

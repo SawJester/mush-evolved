@@ -26,7 +26,13 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * (owner, 2026-12-27). Returns whether the contamination landed (false when immune or resisted).
  * Mutates a state that the caller already cloned.
  */
-export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): boolean {
+export function contaminate(
+  state: GameState,
+  human: PlayerState,
+  amount = 1,
+  givers: readonly (PlayerId | undefined)[] = [],
+  opts: { spikedFood?: boolean } = {},
+): boolean {
   if (human.role !== "human" || !human.alive) return false;
   if (isImmune(human)) {
     // #761: a shower's immunity is Antique Perfume's (a fruit's resistance gives the same status, so it counts too).
@@ -44,13 +50,24 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
     const giver = giverBody(state, givers[i]);
     if (giver) grantGlory(state, "INFECT", giver.id);
   }
+  if (opts.spikedFood) {
+    const landed = Math.min(amount, Math.max(0, capacity - before));
+    for (let i = 0; i < landed; i++) {
+      const spikerMind = givers[i];
+      const spiker = spikerMind === undefined ? undefined : state.players.find((p) => p.id === bodyOf(state, spikerMind));
+      if (spiker) recordStat(state, spiker, "skill_fungus_cook_contaminations");
+    }
+  }
   if (level >= capacity) {
     // Split among the Mush who were Mush before this conversion, so before `convert`.
     const converterMind = givers[Math.min(amount - 1, Math.max(0, capacity - before - 1))];
     const converter = giverBody(state, converterMind);
     grantGlorySplit(state, "NEW_MUSH", state.players.filter((p) => p.role === "mush"), converter);
     const converterStatBody = converterMind === undefined ? undefined : state.players.find((p) => p.id === bodyOf(state, converterMind));
-    if (converterStatBody) recordStat(state, converterStatBody, "conversions");
+    if (converterStatBody) {
+      recordStat(state, converterStatBody, "conversions");
+      if (opts.spikedFood) recordStat(state, converterStatBody, "skill_fungus_cook_conversions");
+    }
     convert(state, human);
     tellMush(state, "mushConverted", { name: human.character });
   } else {

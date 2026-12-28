@@ -1,5 +1,5 @@
 import { grantGlory } from "../glory.ts";
-import { Action, type ActionVisibility, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { breakDoor, doorOtherRoom, doorsOf } from "../doors.ts";
 import { logCovert } from "../log.ts";
 import { hasSkill } from "../skills.ts";
@@ -44,12 +44,13 @@ export class SabotageDoorAction extends Action<SabotageDoorActionData> {
     return state.config.doorman.dirtyChance;
   }
 
-  override apply(state: GameState, player: PlayerState, target: SabotageDoorActionData): void {
+  override apply(state: GameState, player: PlayerState, target: SabotageDoorActionData, cost: ActionCost = this.cost(state, player, target)): void {
     if (!player.doormanToday) player.doormanToday = true;
     breakDoor(state, target.door);
     grantGlory(state, "DOOR_SABOTAGE", player.id);
     recordStat(state, player, "sabotages");
     recordStat(state, player, "doors_sabotaged");
+    recordStat(state, player, "skill_doorman_ap_spent", cost.ap);
     logCovert(state, player.id, "doorSabotaged", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
   }
 }

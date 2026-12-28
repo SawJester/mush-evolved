@@ -9,7 +9,7 @@ import { swapMinds } from "../src/mind.ts";
 import { MODIFIERS, recordRefillStats, rollRefill, skillPicked } from "../src/modifiers.ts";
 import { shipAlertTotal } from "../src/reports.ts";
 import { createGame } from "../src/rules.ts";
-import { isSkill, type SkillId } from "../src/skills.ts";
+import { isDisabledMushSkill, isMushSkill, isSkill, type SkillId } from "../src/skills.ts";
 import { PURE_SHIP_STAT_IDS, SKILL_STAT_IDS, SKILL_STATS, STAT_GROUPS, type SkillStatId } from "../src/statIds.ts";
 import { recordStat } from "../src/stats.ts";
 import type { GameState } from "../src/types.ts";
@@ -24,10 +24,11 @@ function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
 }
 
 describe("SKILL_STATS ledger", () => {
-  it("maps only valid SkillIds and lists every skill_* stat id exactly once under its skill", () => {
+  it("maps only valid SkillIds/MushSkillIds (no disabled Mush skills) and lists every skill_* stat id exactly once under its skill", () => {
     const seen = new Map<string, string[]>();
     for (const [skill, stats] of Object.entries(SKILL_STATS)) {
-      expect(isSkill(skill), `invalid SkillId key: ${skill}`).toBe(true);
+      expect(isSkill(skill) || isMushSkill(skill), `invalid SkillId/MushSkillId key: ${skill}`).toBe(true);
+      expect(isDisabledMushSkill(skill), `disabled Mush skill must not have stats: ${skill}`).toBe(false);
       for (const stat of stats) {
         if (stat.startsWith("skill_")) {
           expect(stat.startsWith(`skill_${skill}_`), `${stat} should belong to ${skill}`).toBe(true);

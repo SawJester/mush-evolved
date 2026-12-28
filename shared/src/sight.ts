@@ -251,7 +251,7 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
  * Pass `null` for a plain public observer (no Tracker skill, no private lines, never `own`).
  */
 export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null, tracked = false): LogEntry {
-  const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
+  const { maskedActor: _maskedActor, defaced: _defaced, aggressive: _aggressive, actor, privateSeq, ...visible } = e;
   if (!reader) return moveLineFor(visible, null);
   const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[reader.id] ?? 0);
   const own = actor === reader.id ? { own: true as const } : {};

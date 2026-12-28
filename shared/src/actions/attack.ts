@@ -11,8 +11,8 @@ import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hosti
 import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
 import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
 import { itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
-import { logPublic } from "../log.ts";
-import { combatDamage, weaponOutcomeWeight } from "../modifiers.ts";
+import { logPublic, withLogAggressive } from "../log.ts";
+import { absorbHit, weaponOutcomeWeight } from "../modifiers.ts";
 import { pickWeighted, roll, rollFloat, rollInt, rollWeighted } from "../rng.ts";
 import type { DeepReadonly, WeaponOutcomeEffects, WeaponStats } from "../types/config.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
@@ -114,7 +114,6 @@ export class AttackAction extends Action<AttackActionData> {
       }
     }
     const effects = outcome.effects;
-    const armored = armoredHit(!!outcome.critical);
 
     const splash: Combatant[] = [...peopleHere(state, player).map(asPlayer), ...hostilesHere(state, player).map(asHostile)];
     let victim: PlayerState | undefined;
@@ -123,7 +122,8 @@ export class AttackAction extends Action<AttackActionData> {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
       const range = adjustedDamageRange(stats.damage, effects);
       for (const c of splash) {
-        hurt(state, c, combatantArmor(state, c, roll(state, range), !!outcome.critical), player);
+        const hit = roll(state, range);
+        hurt(state, c, combatantArmor(state, c, hit, !!outcome.critical), player);
       }
     } else if (hostile) {
       logPublic(state, player.room, "attackedHostile", { name: player.character, ...hostileWho(hostile), item: type });
@@ -144,7 +144,7 @@ export class AttackAction extends Action<AttackActionData> {
       } else {
         const baseRange = victim.role === "mush" && stats.mushDamage ? stats.mushDamage : stats.damage;
         const hit = roll(state, adjustedDamageRange(baseRange, effects));
-        const dealt = armored(state, victim, hit);
+        const dealt = absorbHit(state, victim, hit, !!outcome.critical);
         logPublic(state, player.room, hit > 0 && dealt === 0 ? "attackArmor" : outcome.log, params);
         damage(state, victim, dealt, "assassinated", player);
         coldBloodHit(victim, dealt);
@@ -228,12 +228,6 @@ export function spend(state: GameState, target: { weapon: string }): { weapon: I
   return { weapon, charged };
 }
 
-/** A weapon hit's damage after the target's Plastenite Armor and Hard-boiled, which a critical hit goes through (owner, 2026-11-17, 2026-11-22). */
-export function armoredHit(critical: boolean) {
-  return (state: Readonly<GameState>, target: Readonly<PlayerState>, amount: number): number =>
-    critical ? amount : combatDamage(state, target, amount, "hit");
-}
-
 /** Shifts a `[min, max]` damage range by an outcome's `damageDelta` and `maxDamageDelta`, clamped at 0. */
 export function adjustedDamageRange(
   base: readonly [number, number],
@@ -315,8 +309,10 @@ export function attackWithHeldWeapon(state: GameState, attacker: PlayerState): v
     ? { type: "attack", weapon: weapon.id }
     : { type: "attack", weapon: weapon.id, target: others[rollInt(state, others.length)]!.id };
   const action = new AttackAction();
-  if (rollFloat(state) < action.getSuccessChance(state, attacker, data)) action.apply(state, attacker, data);
-  else action.fail(state, attacker, data);
+  withLogAggressive(true, () => {
+    if (rollFloat(state) < action.getSuccessChance(state, attacker, data)) action.apply(state, attacker, data);
+    else action.fail(state, attacker, data);
+  });
   if ("target" in data) {
     const victim = state.players.find((p) => p.id === data.target);
     if (victim) wasAttacked(state, victim);

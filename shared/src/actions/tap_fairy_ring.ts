@@ -3,6 +3,7 @@ import { extractionExtraAp } from "./extract_spore.ts";
 import { fairyRingIn } from "../fairyRings.ts";
 import { grantGlory } from "../glory.ts";
 import { logSecret } from "../log.ts";
+import { bodyOf } from "../mind.ts";
 import { sporesPerDay } from "../modifiers.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -49,6 +50,8 @@ export class TapFairyRingAction extends Action<TapFairyRingActionData> {
     pullSpores(state, player, state.config.myceliumSpirit.tap.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
     recordStat(state, player, "fairy_rings_tapped");
+    const owner = state.players.find((p) => p.id === bodyOf(state, ring.owner));
+    if (owner) recordStat(state, owner, "skill_mycellium_spirit_ring_uses");
     logSecret(state, player.id, "fairyRingTapped", { name: player.character });
   }
 }
