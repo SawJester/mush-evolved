@@ -882,6 +882,7 @@ describe("actions from a client", () => {
     become_ninja: [{ type: "become_ninja" }],
     delog: [{ type: "delog" }],
     radio_piracy: [{ type: "radio_piracy", equipment: "e1", target: "p1" }],
+    radio_piracy_item: [{ type: "radio_piracy_item", item: "i1" }],
     radio_piracy_room: [{ type: "radio_piracy_room", target: "p1" }],
     factory_reset: [{ type: "factory_reset", item: "i1" }],
     become_normal: [{ type: "become_normal" }],

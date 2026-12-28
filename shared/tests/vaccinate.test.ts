@@ -179,7 +179,7 @@ describe("RFS coma (#489)", () => {
     s.players.forEach((p) => {
       p.role = p.id === "p1" ? "mush" : "human";
       p.room = "SICK_BAY";
-      s.items.push({ id: `item-${s.nextItemId++}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id } });
+      s.items.push({ id: `item-${s.nextItemId++}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id }, owner: p.id });
     });
     s.items.push({ id: `item-${s.nextItemId++}`, type: ANTI_MUSH_SERUM_ITEM, at: { kind: "player", id: "p0" } });
     // Create a private channel with p2 before coma, and post a checklist message by p2.
@@ -214,7 +214,7 @@ describe("RFS coma (#489)", () => {
 
   it("permanently omits all logs and chat (including system messages) written during coma", () => {
     const s = ship();
-    for (const id of ["p0", "p2"] as const) s.items.push({ id: `item-${s.nextItemId++}`, type: ITRACKIE_ITEM, at: { kind: "player", id } });
+    for (const id of ["p0", "p2"] as const) s.items.push({ id: `item-${s.nextItemId++}`, type: ITRACKIE_ITEM, at: { kind: "player", id }, owner: id });
     const before = must(sendChat(s, "p0", "global", "before coma"));
     const coma = mustApply(before, "p0", vaccinate("p2"));
     const seenAtComaStart = player(coma, "p2").logSeen;

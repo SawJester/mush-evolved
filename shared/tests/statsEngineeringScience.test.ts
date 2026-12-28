@@ -30,7 +30,7 @@ function ship(overrides: Parameters<typeof testConfig>[0] = {}): GameState {
 }
 
 function give(s: GameState, id: string, itemId: string, type: string, extra: Partial<ItemState> = {}): void {
-  s.items.push({ id: itemId, type, at: { kind: "player", id }, ...extra } as ItemState);
+  s.items.push({ id: itemId, type, at: { kind: "player", id }, ...(type === ITRACKIE_ITEM && { owner: id }), ...extra } as ItemState);
 }
 
 function drop(s: GameState, room: RoomId, itemId: string, type: string, extra: Partial<ItemState> = {}): void {

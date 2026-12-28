@@ -5,6 +5,7 @@
 // controls on lockers touches one place.
 
 import { startCharges } from "./charges.ts";
+import type { CharacterId } from "./characters.ts";
 import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { inventorySlots } from "./modifiers.ts";
@@ -32,21 +33,37 @@ export function itemsIn(state: Readonly<GameState>, container: Container): ItemS
 }
 
 /**
- * Whether a player carries an iTrackie (owner, 2026-12-08): what lets them track the ship beyond their own room
- * (`viewFor`). Nothing stands in for it here, not the Rebel Blaster nor Luyten-Ceti's brain probes, unlike in chat.
+ * Whether a player carries their own iTrackie (owner, 2026-12-08): what lets them track the ship beyond their own room
+ * (`viewFor`). Someone else's gives its carrier nothing (owner, 2026-12-27, #916). Nothing stands in for it here, not
+ * the Rebel Blaster nor Luyten-Ceti's brain probes, unlike in chat.
  */
 export const carriesITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
-  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM);
+  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && i.owner === player.id);
+
+/** Whether a player carries their own iTrackie and it works: what chat, minigames and announcements need. */
+export const carriesWorkingITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
+  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && i.owner === player.id && isWorking(i));
 
 /**
- * Where a player's iTrackie is, for the minimap (owner, 2026-12-22, #802): the room it lies in, or its carrier's.
- * Undefined when it no longer exists. Broken ones count: they still transmit. A carried one wins over a dropped one.
+ * Where a player's own iTrackie (`owner`) is, for the minimap (owner, 2026-12-22, #802): the room it lies in, or that of
+ * whoever carries it, a hostile included (#916). Undefined when it no longer exists. Broken ones count: they still transmit. A carried one wins over a dropped one.
  */
 export function iTrackieRoom(state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): RoomId | undefined {
-  const own = state.items.filter((i) => i.type === ITRACKIE_ITEM && i.privateTo === player.id);
+  const own = state.items.filter((i) => i.type === ITRACKIE_ITEM && i.owner === player.id);
   const at = (own.find((i) => i.at.kind === "player") ?? own[0])?.at;
   if (!at) return undefined;
-  return at.kind === "room" ? at.id : state.players.find((p) => p.id === at.id)?.room;
+  if (at.kind === "room") return at.id;
+  return at.kind === "player" ? state.players.find((p) => p.id === at.id)?.room : state.hostiles.find((h) => h.id === at.id)?.room;
+}
+
+/** The character an iTrackie is named after (its `owner`, public: "Chun's iTrackie", #916). Undefined for anything else. */
+export const iTrackieOwner = (state: Readonly<GameState>, item: Readonly<Pick<ItemState, "type" | "owner">>): CharacterId | undefined =>
+  item.type === ITRACKIE_ITEM ? state.players.find((p) => p.id === item.owner)?.character : undefined;
+
+/** The log params naming an item: its type, and whose it is for an iTrackie. */
+export function itemParams(state: Readonly<GameState>, item: Readonly<ItemState>): { item: ItemTypeId; owner?: CharacterId } {
+  const owner = iTrackieOwner(state, item);
+  return { item: item.type, ...(owner && { owner }) };
 }
 
 export function hasSpace(state: Readonly<GameState>, container: Container): boolean {
@@ -62,16 +79,16 @@ export function canReach(state: Readonly<GameState>, player: Readonly<PlayerStat
   return container.kind === "player" ? container.id === player.id : container.id === player.room;
 }
 
-/** Whether this item exists for a player at all: not hidden by someone else (actions/hide.ts), not someone else's private item. */
+/** Whether this item exists for a player at all: not hidden by someone else (actions/hide.ts). */
 export const seesItem = (item: Readonly<ItemState>, viewer: Readonly<PlayerState>): boolean =>
-  (item.hiddenBy === undefined || item.hiddenBy === viewer.id) && (item.privateTo === undefined || item.privateTo === viewer.id);
+  item.hiddenBy === undefined || item.hiddenBy === viewer.id;
 
-/** Whether a player can see and use this item: its container is within reach, and it isn't hidden from them or someone else's. */
+/** Whether a player can see and use this item: its container is within reach, and it isn't hidden from them. */
 export function canReachItem(state: Readonly<GameState>, player: Readonly<PlayerState>, item: Readonly<ItemState>): boolean {
   return canReach(state, player, item.at) && seesItem(item, player);
 }
 
-/** The items in a container that this player can see: a room's storage minus what others hid and others' private items. */
+/** The items in a container that this player can see: a room's storage minus what others hid. */
 export function visibleItemsIn(state: Readonly<GameState>, container: Container, viewer: Readonly<PlayerState>): ItemState[] {
   return itemsIn(state, container).filter((i) => seesItem(i, viewer));
 }
@@ -141,7 +158,7 @@ export function produceItem(next: GameState, player: Readonly<PlayerState>, type
   const mine: Container = { kind: "player", id: player.id };
   const inInventory = hasSpace(next, mine);
   const charges = startCharges(next.config, type);
-  const item: ItemState = { id: newItemId(next), type, at: inInventory ? mine : { kind: "room", id: player.room }, ...(ITEM_TYPES[type]?.private && { privateTo: player.id }), ...(charges !== undefined && { charges }) };
+  const item: ItemState = { id: newItemId(next), type, at: inInventory ? mine : { kind: "room", id: player.room }, ...(type === ITRACKIE_ITEM && { owner: player.id }), ...(charges !== undefined && { charges }) };
   next.items.push(item);
   return { item, inInventory };
 }

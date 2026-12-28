@@ -14,7 +14,7 @@ import { killPlayer } from "../src/death.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
 import { seat } from "./randomGame.ts";
-import { testConfig } from "./support.ts";
+import { iTrackieOf, testConfig } from "./support.ts";
 
 const makeState = (n: number, config: GameConfig = { ...testConfig({ manualCycles: true }), startInventory: DEFAULT_CONFIG.startInventory }): GameState =>
   createGame(Array.from({ length: n }, (_, i) => seat(i)), config, 42);
@@ -83,7 +83,7 @@ describe("stepActivity edge cases", () => {
     const hacker = s.players.find((p) => p.role === "mush")!;
     const target = s.players.find((p) => p.role === "human")!;
     hacker.mushSkills.push("radio_piracy");
-    placeHack(s, hacker, target.id);
+    placeHack(s, hacker, iTrackieOf(s, target.id));
 
     const { prev, frame } = stepOnce(s, { by: hacker.id, type: "chat", channel: "global", text: "trust me", as: target.id });
     const [act] = stepActivity([frame], 0, prev);
@@ -356,7 +356,7 @@ describe("seatSawChannelStep", () => {
     hacker.mushSkills.push("radio_piracy");
     const pc = stepOnce(sHack, { by: target.id, type: "createChannel", name: "priv", members: [bystander.id] }).next;
     const pcId = pc.channels[0]!.id;
-    placeHack(pc, pc.players.find((p) => p.id === hacker.id)!, target.id);
+    placeHack(pc, pc.players.find((p) => p.id === hacker.id)!, iTrackieOf(pc, target.id));
     const spoofStep = stepOnce(pc, { by: hacker.id, type: "chat", channel: pcId, text: "spoofed", as: target.id });
     expect(seatSawChannelStep(spoofStep.frame, spoofStep.prev, hacker.mind, pcId)).toBe(true);
     expect(seatSawChannelStep(spoofStep.frame, spoofStep.prev, bystander.mind, pcId)).toBe(true);

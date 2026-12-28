@@ -9,6 +9,7 @@ import { canManageMinigame, canOpenMinigame, HANGMAN_LETTERS, SHIP_NAMING_SUBMIS
 import { applyInput, startGame, type GameSetup, type Input, type RecordedInput } from "../src/replay.ts";
 import { nextDue } from "../src/queue.ts";
 import { selectsMush } from "../src/preselection.ts";
+import { activeHack } from "../src/radioPiracy.ts";
 import { legalActions } from "../src/rules.ts";
 import { nextInt, type RngState } from "../src/rng.ts";
 import { MAX_SPOT_CELL } from "../src/spot.ts";
@@ -129,8 +130,8 @@ export function randomInput(state: GameState, rng: RngState, at: number): [Input
     return [{ by, type: "acknowledgeTransfer" }, rng];
   }
   // A Radio Piracy spoof, when this player has a hack (radioPiracy.ts).
-  const hack = state.players.find((p) => p.id === by)!.radioHack;
-  if (pick === 12 && hack) return [{ by, type: "chat", channel: CHAT_CHANNELS[0]!, text: "it's me", as: hack.target }, rng];
+  const hack = activeHack(state, state.players.find((p) => p.id === by)!);
+  if (pick === 12 && hack) return [{ by, type: "chat", channel: CHAT_CHANNELS[0]!, text: "it's me", as: hack.target.id }, rng];
   // The server reports who is connected; now and then a seat goes inactive at once (a ban).
   if (pick === 10) return [{ type: "seen", players: [by], at }, rng];
   if (pick === 11) {

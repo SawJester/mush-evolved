@@ -111,7 +111,7 @@ describe("in space", () => {
   it("gives global chat only with a carried iTrackie: the flying-ship exception doesn't apply", () => {
     const s = mustApply(game(), "p0", EJECT);
     expect(chatChannels(s, player(s, "p0"))).not.toContain("global");
-    s.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" } });
+    s.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" }, owner: "p0" });
     expect(chatChannels(s, player(s, "p0"))).toContain("global");
   });
 

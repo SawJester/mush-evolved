@@ -3,10 +3,10 @@ import { recordShipStat, recordStat } from "../stats.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canTransfer } from "../items.ts";
+import { canTransfer, itemParams } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
 import { patrolShip } from "../patrol.ts";
-import { logPrivate, logPublic } from "../log.ts";
+import { logPublic } from "../log.ts";
 import { cantCarryHeavy, dropAp } from "../modifiers.ts";
 import { heldCat } from "../modifiers/status/disease/cat_allergy_disease.ts";
 import type { Container, GameState, ItemState, PlayerState } from "../types.ts";
@@ -43,7 +43,7 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
     if (this.type === "take" && ITEM_TYPES[item.type]?.heavy && cantCarryHeavy(player)) return "too_heavy";
     // Nothing can be taken or dropped on a planet (owner, 2026-11-08, #359; 2026-12-01): `Action.check` refuses every
     // action not `allowedOnPlanet` there. Aboard the docked Icarus you are in the bay and may drop there (#469).
-    // Nothing can be dropped in a patrol ship either (owner, 2026-11-25), so a wreck never scatters anyone's iTrackie.
+    // Nothing can be dropped in a patrol ship either (owner, 2026-11-25), an iTrackie included.
     if (this.type === "drop" && patrolShip(player.room) !== undefined) return IN_PATROL_SHIP;
     const destination: Container = this.type === "take" ? { kind: "player", id: player.id } : { kind: "room", id: player.room };
     return canTransfer(state, player, item, destination) ? null : "cant_transfer";
@@ -72,10 +72,7 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
     item.at = this.type === "take" ? { kind: "player", id: player.id } : { kind: "room", id: player.room };
     state.items.push(item);
     recordStat(state, player, this.type === "take" ? "items_taken" : "items_dropped");
-    const line = [this.type === "take" ? "pickedUp" : "dropped", { name: player.character, item: item.type }] as const;
-    // Your own private item (the iTrackie, owner 2026-11-18): nobody else sees it, so nobody sees you take or drop it.
-    if (item.privateTo !== undefined) logPrivate(state, player.id, ...line);
-    else logPublic(state, player.room, ...line);
+    logPublic(state, player.room, this.type === "take" ? "pickedUp" : "dropped", { name: player.character, ...itemParams(state, item) });
     // Cat Allergy (owner, 2026-11-21): picking Schrödinger up gives Quincke's Oedema, injured or not.
     if (this.type === "take" && item.type === CAT_ITEM) heldCat(state, player);
   }

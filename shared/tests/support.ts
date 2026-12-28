@@ -14,7 +14,7 @@ import { PROJECT_COMPLETE, type ProjectId } from "../src/projects.ts";
 import { sessionProject } from "../src/projectRelay.ts";
 import { type ActionResult, applyAction, legalIn, newCycle, viewFor } from "../src/rules.ts";
 import type { RelayPool } from "../src/relay.ts";
-import type { Action, ActionOption, GameConfig, GameState, PlayerId, PlayerState, Seat } from "../src/types.ts";
+import type { Action, ActionOption, GameConfig, GameState, ItemState, PlayerId, PlayerState, Seat } from "../src/types.ts";
 
 /** `state` without the drugs a new ship stocks in its Medlab, for tests that count or index the items on the floor. */
 export function withoutDrugs(state: GameState): GameState {
@@ -81,6 +81,12 @@ export function forceDismantleOdds(odds: number): () => void {
 }
 
 /** Seats p0, p1, … with the first `n` characters. `bots` says which seats are bots. */
+/** The iTrackie named after `id`, or else the one they carry (a test's own items may have no owner), if there is one. */
+export const iTrackieOf = (s: GameState, id: PlayerId): ItemState | undefined => {
+  const all = s.items.filter((i) => i.type === ITRACKIE_ITEM);
+  return all.find((i) => i.owner === id) ?? all.find((i) => i.at.kind === "player" && i.at.id === id);
+};
+
 /**
  * Puts an iTrackie in every living player's inventory who has none (QUIET_CONFIG starts without), so their view tracks
  * the ship beyond their own room (viewFor, owner 2026-12-08). Mutates and returns `s`.

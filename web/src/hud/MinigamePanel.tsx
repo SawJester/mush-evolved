@@ -37,9 +37,9 @@ export interface MinigameHandlers {
   onVoteShipName?: ((picks: ShipNamingPicks) => Submitted) | undefined;
 }
 
-/** Whether `item` is a carried, working iTrackie that can open the running minigame panel right now. */
-export function canOpenMinigameOn(view: Pick<PlayerView, "minigame" | "inventory">, item: ItemView | undefined): boolean {
-  if (!item || item.type !== ITRACKIE_ITEM || item.broken) return false;
+/** Whether `item` is your own carried, working iTrackie, which can open the running minigame panel right now. */
+export function canOpenMinigameOn(view: Pick<PlayerView, "minigame" | "inventory" | "you">, item: ItemView | undefined): boolean {
+  if (!item || item.type !== ITRACKIE_ITEM || item.owner !== view.you.id || item.broken) return false;
   if (!view.minigame.canOpen || !view.minigame.running) return false;
   return view.inventory.some((i) => i.id === item.id);
 }

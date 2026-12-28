@@ -34,7 +34,7 @@ export interface WikiActionEntry {
 
 /** The actions particular to each item type. Taking, dropping, hiding, dismantling and sabotage are facts, not listed. */
 export const ITEM_ACTIONS: Readonly<Partial<Record<ItemTypeId, readonly WikiActionEntry[]>>> = {
-  super_talky: [{ action: "factory_reset" }],
+  super_talky: [{ action: "factory_reset" }, { action: "radio_piracy_item", requires: { mush: true, skill: "radio_piracy" } }],
   extinguisher: [{ action: "extinguish" }],
   knife: [{ action: "attack" }],
   stun_stick: [{ action: "attack" }],
@@ -291,7 +291,6 @@ export interface WikiItemFacts extends CommonFacts {
   /** Chance a Repair fixes it when broken (before tools and skills), when it can be repaired. */
   repairChance?: number;
   critical: boolean;
-  private: boolean;
   /**
    * A repair tool (wrench, alien bottle opener): each one carried multiplies the odds of these actions by `factor`.
    * Their odds depend on what they are done to, so only the price is given.
@@ -392,7 +391,6 @@ export function wikiItemFacts(config: Readonly<GameConfig>, type: ItemTypeId, se
     destroyedWhenBroken: t.canBreak === true && t.isDestroyedWhenBroken === true,
     ...(t.canBreak && t.repairChance !== undefined ? { repairChance: t.repairChance } : {}),
     critical: t.critical === true || t.supercritical === true,
-    private: t.private === true,
     ...(t.dismantle
       ? {
           dismantle: {

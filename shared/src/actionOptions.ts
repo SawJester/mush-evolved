@@ -78,6 +78,8 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     ((action.type === "takeoff" || action.type === "icarus_takeoff") && refused === CREW_LOCK) ||
     (action.type === "takeoff" && refused === TRAVELING) ||
     (action.type === "icarus_takeoff" && refused === NO_SPACESUIT) ||
+    // A broken iTrackie you could hack (owner, 2026-12-27).
+    (action.type === "radio_piracy_item" && refused === BROKEN) ||
     (action.type === "print_list" && (refused === MUSH_NOT_SELECTED || refused === LIST_PRINTED || refused === BROKEN)) ||
     (action.type === "summon" && refused === "not_in_plan_room") ||
     // Start session shows disabled at an auxiliary terminal (owner, 2026-12-26).

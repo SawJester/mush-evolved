@@ -20,9 +20,9 @@ export function isVerminFood(item: Readonly<ItemState>): boolean {
   return !!(t?.consume || t?.drug || t?.fruit);
 }
 
-/** The food on a room's floor that anyone there could see (not hidden, not private). */
+/** The food on a room's floor that anyone there could see (not hidden). */
 export const foodIn = (state: Readonly<GameState>, room: RoomId): ItemState[] =>
-  state.items.filter((i) => i.at.kind === "room" && i.at.id === room && i.hiddenBy === undefined && i.privateTo === undefined && isVerminFood(i));
+  state.items.filter((i) => i.at.kind === "room" && i.at.id === room && i.hiddenBy === undefined && isVerminFood(i));
 
 class EatAction extends HostileAction<EatHostileData> {
   constructor() {

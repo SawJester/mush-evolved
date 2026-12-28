@@ -115,7 +115,7 @@ describe("communication center", () => {
     it("each failure adds to the ship-wide chance privately, and a success posts a ship-wide log naming the actor", () => {
       let s = ship();
       player(s, "p2").room = "REFECTORY";
-      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, privateTo: "p2" });
+      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, owner: "p2" });
       let fails = 0;
       while (!s.comms.linked) {
         player(s, "p1").ap = s.config.maxAp;
@@ -144,7 +144,7 @@ describe("communication center", () => {
       player(s, "p0").morale = 4;
       player(s, "p1").morale = s.config.maxMorale - 1;
       player(s, "p2").room = "REFECTORY";
-      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, privateTo: "p2" });
+      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, owner: "p2" });
       player(s, "p2").alive = false;
       player(s, "p2").morale = 2;
 

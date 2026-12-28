@@ -112,6 +112,7 @@
     "master_blueprint": "Plano maestro",
     "book": "Libro de habilidad",
     "bookOf": "Libro de habilidad: {{skill}}",
+    "itrackieOf": "iTrackie de {{name}}",
     "hybridOf": "{{a}}–{{b}}",
     "freezer": "Congelador",
     "microwave": "Microondas",

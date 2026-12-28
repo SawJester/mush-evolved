@@ -61,7 +61,7 @@ describe("chat while flying a ship", () => {
     aboard(without, "p0", PATROL);
     expect(viewFor(without, "p0").burningRooms).toEqual([]);
     const carrying = ship();
-    carrying.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" }, privateTo: "p0" });
+    carrying.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" }, owner: "p0" });
     aboard(carrying, "p0", PATROL);
     expect(viewFor(carrying, "p0").burningRooms).toEqual(["REFECTORY"]);
   });

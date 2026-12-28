@@ -67,7 +67,7 @@ const minigame = (seat: Seat): Screen => ({
   seat,
   open: async (page, size) => {
     await page.locator(".inventory-overlay .inventory-toggle").click();
-    await page.locator(".inventory-popup").getByRole("button", { name: /^iTrackie/ }).first().click();
+    await page.locator('.inventory-popup [data-zone="inventory"]').getByRole("button", { name: /iTrackie/ }).first().click();
     await page.locator(size === "phone" ? ".peek-actions" : ".inspect-actions").getByRole("button", { name: "Open minigame" }).click();
     await page.locator(".minigame-dialog").waitFor();
   },

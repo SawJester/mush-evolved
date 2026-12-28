@@ -37,7 +37,7 @@ describe("leaving the ship", () => {
     const room = player(s, "p1").room;
     // Its own items stay on the body: the private iTrackie, an owned blaster.
     const kept = carried(s, "p1").map((i) => i.id);
-    expect(s.items.filter((i) => kept.includes(i.id)).map((i) => i.privateTo)).toContain("p1");
+    expect(s.items.filter((i) => kept.includes(i.id)).map((i) => i.owner)).toContain("p1");
     s.items.push({ id: "item-900", type: "customized_blaster", at: { kind: "player", id: "p1" }, owner: "p1" });
     kept.push("item-900");
     s.items.push({ id: "item-901", type: "camera", at: { kind: "player", id: "p1" }, hiddenBy: "p1" }, { id: "item-902", type: "blaster", at: { kind: "player", id: "p1" } });

@@ -40,13 +40,8 @@ export interface ItemType {
   canBreakOnCycleChange?: boolean;
   /** False: it can't be hidden (actions/hide.ts). Anything that can be dropped can be hidden otherwise. */
   canHide?: boolean;
-  /** False: even its owner can't rename it (rename.ts; owner, 2026-11-26: Schrödinger). Owned items can be renamed otherwise. */
+  /** False: even its owner can't rename it (rename.ts; owner, 2026-11-26: Schrödinger; the iTrackie, #916). Owned items can be renamed otherwise. */
   canRename?: boolean;
-  /**
-   * A private item (owner, 2026-11-18: the iTrackie): each one is created with `privateTo`, the only player who ever sees
-   * or touches it. Taking and dropping it are private actions.
-   */
-  private?: boolean;
   /** An electrical overload (incidents.ts) breaks it when it lies on the floor of the room hit (owner, 2026-11-11: drones). */
   breaksInOverload?: boolean;
   /** Must stay aboard (critical.ts, #517): a human leaves it behind on takeoff, a Mush chooses; super inactive players drop it. */
@@ -75,8 +70,8 @@ function familyEntries<K extends string>(ids: readonly K[], make: () => ItemType
 /** Every kind of item, by id. Typed over `ItemTypeId`, so an id without an entry, or an entry without an id, won't compile. */
 export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   ...familyEntries(DRUG_ITEMS, () => ({ consume: { ap: 0, satiety: 0 }, drug: true, canBreak: true, isDestroyedWhenBroken: true })),
-  // Private (owner, 2026-11-18): only its owner sees it, so it can't be hidden and nothing can break it.
-  [ITRACKIE_ITEM]: { private: true, canHide: false },
+  // Public and named after its `owner` (owner, 2026-12-27, #916): it can't be hidden or renamed, and nothing breaks it.
+  [ITRACKIE_ITEM]: { canHide: false, canRename: false },
   // Each one carried: better repair odds (modifiers/items/repair_tool.ts).
   wrench: { critical: true, modifier: { stacks: true } },
   // Owner, 2026-10-25, eMushpedia "Extincteur": puts out a fire (actions/extinguish.ts); dismantled for metal scraps.

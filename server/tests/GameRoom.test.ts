@@ -387,7 +387,7 @@ describe("GameRoom chat", () => {
       await send(room, b, { type: "chat", channel: "global", text: "hello there" });
       const count = gameOf(room).chatSeq.global!;
       await send(room, a, { type: "chatRead", read: { global: count } });
-      const iTrackie = gameOf(room).items.find((i) => i.type === "super_talky" && i.privateTo === "p0")!;
+      const iTrackie = gameOf(room).items.find((i) => i.type === "super_talky" && i.owner === "p0")!;
       await act(a, { type: "drop", item: iTrackie.id });
       expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at.kind).toBe("room");
       // A client that starts while the iTrackie is down (a reload, another device) is sent no count for global.

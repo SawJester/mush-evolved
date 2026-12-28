@@ -138,7 +138,7 @@ describe("nimble fingers", () => {
     // Travel ship-wide NERON announcement stays public in global chat.
     const bridge = Object.keys(s.equipment).find((r) => s.equipment[r]!.some((e) => e.type === "PILOT_MODULE"))!;
     player(s, "p0").room = bridge;
-    s.items.push({ id: "itrackie-p1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, privateTo: "p1" });
+    s.items.push({ id: "itrackie-p1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, owner: "p1" });
     s.titles.commander = "p0";
     s.navigation.orbit = null;
     s.ship.combustion = 1;
@@ -194,8 +194,8 @@ describe("nimble fingers", () => {
   it("does not apply Nimble mode to another player's summons moves", () => {
     let s = mustApply(ship(), "p0", { type: "enter_nimble" });
     s.items.push(
-      { id: "it-0", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" } },
-      { id: "it-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" } },
+      { id: "it-0", type: ITRACKIE_ITEM, at: { kind: "player", id: "p0" }, owner: "p0" },
+      { id: "it-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, owner: "p1" },
     );
     s = must(createChannel(s, "p0", "ops", ["p1"]));
     const channel = s.channels.find((c) => c.name === "ops")!.id;

@@ -2,7 +2,7 @@
 // Internal to `shared/src` (not re-exported from `index.ts`): `viewFor` stays the only place hidden information is
 // stripped for live players, and callers build a `Sight` describing what their viewer may see.
 
-import { actionItemType, actionVisibility } from "./actions.ts";
+import { actionVisibility } from "./actions.ts";
 import { hostileStatuses } from "./actions/guard.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { channelsFull } from "./chat.ts";
@@ -37,7 +37,7 @@ export interface Sight {
   contamination(o: Readonly<PlayerState>): number | undefined;
   /** Sees every busy bar (even ninja/covert), not just what `activitySeen` allows. */
   allBusy: boolean;
-  /** Whether a room item is visible to this viewer (`hiddenBy` / `privateTo`). */
+  /** Whether a room item is visible to this viewer (`hiddenBy`). */
   seesItem(item: Readonly<ItemState>): boolean;
   /** How visible items are projected. */
   items: ItemSight;
@@ -116,7 +116,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
   const busy =
     here &&
     o.current &&
-    (sight.allBusy || (!isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)))
+    (sight.allBusy || (!isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o), o)))
       ? { since: o.current.since, until: o.current.until }
       : undefined;
   const protecting = here ? protectingOf(state, id) : undefined;

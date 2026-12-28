@@ -220,7 +220,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const [panel, setPanel] = useState<MobilePanel>("room");
   const [roomLogRequest, setRoomLogRequest] = useState(0);
   // You walk up to whatever your action is on, when it starts (cosmetic; see useActingOn).
-  const { actingOn, sentCount, sent, forget } = useActingOn(view.you, view.statuses, [...view.inventory, ...view.roomItems], camera !== null);
+  const { actingOn, sentCount, sent, forget } = useActingOn(view.you, view.statuses, camera !== null);
   /** Equipment id of the terminal window that is open, if any, in every tab alike. Ended by the server, you don't walk back to what you did there. */
   const seat = view.you.spot?.kind === "occupancy" ? view.you.spot.equipment : null;
   const { terminalId, open: openTerminal, close: closeTerminal } = useTerminalWindow(seat, !readOnly && !watching && !observer, forget);

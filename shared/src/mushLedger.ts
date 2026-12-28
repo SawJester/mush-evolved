@@ -88,8 +88,8 @@ export function spendSpores(state: GameState, mush: PlayerState, amount: number)
   record(state, "used", amount);
 }
 
-/** The name an action goes by in the record. The two iTrackie hacks read the same to players ("Hack an iTrackie"), so they are one action. */
-export const mushActionName = (type: string): string => (type === "radio_piracy_room" ? "radio_piracy" : type);
+/** The name an action goes by in the record. The three iTrackie hacks read the same to players ("Hack an iTrackie"), so they are one action. */
+export const mushActionName = (type: string): string => (type === "radio_piracy_room" || type === "radio_piracy_item" ? "radio_piracy" : type);
 
 /** A Mush does a Mush-only action that its history keeps (`Action.mushOnly`, `Action.recorded`); a failed one counts, as there. `room` is where they were as they began it. */
 export function recordMushAction(state: GameState, type: string, room: RoomId): void {

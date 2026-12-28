@@ -53,9 +53,9 @@ function AnnouncementFrame({ announcement: a }: { announcement: Announcement }) 
 }
 
 /** The announce source for `item`, if it is in your inventory and you may announce from it now; else null. */
-export function announceSourceOf(view: Pick<PlayerView, "announceFrom" | "inventory">, item: ItemView | undefined): AnnounceSource | null {
+export function announceSourceOf(view: Pick<PlayerView, "announceFrom" | "inventory" | "you">, item: ItemView | undefined): AnnounceSource | null {
   if (!item || !view.inventory.some((i) => i.id === item.id)) return null;
-  if (item.type === ITRACKIE_ITEM && view.announceFrom.itrackie) return "itrackie";
+  if (item.type === ITRACKIE_ITEM && item.owner === view.you.id && view.announceFrom.itrackie) return "itrackie";
   if (item.type === MEGAPHONE_ITEM && view.announceFrom.megaphone) return "megaphone";
   return null;
 }

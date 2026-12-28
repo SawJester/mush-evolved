@@ -97,7 +97,7 @@ describe("Transfer (Mush skill)", () => {
     let s = ship();
     s.titles.commander = "p1";
     // Opening a channel needs an iTrackie.
-    s.items.push({ id: "itrackie-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" } });
+    s.items.push({ id: "itrackie-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, owner: "p1" });
     s = must(createChannel(s, "p1", "Plans"));
     const r = swapped(s);
     expect(r.titles.commander).toBe("p1");
@@ -108,7 +108,7 @@ describe("Transfer (Mush skill)", () => {
   it("private channels keep their whole history with the body (owner, 2026-10-24)", () => {
     const start = ship();
     // Posting needs an iTrackie; it stays with the body, so it is the reader's after the swap too.
-    start.items.push({ id: "itrackie-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" } });
+    start.items.push({ id: "itrackie-1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, owner: "p1" });
     let s = must(createChannel(start, "p1", "Plans"));
     const channel = s.channels[0]!.id;
     s = must(sendChat(s, "p1", channel, "before"));

@@ -3,7 +3,8 @@
 // stays with its holder while they are eligible; when they stop being eligible it passes to the
 // first eligible person in the line. A former holder who becomes eligible again does not take it
 // back: they get it only through that same succession. With nobody eligible the title is vacant
-// until somebody is. The lines and who holds each title are public.
+// until somebody is. The lines and who holds each title are public. The wiki words these rules by hand (`wiki.title.*`,
+// the titles overview, #904): update it with them.
 
 import { neronAnnounce } from "./chat.ts";
 import { recordPublicMoment } from "./moments.ts";

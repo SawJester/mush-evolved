@@ -154,7 +154,8 @@ In eMush, a strict turn-order penalty takes 2% off each consecutive action by th
 | :--- | :--- | :--- | :--- |
 | 🟠 | **Research & PILGRED Relaying** | Strict turn-order relay penalty: −2% per consecutive action by the same player. | Contributions are **arranged automatically** for the lowest possible repeat penalty. There is no need to wait for a partner between actions. You are only penalized for doing much more than everyone else combined: if the others made 3 contributions, you can make 4 before any penalty. |
 | 🟠 | **ACTOPI (BIOS Toggle & Research)** | Off at game start. Seeing who is in each room requires the ACTOPI Protocol NERON project or carrying an iTrackie 2. | Also off at game start, but ACTOPI Protocol is now an **early-game lab research** with no requirements. Completing it turns ACTOPI on and lets the NERON Admin switch it off and on in the BIOS. |
-| 🟠 | **Minimap follows the iTrackie** | The minimap shows where each living crew member really is. | Outside your own room, the minimap shows where each person's **iTrackie** is, even if they dropped it and walked away. A marker gets a red X badge if you can see it is wrong: they are in your room but their iTrackie isn't, or the reverse. With ACTOPI off, an iTrackie left elsewhere by someone in your room keeps its normal marker. |
+| 🟠 | **Public iTrackies** | Only its owner sees an iTrackie, and picking it up or dropping it is private. | Everyone in the room sees a dropped iTrackie, named after its owner ("Chun's iTrackie"), and **anyone can take it**, with public log lines. It only works for its owner: carrying someone else's gives you no channels and no tracking. When someone dies, the iTrackies they carried drop to the floor. |
+| 🟠 | **Minimap follows the iTrackie** | The minimap shows where each living crew member really is. | Outside your own room, the minimap shows where each person's **iTrackie** is, even if they dropped it and walked away or someone else carries it. A marker gets a red X badge if you can see it is wrong: they are in your room but their iTrackie isn't, or the reverse. With ACTOPI off, an iTrackie left elsewhere by someone in your room keeps its normal marker. |
 
 ---
 
@@ -168,13 +169,14 @@ Demoralizer works the same as eMush's Disheartening Contact, with only its Engli
 
 In eMush, Radio Piracy costs 3 AP, breaks the target's iTrackie, and lets the Mush write in their place until the target speaks again. In Mush: Evolved, **nothing breaks and nobody is told**:
 
-- **Cost and limit:** once per day, private. It costs 3 AP at the Communication Center on any other living player anywhere, Mush included, or 2 AP on a living roommate. It never rings Myco-alarms.
-- **Reading:** the Mush reads every channel the target reads. For private channels, that means new messages only, never history.
-- **Posting:** the Mush can post as the target anywhere the target can post. Spoofed messages reach everyone except the target.
+- **Cost and limit:** once per day, private. It costs 3 AP at the Communication Center on any other living player anywhere, Mush included, or 2 AP on a living roommate or on an iTrackie on the floor or in the Mush's own inventory. It never rings Myco-alarms.
+- **On the iTrackie:** the hack sits on one iTrackie and always acts as its owner. It makes no difference whether they carry it, it was stolen or dropped, or the Mush holds it. It still works while the owner is in a coma. After they die, it works in global chat and threads only.
+- **Reading:** the Mush reads every channel the iTrackie's owner reads. For private channels, that means new messages only, never history.
+- **Posting:** the Mush can post as the owner anywhere the owner can post. Spoofed messages reach everyone except the owner.
 - **How it ends:** the hack lasts until one of these happens:
-  - The target runs Factory reset on their iTrackie (1 AP). It never says whether a hack existed, but the Mush is notified the hack was lost.
-  - The Mush hacks someone else or uses Body Transfer.
-  - Either player dies.
+  - Whoever carries that iTrackie runs Factory reset on it (1 AP). It never says whether a hack existed, but the Mush is notified the hack was lost.
+  - The iTrackie is destroyed.
+  - The Mush hacks someone else, or dies.
 
 #### 🔴 Mycelium Spirit (Fairy Ring)
 
@@ -561,7 +563,7 @@ In eMush, only a few projects (such as Magnetic Net) have a BIOS switch. In Mush
 
 | Impact | Feature | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🟡 | **Comms Officer Minigames** | None. | The Comms Officer, or a hacker at the Comms Center, can schedule **one minigame for the next day** for 0 AP. Living crew who aren't mute play it with a working iTrackie they carry, and only the winner earns glory. **Hangman:** the crew guesses the officer's hidden word with 7 wrong letters allowed, for 2 glory. The officer can't win. **Ship naming** (once per game): players submit names anonymously, then cast ranked public votes. The winning name replaces "Daedalus" in the interface, for 1 glory. |
+| 🟡 | **Comms Officer Minigames** | None. | The Comms Officer, or a hacker at the Comms Center, can schedule **one minigame for the next day** for 0 AP. Living crew who aren't mute play it on their own working iTrackie, and only the winner earns glory. **Hangman:** the crew guesses the officer's hidden word with 7 wrong letters allowed, for 2 glory. The officer can't win. **Ship naming** (once per game): players submit names anonymously, then cast ranked public votes. The winning name replaces "Daedalus" in the interface, for 1 glory. |
 | 🔵 | **Room Positions & Focused** | Abstract room presence only. Accessing a terminal grants Focused. | Adds **tile walking and sitting on chairs**, visible to roommates. Opening a terminal physically seats or stands you at it while Focused. |
 | 🔵 | **Rich Chat, Checklists & Channels** | Plain chat with 200-message truncation. | Adds **Markdown, threads and 9 crew-wide feature channels**: Botany, Research, Inventory, Space Battle, Comms, PILGRED, NERON, Astrophysics and Expeditions. Threads sit under global chat, Discord-style. Authors can add task checklists and tick them on any page without rewriting the message. History uses 50-message pages with no truncation. |
 | 🔵 | **Expedition Plan** | U-turn, Traitor and Rebel actions must be used by hand while the expedition is under way. | Holders of U-turn, Traitor or Rebel can **tick sector types in advance** for each skill. When one is the next sector, the skill's action is used automatically if they have the AP. The plan is private, free to set, and kept until changed. |

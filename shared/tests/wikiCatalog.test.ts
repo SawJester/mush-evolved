@@ -64,6 +64,9 @@ const SETUPS: Record<string, Setup> = {
       both(loaded, withCrewmate),
     ]),
   ),
+  "super_talky/radio_piracy_item": (s) => {
+    probeItem(s).owner = s.players[1]!.id;
+  },
   "extinguisher/extinguish": (s, p) => {
     s.fires.push(p.room);
   },

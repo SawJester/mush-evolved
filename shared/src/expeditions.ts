@@ -51,7 +51,7 @@ import { rebelContacted } from "./comms.ts";
 import { contaminate } from "./infection.ts";
 import { addDisease } from "./diseases.ts";
 import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
-import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
+import { isWorking, itemParams, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { grantGlory } from "./glory.ts";
 import { findSpore } from "./mushLedger.ts";
 import { logPrivate, logPublic } from "./log.ts";
@@ -797,7 +797,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
         break;
       }
       const lost = removeItem(state, carried[rollInt(state, carried.length)]!.id);
-      event.item = lost.type;
+      Object.assign(event, itemParams(state, lost));
       // Kleptophobia (owner, 2026-11-26): its holder loses morale.
       const holder = state.players.find((p) => p.id === lost.at.id);
       if (holder) itemLost(state, holder, lost);

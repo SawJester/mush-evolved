@@ -9,8 +9,8 @@ import type { GameState, PlayerState } from "../types.ts";
 export type FactoryResetActionData = { type: "factory_reset"; item: string };
 
 /**
- * Factory reset of your own iTrackie (owner, 2026-11-18, radioPiracy.ts): `factoryReset.cost.ap` (1) AP, anyone with
- * their iTrackie in their inventory. It ends every Radio Piracy hack on it. Private: the resetter always gets the same
+ * Factory reset of an iTrackie you carry, yours or not (owner, 2026-11-18, 2026-12-27, radioPiracy.ts):
+ * `factoryReset.cost.ap` (1) AP. It ends every Radio Piracy hack on that one. Private: the resetter always gets the same
  * line, which never says whether there was a hack; each hacker who lost one gets a private line (`resetHacksOn`).
  */
 export class FactoryResetAction extends Action<FactoryResetActionData> {
@@ -36,8 +36,8 @@ export class FactoryResetAction extends Action<FactoryResetActionData> {
     return carried ? null : "no_such_item";
   }
 
-  override apply(state: GameState, player: PlayerState): void {
-    resetHacksOn(state, player);
+  override apply(state: GameState, player: PlayerState, target: FactoryResetActionData): void {
+    resetHacksOn(state, state.items.find((i) => i.id === target.item)!, player); // checked, so it exists
     recordStat(state, player, "factory_resets");
     logPrivate(state, player.id, "factoryReset");
   }

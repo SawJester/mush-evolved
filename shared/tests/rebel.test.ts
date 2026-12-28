@@ -55,7 +55,7 @@ describe("Rebel", () => {
     let s = pickSkill(ship(), "p0", "rebel");
     const blaster = blasterOf(s, "p0")!;
     const withITrackie = ship();
-    withITrackie.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" } });
+    withITrackie.items.push({ id: "it", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, owner: "p2" });
     const full = chatChannels(withITrackie, player(withITrackie, "p2"));
     expect(full).toContain("global");
     expect(chatChannels(s, player(s, "p0"))).toEqual(full);

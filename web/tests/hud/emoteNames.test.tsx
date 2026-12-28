@@ -30,7 +30,7 @@ describe("emotes in names", () => {
     s.preselection = false;
     for (const p of s.players) {
       p.room = "LABORATORY";
-      s.items.push({ id: `it-itrackie-${p.id}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id } });
+      s.items.push({ id: `it-itrackie-${p.id}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id }, owner: p.id });
     }
     const made = createChannel(s, "p0", ":mush: Ops", ["p1"]);
     if (!made.ok) throw new Error(made.error);

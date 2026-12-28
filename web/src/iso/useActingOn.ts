@@ -6,7 +6,7 @@
 // walking up to what a private, secret or covert action is on would give it away.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ACTIONS, actionItemType, actionTarget, actionVisibility, doorTo, endsAccommodation, type Action, type ItemTypeId, type PlayerView, type RoomId, type Target } from "@mush2/shared";
+import { ACTIONS, actionTarget, actionVisibility, doorTo, endsAccommodation, type Action, type PlayerView, type RoomId, type Target } from "@mush2/shared";
 
 /**
  * A walk request: up to a target, or to the door of a room you're moving to. `n` changes on every
@@ -42,8 +42,6 @@ export function begun(prev: Queue, next: Queue): Action | undefined {
 export function useActingOn(
   you: PlayerView["you"] | undefined,
   statuses?: readonly string[],
-  /** The items you can see, so taking or dropping a private one (your iTrackie) doesn't walk you there for all to see. */
-  items: readonly { readonly id: string; readonly type: ItemTypeId }[] = [],
   /** Watching another room through a camera: what doesn't end that walks you nowhere, then or once it ends (#861). */
   watching = false,
 ): { actingOn: ActingOn | null; sentCount: number; sent: (action: Action) => void; /** Drops the last request, so nothing walks for it any more. */ forget: () => void } {
@@ -57,7 +55,7 @@ export function useActingOn(
     const to = action && doorTo(action);
     const target = to ? { kind: "door" as const, to } : action && actionTarget(action);
     if (!action || !target) return;
-    const visibility = actionVisibility(action.type, statuses ? { statuses } : undefined, actionItemType(items, action));
+    const visibility = actionVisibility(action.type, statuses ? { statuses } : undefined);
     const party = to ? "bring" : you && endsAccommodation(action, you.id, visibility) ? "leave" : "stay";
     const n = ++requests.current;
     setActingOn({ target, n, share: visibility === "public", party, ...(action.type === "access" && { seats: true }) });

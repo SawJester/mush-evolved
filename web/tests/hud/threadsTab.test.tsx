@@ -60,7 +60,7 @@ describe("Threads tab", () => {
     expect(screen.queryByRole("button", { name: "Start a thread" })).toBeNull();
     // The remembered feature stays shut too.
     expect(panel().querySelector(".feature")).toBeNull();
-    expect(within(panel()).getByText(/need an iTrackie/)).toBeTruthy();
+    expect(within(panel()).getByText(/need your iTrackie/)).toBeTruthy();
   });
 
   it("interleaves features with the threads by activity, with when each was last posted in", async () => {

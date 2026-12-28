@@ -108,6 +108,10 @@ describe("general announcements (#393, #581)", () => {
     // Comms Officer without an iTrackie cannot announce from iTrackie.
     expect(announceFrom(without, player(without, "p0"))).toEqual({ itrackie: false, megaphone: false });
     expect(error(postAnnouncement(without, "p0", "hello", "itrackie"))).toBe("cant_announce");
+    // Nor from someone else's (owner, 2026-12-27, #916).
+    const stolen = clone(s);
+    for (const i of stolen.items) if (i.type === ITRACKIE_ITEM) i.at = { kind: "player", id: i.owner === "p2" ? "p0" : "p2" };
+    expect(announceFrom(stolen, player(stolen, "p0")).itrackie).toBe(false);
     // Megaphone carriers (human and Mush) still announce without an iTrackie.
     for (const id of ["p1", "p3"]) {
       expect(announceFrom(without, player(without, id))).toEqual({ itrackie: false, megaphone: true });

@@ -898,7 +898,7 @@ describe("sowHere and setOutPots", () => {
       p.resources.garden = 0;
     });
     game.items = game.items.filter((i) => i.at.kind !== "player" || i.at.id !== id);
-    game.items.push({ id: "test-talky", type: "super_talky", at: { kind: "player", id } });
+    game.items.push({ id: "test-talky", type: "super_talky", at: { kind: "player", id }, owner: id });
     game.items.push({ id: "gt-1", type: "tree_pot", at: { kind: "player", id } }, { id: "gt-2", type: "tree_pot", at: { kind: "player", id } });
     game.items.push({ id: "test-banana", type: "fruit_banana", at: { kind: "room", id: garden } });
     for (const pot of game.items) if (pot.plant) pot.plant.thirst = 1;

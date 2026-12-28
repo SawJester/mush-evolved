@@ -10,8 +10,7 @@ import { initNpc, newNpcState } from "./npcs.ts";
 import { catArrival } from "./schrodinger.ts";
 import { newLostAnalysis, rollAtSelection } from "./lostAnalysis.ts";
 import { newTheList, recordSelection } from "./theList.ts";
-import { ITEM_TYPES } from "./itemTypes.ts";
-import type { ItemTypeId } from "./itemIds.ts";
+import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { newItemId } from "./items.ts";
 import { startCharges } from "./charges.ts";
 import { grantDailyPoints } from "./modifiers.ts";
@@ -283,7 +282,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
 
 /** What a player carries when they wake up, not yet given ids. */
 export function startInventory(config: DeepReadonly<GameConfig>, id: PlayerId): Omit<ItemState, "id">[] {
-  return config.startInventory.map((type) => ({ type, at: { kind: "player", id }, ...(ITEM_TYPES[type]?.private && { privateTo: id }) }));
+  return config.startInventory.map((type) => ({ type, at: { kind: "player", id }, ...(type === ITRACKIE_ITEM && { owner: id }) }));
 }
 
 function resolveStartItems(

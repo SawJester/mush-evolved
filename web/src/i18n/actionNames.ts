@@ -127,6 +127,7 @@ export const ACTION_NAME_KEYS = {
   delog: "actions.delog",
   radio_piracy: "actions.radioPiracy",
   radio_piracy_room: "actions.radioPiracy",
+  radio_piracy_item: "actions.radioPiracy",
   factory_reset: "actions.factoryReset",
   become_normal: "actions.becomeNormal",
   accommodate: "actions.accommodate",

@@ -10,7 +10,7 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { activeHack, placeHack, readableFrom, spoofChat } from "../src/radioPiracy.ts";
 import { chatPageSource, chatPageView, createGame, viewFor } from "../src/rules.ts";
 import type { ChatMessage, GameState } from "../src/types.ts";
-import { makeSeats, must, nextCycle, player, testConfig } from "./support.ts";
+import { iTrackieOf, makeSeats, must, nextCycle, player, testConfig } from "./support.ts";
 
 const LAB = "LABORATORY";
 const REFECTORY = "REFECTORY";
@@ -229,7 +229,7 @@ describe("room chat", () => {
   it("is immune to Radio Piracy (cannot be tapped or spoofed)", () => {
     let s = ship([ITRACKIE_ITEM]);
     player(s, "p0").mushSkills.push("radio_piracy");
-    placeHack(s, player(s, "p0"), "p2");
+    placeHack(s, player(s, "p0"), iTrackieOf(s, "p2"));
     const refCh = roomChannel(REFECTORY);
 
     const hack = activeHack(s, player(s, "p0"));

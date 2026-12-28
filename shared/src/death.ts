@@ -5,13 +5,12 @@
 // leave someone alive at 0 HP (a test enforces it).
 
 import { grantGlory, grantGlorySplit } from "./glory.ts";
-import { endHacksOnDeath } from "./radioPiracy.ts";
 import { endAccommodationOnDeath } from "./accommodation.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { shipInvincible } from "./cheats.ts";
 import type { CharacterId } from "./characters.ts";
 import { neronAnnounce, removeFromChannel, pushChat, roomChannel } from "./chat.ts";
-import { CORPSE_ITEM, FORGOTTEN_SOUL_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
+import { CORPSE_ITEM, FORGOTTEN_SOUL_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, seesLine, withoutActor } from "./log.ts";
 import { damageTaken } from "./modifiers.ts";
@@ -182,10 +181,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   delete player.boardedIcarus; // the body lies in the Icarus Bay (#469)
   delete player.statusCycles.coma;
 
-  // The iTrackie is destroyed, and so is any private item of theirs lying anywhere (nobody else could ever see it);
-  // everything else drops into the room, then the body.
+  // What they carry drops into the room, iTrackies included (owner, 2026-12-27, #916), then the body.
   const mine = { kind: "player", id: player.id } as const;
-  state.items = state.items.filter((i) => !((sameContainer(i.at, mine) && i.type === ITRACKIE_ITEM) || i.privateTo === player.id));
   for (const item of state.items) if (sameContainer(item.at, mine)) item.at = { kind: "room", id: player.room };
   const traded = cause === "traded";
   const quarantined = cause === "quarantined";
@@ -212,7 +209,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   for (const other of state.players) if (other.protectedBy === player.id) delete other.protectedBy;
   delete player.hackedEquipment;
   stopWatching(player);
-  endHacksOnDeath(state, player); // Radio Piracy: theirs and any on them end (owner, 2026-11-18)
+  delete player.radioHack; // their own Radio Piracy hack ends; one on an iTrackie they carried stays on it (owner, 2026-12-27)
 
   for (const channel of state.channels.filter((c) => c.members.includes(player.id))) {
     if (removeFromChannel(state, channel.id, player.id)) systemMessage(state, channel.id, "leftThisWorld", { name: player.character });

@@ -1,0 +1,28 @@
+---
+// A ship title's page (#904), generated at build time from `shared` for every language: what the title does in the game's
+// words, a link to the overview (how titles are handed out), its own sections (components/CommanderTitle.astro), then any
+// hand-written prose (src/content/prose/<lang>/titles/<id>.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, WIKI_TITLE_PAGES, wikiTitlesUrl, type WikiTitleId } from "@mush2/shared";
+import "../../../styles/generated.css";
+import CommanderTitle from "../../../components/CommanderTitle.astro";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { gameText, npcLink, titleEffect, titleName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => WIKI_TITLE_PAGES.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: WikiTitleId };
+const Sections = { commander: CommanderTitle }[id];
+const overview = npcLink(wikiTitlesUrl(lang), gameText(lang, "titles.label")!);
+const seeOverview = Astro.locals.t("wiki.title.seeOverview" as never, { page: overview, interpolation: { escapeValue: false } } as never) as string;
+---
+
+<StarlightPage frontmatter={{ title: titleName(lang, id), tableOfContents: false }}>
+  <p>{titleEffect(lang, id)}</p>
+  <p><NpcText text={seeOverview} lang={lang} /></p>
+  <Sections lang={lang} />
+  <Prose lang={lang} section="titles" id={id} />
+</StarlightPage>

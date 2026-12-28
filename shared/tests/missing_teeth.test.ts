@@ -12,7 +12,7 @@ const config = noCharacterModifiers(testConfig());
 function ship(): GameState {
   const s = createGame(makeSeats(3), config, 1);
   s.items = s.items.filter((i) => i.type !== ITRACKIE_ITEM);
-  for (const id of ["p0", "p1"]) s.items.push({ id: `it-${id}`, type: ITRACKIE_ITEM, at: { kind: "player", id } });
+  for (const id of ["p0", "p1"]) s.items.push({ id: `it-${id}`, type: ITRACKIE_ITEM, at: { kind: "player", id }, owner: id });
   return s;
 }
 

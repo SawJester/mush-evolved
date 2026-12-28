@@ -136,19 +136,20 @@ export function mentionsEveryone(text: string): boolean {
 }
 
 /**
- * Whether a message from `sender` in `channel` uses the body's one `@everyone` for the cycle (#639): a living sender, a
- * channel it works in, and the word in the text. A dead sender's `@everyone` is just text.
+ * Whether a message from `sender` in `channel` uses the body's one `@everyone` for the cycle (#639): a
+ * channel it works in, and the word in the text. The dead post only in the Graveyard, where it is just text; a Radio
+ * Piracy "Post as" a dead owner works as if they lived, so it never shows that they are dead.
  */
-export function usesEveryone(sender: Readonly<Pick<PlayerState, "alive">>, channel: ChannelId, text: string): boolean {
-  return sender.alive && everyoneChannel(channel) && mentionsEveryone(text);
+export function usesEveryone(channel: ChannelId, text: string): boolean {
+  return everyoneChannel(channel) && mentionsEveryone(text);
 }
 
 /**
  * `everyone_used` when this message would be the body's second `@everyone` this cycle (one per cycle across every
  * channel, counted on the body so a Radio Piracy "Post as" uses the target's), else null. The server refuses it.
  */
-export function everyoneRefusal(cycle: number, sender: Readonly<Pick<PlayerState, "alive" | "everyoneCycle">>, channel: ChannelId, text: string): "everyone_used" | null {
-  return sender.everyoneCycle === cycle && usesEveryone(sender, channel, text) ? "everyone_used" : null;
+export function everyoneRefusal(cycle: number, sender: Readonly<Pick<PlayerState, "everyoneCycle">>, channel: ChannelId, text: string): "everyone_used" | null {
+  return sender.everyoneCycle === cycle && usesEveryone(channel, text) ? "everyone_used" : null;
 }
 
 /** Whether `text` mentions `@username` (case-insensitive), skipping inline code and fenced code blocks (#637). */

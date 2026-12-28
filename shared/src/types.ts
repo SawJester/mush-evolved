@@ -125,11 +125,6 @@ export interface ItemState {
   sporedBy?: PlayerId[];
   /** For an item hidden in its room (actions/hide.ts): who hid it. Only they can see or use it, until someone searches the room. */
   hiddenBy?: PlayerId;
-  /**
-   * For a private item (`ItemType.private`, the iTrackie): the body it belongs to (a player id, which stays with the
-   * body in a Transfer). Only they see it or touch it, wherever it lies; to everyone else it isn't there. Never sent.
-   */
-  privateTo?: PlayerId;
   /** For a body or support drone on a floor: its cell there (spot.ts `settleSpots`). Shown to whoever sees the item there (`ItemView.cell`). */
   spot?: FloorSpot;
   /** For a hydropot with something growing in it (botany.ts). An empty pot has none. */
@@ -146,7 +141,7 @@ export interface ItemState {
   drone?: DroneState;
   /** For a document (`DOCUMENT_ITEM`, lostAnalysis.ts) or a post-it (`POST_IT_ITEM`): what is printed or written on it. Public to whoever can see the item. */
   document?: DocumentState;
-  /** For a friendly NPC (drone, Schrödinger), planted pot, or customized blaster: the body that owns it. Public to whoever can see the item. */
+  /** For a friendly NPC (drone, Schrödinger), planted pot, customized blaster or iTrackie (which is named after them, #916): the body that owns it. Public to whoever can see the item. */
   owner?: PlayerId;
   /** Custom name given by the item's owner (`rename.ts`). Public to whoever can see the item. */
   customName?: string;

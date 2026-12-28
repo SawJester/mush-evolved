@@ -50,7 +50,7 @@ function makeChannelShip(): { state: GameState; channel: PrivateChannelId } {
   for (const p of s.players) {
     p.room = "LABORATORY";
     if (!s.items.some((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === p.id)) {
-      s.items.push({ id: `it-itrackie-${p.id}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id } });
+      s.items.push({ id: `it-itrackie-${p.id}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id }, owner: p.id });
     }
   }
   const withChannel = must(createChannel(s, "p0", "Ops", ["p1", "p2"]));

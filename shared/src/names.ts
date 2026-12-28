@@ -3,6 +3,7 @@
 // into its i18next catalogs (web/src/i18n/index.ts), so there is one copy. Pure lookups: an unknown id names itself.
 
 import { BLUEPRINTS } from "./blueprints.ts";
+import { characterGivenName } from "./characters.ts";
 import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, hybridParents } from "./itemIds.ts";
 import { isLostPlace, isSpacePlace } from "./patrol.ts";
 import en from "./locales/names.en.json";
@@ -31,8 +32,9 @@ export const skillName = (language: LobbyLanguage, id: string): string =>
   (NAME_CATALOGS[language].skills.names as Record<string, string | undefined>)[id] ?? id;
 
 /** An item as a view has it: a blueprint is named for what it builds, a skill book for its skill. */
-export function itemName(language: LobbyLanguage, item: Pick<ItemView, "type" | "builds" | "teaches">): string {
+export function itemName(language: LobbyLanguage, item: Pick<ItemView, "type" | "builds" | "teaches" | "ownerCharacter">): string {
   const items = NAME_CATALOGS[language].items;
+  if (item.ownerCharacter !== undefined) return items.itrackieOf.replace("{{name}}", characterGivenName(item.ownerCharacter));
   if (item.teaches !== undefined) return items.bookOf.replace("{{skill}}", skillName(language, item.teaches));
   if (item.builds !== undefined) {
     const makes = BLUEPRINTS[item.builds]?.makes;
