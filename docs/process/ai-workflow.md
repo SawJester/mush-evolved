@@ -10493,3 +10493,9 @@ A review found that when the visible range began inside a group of key moments, 
 - **What changed:** "Connecting…" and "Something went wrong on this page." share `SystemPanel`: one fixed size, centred in the window, in the pop-up box's art. The art moved from `.confirm-popup` to `.pop-box`, which `PopPanel` uses too.
 - **What worked:** measuring both states in Chromium and Firefox from a throwaway script. It showed the button's default margin putting the error 2px off centre.
 - **Needed correction:** the script first caught the crash page during its one automatic reload, so it had to mark that reload as already done.
+
+## 2026-12-28: Slow tests left out of `verify`
+
+- **What changed:** six slow test files (about 50s of test time, spread over the workers) run only in CI and `npm run verify -- --full`. The list is `DEFERRED_TO_CI` in `tools/src/dev/slowTests.ts`.
+- **What worked:** Vitest's own `results.json` and earlier sessions' transcripts gave every file's time, so nothing had to be rerun to find them.
+- **Watch out:** `web` is about half of the test step, spread over 196 files, so moving single files doesn't help it.

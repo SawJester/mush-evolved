@@ -15,7 +15,8 @@
 //
 // Results are cached per worktree (`verifyCache.ts`): when non-test inputs are
 // unchanged since the last run, only previously failed, modified, or new test
-// files run. Pass `--full` to bypass the cache. The cache is saved after each
+// files run. Pass `--full` to bypass the cache and also run the slow files left to
+// CI (`DEFERRED_TO_CI` in `slowTests.ts`). The cache is saved after each
 // workspace, so a run that dies partway keeps the workspaces it finished.
 //
 // The number of test workers is limited by free memory (`testWorkers.ts`); set
@@ -37,7 +38,7 @@ import { availableParallelism, freemem, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { acquireLock } from "./runLock.ts";
 import { startRunLog, verifyResult } from "./runLog.ts";
-import { slowLines, type VitestReport } from "./slowTests.ts";
+import { DEFERRED_TO_CI, slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
 import { SHARED_MODULES_WORKER_BYTES, testWorkers, WORKER_BYTES } from "./testWorkers.ts";
 import {
@@ -155,7 +156,10 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
 
       const reportPath = join(dir, `${ws}.json`);
       const wsFiles = plan.mode === "incremental" ? plan.files.map((f) => f.slice(ws.length + 1)) : [];
-      const run = npmTest(["-w", ws, "--", ...wsFiles, ...(WORKSPACE_FLAGS[ws] ?? []), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`], WORKSPACE_FLAGS[ws] ? SHARED_MODULES_WORKER_BYTES : WORKER_BYTES);
+      // An incremental plan never names a deferred file; a full one has to exclude them.
+      const deferred = plan.mode === "full" && !forceFull ? Object.keys(DEFERRED_TO_CI).filter((f) => f.startsWith(`${ws}/`)) : [];
+      const excludes = deferred.flatMap((f) => ["--exclude", f.slice(ws.length + 1)]);
+      const run = npmTest(["-w", ws, "--", ...wsFiles, ...excludes, ...(WORKSPACE_FLAGS[ws] ?? []), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`], WORKSPACE_FLAGS[ws] ? SHARED_MODULES_WORKER_BYTES : WORKER_BYTES);
       const report = readReport(reportPath);
       if (run.ok) {
         const merged = mergeWorkspaceResult(ws, snapshot, cache.workspaces[ws], plan, report, ROOT);
@@ -187,7 +191,9 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
         ? `${ranSummary} (${cachedFiles} cached)`
         : `up to date (${cachedFiles} cached)`
       : ranSummary;
-    return { ok, output: passedOutput, summary, after: slowLines(reports, ROOT) };
+    const after = slowLines(reports, ROOT);
+    if (!webOnly && !forceFull) after.push(`note  ${Object.keys(DEFERRED_TO_CI).length} slow test files left to CI (npm run verify -- --full runs them)`);
+    return { ok, output: passedOutput, summary, after };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
