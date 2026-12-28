@@ -253,7 +253,10 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
       contamination: full.contamination[p.id] ?? 0,
     };
   }
-  const members = new Map<ChannelId, PlayerId[]>(full.channels.map((c) => [c.id, c.members]));
+  const members = new Map<ChannelId, PlayerId[]>(
+    // The dead read no private channel, though they stay a member until their death is known (#465).
+    full.channels.map((c) => [c.id, c.members.filter((m) => full.players.some((p) => p.id === m && p.alive))]),
+  );
   members.set(
     MUSH_CHANNEL,
     full.players.filter((p) => p.role === "mush").map((p) => p.id),

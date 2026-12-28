@@ -159,7 +159,7 @@ export interface OtherPlayerView {
   /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
   unclaimed?: true;
   /**
-   * Living, with no free private-channel slot (their own limit, after modifiers), so they can't be invited (#515).
+   * Living (as far as you know, #465), with no free private-channel slot (their own limit, after modifiers), so they can't be invited (#515).
    * Public to everyone, wherever they are; never how many channels they are in or which.
    */
   channelsFull?: true;

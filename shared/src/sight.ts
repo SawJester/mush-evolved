@@ -12,6 +12,7 @@ import { fairyRingIn } from "./fairyRings.ts";
 import { isOnFire } from "./fire.ts";
 import { CORPSE_ITEM } from "./itemIds.ts";
 import { iTrackieRoom, itemsIn } from "./items.ts";
+import { seemsAlive } from "./helpers.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
 import { activitySeen, isDefaced, moveLineFor } from "./log.ts";
 import { isLostPlace, isSpacePlace } from "./patrol.ts";
@@ -130,9 +131,9 @@ export function placePeople(
   return { rooms, unidentified, invalidMarkers };
 }
 
-/** Who `id` is currently protecting (Bodyguard), if anyone living. */
+/** Who `id` is currently protecting (Bodyguard), if anyone not known to be dead (#465). */
 export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId | undefined {
-  return state.players.find((p) => p.alive && p.protectedBy === id)?.id;
+  return state.players.find((p) => seemsAlive(p) && p.protectedBy === id)?.id;
 }
 
 /** One crewmate as seen through `sight`. Lists fields explicitly; never spreads `PlayerState`. */
@@ -164,7 +165,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
     // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
     ...(o.unclaimed ? { unclaimed: true as const } : {}),
     // Who has no free channel slot is public to everyone, never how many channels (#515, owner 2026-11-27).
-    ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
+    ...(alive && channelsFull(state, o) ? { channelsFull: true as const } : {}),
     ready,
     // Public statuses are what you can see on someone standing in your room; nobody else's.
     // A Mush also sees their curses there (owner, 2026-11-22).

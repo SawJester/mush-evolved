@@ -8,7 +8,7 @@
 // plans in step with deaths, channel exits, completions and the day tick. Nothing here locks AP or MP.
 
 import { chatChannels, privateChannelId } from "./chat.ts";
-import { clone, cloneState, dayOf, fail, findPlayer, isRecord, type ActionResult } from "./helpers.ts";
+import { clone, cloneState, dayOf, fail, findPlayer, isRecord, seemsAlive, type ActionResult } from "./helpers.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { isPilgredRepaired } from "./pilgred.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "./projects.ts";
@@ -26,8 +26,9 @@ export const findPlan = (state: Readonly<GameState>, id: string): Plan | undefin
 /** A task slot's target, for the tasks aimed at a person. */
 export const taskTarget = (task: PlanTask): PlayerId | undefined => ("target" in task ? task.target : undefined);
 
+/** A member not known to be dead: refusing an unknown-dead one would give the death away (#465). */
 const isLivingMember = (state: Readonly<GameState>, channel: Readonly<PrivateChannel>, id: PlayerId): boolean =>
-  channel.members.includes(id) && !!findPlayer(state, id)?.alive;
+  channel.members.includes(id) && seemsAlive(findPlayer(state, id));
 
 /** Whether what a task promises is already finished, from public data only (completions are announced). */
 function taskFinished(state: Readonly<GameState>, task: PlanTask): boolean {
@@ -49,7 +50,7 @@ function taskRefusal(state: Readonly<GameState>, task: PlanTask): string | null 
     case "heal":
     case "comfort":
     case "stt":
-      return findPlayer(state, task.target)?.alive ? null : "plan_task_invalid";
+      return seemsAlive(findPlayer(state, task.target)) ? null : "plan_task_invalid";
     case "bring":
       return Object.hasOwn(ITEM_TYPES, task.itemType) ? null : "plan_task_invalid";
     case "fiery_speech":
@@ -148,7 +149,7 @@ export function finishPlan(state: GameState, plan: Plan, status: Exclude<PlanSta
 }
 
 /**
- * `playerId` is leaving `channelId` (or dying, which goes through here): their claims on its open plan are withdrawn
+ * `playerId` is leaving `channelId` (or their death became known, which goes through here): their claims on its open plan are withdrawn
  * and reservations for them lapse (owner, 2026-10-31). If they created it, its open plan is cancelled and the channel
  * can never have a plan again. Called before they are taken out. Mutates a state the caller already cloned.
  */
@@ -171,10 +172,10 @@ export function dropChannelPlans(state: GameState, channelId: PrivateChannelId):
 }
 
 /**
- * Strikes out task slots that can no longer be kept: a target who died, in any plan still on a card (owner,
+ * Strikes out task slots that can no longer be kept: a target known to be dead (#465), in any plan still on a card (owner,
  * 2026-10-30), and, while the plan is open, a research, project or PILGRED someone finished (owner, 2026-10-31). A
  * slot already ticked Done is never struck (owner, 2026-10-31). Run
- * after every action, at every cycle and on every death. Mutates a state the caller already cloned.
+ * after every action, at every cycle and when a death becomes known. Mutates a state the caller already cloned.
  */
 export function strikeSlots(state: GameState): void {
   for (const plan of state.plans) {
@@ -182,7 +183,7 @@ export function strikeSlots(state: GameState): void {
     for (const slot of plan.slots) {
       if (slot.kind !== "task" || slot.struck || slot.done) continue;
       const target = taskTarget(slot.task);
-      if (target !== undefined && !findPlayer(state, target)?.alive) slot.struck = "target_died";
+      if (target !== undefined && !seemsAlive(findPlayer(state, target))) slot.struck = "target_died";
       else if (plan.status === "open" && taskFinished(state, slot.task)) slot.struck = "already_done";
     }
   }

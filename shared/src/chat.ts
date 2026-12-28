@@ -10,7 +10,7 @@ import { carriesWorkingITrackie, itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
 import { shipsInFlight } from "./patrol.ts";
-import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
+import { cloneState, fail, dayOf, findPlayer, seemsAlive, type ActionResult } from "./helpers.ts";
 import { everyoneRefusal, MAX_MENTIONS, mentionsIn, playerUsernames, usesEveryone } from "./mentions.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
@@ -295,7 +295,7 @@ export function countInRanges(ranges: readonly SeqRange[] | undefined, from: num
  * Channels a player may read. The living read what they can post to, plus the Announcements channel wherever they
  * read global chat (#581); the dead read global chat, Announcements and the feature threads without an iTrackie, their
  * death room's chat frozen at death (#605, owner 2026-12-05), and a dead Mush also the Mush channel. Private channels
- * are gone: dying leaves them. Once the game has ended, read-only (`chatChannels` is empty), the living read what they
+ * are never theirs, though they stay a member until their death is known (#465). Once the game has ended, read-only (`chatChannels` is empty), the living read what they
  * could post to with an iTrackie and the dead keep their set (owner, 2026-12-19).
  */
 export function readChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
@@ -510,7 +510,8 @@ export function createThread(state: GameState, playerId: PlayerId, rawName: stri
 // Membership is the only access control (confirmed 2026-10-13): anyone in a
 // channel may invite anyone, from any room, and new members see the history.
 // Creating one and reading and posting need an iTrackie (chatChannels). Joining is
-// immediate, with no accept step. Dying takes you out of every channel (death.ts). Errors are codes, not sentences (i18n rule 4).
+// immediate, with no accept step. The dead read and
+// do nothing in them, but stay members, and can be invited, until their death is known (death.ts, #465). Errors are codes, not sentences (i18n rule 4).
 
 /** A known emote counts as one character (`nameLength`, #526). */
 export const MAX_CHANNEL_NAME_LENGTH = 24;
@@ -520,11 +521,11 @@ function channelCount(state: GameState, playerId: PlayerId): number {
 }
 
 /**
- * A living player with no free channel slot (their own limit, after modifiers), so no invite can add them. Public to
+ * A player not known to be dead (#465) with no free channel slot (their own limit, after modifiers), so no invite can add them. Public to
  * everyone as `channelsFull` (#515, owner 2026-11-27): it tells others someone is full, never how many channels or which.
  */
 export function channelsFull(state: GameState, player: PlayerState): boolean {
-  return player.alive && channelCount(state, player.id) >= channelLimit(state, player);
+  return seemsAlive(player) && channelCount(state, player.id) >= channelLimit(state, player);
 }
 
 /**
@@ -562,7 +563,7 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
 }
 
 /**
- * Any member can invite any living player. Every failure on the invitee's side
+ * Any member can invite any player not known to be dead: an unknown-dead one really joins (owner, 2026-12-06, #465). Every failure on the invitee's side
  * gets the same error; whether someone is full is public anyway (`channelsFull`
  * in the view, #515), how many channels they are in is not.
  */
@@ -584,17 +585,17 @@ function join(state: GameState, channel: GameState["channels"][number], playerId
   pushChat(state, channel.id, { from: null, isBot: false, text: "", system: { key: "channelJoined", params: { name: character } } });
 }
 
-/** Whether a living player outside the channel has a free channel slot. */
+/** Whether a player not known to be dead (#465), outside the channel, has a free channel slot. */
 function canJoin(state: GameState, members: readonly PlayerId[], inviteeId: PlayerId): boolean {
   const invitee = findPlayer(state, inviteeId);
-  return !!invitee && invitee.alive && !members.includes(inviteeId) && channelCount(state, inviteeId) < channelLimit(state, invitee);
+  return !!invitee && seemsAlive(invitee) && !members.includes(inviteeId) && channelCount(state, inviteeId) < channelLimit(state, invitee);
 }
 
 /** The last member to leave deletes the channel and its messages; otherwise the rest see "X left the discussion". */
 export function leaveChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId): ActionResult {
   const p = findPlayer(state, playerId);
   const channel = state.channels.find((c) => c.id === channelId);
-  if (!p || isComatose(p) || !channel?.members.includes(playerId)) return fail("channel_forbidden");
+  if (!p?.alive || isComatose(p) || !channel?.members.includes(playerId)) return fail("channel_forbidden");
   const next = cloneState(state);
   if (removeFromChannel(next, channelId, playerId)) {
     pushChat(next, channelId, { from: null, isBot: false, text: "", system: { key: "channelLeft", params: { name: p.character } } });

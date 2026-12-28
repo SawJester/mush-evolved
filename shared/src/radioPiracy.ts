@@ -4,8 +4,8 @@
 // on one lying there or in their own inventory (radio_piracy_item.ts). It sits on that item and always acts as the
 // item's owner, wherever it is and whoever carries it, the hacker included, and after the owner's death too (owner,
 // 2026-12-27, #916). The hacker reads the owner's channels, private ones included, from the hack on, and can post as
-// them in each. A dead owner has left their private channels, so only global chat and the threads remain, until #465
-// keeps them in. A spoof reaches everyone in the channel but the owner: it goes into their `unheard` like a message a
+// them in each. An owner whose death is known has left their private channels, so only global chat and the threads remain
+// (#465). A spoof reaches everyone in the channel but the owner: it goes into their `unheard` like a message a
 // deaf player missed, so their view never carries it and it is never unread. Nobody is told. Broken or adrift in space,
 // the iTrackie gives nothing, but the hack lasts. It ends on that iTrackie's factory reset (actions/factory_reset.ts) or
 // destruction, the hacker's next hack, or the hacker's death.

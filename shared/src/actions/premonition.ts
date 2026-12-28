@@ -1,6 +1,7 @@
 import { Action, isString } from "./action.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { revealHistory } from "../history.ts";
+import { takesForLiving } from "../helpers.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import { addStack, stacksOf } from "../statuses.ts";
@@ -22,7 +23,7 @@ export function premonitionCost(state: Readonly<GameState>, player: Readonly<Pla
 /**
  * The Premonition skill's action (`premonition`; owner, 2026-11-13; eMushpedia Pressentiment): costs `premonitionCost`
  * (1 morale, +1 per Terrible visions stack) and no AP, and shows you one living crewmate's most recent action, wherever they are (history.ts: the
- * action's name only, newest first, or "nothing" if they have done none). No daily limit. It needs the morale to pay, so
+ * action's name only, newest first, or "nothing" if they have done none). Someone whose death you don't know of is offered and works the same (#465). No daily limit. It needs the morale to pay, so
  * it is refused at 0. Unlogged (the wiki): no public line, and it isn't kept in your own action history, so a Torturer
  * or Confident can't reveal that you used it.
  *
@@ -40,13 +41,13 @@ export class PremonitionAction extends Action<PremonitionActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): PremonitionActionData[] {
     if (!hasSkill(player, "premonition") || player.morale < premonitionCost(state, player)) return [];
-    return state.players.filter((o) => o.alive && o.id !== player.id).map((o) => ({ type: "premonition", subject: o.id }));
+    return state.players.filter((o) => o.id !== player.id && takesForLiving(player, o)).map((o) => ({ type: "premonition", subject: o.id }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: PremonitionActionData): string | null {
     if (!hasSkill(player, "premonition")) return "no_skill";
     if (player.morale < premonitionCost(state, player)) return "no_morale";
-    return state.players.some((o) => o.alive && o.id !== player.id && o.id === target.subject) ? null : "cant_see";
+    return state.players.some((o) => o.id !== player.id && o.id === target.subject && takesForLiving(player, o)) ? null : "cant_see";
   }
 
   override apply(state: GameState, player: PlayerState, target: PremonitionActionData): void {

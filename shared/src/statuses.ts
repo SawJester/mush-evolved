@@ -4,6 +4,7 @@
 // everyone in the room; private ones appear only in your own view.
 // Names and icons live in the client (i18n keys `status.<id>`).
 
+import { seemsAlive } from "./helpers.ts";
 import { CURSE_IDS, isCurseId } from "./curses.ts";
 import { EXPO_PLAN_STATUS_IDS, expoPlanStatuses } from "./expoPlan.ts";
 import { inactivityOf } from "./inactivity.ts";
@@ -269,7 +270,7 @@ export function isPacifist(p: Readonly<PlayerState>): boolean {
 /** Every status the player has, stored and derived. */
 export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | "players">>, p: Readonly<PlayerState>): string[] {
   const inactivity = inactivityOf(p);
-  const protecting = p.alive && state.players.some((o) => o.alive && o.protectedBy === p.id);
+  const protecting = p.alive && state.players.some((o) => seemsAlive(o) && o.protectedBy === p.id);
   return [
     ...p.statuses,
     ...(isFullBelly(state, p) ? ["full_belly"] : []),
@@ -284,7 +285,7 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(p.modifiers.includes("mankind_only_hope") ? ["mankind_only_hope"] : []),
     ...(p.modifiers.includes("wheelchair") ? ["wheelchair"] : []),
     ...(p.pushedBy !== undefined ? ["accommodated"] : []),
-    ...(p.outcastBy !== undefined ? ["outcast"] : []),
+    ...(p.alive && p.outcastBy !== undefined ? ["outcast"] : []),
     ...(protecting ? ["protecting"] : []),
     ...(p.alive && p.protectedBy !== undefined ? ["protected"] : []),
     ...(p.unclaimed ? ["unclaimed"] : []),

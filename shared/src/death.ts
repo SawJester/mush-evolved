@@ -192,31 +192,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   if (!traded) spawnInRoom(state, player.room, CORPSE_ITEM, 1, { of: player.id, ...(lies && { spot: lies }) });
   if (quarantined) spawnInRoom(state, player.room, FORGOTTEN_SOUL_ITEM, 1);
 
-  // Bonds and contamination are void. The dead player's plan claims go with their channels (removeFromChannel, below).
-  for (const links of [state.bonds, state.flirts]) {
-    delete links[player.id];
-    for (const [id, partners] of Object.entries(links)) links[id] = partners.filter((b) => b !== player.id);
-  }
   delete state.contamination[player.id];
   endAccommodationOnDeath(state, player);
-  delete player.outcastBy;
-  for (const other of state.players) {
-    if (other.outcastBy !== player.id) continue;
-    delete other.outcastBy;
-    logPrivate(state, other.id, "outcastEndedDeath");
-  }
-  delete player.protectedBy;
-  for (const other of state.players) if (other.protectedBy === player.id) delete other.protectedBy;
   delete player.hackedEquipment;
   stopWatching(player);
   delete player.radioHack; // their own Radio Piracy hack ends; one on an iTrackie they carried stays on it (owner, 2026-12-27)
-
-  for (const channel of state.channels.filter((c) => c.members.includes(player.id))) {
-    if (removeFromChannel(state, channel.id, player.id)) systemMessage(state, channel.id, "leftThisWorld", { name: player.character });
-  }
-
-  // Task slots aimed at them are struck out on every card (plans.ts).
-  strikeSlots(state);
 
   // The room always gets a line, without the role; NERON's crew-wide announcement (`deathBecameKnown`) reveals it.
   // Both give the cause, never the killer (#177).
@@ -242,7 +222,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // Owner, 2026-11-25: a human's death costs its witnesses and killer sanity (sanity.ts); someone killing themselves isn't their own killer.
   if (!spared && cause !== "daedalus_destroyed" && player.role === "human") humanDeathWitnessed(state, player, killer?.id === player.id ? undefined : killer);
   deathGlory(state, player, killer);
-  // What the crew learns, and what it costs them, waits until the death is known (#464).
+  // What the crew learns, and what it costs them, waits until the death is known (#464), and so do their ties to the
+  // living (`endTies`, #465).
   player.deathUnknown = true;
   if (deathAnnounced(state, player, cause)) deathBecameKnown(state, player);
   refreshTitles(state);
@@ -253,13 +234,14 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
 
 /**
  * `player`'s death becomes known to the crew (#464): NERON announces it as it happens, someone reports the body
- * (`report_body`, #643), or the BIOS turns death announcements back on (`announceUnknownDeaths`). NERON posts its line, whoever is alive now pays the crew-wide morale
- * and sanity, and the glory sealed for this death is released. Does nothing if it is already known. Mutates a state the
+ * (`report_body`, #643), or the BIOS turns death announcements back on (`announceUnknownDeaths`). Their ties to the living
+ * end (`endTies`), NERON posts its line, whoever is alive now pays the crew-wide morale and sanity, and the glory sealed for this death is released. Does nothing if it is already known. Mutates a state the
  * caller already cloned.
  */
 export function deathBecameKnown(state: GameState, player: PlayerState): void {
   if (!player.deathUnknown) return;
   delete player.deathUnknown;
+  endTies(state, player);
   const cause = player.deathCause;
   const mush = player.role === "mush";
   // Each line gives the role and the cause, never the killer (#177). A trade and a quarantine have their own.
@@ -283,6 +265,30 @@ export function deathBecameKnown(state: GameState, player: PlayerState): void {
     if (cause !== "daedalus_destroyed" && !mush) humanDeathKnown(state);
   }
   unsealDeathGlory(state, player);
+}
+
+/**
+ * Ends what ties a dead player to others, all of which would show someone that they died, so it waits until the death is
+ * known (owner, 2026-12-06 and 2026-12-28, #465): bonds and flirts, curses and protection both ways, private channels
+ * with the plan claims in them, and the task slots aimed at them. Mutates a state the caller already cloned.
+ */
+function endTies(state: GameState, player: PlayerState): void {
+  for (const links of [state.bonds, state.flirts]) {
+    delete links[player.id];
+    for (const [id, partners] of Object.entries(links)) links[id] = partners.filter((b) => b !== player.id);
+  }
+  delete player.outcastBy;
+  delete player.protectedBy;
+  for (const other of state.players) {
+    if (other.protectedBy === player.id) delete other.protectedBy;
+    if (other.outcastBy !== player.id) continue;
+    delete other.outcastBy;
+    if (other.alive) logPrivate(state, other.id, "outcastEndedDeath");
+  }
+  for (const channel of state.channels.filter((c) => c.members.includes(player.id))) {
+    if (removeFromChannel(state, channel.id, player.id)) systemMessage(state, channel.id, "leftThisWorld", { name: player.character });
+  }
+  strikeSlots(state);
 }
 
 /**

@@ -10522,3 +10522,10 @@ The owner reported that alpha Mush's hunger countdown jumped back to 24 at Mush 
 ## 2026-12-28: Hunger stays with the body everywhere
 
 Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hunger with the body everywhere, so conversion, Transfer and the serum no longer reset it either. This replaces the 2026-10-24 Transfer decision that the old Mush body is not immediately hungry. The dev-only `makeHuman` cheat still resets.
+
+## 2026-12-28: A dead player's ties wait until the death is known (#465)
+
+- **Decided by the owner:** bonds, the Outcast's curse and Bodyguard statuses last until the death is known, and Issue mission on an unknown-dead crewmate is wasted. Channels, plans and the rule for remote actions were decided on 2026-12-06. Claude's readings: Premonition works on them too, and a Mush, who knows, isn't offered them.
+- **What worked:** moving every tie into one function (`endTies`) that runs when the death becomes known, so an announced death behaves as before and no existing test changed.
+- **Worth noting:** keeping the dead as channel members opened new leaks in the other direction. The view listed channels by membership alone, and the replay's "seen by" did too, so both now ask whether the member is alive.
+- **After review (owner, same day):** both of Claude's readings above are confirmed. A Bodyguard's extra AP cost must end at the true death, or people would leave bodies unreported; it already did, and a test now pins it, with another for summoning an unknown-dead holder.

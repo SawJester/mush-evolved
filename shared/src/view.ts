@@ -459,9 +459,10 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
       const viaCamera = camera !== undefined && e.room === camera.room && e.visibleTo === "all";
       return seesLine(state, e, you) && inReaderWindow(state, e, viaCamera ? state.config.logWindow.tracker : logWindow) ? [publicLogLine(e, you, viaCamera || (tracksHere && e.room === you.room))] : [];
     }),
-    // A channel read through a hack is listed too, marked `tapped` (its plans stay its members').
+    // A channel read through a hack is listed too, marked `tapped` (its plans stay its members'). The dead see none, though
+    // they stay a member until their death is known (#465).
     privateChannels: state.channels
-      .filter((c) => c.members.includes(you.id) || readable.has(c.id))
+      .filter((c) => (you.alive && c.members.includes(you.id)) || readable.has(c.id))
       .map((c) => ({ ...c, members: [...c.members], ...(!c.members.includes(you.id) && { tapped: true as const }) })),
     bonds: {
       to: [...(state.bonds[you.id] ?? [])],
