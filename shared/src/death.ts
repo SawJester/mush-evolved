@@ -252,8 +252,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
 }
 
 /**
- * `player`'s death becomes known to the crew (#464): NERON announces it as it happens, or the BIOS turns death
- * announcements back on (`announceUnknownDeaths`). NERON posts its line, whoever is alive now pays the crew-wide morale
+ * `player`'s death becomes known to the crew (#464): NERON announces it as it happens, someone reports the body
+ * (`report_body`, #643), or the BIOS turns death announcements back on (`announceUnknownDeaths`). NERON posts its line, whoever is alive now pays the crew-wide morale
  * and sanity, and the glory sealed for this death is released. Does nothing if it is already known. Mutates a state the
  * caller already cloned.
  */

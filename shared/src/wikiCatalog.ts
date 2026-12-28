@@ -70,7 +70,7 @@ export const ITEM_ACTIONS: Readonly<Partial<Record<ItemTypeId, readonly WikiActi
   blueprint: [{ action: "build" }],
   master_blueprint: [{ action: "build" }],
   tabulator: [{ action: "print_list", requires: { skill: "hunt" } }],
-  corpse: [{ action: "jettison" }, { action: "cook", requires: { skill: "cook" } }],
+  corpse: [{ action: "report_body" }, { action: "jettison" }, { action: "cook", requires: { skill: "cook" } }],
   support_drone: [{ action: "upgrade_drone", requires: { skill: "robotics" } }],
   book: [{ action: "read_book" }],
   document: [{ action: "tear" }],

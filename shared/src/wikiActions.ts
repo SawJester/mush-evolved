@@ -61,6 +61,7 @@ export const WIKI_ACTION_NOTES = {
   report_fire: ["announcedNamed"],
   report_equipment: ["announcedNamed"],
   report_door: ["announcedNamed"],
+  report_body: ["announcedDeath"],
   return_to_sol: ["announcedNamed"],
   travel_to_eden: ["announcedNamed"],
   neron_depress: ["announcedUnnamed"],

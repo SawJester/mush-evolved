@@ -74,6 +74,12 @@ const SETUPS: Record<string, Setup> = {
   "uncooked_ration/cook": goTo("KITCHEN"),
   "alien_steak/cook": goTo("KITCHEN"),
   "corpse/cook": goTo("KITCHEN"),
+  "corpse/report_body": (s) => {
+    const dead = s.players[1]!;
+    dead.alive = false;
+    dead.deathUnknown = true;
+    probeItem(s).of = dead.id;
+  },
   "corpse/jettison": (s, p) => {
     p.room = s.config.jettison.rooms[0]!;
   },

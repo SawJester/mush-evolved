@@ -535,6 +535,7 @@ export const collections = {
           "wiki.visibility.note.massMouldering": z.string(),
           "wiki.visibility.note.announcedNamed": z.string(),
           "wiki.visibility.note.announcedUnnamed": z.string(),
+          "wiki.visibility.note.announcedDeath": z.string(),
           "wiki.visibility.note.trip": z.string(),
           "wiki.visibility.note.contactSol": z.string(),
           "wiki.visibility.note.xyloph": z.string(),

@@ -10421,3 +10421,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **#464, after the leak review** (2026-12-27): it found five signals outside the issue that give an unknown death away. The owner decided: the famine alert, the jukebox's song and THE List count the unknown dead as living (not built, planned with #466); merchant deals and the Pheromodem are accepted leaks.
 
 - **#464, after the code review** (2026-12-27): picking up a body flipped the dead player's marker back to valid, because only bodies on a floor counted as seen. The owner decided that a body in your own inventory counts too. Also decided: Fungal Vision's counts of living Mush and of held spores are accepted leaks, like the Pheromodem. The review also found docs that still described deaths as always announced and the iTrackie as destroyed; fixed.
+
+## 2026-12-27: Report a body (#643)
+
+- **Decided by the owner** (2026-12-06, in the issue): who can report, which bodies, the price, the room line, and that a Defacer doesn't block it. Recorded in `rules-design.md`.
+- **What worked:** #464 had left one function to call (`deathBecameKnown`), so the action is only its conditions and the room line.
+- **Needed correction:** the action first went into `actions/report.ts`, as the issue's sketch said. The wiki's visibility test reads log calls per file, so it then took all the reports for public lines; the action moved to its own file.
+- **AI readings to confirm:** it counts in the "Reports filed" stat; reporting a body on a trapped room's floor sets off the trap, as touching any item there does; a Ninja's name is masked in the room line and Nimble mode hides it, as for other public actions. The French and Spanish strings are drafts.

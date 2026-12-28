@@ -523,6 +523,7 @@
   "wiki.visibility.note.massMouldering": "Toutes les autres personnes en vie reçoivent une ligne privée sur l'effet qu'elles subissent, qui ne nomme personne.",
   "wiki.visibility.note.announcedNamed": "NERON l'annonce à tout l'équipage et nomme la personne qui l'a fait.",
   "wiki.visibility.note.announcedUnnamed": "NERON annonce son effet à tout l'équipage, sans nommer personne.",
+  "wiki.visibility.note.announcedDeath": "NERON annonce le décès à tout l'équipage, sans nommer la personne qui l'a signalé.",
   "wiki.visibility.note.trip": "NERON annonce aussi à tout l'équipage que le vaisseau se déplace, sans nommer personne. Sans assez de carburant chargé, seule la pièce est informée.",
   "wiki.visibility.note.contactSol": "En cas de réussite, NERON l'annonce à tout l'équipage et nomme la personne qui l'a fait.",
   "wiki.visibility.note.xyloph": "Si elle coupe le lien avec Sol ou termine un projet NERON, NERON l'annonce à tout l'équipage.",

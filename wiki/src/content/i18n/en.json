@@ -509,6 +509,7 @@
   "wiki.visibility.note.massMouldering": "Everyone else alive gets a private line about its effect on them, which names nobody.",
   "wiki.visibility.note.announcedNamed": "NERON announces it to the whole crew and names who did it.",
   "wiki.visibility.note.announcedUnnamed": "NERON announces its effect to the whole crew, without naming anyone.",
+  "wiki.visibility.note.announcedDeath": "NERON announces the death to the whole crew, without naming who reported it.",
   "wiki.visibility.note.trip": "NERON also announces to the whole crew that the ship is moving, without naming anyone. Without enough fuel loaded, only the room is told.",
   "wiki.visibility.note.contactSol": "When it works, NERON announces it to the whole crew and names who did it.",
   "wiki.visibility.note.xyloph": "If it breaks the link with Sol or finishes a NERON project, NERON announces that to the whole crew.",
