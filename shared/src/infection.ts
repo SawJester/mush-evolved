@@ -14,13 +14,15 @@ import { rollFloat, rollShuffle, type HasRng } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
+import { endGame, noHumansLeft } from "./victory.ts";
 import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
 
 /**
  * The one way contamination rises (spikes, DTT with a Mush). Reaching capacity converts the human. `givers` are the
  * minds (`PlayerState.mind`) that gave each of the `amount` spores, in order, where one is known: each earns `INFECT`
  * glory, and the giver of the spore that converts is the converter, who gets `NEW_MUSH`'s leftover (owner,
- * 2026-11-30 and 2026-12-02, #541, #543). Returns whether the contamination landed (false when immune or resisted).
+ * 2026-11-30 and 2026-12-02, #541, #543). Converting the last living human ends the game at once, as their death would
+ * (owner, 2026-12-27). Returns whether the contamination landed (false when immune or resisted).
  * Mutates a state that the caller already cloned.
  */
 export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): boolean {
@@ -55,6 +57,8 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
     tellMush(state, "mushContaminated", { name: human.character, level, capacity });
   }
   contaminated(state, human, amount);
+  // Last, so the conversion's own glory, lines and stats are in before the game ends.
+  if (noHumansLeft(state)) endGame(state, "mush", "humans_dead");
   return true;
 }
 

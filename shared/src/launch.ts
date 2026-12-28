@@ -8,7 +8,7 @@ import { neronAnnounce } from "./chat.ts";
 import { recordPublicMoment } from "./moments.ts";
 import { offShip } from "./patrol.ts";
 import type { GameState, LaunchDestination, PlayerState } from "./types.ts";
-import { endGame, mushWinOnDeath } from "./victory.ts";
+import { endGame, noHumansLeft } from "./victory.ts";
 
 /**
  * Start intergalactic travel to Sol or Eden (#480, owner 2026-11-22): record the launch, announce it ship-wide, and
@@ -28,6 +28,6 @@ export function launchShip(state: GameState, player: Readonly<PlayerState>, dest
     }
   });
   // The ending is decided once, after every abandonment, so `endGame` (and `settleGlory`) runs once.
-  if (mushWinOnDeath(state)) endGame(state, "mush", "ship_destroyed");
+  if (noHumansLeft(state)) endGame(state, "mush", "ship_destroyed");
   else endIfAllInactive(state);
 }

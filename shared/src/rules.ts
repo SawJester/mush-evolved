@@ -196,7 +196,8 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   applyCheats(next, actor);
   // A Transfer or character swap moved the player, and their cheats, to another body.
   if (actor.mind !== mind) applyCheats(next, next.players.find((p) => p.mind === mind)!);
-  if (cycleEndsByReady(next)) advanceCycle(next);
+  // Not once the action has ended the game (the last human killed or converted).
+  if (next.phase === "playing" && cycleEndsByReady(next)) advanceCycle(next);
   return true;
 }
 

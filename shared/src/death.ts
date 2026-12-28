@@ -27,7 +27,7 @@ import { strikeSlots } from "./plans.ts";
 import { closeSessions } from "./projectRelay.ts";
 import { refreshTitles } from "./titles.ts";
 import { humanDied } from "./sanity.ts";
-import { allLivingInactive, endGame, mushWinOnDeath } from "./victory.ts";
+import { allLivingInactive, endGame, noHumansLeft } from "./victory.ts";
 import type { ChannelId, GameState, PlayerState } from "./types.ts";
 import { stopWatching } from "./watching.ts";
 
@@ -273,7 +273,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   deathGlory(state, player, cause, killer);
   refreshTitles(state);
   if (endDeferred) return;
-  if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");
+  if (noHumansLeft(state)) endGame(state, "mush", "humans_dead");
   else endIfAllInactive(state);
 }
 

@@ -10303,3 +10303,16 @@ A review found that when the visible range began inside a group of key moments, 
 - **Checked:** the leak review was done inline. French and Spanish are drafts for a native speaker.
 - **Colour (owner):** the "Left today" line is in the warning colour. It moved out of the card's help list, whose 75% opacity would have dulled it.
 - **Real cap (owner):** the line also gives the day's real cap (`you.sporesPerDay`). The base 4 a day left the "Gained" line, since a Fairy Ring made the two disagree.
+
+## 2026-12-27: Converting the last human ends the game
+
+- **Found from a player's question:** the win check ran only after a death or at launch, so an all-Mush crew played on, and launching then gave `ship_destroyed`. The owner had believed a full takeover already ended the game.
+- **Decided by the owner:** converting the last living human triggers the same ending as all humans dying (`humans_dead`).
+- **Follows from it:** in the final cycle after a launch it beats the Sol ending, as the last human's death already did.
+- **Chosen without asking:** the dev role cheat doesn't end the game, or a lone tester switching to Mush in pre-selection would end their own ship. The cycle change made by everyone being ready no longer runs on a game the action just ended.
+
+## 2026-12-27: Still selection outline in the room
+
+- **Decided by the owner:** the selected thing in the room view has a solid, slightly transparent outline with a shadow instead of a pulsing glow, so a selection no longer makes the room redraw.
+- **Checked:** counted WebGL draws over 4 s in Chromium and Firefox; a selected machine costs about the same as nothing selected. The Laboratory still redraws at rest, from its ambient machine animations.
+- **Left as is:** the blue see-through outline of people behind walls still pulses, and redraws the room every frame while one shows.

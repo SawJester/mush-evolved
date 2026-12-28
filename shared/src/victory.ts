@@ -1,7 +1,7 @@
 // How the game ends (decided win conditions, docs/rules/rules-design.md): Mush win if the ship reaches Sol while any Mush
 // is alive, humans win if it gets there with no Mush alive, humans win on reaching Eden even with Mush alive
 // (actions/travel_to_eden.ts; owner, 2026-11-22, differs from eMush), Mush win the moment the last living human dies
-// (checked in death.ts), and Mush win (`ship_destroyed`) if the hull hits 0 (hunters.ts) or every living player is
+// (checked in death.ts) or is converted (infection.ts; owner, 2026-12-27), and Mush win (`ship_destroyed`) if the hull hits 0 (hunters.ts) or every living player is
 // inactive while playing (#484, owner 2026-11-22). There is no game length limit (decided 2026-10-22).
 
 import { endingGlory } from "./endingGlory.ts";
@@ -17,8 +17,8 @@ export function winnerOnArrival(state: Readonly<GameState>): Winner {
   return state.players.some((p) => p.alive && p.role === "mush") ? "mush" : "humans";
 }
 
-/** True once no living human is left. Called after a death. */
-export function mushWinOnDeath(state: Readonly<GameState>): boolean {
+/** True while playing once no living human is left, which is a Mush win. Called after a death or a conversion. */
+export function noHumansLeft(state: Readonly<GameState>): boolean {
   return state.phase === "playing" && !state.players.some((p) => p.alive && p.role === "human");
 }
 
