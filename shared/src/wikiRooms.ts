@@ -44,3 +44,8 @@ export function wikiRoomFacts(config: DeepReadonly<GameConfig>, room: RoomId): W
     drugs: room === "SICK_BAY" ? START_DRUG_TYPES + START_DRUG_EXTRAS : 0,
   };
 }
+
+/** The rooms with a page that start with this equipment, and how many each has; none for equipment built or installed later. */
+export function wikiEquipmentRooms(config: DeepReadonly<GameConfig>, type: string): { room: RoomId; count: number }[] {
+  return WIKI_ROOMS.map((room) => ({ room, count: (config.equipment[room] ?? []).filter((e) => e.type === type).length })).filter((r) => r.count > 0);
+}

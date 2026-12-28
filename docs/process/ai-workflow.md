@@ -10373,3 +10373,12 @@ A review found that when the visible range began inside a group of key moments, 
 
 - **Fixed:** the in-room hack's log line names the hacked iTrackie's owner instead of the crewmate carrying it, so `radioHacked` is back to "you read their channels" in en/fr/es. A spoofed `@everyone` as a dead owner now alerts readers and uses the owner's one per cycle.
 - **Needed correction:** the second was an AI reading pinned by a test but never listed as one. It would have shown the crew that the owner was dead once unknown deaths (#464) land.
+
+## 2026-12-28: Equipment picked out in its room on the wiki (#903)
+
+- **Built:** each equipment page shows a room that has it, the rest darkened and the piece outlined in white with a dark edge, and links every room that starts with it.
+- **One lookup:** the close-up and the room picture now take their sprite from the same place, so they can't disagree. The hand-kept exceptions went from three to one (the Surgery Pod's bed).
+- **Beds:** instead of an exception for the dormitory, the room with the most of the equipment is shown.
+- **Found by measuring:** the Engine room shrinks to about 40% on a phone, so the outline gets thicker with the picture's width.
+- **Found on the way:** the page never said the camera isn't aboard at the start, since the camera isn't marked as built only. It does now.
+- **Corrected:** #902's picture test took over 30 s and timed out while other work loaded the machine. Reading the sprite sheets is what is slow, so both tests have a longer limit.

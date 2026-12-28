@@ -335,6 +335,14 @@
   margin-inline: auto;
   image-rendering: pixelated;
 }
+/* A room with a piece of equipment picked out (#903), and the room's name under it. */
+.wiki-equipment-picture {
+  margin: 1rem 0;
+}
+.wiki-equipment-picture figcaption {
+  margin-top: 0.5rem;
+  text-align: center;
+}
 
 /* The ship's map (#850), in the colours of the game's minimap (web/src/styles/minimap.css) and the card it sits in
    (.room-corner in iso.css), on both themes. */

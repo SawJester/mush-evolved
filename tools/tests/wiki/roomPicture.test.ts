@@ -7,6 +7,9 @@ import { HIDDEN, LOOKS } from "../../../web/src/iso/roomAppearance.ts";
 import { CAMERA_SLICES } from "../../../web/src/iso/equipmentTiles.ts";
 import { roomPicture, roomSprites } from "../../../wiki/src/roomPicture.ts";
 
+/** Reading the sprite sheets takes several seconds, more on a busy machine. */
+const SHEETS_MS = 90_000;
+
 const ship = readShip();
 const roomOf = (id: string) => ship.rooms.find((r) => r.id === id)!;
 const sprites = new Map(WIKI_ROOMS.map((id) => [id, roomSprites(id)]));
@@ -22,7 +25,7 @@ describe("the wiki's room pictures", () => {
       expect(rgba[3], `${room}: its corner`).toBe(0);
     }
     expect(roomPicture("SICK_BAY")).toEqual(roomPicture("SICK_BAY"));
-  });
+  }, SHEETS_MS);
 
   it("show no camera, nothing a project adds or changes, and no other room", () => {
     const later = new Set([...CAMERA_SLICES, ...HIDDEN.flatMap((h) => ("until" in h ? h.slices : [])), ...LOOKS.map((l) => l.as)]);
