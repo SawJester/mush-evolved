@@ -45,12 +45,12 @@ describe("key moments", () => {
     expect([...cured!.knownBy].sort()).toEqual([...new Set([...before, human.mind, "p4"])].sort());
   });
 
-  it("notes human and Mush deaths alike, announced or not, never the killer or the role", () => {
+  it("notes human and Mush deaths alike, announced or not, with the cause but never the killer or the role", () => {
     const s = ship();
     s.bios.death_announcements = false;
     for (const id of ["p0", "p1"]) {
       const [died] = added(s, () => killPlayer(s, player(s, id), "assassinated", player(s, "p2")));
-      expect(died).toEqual({ kind: "died", cycle: s.cycle, public: true, knownBy: everyone, character: player(s, id).character });
+      expect(died).toEqual({ kind: "died", cycle: s.cycle, public: true, knownBy: everyone, character: player(s, id).character, cause: "assassinated" });
     }
   });
 

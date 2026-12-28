@@ -39,7 +39,6 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { characterImage, DEAD_ICON, ENDING_ART, SHIP_RESOURCE_ICONS, STAR_ICON, TITLE_ICONS, TRIUMPH_ICONS } from "../art/assets.ts";
-import { genderContext } from "../i18n/logContext.ts";
 import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
@@ -474,7 +473,7 @@ export function PostGameRow({
   onToggleUpvote?: (() => void) | undefined;
   onReport?: ((label: string) => void) | undefined;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const names = useNames();
   const characterName = names.character(character);
   const art = characterImage(character);
@@ -522,16 +521,7 @@ export function PostGameRow({
               {/* The bare cause (#416), capitalized by CSS and agreeing with the character's gender (the plain key is
                   gender-free); absent for anyone who died before causes were stored. A stored cause with no label (renamed
                   or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
-              {member.deathCause && (() => {
-                const cause = member.deathCause;
-                return (
-                  <span className="end-crew-cause">
-                    {i18n.exists(`deathCause.${cause}`)
-                      ? t(($) => $.deathCause[cause], { context: genderContext(member.character) })
-                      : t(($) => $.gameOver.causeUnknown)}
-                  </span>
-                );
-              })()}
+              {member.deathCause && <span className="end-crew-cause">{names.deathCause(member.deathCause, member.character)}</span>}
             </p>
           )}
           {commentary && <p className="end-crew-commentary">{commentary}</p>}

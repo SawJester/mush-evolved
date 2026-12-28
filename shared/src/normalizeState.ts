@@ -1267,6 +1267,7 @@ export function normalizeKeyMoment(raw: Partial<KeyMoment>): KeyMoment {
     public: raw.public,
     knownBy: copy(need(raw, "knownBy", t)),
     character: raw.character,
+    cause: raw.cause,
     title: raw.title,
     project: raw.project,
     research: raw.research,

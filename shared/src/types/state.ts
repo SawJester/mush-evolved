@@ -1,5 +1,6 @@
 import type { BiosState } from "../bios.ts";
 import type { CharacterId } from "../characters.ts";
+import type { DeathCause } from "../death.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { CommsState } from "../comms.ts";
 import type { MinigameState } from "../minigames.ts";
@@ -100,6 +101,8 @@ export interface KeyMoment {
   knownBy: PlayerId[];
   /** Who died, was converted or cured, was lost on an expedition, or took the title. */
   character?: CharacterId;
+  /** What they died of (`died`, #737). Missing in a replay from before it was kept. */
+  cause?: DeathCause;
   title?: TitleId;
   project?: ProjectId;
   research?: ResearchId;

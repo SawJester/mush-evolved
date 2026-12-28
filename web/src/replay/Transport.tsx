@@ -5,7 +5,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
-import { type ChannelId, characterGivenName, dayOf, type KeyMoment, type KeyMomentKind, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
+import { type ChannelId, type CharacterId, characterGivenName, dayOf, type DeathCause, type KeyMoment, type KeyMomentKind, type MarkKind, type PlayerId, type ReplayIndex, type RoomId, type SeatAt } from "@mush2/shared";
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, TAB_ICONS, UNCHECK_ICON } from "../art/assets.ts";
@@ -624,9 +624,11 @@ function useMomentText() {
         return t(($) => $.replay.moment[kind]);
     }
   };
+  // Who it happened to, with what they died of (#737) unless the replay is from before that was kept.
+  const person = (character: CharacterId, cause?: DeathCause) => (cause ? `${characterGivenName(character)} (${names.deathCause(cause, character)})` : characterGivenName(character));
   return ({ moments }: MomentStop): string[] => {
     const people = PERSON_MOMENTS.flatMap((kind) => {
-      const who = moments.filter((m) => m.kind === kind).flatMap((m) => (m.character ? [characterGivenName(m.character)] : []));
+      const who = moments.filter((m) => m.kind === kind).flatMap((m) => (m.character ? [person(m.character, m.cause)] : []));
       return who.length ? [t(($) => $.gameOver.humansLeft[kind], { names: list.format(who) })] : [];
     });
     return [...people, ...moments.filter(isOther).map(one)];

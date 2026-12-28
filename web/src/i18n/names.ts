@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, type CharacterId, type DeathCause, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -221,5 +221,8 @@ export function useNames() {
   const logLine = (entry: LogLike): string =>
     spokenPieces(logPieces(entry), t);
 
-  return { room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, minigame, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  /** A cause of death (#416), agreeing with who died. One with no label (renamed, or not yet translated) reads Unknown. */
+  const deathCause = (cause: DeathCause, who: CharacterId) =>
+    i18n.exists(`deathCause.${cause}`) ? t(($) => $.deathCause[cause], { context: genderContext(who) }) : t(($) => $.gameOver.causeUnknown);
+  return { deathCause, room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, minigame, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

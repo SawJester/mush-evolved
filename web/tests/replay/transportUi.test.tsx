@@ -275,6 +275,13 @@ describe("Transport key moments (#913)", () => {
     expect(seek).not.toHaveBeenCalledWith(4);
   });
 
+  it("gives each death's cause, and only the name in a replay without causes (#737)", () => {
+    const died = { kind: "died", cycle: 1, public: true, knownBy: [] } as const;
+    const stop: MomentStop = { step: 1, at: 100, moments: [{ ...died, character: "chun", cause: "assassinated" }, { ...died, character: "ian", cause: "burnt" }, { ...died, character: "hua" }] };
+    render(<Transport {...makeProps()} moments={[stop]} />);
+    expect(screen.getByRole("button", { name: /Died: Chun \(assassinated\), Ian \(burned\),? and Hua\./ })).toBeTruthy();
+  });
+
   it("disables the moment buttons with nowhere to go", () => {
     const base = makeProps();
     render(<Transport {...base} targets={{ ...base.targets, momentForward: null }} />);

@@ -10324,3 +10324,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **Kept separate:** a `verify` and a `perf` can still run together, as the issue asked unless the owner decides otherwise.
 - **Chosen without asking:** a holder can set how old its lock may get, so a `perf` with many `--moves` isn't taken over at 20 minutes while still running.
 - **Checked:** unit tests with real processes (exit 0, 1 and 2, Ctrl-C, a killed holder), then two real runs on the dev server: the second waited 71 s, and Ctrl-C with its browser open released the lock and closed the browser.
+
+## 2026-12-27: Cause of death in the replay (#737)
+
+- **Decided by the owner:** a death's marker on the replay timeline always gives its cause, All-seeing on or off, in brackets after the name ("Died: Chun (assassinated).").
+- **Found first:** the issue asked whether a replay can be opened during a running game. It can't, so the marker can't reveal anything early.
+- **Changed from the issue's sketch:** the cause is on the key moment (#913), not read from the end-of-game reveal, so markers have it before any cycle loads. Replays recorded before this show only the name.
+- **Shared:** the end screen and the replay now get the cause's wording from one helper, `useNames().deathCause`.

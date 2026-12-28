@@ -166,7 +166,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   closeSessions(state);
   recordShipStat(state, "total_deaths");
   if (player.role === "human") recordHumansMoment(state, player, "died");
-  recordDeathMoment(state, player);
+  recordDeathMoment(state, player, cause);
   const causeStat = deathCauseStat(cause, opts.disease);
   if (causeStat) recordShipStat(state, causeStat);
   const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;

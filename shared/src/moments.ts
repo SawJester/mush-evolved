@@ -8,10 +8,11 @@
 // - Null for good in a game that was under way when this was added: its earlier moments are lost.
 
 import { ANNOUNCEMENTS_CHANNEL, type GameState, type KeyMoment, type PlayerState } from "./types.ts";
+import type { DeathCause } from "./death.ts";
 import { readChannels } from "./chat.ts";
 import { isComatose } from "./statuses.ts";
 
-type Subject = Pick<KeyMoment, "character" | "title" | "project" | "research" | "destination">;
+type Subject = Pick<KeyMoment, "character" | "cause" | "title" | "project" | "research" | "destination">;
 
 function push(state: GameState, kind: KeyMoment["kind"], subject: Subject, who: (p: PlayerState) => boolean, isPublic: boolean): void {
   state.keyMoments?.push({ kind, cycle: state.cycle, ...subject, ...(isPublic && { public: true as const }), knownBy: state.players.filter(who).map((p) => p.mind) });
@@ -32,7 +33,10 @@ export function recordRoleMoment(state: GameState, player: Readonly<PlayerState>
   push(state, kind, { character: player.character }, (p) => p.id === player.id || p.id === by?.id || (p.role === "mush" && !isComatose(p)), false);
 }
 
-/** A death: the crew list shows it to everyone, whether or not NERON announces it. */
-export function recordDeathMoment(state: GameState, player: Readonly<PlayerState>): void {
-  push(state, "died", { character: player.character }, (p) => p.id === player.id || !isComatose(p), true);
+/**
+ * A death: the crew list shows it to everyone, whether or not NERON announces it. The cause comes with it whoever is
+ * followed, even if they never learned it (owner, 2026-12-27, #737).
+ */
+export function recordDeathMoment(state: GameState, player: Readonly<PlayerState>, cause: DeathCause): void {
+  push(state, "died", { character: player.character, cause }, (p) => p.id === player.id || !isComatose(p), true);
 }
