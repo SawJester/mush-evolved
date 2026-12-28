@@ -10499,3 +10499,8 @@ A review found that when the visible range began inside a group of key moments, 
 - **What changed:** six slow test files (about 50s of test time, spread over the workers) run only in CI and `npm run verify -- --full`. The list is `DEFERRED_TO_CI` in `tools/src/dev/slowTests.ts`.
 - **What worked:** Vitest's own `results.json` and earlier sessions' transcripts gave every file's time, so nothing had to be rerun to find them.
 - **Watch out:** `web` is about half of the test step, spread over 196 files, so moving single files doesn't help it.
+
+## 2026-12-28: Shorter log line for a clean spore extraction
+
+- **What changed:** extracting with a Clean extraction stack logs `sporeExtractedClean`, only the first sentence of the usual line, in en/fr/es.
+- **Watch out:** a witness reads the same line, so they can tell a stack was used.

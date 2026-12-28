@@ -2504,6 +2504,7 @@
     "becamePregnant": "¡Esperas un feliz acontecimiento!",
     "partnerBecamePregnant": "¡{{name}} espera un feliz acontecimiento!",
     "sporeExtracted": "{{name}} se extrae una espora. Es realmente repugnante. Y el olor...",
+    "sporeExtractedClean": "{{name}} se extrae una espora.",
     "mushTrapSpore": "Aprovechando la confusión del ataque en el campo de cristalita, {{name}} ha recogido una espora.",
     "ignited": "Vaya... la cosa se va a calentar por aquí... {{name}} ha rociado una pared con microesporas...",
     "sabotaged": "Qué extraño, {{name}} anda trasteando con el equipo «{{equipment}}», que suelta un hilillo de humo...",

@@ -2420,6 +2420,7 @@
     "becamePregnant": "You are expecting a happy event!",
     "partnerBecamePregnant": "{{name}} is expecting a happy event!",
     "sporeExtracted": "{{name}} squeezes a spore out of themselves. It's truly revolting. And the smell...",
+    "sporeExtractedClean": "{{name}} squeezes a spore out of themselves.",
     "mushTrapSpore": "Taking advantage of the confusion of the attack in the crystallite field, {{name}} collected a spore.",
     "ignited": "Huh... it's about to get warm in here... {{name}} sprayed microspores on a wall...",
     "sabotaged": "Strange, {{name}} is tinkering with the {{equipment}}, which is giving off a little smoke...",

@@ -121,9 +121,9 @@ describe("Extracting with a Clean extraction stack", () => {
     }
   });
 
-  it("is witnessed as before", () => {
-    const seen = (n: number) => viewFor(mustApply(mushWith(n), "p0", extract), "p1").log.filter((l) => l.key === "sporeExtracted").length;
-    expect([seen(1), seen(0)]).toEqual([1, 1]);
+  it("is witnessed as before, with a line of its own", () => {
+    const seen = (n: number) => viewFor(mustApply(mushWith(n), "p0", extract), "p1").log.map((l) => l.key).filter((k) => k.startsWith("sporeExtracted"));
+    expect([seen(1), seen(0)]).toEqual([["sporeExtractedClean"], ["sporeExtracted"]]);
   });
 });
 
