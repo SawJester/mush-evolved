@@ -429,5 +429,18 @@ const upgradeTo131: UpgradeStep = {
   },
 };
 
+/**
+ * Before 132, `startingSpores` kept who started contaminated, for a Fungal Vision statement. Nobody does any more (owner,
+ * 2026-12-27, #917). A game under way keeps its contamination and gets no Clean extraction stacks. `starting_spore` may
+ * stay in a player's `statementsUsed`: no type of statement has that id now, so it does nothing.
+ */
+const upgradeTo132: UpgradeStep = {
+  to: 132,
+  paths: ["game.startingSpores"],
+  run: (game) => {
+    delete game.startingSpores;
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129, upgradeTo130, upgradeTo131];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125, upgradeTo126, upgradeTo127, upgradeTo128, upgradeTo129, upgradeTo130, upgradeTo131, upgradeTo132];

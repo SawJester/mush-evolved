@@ -16,9 +16,6 @@ export abstract class Statement {
   /** Stored in `PlayerState.statementsUsed`, so permanent once shipped. */
   abstract readonly id: string;
 
-  /** Whether a player sees this type at most once in a game, instead of again in a later round. */
-  readonly once: boolean = false;
-
   /** Whether there is anything to state now. */
   available(_state: Readonly<GameState>): boolean {
     return true;

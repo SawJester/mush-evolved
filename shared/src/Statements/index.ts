@@ -20,7 +20,6 @@ import { SkillSelectedStatement } from "./skillSelected.ts";
 import { SporesHeldStatement } from "./sporesHeld.ts";
 import { SporesPulledStatement } from "./sporesPulled.ts";
 import { SporesUsedStatement } from "./sporesUsed.ts";
-import { StartingSporeStatement } from "./startingSpore.ts";
 import type { Statement, StatementLine } from "./statement.ts";
 
 /** Every type of statement. Add new ones here. */
@@ -40,19 +39,15 @@ export const STATEMENTS: readonly Statement[] = [
   new RoomEntriesStatement(),
   new MushAliveStatement(),
   new MushApParityStatement(),
-  new StartingSporeStatement(),
   new HumansMetStatement(),
   new MushTogetherStatement(),
 ];
 
-/** The types a player sees at most once in a game. */
-const ONCE: ReadonlySet<string> = new Set(STATEMENTS.filter((s) => s.once).map((s) => s.id));
-
 /**
  * Two statements of different types, exactly one of them true, in an order that says nothing about which. A type isn't
  * drawn again until this player has seen every other one (`PlayerState.statementsUsed`); with one left over, it comes
- * first and the round starts again for the second. A `once` type never comes back. Spores held and Mush alive can always
- * be stated, so there are always two. Mutates a state the caller already cloned.
+ * first and the round starts again for the second. Spores held and Mush alive can always be stated, so there are always
+ * two. Mutates a state the caller already cloned.
  */
 export function drawStatements(state: GameState, player: PlayerState): [StatementLine, StatementLine] {
   const available = STATEMENTS.filter((s) => s.available(state));
@@ -78,12 +73,12 @@ function makePair(state: GameState, player: PlayerState, first: Statement, secon
   return c && d ? [c, d] : null;
 }
 
-/** One type this player hasn't seen this round, marked as seen. `drawn`: what this use already drew, which a new round keeps as seen, with the `once` types. */
+/** One type this player hasn't seen this round, marked as seen. `drawn`: what this use already drew, which a new round keeps as seen. */
 function drawType(state: GameState, player: PlayerState, available: readonly Statement[], drawn: readonly string[]): Statement {
-  let used = player.statementsUsed ?? [];
+  let used: readonly string[] = player.statementsUsed ?? [];
   let unseen = available.filter((s) => !used.includes(s.id));
   if (unseen.length === 0) {
-    used = [...new Set([...used.filter((id) => ONCE.has(id)), ...drawn])];
+    used = drawn;
     unseen = available.filter((s) => !used.includes(s.id));
   }
   const type = unseen[rollInt(state, unseen.length)]!;

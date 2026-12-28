@@ -3,6 +3,7 @@
 // Transfer (actions/body_transfer.ts) swaps two bodies' minds (owner, 2026-10-24, rules-design.md "Transfer").
 // Body ids stay put, so other players see no id change; the server resolves each seat to its body with `bodyOf`.
 
+import { CLEAN_EXTRACTION } from "./cleanExtraction.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { startLogSeen } from "./log.ts";
 import { swapMinigameMinds } from "./minigames.ts";
@@ -32,7 +33,7 @@ export function renamePlayer(state: GameState, mind: PlayerId, name: string): Ac
 const MIND_FIELDS = ["mind", "name", "isBot", "botKind", "role", "alpha", "mushSkills", "spores", "transferUsed", "epigeneticsUsed", "massMoulderingUsed", "fairyRingUsed", "fertileToday", "doormanToday", "delogToday", "radioHack", "radioHackToday", "bodyTakenBy", "convertedNotice", "announcementSeen", "cheats", "lastSeenAt", "glory", "stats"] as const;
 
 /**
- * Swaps the minds of bodies `a` and `b`: the fields in MIND_FIELDS, the spike cooldown. Private log lines are
+ * Swaps the minds of bodies `a` and `b`: the fields in MIND_FIELDS, the spike cooldown, Clean extraction stacks. Private log lines are
  * addressed to bodies and stay with them (owner, 2026-11-05, #281), so the log is not touched; each body's `logSeen` starts over. Both
  * bodies' actions are cancelled and neither is ready. Leaves role-dependent body state (contamination, satiety) to
  * the caller. Mutates a state the caller already cloned.
@@ -46,6 +47,8 @@ export function swapMinds(state: GameState, a: PlayerState, b: PlayerState): voi
     if (sb !== undefined) spikes[a.id] = sb;
     if (sa !== undefined) spikes[b.id] = sa;
   }
+  // The other stacking statuses stay with the body; these are the Mush's own.
+  swapFields(a.statusStacks, b.statusStacks, [CLEAN_EXTRACTION]);
   swapMinigameMinds(state, a.id, b.id);
   restartBodies(state, a, b);
 }
@@ -63,8 +66,8 @@ export function swapSeats(state: GameState, a: PlayerState, b: PlayerState): voi
   restartBodies(state, a, b);
 }
 
-function swapFields(a: PlayerState, b: PlayerState, fields: readonly string[]): void {
-  const record = (p: PlayerState) => p as unknown as Record<string, unknown>;
+function swapFields<T extends PlayerState | PlayerState["statusStacks"]>(a: T, b: T, fields: readonly string[]): void {
+  const record = (p: T) => p as unknown as Record<string, unknown>;
   for (const field of fields) {
     const [va, vb] = [record(a)[field], record(b)[field]];
     if (vb === undefined) delete record(a)[field];

@@ -10442,3 +10442,11 @@ A review found that when the visible range began inside a group of key moments, 
 - **Why there:** the wiki page and the GitHub Release both read the text approved at that prompt, and it needs no API key in GitHub.
 - **Found:** the last seven releases had 46 lines and 23 published bullets, mostly cuts, some of them rule changes. The owner chose that the pass never drops a line.
 - **Corrected:** trying it on past releases showed the first prompt merged too much (a rule change with a card size, unrelated tracker changes joined by "and"). Asking for one sentence shorter than its lines, and limiting the small-tweaks bullet to sizes, spacing and colours, fixed it. Unit tests could not have shown this.
+
+## 2026-12-27: Clean extraction replaces starting contamination (#917)
+
+- **Decided by the owner** (in the issue): nobody starts contaminated; the alpha Mush share 0 to 2 stacks by humans per Mush, each making one extraction clean. Four defaults were written into the issue rather than specified (in-between player counts round down, 2 at most, the serum removes them, other Mush can't see them); recorded as such in `rules-design.md`.
+- **What worked:** the stacking statuses already had one store (`statusStacks`) and one view projection, so the status needed no new state or view field. Its one exception is Transfer: these stacks go with the mind, the others stay with the body.
+- **Beyond the sketch:** the "had a starting spore" statement was the only one shown at most once per game, so `Statement.once` went with it.
+- **Needed correction:** the first version of the "doesn't kill" test used Open Air Brain, which kills after any action, so it proved nothing about dirt; it now uses the 90% burn.
+- **State version 132** removes `startingSpores`: this must land in a deploy of its own.

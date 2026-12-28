@@ -14,7 +14,7 @@ import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { newItemId } from "./items.ts";
 import { startCharges } from "./charges.ts";
 import { grantDailyPoints } from "./modifiers.ts";
-import { contaminateAtSelection } from "./infection.ts";
+import { grantCleanExtractions } from "./cleanExtraction.ts";
 import { emptyResources } from "./resources.ts";
 import { type HasRng, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { SHIP_ROOMS } from "./config.ts";
@@ -138,7 +138,6 @@ export function createGame(
     mushLedger: preselection ? [] : [{ day: 1, pulled: 0, used: 0, ap: 0, actions: {}, met: [] }],
     mushActions: { last: null, totals: {} },
     mushRooms: { actions: {}, entries: {} },
-    startingSpores: [],
     mushTogether: 0,
     mushChat: preselection ? [] : [{ cycle: startCycle, sent: 0 }],
     missionIssuedToday: false,
@@ -213,7 +212,7 @@ export function createGame(
   // Mush selection: the first rebel base calls now (owner, 2026-10-21); in pre-selection, `selectMush` does it.
   if (!preselection) {
     for (const p of state.players) if (p.role === "mush") p.convertedNotice = true; // their goal's pop-up, as `selectMush` gives
-    contaminateAtSelection(state, { rng: streamFor(seed, "starting-contamination") });
+    grantCleanExtractions(state, { rng: streamFor(seed, "clean-extraction") });
     callNextRebel(state);
     rollAtSelection(state);
     recordSelection(state);

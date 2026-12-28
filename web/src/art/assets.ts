@@ -551,6 +551,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   independent: traitSkillIcons["daunting"]!,
   // Premonition's Terrible visions stacks (owner, 2026-12-20): the Premonition skill icon, with the count on its corner.
   terrible_visions: traitSkillIcons["premonition"]!,
+  // An alpha Mush's Clean extraction stacks (owner, 2026-12-27): the spore icon, with the count on its corner.
+  clean_extraction: uiIcons["spore"]!,
   // A Tracker's THE List size (owner, 2026-12-16): the Tracker skill icon, with the count on its corner.
   the_list: traitSkillIcons["hunt"]!,
   // An Expo Plan (owner, 2026-12-18): the icon of the skill it is for.

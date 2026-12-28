@@ -117,7 +117,7 @@ import { UPGRADE_STEPS, type UpgradeStep } from "./upgradeSteps.ts";
  * from an override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 131;
+export const STATE_VERSION = 132;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -1485,8 +1485,6 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     // No totals for a game whose Mush may already have acted; one still in pre-selection starts from none.
     mushActions: normalizeMushActions(added(raw, "mushActions", { last: null, totals: raw.preselection ? {} : null })),
     mushRooms: normalizeMushRooms(added(raw, "mushRooms", raw.preselection ? { actions: {}, entries: {} } : { actions: null, entries: null })),
-    // Unknown once the Mush are chosen: a contamination of today may be a later one.
-    startingSpores: orNull(added(raw, "startingSpores", raw.preselection ? [] : null), copy),
     // As mushActions: a total can't start halfway.
     mushTogether: added(raw, "mushTogether", raw.preselection ? 0 : null),
     // As mushLedger: counted from the next cycle on.

@@ -1,10 +1,11 @@
 import { grantGlory } from "../glory.ts";
 import { Action, AT_CAPACITY, IN_PRESELECTION, SPORES_FULL, type ActionVisibility } from "./action.ts";
+import { CLEAN_EXTRACTION } from "../cleanExtraction.ts";
 import { logSecret } from "../log.ts";
 import { becameDirty, sporesPerDay } from "../modifiers.ts";
 import { RESEARCH_COMPLETE } from "../research.ts";
 import { hasSkill } from "../skills.ts";
-import { addStatus } from "../statuses.ts";
+import { addStatus, removeStack, stacksOf } from "../statuses.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { pullSpores } from "../mushLedger.ts";
@@ -52,9 +53,14 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
     pullSpores(state, player, state.config.spores.effect.spores);
     recordStat(state, player, "spores_extracted", state.config.spores.effect.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
+    logSecret(state, player.id, "sporeExtracted", { name: player.character });
+    // A Clean extraction stack is used whenever there is one, even by a Mush who is already dirty (owner, 2026-12-27, #917).
+    if (stacksOf(player, CLEAN_EXTRACTION) > 0) {
+      removeStack(player, CLEAN_EXTRACTION);
+      return;
+    }
     const wasDirty = player.statuses.includes("dirty");
     addStatus(player, "dirty");
-    logSecret(state, player.id, "sporeExtracted", { name: player.character });
     if (!wasDirty) becameDirty(state, player);
   }
 }

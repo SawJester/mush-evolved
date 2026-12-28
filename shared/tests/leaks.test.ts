@@ -172,7 +172,6 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.signals.nextId = num("signalsNextId", []);
   s.sporesToday = num("sporesToday", []);
   s.mushTogether = num("mushTogether", []);
-  s.startingSpores = [str("startingSpores", [])];
   s.mushChat = [{ cycle: 1, sent: num("mushChat-sent", []) }];
   s.mushLedger = [{ day: 1, pulled: num("mushLedger-pulled", []), used: num("mushLedger-used", []), ap: num("mushLedger-ap", []), actions: { [str("mushLedger-action", [])]: num("mushLedger-uses", []) }, met: [str("mushLedger-met", [])] }];
   s.mushActions = { last: str("mushActions-last", []), totals: { [str("mushActions-total", [])]: num("mushActions-uses", []) } };

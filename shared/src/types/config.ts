@@ -435,10 +435,6 @@ export interface GameConfig {
   infection: {
     capacity: number; // Contamination a human reaches before converting to Mush, before modifiers (confirmed 2026-10-14).
     mushophageBonus: number; // Capacity the completed MUSHOPHAGE_BACTERIA research adds for every human (decided 2026-10-17).
-    // At Mush selection, this many random humans without the Immunity trait start at contamination `startingLevel`,
-    // silently; if fewer are eligible, nobody is (owner, 2026-11-26).
-    startingContaminated: number;
-    startingLevel: number;
   };
   spike: {
     cost: { ap: number; spores: number }; // Confirmed 2026-10-15.
@@ -502,6 +498,7 @@ export interface GameConfig {
     max: number; // Spores one Mush may hold; extraction is refused at it (owner, 2026-11-10, balance review decision 8).
     constipasporeExtraAp: number; // Extra AP added to extract_spore once CONSTIPASPORE_SERUM completes (owner, 2026-11-14; changed to 1 to match eMush, 2026-11-23).
     antisporeReduction: number; // Daily spore extraction cap reduction once ANTISPORE_GAZ completes (2026-11-14).
+    cleanExtraction: { humansPerMush: number; stacks: number }[]; // Clean extraction stacks the alpha Mush share when chosen: the most of the steps whose humans per Mush is reached, 0 below them all (owner, 2026-12-27).
   };
   surgery: {
     cost: {

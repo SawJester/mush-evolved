@@ -4,15 +4,16 @@
 
 import { updateMaxValues } from "./adjustStats.ts";
 import { pushChat } from "./chat.ts";
+import { CLEAN_EXTRACTION } from "./cleanExtraction.ts";
 import { grantGlory, grantGlorySplit } from "./glory.ts";
 import { recordHumansMoment } from "./humansLeft.ts";
 import { logPrivate } from "./log.ts";
 import { bodyOf } from "./mind.ts";
 import { recordRoleMoment } from "./moments.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
-import { rollFloat, rollShuffle, type HasRng } from "./rng.ts";
+import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
-import { hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
+import { clearStacks, hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { endGame, noHumansLeft } from "./victory.ts";
 import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
@@ -68,23 +69,6 @@ function giverBody(state: GameState, mind: PlayerId | undefined): PlayerState | 
   const id = bodyOf(state, mind);
   const body = state.players.find((p) => p.id === id);
   return body?.alive && body.role === "mush" ? body : undefined;
-}
-
-/**
- * At Mush selection (owner, 2026-11-26): `infection.startingContaminated` random living humans without the Immunity
- * trait start at contamination `infection.startingLevel`. Set directly, not through `contaminate`: no Strong Skin
- * roll, no Mush-channel message, no log line. If fewer humans are eligible than wanted, nobody is contaminated.
- * Who they were stays in `startingSpores`, for Fungal Vision.
- * `rng` is the caller's own stream, so this never moves `state.rng`. Mutates a state the caller already cloned.
- */
-export function contaminateAtSelection(state: GameState, rng: HasRng): void {
-  const { startingContaminated: wanted, startingLevel: level } = state.config.infection;
-  if (wanted <= 0 || level <= 0) return;
-  const eligible = state.players.filter((p) => p.alive && p.role === "human" && !hasImmunityTrait(p));
-  if (eligible.length < wanted) return;
-  const chosen = rollShuffle(rng, eligible).slice(0, wanted);
-  for (const p of chosen) state.contamination[p.id] = level;
-  state.startingSpores = chosen.map((p) => p.id);
 }
 
 /**
@@ -166,6 +150,7 @@ export function cure(state: GameState, player: PlayerState, by?: Readonly<Player
     removeStatus(player, "nimble");
     removeStatus(player, "ninja");
     removeStatus(player, "hidden_symptoms");
+    clearStacks(player, CLEAN_EXTRACTION);
     updateMaxValues(state, player); // their diseases count again (#267)
     logPrivate(state, player.id, "cured");
     return true;

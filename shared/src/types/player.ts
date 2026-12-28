@@ -345,9 +345,10 @@ export interface PlayerState extends Seat {
   statusCycles: Partial<Record<StatusId, number>>;
   /**
    * Stacks of each stacking status, which shows while above 0 (statuses.ts `stacksOf`, `addStack`): `cold_blooded`
-   * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts) and `terrible_visions`
-   * (actions/premonition.ts). When stacks come and go is each one's own rule. Stay with the body in a Transfer. Never
-   * sent raw; `viewFor` projects them into `statusCounts`.
+   * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts), `terrible_visions`
+   * (actions/premonition.ts) and `clean_extraction` (cleanExtraction.ts). When stacks come and go is each one's own rule.
+   * Stay with the body in a Transfer, but for `clean_extraction`, which goes with the mind (mind.ts). Never sent raw;
+   * `viewFor` projects them into `statusCounts`.
    */
   statusStacks: Partial<Record<StatusId, number>>;
   /** Disorders calmed by Comfort, Tell joke, or Addiction's drug: cycles left before each acts again. Never sent raw; `viewFor` projects calmed ids into `calmedStatuses`. */

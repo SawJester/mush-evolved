@@ -772,6 +772,17 @@ describe("upgrade", () => {
     upgrade({ game: stored(fresh().game), overrides }, 129);
     expect(overrides).toEqual({ cycleHours: 2 });
   });
+
+  it("before 132: forgets who started contaminated, keeps their contamination and gives no Clean extraction stacks", () => {
+    const { game, overrides } = fresh();
+    const raw = { ...stored(game), startingSpores: ["p1"], contamination: { p1: 1 } } as Record<string, unknown>;
+    for (const p of raw.players as Array<Record<string, unknown>>) p.statusStacks = {};
+    upgrade({ game: raw, overrides }, 131);
+    const read = normalizeGame(raw, overrides);
+    expect("startingSpores" in read).toBe(false);
+    expect(read.contamination).toEqual({ p1: 1 });
+    for (const p of read.players) expect(p.statusStacks).toEqual({});
+  });
 });
 
 describe("normalizeFrame (#384)", () => {
