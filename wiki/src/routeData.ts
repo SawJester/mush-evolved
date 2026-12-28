@@ -2,7 +2,7 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { WIKI_NPC_IDS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiRoomsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_NPC_IDS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiRoomsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
 import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, npcName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
 
 type Entry = { id: string; label: string };
@@ -52,6 +52,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     group(gameText(lang, "emotes.picker.categories.characters")!, "characters", characters.map((c) => ({ id: c.id, label: c.name }))),
     group(gameText(lang, "lobby.characterSkills")!, "skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
     titles,
+    group(t("wiki.mechanics"), "mechanics", [{ id: WIKI_ACTION_VISIBILITY_PAGE, label: t("wiki.visibility.title") }]),
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     rooms,

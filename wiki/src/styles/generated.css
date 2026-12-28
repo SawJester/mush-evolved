@@ -473,3 +473,73 @@
   vertical-align: middle;
   image-rendering: pixelated;
 }
+/* The Action visibility page (#918): one full-width row per kind, and one row per action. */
+.wiki-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.wiki-kinds > section {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+}
+.wiki-kinds h2 {
+  font-size: var(--sl-text-h4);
+}
+.wiki-kinds dl {
+  display: grid;
+  gap: 0.4rem 0.75rem;
+  margin: 0.5rem 0 0;
+  font-size: var(--sl-text-sm);
+  line-height: 1.35;
+}
+.wiki-kinds dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.75rem;
+  margin: 0;
+}
+.wiki-kinds dt {
+  margin: 0;
+  color: var(--sl-color-gray-3);
+  font-weight: 400;
+}
+.wiki-kinds dd {
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+}
+/* With room, the four situations sit side by side in the kind's row, the answers lined up under the questions. */
+@media (min-width: 50rem) {
+  .wiki-kinds dl {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .wiki-kinds dl > div {
+    grid-template-columns: 1fr;
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    gap: 0.2rem;
+  }
+}
+.wiki-action-list {
+  padding: 0;
+  list-style: none;
+}
+.wiki-action-list > li {
+  margin: 0;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.wiki-action-mark {
+  margin-inline-start: 0.75rem;
+  font-size: var(--sl-text-sm);
+}
+.wiki-action-from,
+.wiki-action-note {
+  display: block;
+  font-size: var(--sl-text-sm);
+}
+.wiki-action-from .wiki-skill-link {
+  margin-inline-end: 0.75rem;
+}

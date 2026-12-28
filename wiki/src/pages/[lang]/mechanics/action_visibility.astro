@@ -1,0 +1,209 @@
+---
+// The Action visibility page (#918), for every language: the four kinds of actions compared, what a leaked line is, what
+// changes a kind or hides who acted, then every action by kind. The rows (`wikiActionRows`) take their kind from the rules
+// at build time; the semantics are log.ts, sight.ts, nimble.ts, ninja.ts and mycoalarm.ts, worded in `wiki.visibility.*`,
+// so a change to those must update the wording.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import {
+  DEFAULT_CONFIG,
+  isMushSkill,
+  LIQUID_MAP_ITEM,
+  WIKI_ACTION_KINDS,
+  WIKI_ACTION_VISIBILITY_PAGE,
+  WIKI_LANGUAGES,
+  wikiActionRows,
+  wikiEquipmentUrl,
+  wikiItemUrl,
+  wikiLanguage,
+  wikiPlantsUrl,
+  wikiUrl,
+  wikiVisibilityFacts,
+  type ActionVisibility,
+  type WikiActionRow,
+} from "@mush2/shared";
+import { skillIcon, VISIBILITY_ICONS } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { actionName, equipmentName, gameText, itemIcon, itemName, itemPageTitle, npcLink, percent, skillName, traitName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const raw = { interpolation: { escapeValue: false } };
+const wiki = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
+const t = (key: string, values: Record<string, unknown> = {}) => wiki(`wiki.visibility.${key}`, values);
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+// Mush skills have no page, so they are named without a link.
+const skill = (id: string) => (isMushSkill(id) ? skillName(lang, id) : npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)));
+const item = (type: string) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
+const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
+
+const ALARM = "myco_alarm";
+const alarmIcon = itemIcon(ALARM);
+const { observantChance, nimbleExceptions } = wikiVisibilityFacts(DEFAULT_CONFIG);
+
+const kindName = (kind: ActionVisibility) => (kind === "public" ? t("public") : gameText(lang, `actions.visibility.${kind}`)!);
+const kindIcon = (kind: ActionVisibility) => (kind === "public" ? undefined : VISIBILITY_ICONS[kind]);
+
+/** Who learns of each kind, as `logPublic`, `logSecret`, `logCovert`, `logPrivate` and `activitySeen` (log.ts) decide it. */
+const LEARNS = {
+  public: { alone: "room", witnessed: "room", onCamera: "room", bar: "yes" },
+  secret: { alone: "actor", witnessed: "room", onCamera: "room", bar: "yes" },
+  covert: { alone: "actor", witnessed: "actor", onCamera: "room", bar: "barCamera" },
+  private: { alone: "actor", witnessed: "actor", onCamera: "actor", bar: "no" },
+} as const satisfies Record<ActionVisibility, unknown>;
+const SITUATIONS = ["alone", "witnessed", "onCamera", "bar"] as const;
+
+const changes = [
+  { id: "camera", heading: equipmentName(lang, "CAMERA"), lines: [t("cameraWorking"), t("cameraItself")] },
+  {
+    id: "nimble",
+    heading: skillName(lang, "nimble_fingers"),
+    lines: [
+      t("nimble", { skill: skill("nimble_fingers"), action: actionName(lang, "enter_nimble") }),
+      t("nimbleExceptions", { actions: list(nimbleExceptions.map((a) => actionName(lang, a))) }),
+      t("nimbleUnchanged"),
+    ],
+  },
+  {
+    id: "ninja",
+    heading: skillName(lang, "ninja"),
+    lines: [
+      t("ninja", { skill: skill("ninja"), action: actionName(lang, "become_ninja"), someone: gameText(lang, "logEvent.someone") ?? gameText(lang, "itrackie.someone") }),
+      t("ninjaBar"),
+      t("ninjaUnchanged", { lie: actionName(lang, "lie_down"), up: actionName(lang, "get_up") }),
+    ],
+  },
+  {
+    id: "outcast",
+    heading: traitName(lang, "outcast"),
+    lines: [t("outcast", { skill: skill("juge"), action: actionName(lang, "anathema") }), t("outcastLeaks"), t("outcastBar"), t("outcastUnchanged")],
+  },
+  {
+    id: "observant",
+    heading: skillName(lang, "observant"),
+    lines: [t("observant", { skill: skill("observant"), percent: percent(lang, observantChance) }), t("observantLine"), t("observantUnchanged")],
+  },
+  { id: "myco-alarm", heading: itemName(lang, ALARM), lines: [t("alarm", { item: item(ALARM) }), t("alarmLine")] },
+];
+
+const noteValues = {
+  map: item(LIQUID_MAP_ITEM),
+  torturer: skill("torturer"),
+  confident: skill("confident"),
+  ninja: skillName(lang, "ninja"),
+  consume: actionName(lang, "consume"),
+  move: actionName(lang, "move"),
+};
+const from = (row: WikiActionRow) =>
+  [
+    ...row.equipment.map(equipment),
+    ...row.items.map(item),
+    ...row.groups.map((id) => npcLink(wikiUrl(lang, "items", id), itemPageTitle(lang, id, wiki))),
+    ...(row.plants ? [npcLink(wikiPlantsUrl(lang), wiki("wiki.plants"))] : []),
+  ].join(", ");
+const rows = wikiActionRows()
+  .map((row) => ({ ...row, name: actionName(lang, row.action), from: from(row) }))
+  .sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), tableOfContents: false }}>
+  <p>{t("intro")}</p>
+  <div class="wiki-kinds">
+    {
+      WIKI_ACTION_KINDS.map((kind) => (
+        <section>
+          <h2 id={`kind-${kind}`}>
+            {kindIcon(kind) && <img class="wiki-emote" src={kindIcon(kind)} alt="" />} <a href={`#${kind}`}>{kindName(kind)}</a>
+          </h2>
+          <dl>
+            {SITUATIONS.map((situation) => (
+              <div>
+                <dt>{t(situation)}</dt>
+                <dd>{t(LEARNS[kind][situation])}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))
+    }
+  </div>
+  <ul>
+    <li>{t("roomMeans")}</li>
+    <li>{t("cameraNote")}</li>
+    <li>{t("barInstant")}</li>
+    <li>{t("exceptions")}</li>
+  </ul>
+
+  <h2 id="leaked">{t("leaked")}</h2>
+  <ul>
+    <li>{t("leakedWhat")}</li>
+    <li>{t("leakedMark")}</li>
+  </ul>
+
+  <h2 id="changes">{t("changes")}</h2>
+  {
+    changes.map(({ id, heading, lines }) => (
+      <>
+        <h3 id={id}>{heading}</h3>
+        <ul>
+          {lines.map((text) => (
+            <li>
+              <NpcText text={text} lang={lang} />
+            </li>
+          ))}
+        </ul>
+      </>
+    ))
+  }
+
+  {
+    WIKI_ACTION_KINDS.map((kind) => (
+      <>
+        <h2 id={kind}>
+          {kindIcon(kind) && <img class="wiki-emote" src={kindIcon(kind)} alt="" />} {t(`${kind}List`)}
+        </h2>
+        <ul class="wiki-action-list">
+          {rows
+            .filter((row) => row.kind === kind)
+            .map((row) => (
+              <li>
+                <strong>{row.name}</strong>
+                {row.mush && (
+                  <span class="wiki-action-mark">
+                    <NpcText text={t("mushOnly")} lang={lang} />
+                  </span>
+                )}
+                {row.alarm && (
+                  <span class="wiki-action-mark">
+                    <img class="wiki-emote" src={alarmIcon} alt="" /> {itemName(lang, ALARM)}
+                  </span>
+                )}
+                {(row.skills.length > 0 || row.from) && (
+                  <span class="wiki-action-from">
+                    {row.skills.map((id) => (
+                      <span class="wiki-skill-link">
+                        <img src={skillIcon(id)} alt="" />
+                        <NpcText text={skill(id)} lang={lang} />
+                      </span>
+                    ))}
+                    <NpcText text={row.from} lang={lang} />
+                  </span>
+                )}
+                {row.notes.map((note) => (
+                  <span class="wiki-action-note">
+                    <NpcText text={t(`note.${note}`, noteValues)} lang={lang} />
+                  </span>
+                ))}
+              </li>
+            ))}
+        </ul>
+      </>
+    ))
+  }
+
+  <Prose lang={lang} section="mechanics" id={WIKI_ACTION_VISIBILITY_PAGE} />
+</StarlightPage>

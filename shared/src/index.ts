@@ -39,6 +39,7 @@ export * from "./skillText.ts";
 export * from "./effectText.ts";
 export * from "./wiki.ts";
 export * from "./wikiCatalog.ts";
+export * from "./wikiActions.ts";
 export * from "./wikiDiseases.ts";
 export * from "./wikiRooms.ts";
 export * from "./wikiNpcs.ts";
