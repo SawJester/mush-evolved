@@ -237,7 +237,7 @@ export function PeekBarSection() {
       heading="Peek bar (phone)"
       about={
         <>
-          <code>hud/PeekBar.tsx</code>: the phone&apos;s bar over the bottom of the room view for whatever was tapped (no name: the selection pulses in the room). Its CSS shows it only
+          <code>hud/PeekBar.tsx</code>: the phone&apos;s bar over the bottom of the room view for whatever was tapped (no name: the selection is outlined in the room). Its CSS shows it only
           below 1024px, so narrow the window to see these.
         </>
       }

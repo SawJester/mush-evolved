@@ -261,7 +261,7 @@ describe("the real ship", () => {
     expect(at("CORRIDOR_A", "wall", 10, 14)).toBeGreaterThan(at("HYDROPONIC_CENTER", "ground", 10, 13));
   });
 
-  it("hides people behind a neighbour's wall, and marks them for the see-through outline", () => {
+  it("hides people behind a neighbour's wall", () => {
     const corridor = ship.rooms.find((r) => r.id === "CORRIDOR_A")!;
     const garden = neighborRooms(ship, corridor).find((n) => n.room.id === "HYDROPONIC_CENTER")!;
     const scene = placeScene(ship, [
@@ -271,8 +271,6 @@ describe("the real ship", () => {
     const actor = (id: string) => scene.find((s) => s.key === `a:${id}`)!;
     const wall = scene.find((s) => s.room === "HYDROPONIC_CENTER" && s.kind === "wall" && s.cell.x === 7 && s.cell.y === 8)!;
     expect(wall.order).toBeGreaterThan(actor("hidden").order);
-    expect(actor("hidden").occluded).toBe(true);
-    expect(actor("open").occluded).toBe(false);
   });
 
   it("places people into a prepared scene as placeScene would, however often it is reused", () => {

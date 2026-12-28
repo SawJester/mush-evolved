@@ -260,7 +260,7 @@ function Bar({
   const [actions, clipped] = useOneRow();
   const root = useRef<HTMLDivElement>(null);
   useKeepFocus(root);
-  // The name isn't shown (the selection pulses in the room instead, to leave the actions the room); screen readers get it
+  // The name isn't shown (the selection is outlined in the room instead, to leave the actions the room); screen readers get it
   // from the bar's label. The AI tag, the broken icon and a short note (no access) still show, as they change what you can do.
   return (
     <div className="peek-bar" ref={root} tabIndex={-1} role="region" aria-label={t(($) => $.peek.selectionOf, { name: heading })}>

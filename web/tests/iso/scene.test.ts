@@ -212,11 +212,10 @@ describe("describeScene", () => {
     expect(imageOf(server, { layout, room: HERE, people: new Map(), walkers: new Map(), seats: new Map(), corpses: [], looks: new Map([["server", "server_active"]]) }).frame.sx).toBe(64);
   });
 
-  it("draws walkers with their facing and walk cycle, and an outline for each", () => {
+  it("draws walkers with their facing and walk cycle", () => {
     const people = new Map([["p1", person("p1")]]);
-    const walking = scene([actor("p1", { occluded: true })], { people, walkers: new Map([["p1", walker({ moving: true, facing: { strip: "back", flip: true } })]]) });
+    const walking = scene([actor("p1")], { people, walkers: new Map([["p1", walker({ moving: true, facing: { strip: "back", flip: true } })]]) });
     expect(only(walking)).toMatchObject({ role: "person", walker: "p1", flipX: true, shadow: "standing", anim: { loops: "forever" }, image: { keyed: true } });
-    expect(walking.outlines).toMatchObject([{ key: "a:p1", walker: "p1", occluded: true, faint: false, anim: { loops: "forever" } }]);
     const arriving = scene([actor("p1")], { people, walkers: new Map([["p1", walker({ arriving: true })]]) });
     expect(only(arriving).anim?.loops).toBe(2);
     expect(only(scene([actor("p1")], { people, walkers: new Map([["p1", walker()]]) })).anim).toBeUndefined();
@@ -280,18 +279,16 @@ describe("describeScene", () => {
 
   it("fogs people in the rooms around without walking them", () => {
     const people = new Map([["p2", person("p2")]]);
-    const s = scene([actor("p2", { room: NEXT, occluded: true })], { people, walkers: new Map([["p2", walker({ moving: true })]]) });
+    const s = scene([actor("p2", { room: NEXT })], { people, walkers: new Map([["p2", walker({ moving: true })]]) });
     expect(only(s)).toMatchObject({ role: "person", effect: "fogged", shadow: "standing" });
     expect(only(s).walker).toBeUndefined();
-    expect(s.outlines).toMatchObject([{ occluded: true, faint: true }]);
   });
 
-  it("draws a corpse lying, selected over hovered, without an outline", () => {
+  it("draws a corpse lying, selected over hovered", () => {
     const corpses = [{ id: "c1" as never, character: "kuanti" as const }];
     const body = actor("corpse:c1", { width: 50 });
     const s = scene([body], { corpses, hoverKey: "a:corpse:c1" });
     expect(only(s)).toMatchObject({ role: "corpse", shadow: "lying", effect: "hover" });
-    expect(s.outlines).toEqual([]);
     expect(only(scene([body], { corpses, hoverKey: "a:corpse:c1", selected: { kind: "item", id: "c1" } as never })).effect).toBe("selected");
   });
 
@@ -305,7 +302,6 @@ describe("describeScene", () => {
     ]);
     expect(s.sprites[0]!.effect).toBeUndefined();
     expect(s.sprites[0]!.bob).toBeUndefined();
-    expect(s.outlines).toEqual([]);
     expect(scene([drone], { drones, selected: { kind: "item", id: "d1" } as never }).sprites[1]!.effect).toBe("selected");
   });
 

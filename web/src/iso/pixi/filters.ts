@@ -2,13 +2,12 @@
 // draws no effects on anything else). Blur is a plain Gaussian over the sprite's alpha, sampled in
 // CSS pixels: the sprites are small, so a single pass is cheaper than a separable blur's extra target.
 //
-// Filters are shared: every sprite with the same look uses one filter, and every see-through outline
-// uses one of two pairs (pulsing or faint), so a walk frame binds a handful of programs, not one per
-// person. The colors are premultiplied, as Pixi's render targets are.
+// Filters are shared: every sprite with the same look uses one filter, so a walk frame binds a handful of programs, not one
+// per person. The colors are premultiplied, as Pixi's render targets are.
 
 import { Color, Filter, GlProgram, UniformGroup } from "pixi.js";
 import type { Cutaway, CutawayAxis } from "../scene.ts";
-import { ESP, GLITCH, type Look, paddingOf } from "./effects.ts";
+import { GLITCH, type Look, paddingOf } from "./effects.ts";
 
 // Every shader starts with #version 300 es: without it Pixi compiles the program as WebGL1 GLSL (it
 // rewrites `in` and `texture`), where integer min/abs and indexing a vector by a variable don't exist.
@@ -44,8 +43,8 @@ vec4 at(vec2 uv) {
   return texture(uTexture, clamp(uv, uInputClamp.xy, uInputClamp.zw));
 }
 
-float blurred(vec2 uv, float sigma, int channel) {
-  if (sigma <= 0.0) return at(uv)[channel];
+float blurred(vec2 uv, float sigma) {
+  if (sigma <= 0.0) return at(uv).a;
   int r = min(MAX_R, int(ceil(3.0 * sigma)));
   float sum = 0.0;
   float weights = 0.0;
@@ -53,7 +52,7 @@ float blurred(vec2 uv, float sigma, int channel) {
     for (int x = -MAX_R; x <= MAX_R; x++) {
       if (abs(x) > r || abs(y) > r) continue;
       float w = exp(-float(x * x + y * y) / (2.0 * sigma * sigma));
-      sum += w * at(uv + vec2(x, y) * uInputSize.zw)[channel];
+      sum += w * at(uv + vec2(x, y) * uInputSize.zw).a;
       weights += w;
     }
   }
@@ -61,8 +60,8 @@ float blurred(vec2 uv, float sigma, int channel) {
 }
 `;
 
-// drop-shadow() under the sprite, then brightness(), then a glow (a colored drop-shadow with no offset),
-// in the order CSS filter lists apply them.
+// brightness() on the sprite, then under it, top to bottom: the outline, the drop-shadow() and the glow (a colored
+// drop-shadow with no offset).
 const lookFragment = `#version 300 es
 in vec2 vTextureCoord;
 out vec4 finalColor;
@@ -72,64 +71,45 @@ uniform vec4 uShadow;
 uniform vec3 uShadowAt;
 uniform vec4 uGlow;
 uniform float uGlowSigma;
-uniform float uGlowGain;
-uniform float uGlowAlpha;
+uniform float uShadowGain;
+uniform vec4 uOutline;
+uniform float uOutlineWidth;
+
+const int MAX_OUTLINE = 3;
+
+// The most opaque point within the outline's width: 1 in a round-cornered band around the silhouette.
+float grown(vec2 uv) {
+  float a = 0.0;
+  float reach = uOutlineWidth * uOutlineWidth + 0.5;
+  for (int y = -MAX_OUTLINE; y <= MAX_OUTLINE; y++) {
+    for (int x = -MAX_OUTLINE; x <= MAX_OUTLINE; x++) {
+      if (float(x * x + y * y) <= reach) a = max(a, at(uv + vec2(x, y) * uInputSize.zw).a);
+    }
+  }
+  return a;
+}
 
 void main(void) {
   vec4 c = texture(uTexture, vTextureCoord);
+  c.rgb = min(c.rgb * uBrightness, vec3(c.a));
+  if (uOutline.a > 0.0) {
+    float a = uOutline.a * grown(vTextureCoord);
+    c += vec4(uOutline.rgb * a, a) * (1.0 - c.a);
+  }
   if (uShadow.a > 0.0) {
-    float a = uShadow.a * blurred(vTextureCoord - uShadowAt.xy * uInputSize.zw, uShadowAt.z, 3);
+    float a = uShadow.a * min(1.0, uShadowGain * blurred(vTextureCoord - uShadowAt.xy * uInputSize.zw, uShadowAt.z));
     c += vec4(uShadow.rgb * a, a) * (1.0 - c.a);
   }
-  c.rgb = min(c.rgb * uBrightness, vec3(c.a));
   if (uGlow.a > 0.0) {
-    float a = uGlow.a * uGlowAlpha * min(1.0, uGlowGain * blurred(vTextureCoord, uGlowSigma, 3));
+    float a = uGlow.a * blurred(vTextureCoord, uGlowSigma);
     c += vec4(uGlow.rgb * a, a) * (1.0 - c.a);
   }
   finalColor = c;
 }
 `;
 
-// Outline, first pass: the 1px rim just outside the silhouette (feMorphology dilate, then "out"), packed
-// with the silhouette's alpha into an opaque texel for the second pass.
-const rimFragment = `#version 300 es
-in vec2 vTextureCoord;
-out vec4 finalColor;
-${blur}
-
-void main(void) {
-  float grown = 0.0;
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) grown = max(grown, at(vTextureCoord + vec2(x, y) * uInputSize.zw).a);
-  }
-  float a = at(vTextureCoord).a;
-  finalColor = vec4(grown * (1.0 - a), a, 0.0, 1.0);
-}
-`;
-
-// Outline, second pass: the rim's glow, the faint fill and the rim, merged in that order (feMerge).
-const espFragment = `#version 300 es
-in vec2 vTextureCoord;
-out vec4 finalColor;
-${blur}
-uniform vec3 uColor;
-uniform float uGlowSigma;
-uniform float uFill;
-uniform float uAlpha;
-
-void main(void) {
-  vec4 color = vec4(uColor, 1.0);
-  vec4 rimAndAlpha = at(vTextureCoord);
-  vec4 c = color * blurred(vTextureCoord, uGlowSigma, 0);
-  float fill = uFill * rimAndAlpha.g;
-  c = color * fill + c * (1.0 - fill);
-  c = color * rimAndAlpha.r + c * (1.0 - rimAndAlpha.r);
-  finalColor = c * uAlpha;
-}
-`;
-
 // A damage flash (#708): the sprite's colour mixed toward red by uAmount, keeping its alpha. It runs before the look
-// filter, so the shadow and selection glow drawn after it stay their own colours.
+// filter, so the shadow and selection outline drawn after it stay their own colours.
 const flashFragment = `#version 300 es
 in vec2 vTextureCoord;
 out vec4 finalColor;
@@ -148,13 +128,9 @@ const program = (name: string, fragment: string) => GlProgram.from({ vertex, fra
 
 const rgba = (css: string, alpha: number): number[] => [...new Color(css).toArray().slice(0, 3), alpha];
 
-/**
- * The filter that draws a look. Shared by every sprite with that look, so it is built once per renderer. A pulsing glow
- * takes `pulse`, the uniform group the renderer fades every frame, instead of a fixed opacity.
- */
-export function lookFilter(look: Look, color: (token: string) => string, resolution: number, pulse: UniformGroup): Filter {
-  const glow = look.glow;
-  const shadow = look.shadow;
+/** The filter that draws a look. Shared by every sprite with that look, so it is built once per renderer. */
+export function lookFilter(look: Look, color: (token: string) => string, resolution: number): Filter {
+  const { shadow, outline, glow } = look;
   return new Filter({
     glProgram: program("iso-look", lookFragment),
     resources: {
@@ -164,42 +140,15 @@ export function lookFilter(look: Look, color: (token: string) => string, resolut
         uShadowAt: { value: new Float32Array(shadow ? [shadow.x, shadow.y, shadow.sigma] : [0, 0, 0]), type: "vec3<f32>" },
         uGlow: { value: new Float32Array(glow ? rgba(color(glow.token), 1) : [0, 0, 0, 0]), type: "vec4<f32>" },
         uGlowSigma: { value: glow?.sigma ?? 0, type: "f32" },
-        uGlowGain: { value: glow?.gain ?? 1, type: "f32" },
+        uShadowGain: { value: shadow?.gain ?? 1, type: "f32" },
+        uOutline: { value: new Float32Array(outline ? rgba(color(outline.token), outline.alpha) : [0, 0, 0, 0]), type: "vec4<f32>" },
+        uOutlineWidth: { value: outline?.width ?? 0, type: "f32" },
       }),
-      glowAlpha: glow?.pulse ? pulse : new UniformGroup({ uGlowAlpha: { value: 1, type: "f32" } }),
     },
     padding: paddingOf(look),
     resolution,
     antialias: "off",
   });
-}
-
-/** The two passes of the see-through outline, at a fixed or changing opacity (`alpha`). */
-export class EspFilters {
-  readonly filters: Filter[];
-  private readonly uniforms: UniformGroup;
-
-  constructor(color: string, alpha: number, resolution: number) {
-    this.uniforms = new UniformGroup({
-      uColor: { value: new Float32Array(new Color(color).toArray().slice(0, 3)), type: "vec3<f32>" },
-      uGlowSigma: { value: ESP.glowSigma, type: "f32" },
-      uFill: { value: ESP.fill, type: "f32" },
-      uAlpha: { value: alpha, type: "f32" },
-    });
-    const options = { padding: ESP.padding, resolution, antialias: "off" } as const;
-    this.filters = [
-      new Filter({ ...options, glProgram: program("iso-esp-rim", rimFragment), resources: {} }),
-      new Filter({ ...options, glProgram: program("iso-esp", espFragment), resources: { esp: this.uniforms } }),
-    ];
-  }
-
-  set alpha(alpha: number) {
-    this.uniforms.uniforms.uAlpha = alpha;
-  }
-
-  destroy() {
-    for (const f of this.filters) f.destroy();
-  }
 }
 
 // Ordered 4x4 Bayer dither cutaway for foreground walls/doors (and props mounted to them): keeps a

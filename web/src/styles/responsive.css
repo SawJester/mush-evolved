@@ -250,7 +250,7 @@
   .room-view:has(> .peek-bar) {
     --peek-clear: calc(2rem + 2 * var(--space-2) + 1px);
   }
-  /* No name (the selection pulses in the room): only the AI tag, the broken icon, or why a door can't be used. */
+  /* No name (the selection is outlined in the room): only the AI tag, the broken icon, or why a door can't be used. */
   .peek-note {
     flex: none;
     display: flex;

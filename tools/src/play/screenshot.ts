@@ -61,8 +61,8 @@ async function main(): Promise<number> {
   mkdirSync(args.out!, { recursive: true });
 
   // One browser per pass: headless Chromium draws WebGL on the CPU in its GPU process, one per
-  // browser, so two pages in one browser take turns, and the idle one keeps drawing (the
-  // see-through outlines pulse every frame) while the other pass runs.
+  // browser, so two pages in one browser take turns, and the idle one may keep drawing
+  // (machines animate) while the other pass runs.
   const browsers: Browser[] = [];
   const consoleErrors: string[] = [];
   const failures: string[] = [];

@@ -16,15 +16,21 @@ export interface Shadow {
   sigma: number;
   /** The shadow is black at this opacity. */
   alpha: number;
+  /** Multiplies the blurred alpha (capped at 1), so the shadow shows past an outline. 1 when absent. */
+  gain?: number;
 }
 
 export interface Glow {
   token: Token;
   sigma: number;
-  /** Multiplies the blurred alpha (capped at 1), so the glow's inner part is a solid band. 1 when absent. */
-  gain?: number;
-  /** Fades in and out with selectionPulse; one shared uniform drives every pulsing glow. */
-  pulse?: boolean;
+}
+
+/** A solid band of one colour around the sprite's silhouette, over its shadow. */
+export interface Outline {
+  token: Token;
+  /** In CSS pixels, a whole number up to 3 (MAX_OUTLINE in filters.ts). */
+  width: number;
+  alpha: number;
 }
 
 /** One sprite's look beyond its image: fog stays a tint (cheap, batched); the rest needs a filter. */
@@ -34,6 +40,7 @@ export interface Look {
   /** brightness() above 1, which a tint can't do. 1 when there's none. */
   brightness: number;
   shadow?: Shadow;
+  outline?: Outline;
   glow?: Glow;
 }
 
@@ -60,8 +67,10 @@ export function lookOf(s: SceneSprite): Look {
       look.glow = { token: "--accent", sigma: 1.5 };
       break;
     case "selected":
-      // Thick and pulsing: on phones it is the only sign of what the peek bar acts on (the bar shows no name).
-      look.glow = { token: "--highlight", sigma: 1.5, gain: 3, pulse: true };
+      // Thick: on phones it is the only sign of what the peek bar acts on (the bar shows no name). It holds still, so a
+      // selection asks for no frames. Its own shadow replaces the sprite's.
+      look.outline = { token: "--highlight", width: 2, alpha: 0.8 };
+      look.shadow = { x: 0, y: 2, sigma: 2, alpha: 0.6, gain: 4 };
       break;
     case "broken":
       look.glow = { token: "--danger", sigma: 1 };
@@ -72,41 +81,21 @@ export function lookOf(s: SceneSprite): Look {
 
 /** Which filter a look needs: sprites with the same key share one filter. "" when none. */
 export function filterKey(look: Look): string {
-  const { brightness, shadow, glow } = look;
-  if (brightness === 1 && !shadow && !glow) return "";
-  return [brightness, shadow ? `${shadow.x},${shadow.y},${shadow.sigma},${shadow.alpha}` : "", glow ? `${glow.token},${glow.sigma},${glow.gain ?? 1},${glow.pulse ? "p" : ""}` : ""].join("|");
+  const { brightness, shadow, outline, glow } = look;
+  if (brightness === 1 && !shadow && !outline && !glow) return "";
+  return [
+    brightness,
+    shadow ? `${shadow.x},${shadow.y},${shadow.sigma},${shadow.alpha},${shadow.gain ?? 1}` : "",
+    outline ? `${outline.token},${outline.width},${outline.alpha}` : "",
+    glow ? `${glow.token},${glow.sigma}` : "",
+  ].join("|");
 }
 
-/** How far a filter draws outside the sprite, in CSS pixels: three sigmas of blur past any offset. */
+/** How far a filter draws outside the sprite, in CSS pixels: three sigmas of blur past any offset, or the outline. */
 export function paddingOf(look: Look): number {
   const shadow = look.shadow ? Math.max(Math.abs(look.shadow.x), Math.abs(look.shadow.y)) + 3 * look.shadow.sigma : 0;
   const glow = look.glow ? 3 * look.glow.sigma : 0;
-  return Math.ceil(Math.max(shadow, glow));
-}
-
-/**
- * The selection glow's opacity: from 0.5 to 1 and back every 1.2s (like sel-pulse in iso.css, ease-in-out, alternate), held
- * at 1 with reduced motion. Quicker than the see-through outline's, so the selection is what draws the eye.
- */
-export function selectionPulse(now: number, reducedMotion: boolean): number {
-  if (reducedMotion) return 1;
-  const t = (now % 1200) / 600;
-  const p = t <= 1 ? t : 2 - t;
-  return 0.5 + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * p));
-}
-
-/** The see-through outline: a 1px rim, its glow (sigma in CSS pixels) and a faint fill, in --glow-rim. */
-export const ESP = { glowSigma: 1.5, fill: 0.3, padding: 6, faint: 0.45 } as const;
-
-/**
- * The outline's opacity: from 0.65 to 1 and back every 3.2s (esp-pulse, ease-in-out, alternate), held
- * at 1 with reduced motion. One clock for every outline, where CSS starts each one's when it mounts.
- */
-export function espPulse(now: number, reducedMotion: boolean): number {
-  if (reducedMotion) return 1;
-  const t = (now % 3200) / 1600;
-  const p = t <= 1 ? t : 2 - t;
-  return 0.65 + 0.35 * (0.5 - 0.5 * Math.cos(Math.PI * p));
+  return Math.ceil(Math.max(shadow, glow, look.outline?.width ?? 0));
 }
 
 /** A damage flash (`SceneSprite.flash`, #708): how long it lasts, its red, and how far the sprite's colour goes to it at first. */

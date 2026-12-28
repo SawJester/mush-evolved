@@ -76,7 +76,7 @@
   /* fixed scale: matches the button art's 5px edge (buttons.css), which keeps its size */
   translate: calc(0.375rem + 5px * var(--art-1)) calc(-0.375rem - 5px * var(--art-1));
 }
-/* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */
+/* A selected item (InventoryOverlay): a pulsing glow in the selection's colour (sel-pulse in iso.css) on the sack. */
 .inventory-toggle[data-selection] img {
   --sel: var(--highlight);
   filter: drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 2px var(--sel));

@@ -13,10 +13,9 @@
 // and down at others: neighbouring tiles come apart by 1px in bands across the screen. It renders on demand, not on a ticker: on
 // each frame update (walking), when a texture arrives, and when an animation steps.
 //
-// Effects (effects.ts): fog is a tint; hover, selection and shadows are shared filters (filters.ts);
-// the see-through outlines are a second layer over every sprite, each outline shown only while a wall
-// covers its person. The pulse of those outlines keeps it rendering every frame while one shows, and so
-// does a floating sprite (a drone's bob, `SceneSprite.bob`), though it only redraws when one moves a pixel.
+// Effects (effects.ts): fog is a tint; hover, selection and shadows are shared filters (filters.ts), all still, so a
+// room at rest asks for no frames. A floating sprite (a drone's bob, `SceneSprite.bob`) keeps frames coming, though it
+// only redraws when one moves a pixel.
 //
 // On desktop the canvas lives in the screen-wide backdrop (iso/backdrop.ts) instead of the panel, so the star field
 // fills the viewport: the room is drawn at the panel's place on it, clipped to the panel, with the camera it always had.
@@ -33,14 +32,14 @@ import "pixi.js/unsafe-eval";
 import { FX_SHEET } from "../../art/assets.ts";
 import { keyedUrl } from "../../art/keyedSprite.ts";
 import { getEffectiveStarfieldLevel, starfieldFrameMs, subscribeGraphics } from "../../graphics.ts";
-import { animId, animStep, type Cutaway, FADE_MS, frameAt, PACE_SPEED, type FrameUpdate, type Scene, type SceneImage, type SceneOutline, type ScenePicture, type SceneSprite, type ShipTurn } from "../scene.ts";
+import { animId, animStep, type Cutaway, FADE_MS, frameAt, PACE_SPEED, type FrameUpdate, type Scene, type SceneImage, type ScenePicture, type SceneSprite, type ShipTurn } from "../scene.ts";
 import { orbitField, type OrbitField, orbitSearchCorners, shiftTile, stepOrbitStar, stepTurn, tilePosition, type TurnLimits } from "../skyTurn.ts";
 import { gridToPx } from "../placement.ts";
 import { ftlStarfield, ftlStarLayer, STAR_REACH, starfield, type StarfieldImage, starLayer, starPoints, type StarPoint, starStamp } from "../starfield.ts";
 import type { SkyLayerName, SkyReply, SkyRequest } from "../starfield.worker.ts";
 import { CELLS_PER_SECOND } from "../useWalkers.ts";
-import { ESP, espPulse, FLASH, filterKey, flashAmount, GLITCH, glitchAt, glitchPatch, glitchStill, lookOf, selectionPulse } from "./effects.ts";
-import { cutawayFilter, EspFilters, FlashFilter, GlitchFilter, lookFilter } from "./filters.ts";
+import { FLASH, filterKey, flashAmount, GLITCH, glitchAt, glitchPatch, glitchStill, lookOf } from "./effects.ts";
+import { cutawayFilter, FlashFilter, GlitchFilter, lookFilter } from "./filters.ts";
 import { RoomFire } from "./fire.ts";
 import { RoomGas } from "./gas.ts";
 import { RoomSmoke } from "./smoke.ts";
@@ -222,7 +221,6 @@ interface SkyLayer {
 /** A sprite and, after it, its focus copy if it has one. */
 const withFocus = (d: Drawn): Container[] => [d.sprite, ...(d.clip ? [d.clip] : []), ...(d.focus ? [d.focus.box] : [])];
 
-/** Outlines are kept in the same map as sprites, under their own keys. */
 let warming: Promise<void> | undefined;
 /**
  * Makes the star field tiles ahead of time in a worker (the lobby's preload), so neither the first room nor the first
@@ -260,8 +258,6 @@ export function warmSky(): Promise<void> {
   });
   return warming;
 }
-
-const OUTLINE = "esp|";
 
 export class PixiRenderer {
   private readonly app = new Application();
@@ -319,14 +315,12 @@ export class PixiRenderer {
   private readonly worldView = new Sprite(Texture.EMPTY);
   private readonly ground = new Container();
   private readonly sprites = new Container();
-  private readonly outlines = new Container();
   private readonly fire = new RoomFire();
   private readonly smoke = new RoomSmoke();
   private readonly gas = new RoomGas();
   private readonly drawn = new Map<string, Drawn>();
   private groundOrder: Drawn[] = [];
   private order: Drawn[] = [];
-  private outlineOrder: Drawn[] = [];
   private walkers: Drawn[] = [];
   private animated: Drawn[] = [];
   private bobbing: Drawn[] = [];
@@ -359,7 +353,7 @@ export class PixiRenderer {
   private resize: ResizeObserver | null = null;
   /** The canvas's size in device pixels, as the resize observer last measured it (null where the browser can't say). */
   private device: { width: number; height: number } | null = null;
-  /** Filters by look (filterKey), cutaway filters by axis+padding, and the outlines' two, made once the renderer is up. */
+  /** Filters by look (filterKey), and cutaway filters by axis+padding, made once the renderer is up. */
   private readonly looks = new Map<string, Filter>();
   private readonly cutaways = new Map<string, Filter>();
   /** Where the world's origin is on the canvas, and its scale (the panel's zoom), for the cutaway filter. */
@@ -367,13 +361,8 @@ export class PixiRenderer {
     uCamera: { value: new Float32Array([0, 0]), type: "vec2<f32>" },
     uZoom: { value: 1, type: "f32" },
   });
-  private esp: { pulsing: EspFilters; faint: EspFilters } | null = null;
-  /** Whether any outline that pulses is showing, which keeps frames coming. */
-  private pulsing = false;
-  /** The selection glow's opacity, shared by every pulsing look filter (lookFilter). */
-  private readonly selectionUniforms = new UniformGroup({ uGlowAlpha: { value: 1, type: "f32" } });
-  /** Whether a selected sprite is showing, which keeps frames coming for its pulse. */
-  private selecting = false;
+  /** Whether sprites get their filters: only on WebGL, once the renderer is up. */
+  private effects = false;
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   /**
@@ -456,7 +445,7 @@ export class PixiRenderer {
     }
     // Pixi's own input handling is unused: IsoRoom hit-tests against the art itself.
     this.app.stage.eventMode = "none";
-    this.world.addChild(this.ground, this.sprites, this.outlines);
+    this.world.addChild(this.ground, this.sprites);
     void imageTexture(FX_SHEET, false).then((base) => {
       if (this.destroyed) return;
       const fireTextures = Array.from({ length: 6 }, (_, i) => frameTexture(base, `fx_fire_${i}`, 5 + i * 3, 0, 3, 3));
@@ -495,9 +484,8 @@ export class PixiRenderer {
     }
     // The shaders are GLSL; on anything but WebGL the sprites are drawn without effects.
     if (this.app.renderer.type === RendererType.WEBGL) {
-      const rim = this.color("--glow-rim");
       const resolution = this.app.renderer.resolution;
-      this.esp = { pulsing: new EspFilters(rim, 1, resolution), faint: new EspFilters(rim, ESP.faint, resolution) };
+      this.effects = true;
       this.glitches = GLITCH.clocks.map(() => ({ filter: new GlitchFilter(this.cameraUniforms, resolution), keys: new Set(), state: "" }));
     }
     this.app.canvas.addEventListener("webglcontextlost", this.onContextLost);
@@ -640,7 +628,6 @@ export class PixiRenderer {
     const spritePics = scene.sprites.filter((s) => s.kind !== "ground");
     const ground = this.sync(groundPics, "", this.ground, this.groundOrder, seen, (d, s) => this.paintSprite(d, s));
     const sprites = this.sync(spritePics, "", this.sprites, this.order, seen, (d, s) => this.paintSprite(d, s));
-    const outlines = this.sync(scene.outlines, OUTLINE, this.outlines, this.outlineOrder, seen, (d, o) => this.paintOutline(d, o));
     if (scene.fire.length) this.fire.setFire(scene.room, scene.fire);
     else this.fire.unsetFire();
     if (scene.smoke.length) this.smoke.setSmoke(scene.room, scene.smoke);
@@ -658,15 +645,12 @@ export class PixiRenderer {
     }
     this.groundOrder = ground;
     this.order = sprites;
-    this.outlineOrder = outlines;
-    const all = [...ground, ...sprites, ...outlines];
+    const all = [...ground, ...sprites];
     this.walkers = all.filter((d) => d.pic.walker);
     this.animated = all.filter((d) => d.pic.anim);
     this.bobbing = sprites.filter((d) => (d.pic as SceneSprite).bob);
     this.fading = sprites.filter((d) => d.fade);
     this.flashing = sprites.filter((d) => d.flash);
-    this.pulsing = scene.outlines.some((o) => o.occluded && !o.faint);
-    this.selecting = scene.sprites.some((s) => s.effect === "selected");
     this.requestRender();
   }
 
@@ -970,8 +954,6 @@ export class PixiRenderer {
     this.worldTexture?.destroy(true);
     for (const f of this.looks.values()) f.destroy();
     for (const f of this.cutaways.values()) f.destroy();
-    this.esp?.pulsing.destroy();
-    this.esp?.faint.destroy();
     for (const g of this.glitches) g.filter.destroy();
     this.fire.destroy();
     this.smoke.destroy();
@@ -1016,10 +998,10 @@ export class PixiRenderer {
   private paintSprite(d: Drawn, s: SceneSprite) {
     const look = lookOf(s);
     d.sprite.tint = look.tint;
-    const key = this.esp ? filterKey(look) : "";
+    const key = this.effects ? filterKey(look) : "";
     let filter = key ? this.looks.get(key) : undefined;
     if (key && !filter) {
-      filter = lookFilter(look, (token) => this.color(token), this.app.renderer.resolution, this.selectionUniforms);
+      filter = lookFilter(look, (token) => this.color(token), this.app.renderer.resolution);
       this.looks.set(key, filter);
     }
     // An outlined sprite is drawn plain, with its effect on a copy clipped to the outline.
@@ -1034,7 +1016,7 @@ export class PixiRenderer {
     // The flash goes before the look, so the shadow and glow the look adds after it aren't reddened.
     if (d.flash) next.push(d.flash.filter.filter);
     if (filter && !focused) next.push(filter);
-    if (s.cutaway && this.esp) next.push(this.getCutawayFilter(s.cutaway));
+    if (s.cutaway && this.effects) next.push(this.getCutawayFilter(s.cutaway));
     const cur = d.sprite.filters ?? [];
     if (cur.length !== next.length || cur.some((f, i) => f !== next[i])) {
       d.sprite.filters = next;
@@ -1043,13 +1025,13 @@ export class PixiRenderer {
 
   /**
    * Starts a damage flash when the sprite's flash count rises (`SceneSprite.flash`), or restarts one under way. None
-   * with reduced motion, or without WebGL effects (`esp`).
+   * with reduced motion, or without WebGL effects (`effects`).
    */
   private noteFlash(d: Drawn, s: SceneSprite) {
     const n = s.flash ?? 0;
     const rose = n > (d.flashSeen ?? 0);
     d.flashSeen = n;
-    if (!rose || !this.esp || this.reducedMotion.matches) return;
+    if (!rose || !this.effects || this.reducedMotion.matches) return;
     const now = performance.now();
     d.flash ??= { start: now, filter: new FlashFilter(FLASH.color, this.app.renderer.resolution) };
     d.flash.start = now;
@@ -1151,14 +1133,6 @@ export class PixiRenderer {
         part.scale.copyFrom(d.sprite.scale);
       }
     }
-  }
-
-  /** Shown only while a wall covers the person; faint for someone in another room, which doesn't pulse. */
-  private paintOutline(d: Drawn, o: SceneOutline) {
-    d.sprite.visible = o.occluded && !!this.esp;
-    if (!this.esp) return;
-    const filters = (o.faint ? this.esp.faint : this.esp.pulsing).filters;
-    if (d.sprite.filters !== filters) d.sprite.filters = filters;
   }
 
   private setTexture(d: Drawn, image: SceneImage, frame: number) {
@@ -1330,25 +1304,13 @@ export class PixiRenderer {
     // Gas goes by the time since it started, not by steps.
     if (this.gas.update(now, this.reducedMotion.matches)) this.worldDirty = true;
     if (!streams && !particles) this.lastTick = 0;
-    const pulse = this.pulsing && !this.reducedMotion.matches;
-    if (this.esp) {
-      this.esp.pulsing.alpha = espPulse(now, this.reducedMotion.matches);
-      if (pulse) this.worldDirty = true;
-    }
-    // The selection's pulse, in 1/20 steps: frames keep coming, but the scene redraws about 17 times a second, not 60.
-    const selecting = this.selecting && !this.reducedMotion.matches;
-    const glow = selecting ? Math.round(selectionPulse(now, false) * 20) / 20 : 1;
-    if (this.selectionUniforms.uniforms.uGlowAlpha !== glow) {
-      this.selectionUniforms.uniforms.uGlowAlpha = glow;
-      this.worldDirty = true;
-    }
     // Sky-only frames respect the star field cap; any world change draws at the display's rate and brings the sky with it.
     const skyDue = capMs === 0 || !this.lastSkyDraw || now - this.lastSkyDraw >= capMs - 2;
     if (this.worldDirty || (this.dirty && skyDue)) {
       if (skyMoved || this.dirty) this.placeSky();
       this.renderNow(this.worldDirty, now);
     }
-    const worldNeedsRaf = playing || pulse || selecting || bobs || particles || this.gas.active || fades || flashes;
+    const worldNeedsRaf = playing || bobs || particles || this.gas.active || fades || flashes;
     if (worldNeedsRaf) {
       this.raf = requestAnimationFrame(this.tick);
     } else if (streams || this.dirty) {

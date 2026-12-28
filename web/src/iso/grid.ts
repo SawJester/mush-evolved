@@ -30,8 +30,6 @@ export interface PlacedSprite {
   flipX: boolean;
   flipY: boolean;
   door?: { target: string };
-  /** People only: a wall, or something in another room, is drawn over them, so they get a see-through outline. */
-  occluded?: boolean;
 }
 
 export interface Actor {

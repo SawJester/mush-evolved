@@ -101,8 +101,8 @@
   left: 0;
   top: 0;
 }
-/* The selection pulse (the inventory sack and the ship button's alarm, inventory.css); the Pixi renderer's selectionPulse
-   matches it. The element sets --sel to the glow colour. It animates the filter itself: Firefox steps a registered custom
+/* The selection pulse of the HUD (the inventory sack and the ship button's alarm, inventory.css); the room's own selection
+   is a still outline (effects.ts). The element sets --sel to the glow colour. It animates the filter itself: Firefox steps a registered custom
    property whose value uses color-mix() instead of fading it, so animating --sel showed only the two end states. */
 @keyframes sel-pulse {
   from {
@@ -149,7 +149,7 @@
   align-items: center;
 }
 
-/* Own layer, drawn after every sprite and the see-through copies, so nothing covers the badges. */
+/* Own layer, drawn after every sprite, so nothing covers the badges. */
 .iso-badge-anchor {
   /* What the name takes up over the head; everything else over it stacks above that. */
   --name-height: 0px;

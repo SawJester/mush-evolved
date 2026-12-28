@@ -14,9 +14,8 @@
 // while ACTOPI is on, nobody while it's off). Clicking one counts as clicking
 // its door.
 //
-// Walls cover people standing behind them, but nobody can hide there: anyone
-// a wall is drawn over (PlacedSprite.occluded) also gets a see-through outline
-// above everything. People in this room still take clicks through it.
+// Walls cover people standing behind them; people in this room still take
+// clicks through a wall.
 
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";

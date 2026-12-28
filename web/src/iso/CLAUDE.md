@@ -23,7 +23,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
   pure and unit tested): each sprite's image frame, position, flips, animation, and its effect by
-  meaning (`fogged`, `foggedLifted`, `hover`, `doorHover`, `selected`), plus see-through outlines.
+  meaning (`fogged`, `foggedLifted`, `hover`, `doorHover`, `selected`).
   A renderer is a component taking `{ scene, ref }` (`SceneRendererProps`): it draws the scene at
   exactly 1x and takes per-frame camera and walker offsets through `ref.setFrame`, with no input
   and no game state. The only one is Pixi's (`pixi/`; the DOM renderer was removed 2026-12-11): an imperative class behind a thin component,
@@ -119,8 +119,6 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   Walls and doors cover whatever stands behind them, people included; footprints diagonally apart
   get no constraint. Front-edge doors (`DOOR_BL`/`DOOR_BR`) are left out once the room behind them
   is drawn.
-- People a wall covers (`PlacedSprite.occluded`) get a glowing outline (`Scene.outlines`) in a layer above the scene, so nobody can hide behind a wall: fixed scenery only, plus whoever the view
-  places there. The client adds no ACTOPI check of its own.
 
 - Items drawn on the floor are actors placed on floor spots after the people: bodies (`corpses`, lying down) and support
   drones (`drones`, #411). A drone is two pictures from `base_drone`'s frame 0 (`fx.png`): its shadow, still, and the

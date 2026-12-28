@@ -60,7 +60,7 @@
   outline: 2px solid var(--highlight);
   outline-offset: -2px;
 }
-/* The selected item: the scene's pulsing selection glow (the Pixi renderer's selectionPulse, 50% to full) as a rim
+/* The selected item: a pulsing glow in the selection's colour (50% to full) as a rim
    on a layer over the icon (the icons are opaque and fill the face, so anything under them is hidden). It sits inside the
    tile, so the zone's edge never clips it. */
 .item-tile.selected::after {

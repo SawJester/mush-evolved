@@ -209,7 +209,6 @@ export function placeWithSlots(prepared: PreparedScene, actors: readonly (readon
     for (let pb = pa + 1; pb < people.length; pb++) link(base, atPerson[pa]!, atPerson[pb]!, pairs);
   });
   const ordered = paintOrder(base, pairs);
-  markOccluded(ordered);
   const slots = cells.length ? cellSlots(ordered, people, statics, byLeft, lefts, maxWidth, cells) : [];
   return { sprites: ordered.map((s, order) => (s.kind === "actor" ? toPlaced(s, order) : placedStatic(s, order))), slots };
 }
@@ -480,7 +479,7 @@ const boxesOverlap = (a: Sortable, b: Sortable) =>
  *   themselves, and floors go under everything standing on them.
  * - Otherwise, the footprint further back (wholly at lower x, or lower y)
  *   draws first: a wall or door covers whatever stands behind it, in any
- *   room, people included (they get an outline instead, see `occluded`), and
+ *   room, people included, and
  *   across rooms a floor covers the foot of a wall behind it.
  * - Footprints diagonally apart can't hide each other, so they get no
  *   constraint (forcing one is what tangles the order into loops).
@@ -603,54 +602,6 @@ function paintOrder<S extends PlacedSprite & Sortable>(base: S[], pairs: readonl
   }
   return out;
 }
-
-/**
- * Flags people with a wall or door drawn over them, or anything standing in
- * another room (which is behind a wall). Furniture in their own room doesn't
- * count: standing behind a table isn't hiding. Rectangles only, so it errs
- * towards outlining, except that a sliver under OCCLUSION_MIN_COVER doesn't count; the inset keeps a wall's transparent corner just
- * brushing the empty edge of a person's frame from counting.
- */
-function markOccluded(ordered: (PlacedSprite & Sortable)[]) {
-  ordered.forEach((a, i) => {
-    if (a.kind !== "actor") return;
-    const l = a.left + OCCLUSION_INSET.x, r = a.left + a.width - OCCLUSION_INSET.x;
-    const t = a.top + OCCLUSION_INSET.top, b = a.top + a.height - OCCLUSION_INSET.bottom;
-    const rects: [number, number, number, number][] = [];
-    for (let k = i + 1; k < ordered.length; k++) {
-      const s = ordered[k]!;
-      if (!(s.shape === "wall" || (s.shape === "solid" && s.kind !== "actor" && s.room !== a.room)) || s.pass === PASS.post) continue;
-      const x0 = Math.max(l, s.left), x1 = Math.min(r, s.left + s.width);
-      const y0 = Math.max(t, s.top), y1 = Math.min(b, s.top + s.height);
-      if (x1 > x0 && y1 > y0) rects.push([x0, y0, x1, y1]);
-    }
-    const covered = unionArea(rects);
-    a.occluded = covered >= (r - l) * (b - t) * OCCLUSION_MIN_COVER;
-  });
-}
-
-/** Area of the union of axis-aligned rectangles (x0, y0, x1, y1), so overlapping walls aren't counted twice. */
-function unionArea(rects: [number, number, number, number][]): number {
-  if (rects.length === 0) return 0;
-  const xs = [...new Set(rects.flatMap((q) => [q[0], q[2]]))].sort((p, q) => p - q);
-  let area = 0;
-  for (let k = 0; k + 1 < xs.length; k++) {
-    const xa = xs[k]!, xb = xs[k + 1]!;
-    const spans = rects.filter((q) => q[0] <= xa && q[2] >= xb).map((q) => [q[1], q[3]] as const).sort((p, q) => p[0] - q[0]);
-    let y = -Infinity, len = 0;
-    for (const [y0, y1] of spans) {
-      if (y1 > y) { len += y1 - Math.max(y0, y); y = y1; }
-    }
-    area += len * (xb - xa);
-  }
-  return area;
-}
-
-/** Share of a person's (inset) box that must be covered by walls (their union), before they get the outline. */
-const OCCLUSION_MIN_COVER = 0.75;
-
-/** Empty margin around a person in their 32x48 frame. */
-const OCCLUSION_INSET = { x: 8, top: 8, bottom: 4 } as const;
 
 /**
  * The earliest sprite on a cycle upstream of `from`, every sprite not yet

@@ -322,7 +322,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
       const p = sleeperOf(s.key) && visible.find((v) => v.key === s.key);
       return p ? { ...s, image: SLEEPER_IMAGE, flipX: p.flipX || undefined, role: "tile" as const, shadow: "lying" as const } : s;
     });
-    return { ...d, sprites, outlines: d.outlines.filter((o) => !sleeperOf(o.key)) };
+    return { ...d, sprites };
   }, [imageInput, visible, box]);
   const imageFor = useCallback((s: PlacedSprite) => (sleeperOf(s.key) ? SLEEPER_IMAGE : imageOf(s, imageInput)), [imageInput]);
 

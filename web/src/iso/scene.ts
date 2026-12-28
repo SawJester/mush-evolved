@@ -3,7 +3,7 @@
 // renderer library, so it can be unit tested and a renderer can be swapped without touching
 // placement, walking, the camera or input.
 //
-// Effects are described by what they mean (fogged, hovered, selected, see-through), never by how
+// Effects are described by what they mean (fogged, hovered, selected), never by how
 // they are drawn (CSS filters, tints, shaders): each renderer maps them to its own means.
 
 import type { Ref } from "react";
@@ -326,16 +326,6 @@ const GLITCH_ROLES: ReadonlySet<SceneRole> = new Set(["tile", "door", "equipment
 /** How long a fade in or out takes (`SceneSprite.fade`), in ms. */
 export const FADE_MS = 400;
 
-/**
- * A person's see-through outline, drawn over the whole scene. Every person has one, so it keeps in step
- * with them (walk cycle included); it only shows while `occluded` (a wall is drawn over them). `faint`:
- * they are in another room.
- */
-export interface SceneOutline extends ScenePicture {
-  occluded: boolean;
-  faint: boolean;
-}
-
 /** How the Daedalus is moving: held in orbit, flying between planets, jumping to one, or in intergalactic FTL travel (#480). */
 export type ShipPace = "orbiting" | "cruising" | "traveling" | "ftl";
 
@@ -354,12 +344,11 @@ export function shipPace(navigation: { orbiting: boolean; traveling: boolean }, 
 /** The ship's latest quarter turn: `n` counts them, so a renderer turns the stars once for each new one. */
 export type ShipTurn = { n: number; side: "left" | "right" };
 
-/** One room view to draw: sprites in paint order (back to front), then the outlines above them all. */
+/** One room view to draw: sprites in paint order (back to front). */
 export interface Scene {
   width: number;
   height: number;
   sprites: readonly SceneSprite[];
-  outlines: readonly SceneOutline[];
   /** How fast the ship is going, which sets how fast the stars behind it stream past. */
   pace: ShipPace;
   /** The planet the ship orbits (an image URL), drawn in the sky at the panel's bottom-right; null out of orbit. */
@@ -527,8 +516,7 @@ function samePlacement(a: PlacedSprite, b: PlacedSprite): boolean {
     a.sy === b.sy &&
     a.flipX === b.flipX &&
     a.flipY === b.flipY &&
-    a.door?.target === b.door?.target &&
-    a.occluded === b.occluded
+    a.door?.target === b.door?.target
   );
 }
 
@@ -590,7 +578,7 @@ export function imageOf(s: PlacedSprite, input: Pick<SceneInput, "layout" | "roo
   return { url, frame, keyed };
 }
 
-/** A person as drawn (pose, mirroring, walk cycle), the same in the scene and in their outline. */
+/** A person as drawn (pose, mirroring, walk cycle). */
 function personPicture(s: PlacedSprite, input: SceneInput, base: Omit<ScenePicture, "image">): ScenePicture {
   const image = imageOf(s, input);
   const o = input.people.get(s.key.slice(2));
@@ -691,7 +679,6 @@ export function describeScene(input: SceneInput): Scene {
   const cutaways = foregroundCutaways(layout, placed, room, box);
   const isSelected = (kind: Target["kind"], id: string) => sameTarget(selected, { kind, id } as Target);
   const sprites: SceneSprite[] = [];
-  const outlines: SceneOutline[] = [];
   const smoke: SceneSmokeSource[] = [];
   const addSmoke = (s: PlacedSprite, sliceId: string) => {
     const anchor = gridToPx(s.cell.x, s.cell.y);
@@ -728,9 +715,6 @@ export function describeScene(input: SceneInput): Scene {
     const corpse = corpseOf(s, corpses);
     const drone = droneOf(s, drones);
     const hostile = hostileOf(s, input.hostiles);
-    if (s.kind === "actor" && !corpse && !drone && !hostile) {
-      outlines.push({ ...personPicture(s, input, base), occluded: !!s.occluded, faint: s.room !== room });
-    }
     if (s.room !== room) {
       const n = s.room as RoomId;
       // A door into the room you're in stays lit, so the way back reads clearly.
@@ -855,7 +839,6 @@ export function describeScene(input: SceneInput): Scene {
     width: box.width,
     height: box.height,
     sprites,
-    outlines,
     pace: input.pace ?? "cruising",
     planet: input.planet ?? null,
     turn: input.turn ?? null,

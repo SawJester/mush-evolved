@@ -10316,3 +10316,4 @@ A review found that when the visible range began inside a group of key moments, 
 - **Decided by the owner:** the selected thing in the room view has a solid, slightly transparent outline with a shadow instead of a pulsing glow, so a selection no longer makes the room redraw.
 - **Checked:** counted WebGL draws over 4 s in Chromium and Firefox; a selected machine costs about the same as nothing selected. The Laboratory still redraws at rest, from its ambient machine animations.
 - **Left as is:** the blue see-through outline of people behind walls still pulses, and redraws the room every frame while one shows.
+- **Then removed (owner):** the blue see-through outline of people behind walls, with the code that worked out who was covered (`occluded`, `Scene.outlines`). It redrew the room every frame while one showed.
