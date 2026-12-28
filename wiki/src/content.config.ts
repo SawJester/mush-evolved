@@ -241,6 +241,7 @@ export const collections = {
           "wiki.npc.sharedGuards": z.string(),
           "wiki.npc.sharedPlayerGuard": z.string(),
           "wiki.npc.sharedMelee": z.string(),
+          "wiki.npc.drone.pilot": z.string(),
           "wiki.npc.drone.start": z.string(),
           "wiki.npc.drone.project": z.string(),
           "wiki.npc.drone.blueprint": z.string(),

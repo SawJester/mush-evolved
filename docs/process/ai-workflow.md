@@ -10370,3 +10370,9 @@ A review found that when the visible range began inside a group of key moments, 
 ## 2026-12-27: action labels that contradicted their log lines
 
 - The owner decided: `consume` is now declared secret, `open_lunchbox` and `play_arcade` private, matching the log lines they already wrote. `land_on_planet` stays public, because everyone sees the expedition. A declared visibility also drives rules: a non-public action no longer stands you up from a chair for the room, playing the arcade no longer ends a wheelchair push, and the two private ones show the room no progress bar.
+
+### 2026-12-27: Pilot drones (#415)
+
+- **Decided by the owner** in the issue beforehand (one shot per action, 6 charges, the safety landing at 8 and 30 hunters or 4 armor, a downed drone gone for good), so no rule question was left to ask.
+- **Worked:** docking and shot damage moved to `patrolFlight.ts`, shared by players and drones. `DroneState.flight` marks the ship a drone took off in itself, so a drone carried or dropped in a player's ship is never mistaken for its pilot.
+- **AI readings to confirm:** a drone carried in a bay takes off from its carrier's inventory, as it already wanders out of it; asteroids and pirate ships count as hunters to take off for and shoot, but not for the cutoffs; the takeoff and landing lines name the ship only to a Tracker; the launch to Sol or Eden still loses drone-flown ships, as it isn't a jump.

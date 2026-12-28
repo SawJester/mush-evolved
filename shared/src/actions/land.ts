@@ -1,9 +1,9 @@
 import { Action, type ActionVisibility, isString } from "./action.ts";
 import { board, manoeuvre } from "./takeoff.ts";
-import { retargetHunters } from "../hunters.ts";
-import { sameContainer } from "../items.ts";
+import { dockDroneShips } from "../drones.ts";
 import { logPublic } from "../log.ts";
 import { commandId, onPlanet, type PatrolShip, shipAboard, shipsInFlight } from "../patrol.ts";
+import { dockShip } from "../patrolFlight.ts";
 import { projectActive } from "../projects.ts";
 import { recordStat } from "../stats.ts";
 import { hasSkill } from "../skills.ts";
@@ -61,24 +61,21 @@ export class LandAction extends Action<LandActionData> {
  */
 export function dock(state: GameState, player: PlayerState | null, ship: PatrolShip): void {
   if (player) board(state, player, ship.bay);
-  const shipState = state.patrolShips[ship.id]!;
-  shipState.out = false;
-  shipState.onPlanet = null;
-  retargetHunters(state, ship, { kind: "ship" });
+  const cargo = dockShip(state, ship);
   if (player) logPublic(state, ship.bay, "patrolLanded", { name: player.character, room: ship.id });
-  const cargo = state.items.filter((item) => sameContainer(item.at, { kind: "room", id: ship.id }));
-  for (const item of cargo) item.at = { kind: "room", id: ship.bay };
   const count = cargo.filter((item) => item.hiddenBy === undefined).length;
   if (player && count > 0) logPublic(state, ship.bay, "patrolUnloaded", { name: player.character, count });
 }
 
 /**
- * The Daedalus jumps with Magnetic net done (owner, 2026-11-12): every patrol ship in flight docks in its bay at once
+ * The Daedalus jumps (travel or leaving orbit): every ship a drone flies docks first, net or not (owner, 2026-12-27, #415).
+ * Then, with Magnetic net done (owner, 2026-11-12): every other patrol ship in flight docks in its bay at once
  * instead of being lost, always cleanly (no manoeuvre roll), as in the original. No switch. Seen only as a landing: the
  * usual public line in the bay, nothing ship-wide. Ships on a planet are Magnetic return's (expeditions.ts). Mutates a
  * cloned state.
  */
 export function pullShipsAboard(state: GameState): void {
+  dockDroneShips(state);
   if (!projectActive(state, "MAGNETIC_NET")) return;
   for (const ship of shipsInFlight(state)) {
     const [pilot, ...others] = state.players.filter((p) => p.alive && p.room === ship.id);

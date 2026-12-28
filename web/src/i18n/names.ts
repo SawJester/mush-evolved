@@ -149,7 +149,7 @@ export function useNames() {
     return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
   };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hunter` a hunter's kind, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
   const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
@@ -174,6 +174,7 @@ export function useNames() {
     // A drone's `drone` (its name) and `serial` (shared/src/drones.ts) come together as one name.
     if (typeof params.drone === "string" && typeof params.serial === "number") resolved.drone = drone(params.drone, params.serial);
     if (typeof params.upgrade === "string") resolved.upgrade = droneUpgrade(params.upgrade);
+    if (typeof params.hunter === "string") resolved.hunter = t(dynamicKey(`turret.kinds.${params.hunter}`), { defaultValue: params.hunter });
     // Schrödinger's name defaults to the localized item name unless renamed (`params.cat`).
     if (typeof params.cat !== "string") resolved.cat = lookup("items", "body_cat");
     // A hostile NPC's kind (shared/src/hostiles.ts), with its article: "the intruder".
