@@ -177,10 +177,17 @@ export interface DroneState {
   name: string;
   /** 1 to 99, shown after the name so two drones rarely look alike. */
   serial: number;
-  /** Upgrade ids (later phases of #410); none exist yet. */
+  /** Upgrade ids (`DRONE_UPGRADES`, drones.ts). */
   upgrades: string[];
   /** Failed tries in a row at each task; each multiplies that task's next chance by `config.drones.failureMultiplier`, and a success resets it (owner, 2026-11-11). */
   failures: { repair: number; extinguish: number; shoot: number };
+  /** The patrol ship it took off in and is flying, and the cycle it took off (Pilot, #415). Absent when it flies none: carried or dropped in a player's ship, it doesn't fly it. Never sent. */
+  flight?: DroneFlight;
+}
+
+export interface DroneFlight {
+  ship: RoomId;
+  since: number;
 }
 
 /** A plant in a hydropot (owner, 2026-10-22; docs/scratchpad/archive/botany-plan.md, Pass 1). */

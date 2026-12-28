@@ -5,10 +5,13 @@
 // 2026-11-11, as eMush). Upgrades (#412, actions/upgrade_drone.ts): a Firefighter drone puts out its room's fire before
 // anything else and fire never breaks it; a Turbo drone has `config.drones.turboChance` of a second turn (a full one,
 // which may move it again), never a third (owner, 2026-11-12); a Sensor drone (#413) steps along `shortestPath` toward
-// the nearest trouble (fire if Firefighter, else broken repairable equipment or floor item; hunters if Pilot in #415)
+// the nearest trouble (fire if Firefighter, else broken repairable equipment or floor item)
 // with ties broken by door order, falling back to a random move. It never repairs a hidden item (no new way to learn
 // of one) nor anything someone carries (inventories are private). A broken drone does nothing. Its lines are public in
 // the room; NERON says nothing.
+// A Pilot drone (#415, owner, 2026-12-27) in a bay takes off in a docked patrol ship when hunters are around, shoots one
+// hunter a turn and lands in the ship's bay when it is done or in danger. `DroneState.flight` says which ship it flies; a
+// drone in a ship it didn't take off in itself does nothing. NERON's crew lock doesn't stop it, and its manoeuvres are clean.
 // The wiki's NPC page words this behaviour by hand (`wiki.npc.drone.*` in wiki/src/content/i18n/, #893): change it there too.
 
 import { repairEquipment } from "./gravity.ts";
@@ -18,10 +21,13 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { itemsIn } from "./items.ts";
 import { logPublic } from "./log.ts";
 import { newDrone } from "./droneIdentity.ts";
+import { damageHunter, shootingHunters } from "./hunters.ts";
+import { isTraveling } from "./navigation.ts";
 import type { Npc } from "./npcs.ts";
 import { shortestPath } from "./paths.ts";
 import { doorOtherRoom, doorsOf, isDoorBroken, openDoors, repairDoor } from "./doors.ts";
-import { offShip } from "./patrol.ts";
+import { offShip, PATROL_SHIPS, patrolShip, type PatrolShip } from "./patrol.ts";
+import { dockShip, patrolShotDamage } from "./patrolFlight.ts";
 import { rollFloat, rollInt } from "./rng.ts";
 import { recordShipStat } from "./stats.ts";
 import type { DoorId, DroneState, Equipment, GameState, ItemState, LogParams, RoomId } from "./types.ts";
@@ -29,10 +35,9 @@ import type { DoorId, DroneState, Equipment, GameState, ItemState, LogParams, Ro
 export { DRONE_MAX_SERIAL, DRONE_NAMES, newDrone } from "./droneIdentity.ts";
 
 /**
- * The upgrades a Robotics Expert can fit (#412, #413): Firefighter, Turbo, and Sensor. Pilot (#415) joins the list
- * when its effects are built, so nobody pays for one that does nothing (owner, 2026-11-12). Permanent ids.
+ * The upgrades a Robotics Expert can fit (#412, #413, #415). Permanent ids.
  */
-export const DRONE_UPGRADES = ["firefighter", "turbo", "sensor"] as const;
+export const DRONE_UPGRADES = ["firefighter", "turbo", "sensor", "pilot"] as const;
 export type DroneUpgrade = (typeof DRONE_UPGRADES)[number];
 
 export const isDroneUpgrade = (x: unknown): x is DroneUpgrade => typeof x === "string" && (DRONE_UPGRADES as readonly string[]).includes(x);
@@ -113,8 +118,7 @@ function extinguish(state: GameState, item: ItemState, drone: DroneState, room: 
 
 /**
  * The next room along `shortestPath` toward the highest-priority trouble a Sensor drone (#413) can handle:
- * a burning room (only with Firefighter), then a room with broken repairable equipment or floor item (hunters attacking
- * is gated on Pilot, #415). Ties go by door order in `config.rooms`; undefined if no target is reachable.
+ * a burning room (only with Firefighter), then a room with broken repairable equipment or floor item. Ties go by door order in `config.rooms`; undefined if no target is reachable.
  */
 function sensorStep(state: Readonly<GameState>, item: Readonly<ItemState>, room: RoomId): RoomId | undefined {
   const targets: ((r: RoomId) => boolean)[] = [];
@@ -140,9 +144,85 @@ function wander(state: GameState, item: ItemState, drone: DroneState, room: Room
   return to;
 }
 
-/** One turn: put out a fire (Firefighter), else repair, else wander. Returns the room it ends the turn in. */
+/** The patrol ship a drone is flying: one it took off in itself and is still in. */
+function shipFlown(item: Readonly<ItemState>): PatrolShip | undefined {
+  const flight = item.drone?.flight;
+  return flight && item.at.kind === "room" && item.at.id === flight.ship ? patrolShip(flight.ship) : undefined;
+}
+
+/**
+ * The docked patrol ship a Pilot drone in `room` would take off in: never the Pasiphae, with enough charges and armor, the
+ * fewest charges first and ties by ship order. None without hunters, with a swarm of them, or while the ship travels.
+ */
+function shipToFly(state: Readonly<GameState>, item: Readonly<ItemState>, room: RoomId): PatrolShip | undefined {
+  const { takeoffCharges, landingArmor, swarm } = state.config.drones.pilot;
+  if (!hasUpgrade(item, "pilot") || state.launched !== null || isTraveling(state)) return undefined;
+  if (state.hunters.list.length === 0 || shootingHunters(state) >= swarm) return undefined;
+  const charges = (s: PatrolShip) => state.patrolShips[s.id]!.charges;
+  return PATROL_SHIPS.filter((s) => {
+    const { out, destroyed, armor } = state.patrolShips[s.id]!;
+    return s.kind === "patrol" && s.bay === room && !out && !destroyed && charges(s) >= takeoffCharges && armor > landingArmor;
+  }).sort((a, b) => charges(a) - charges(b))[0];
+}
+
+/** Takes off, always cleanly (carried, it leaves the inventory, as when it moves), with a public line in the bay. */
+function takeOff(state: GameState, item: ItemState, drone: DroneState, ship: PatrolShip): RoomId {
+  state.patrolShips[ship.id]!.out = true;
+  drone.flight = { ship: ship.id, since: state.cycle };
+  item.at = { kind: "room", id: ship.id };
+  logPublic(state, ship.bay, "droneTakeoff", { ...droneParams(item, drone), room: ship.id });
+  return ship.id;
+}
+
+/** Whether the ship a drone flies is in too much danger to stay out: low armor, a swarm, or a crowd for some cycles. */
+function inDanger(state: Readonly<GameState>, drone: Readonly<DroneState>, ship: PatrolShip): boolean {
+  const { landingArmor, crowd, swarm } = state.config.drones.pilot;
+  const hunters = shootingHunters(state);
+  return state.patrolShips[ship.id]!.armor <= landingArmor || hunters >= swarm || (hunters >= crowd.hunters && state.cycle - drone.flight!.since >= crowd.cycles);
+}
+
+/**
+ * One shot at the oldest hunter, if there is one and a charge left: the charge goes hit or miss, a miss raises the next
+ * shot's chance and a hit resets it. A kill's line goes in the ship's own room, so the crew only sees the hunter count
+ * drop. Returns whether it shot.
+ */
+function shoot(state: GameState, item: ItemState, drone: DroneState, ship: PatrolShip): boolean {
+  const shipState = state.patrolShips[ship.id]!;
+  const hunter = state.hunters.list[0];
+  if (!hunter || shipState.charges === 0) return false;
+  shipState.charges -= 1;
+  const base = state.config.patrol.shot.chance * state.config.drones.pilot.accuracyFactor;
+  const hit = rollFloat(state) < droneChance(state, base, drone.failures.shoot);
+  drone.failures.shoot = hit ? 0 : drone.failures.shoot + 1;
+  if (hit && damageHunter(state, hunter.id, patrolShotDamage(state))) logPublic(state, ship.id, "dronePatrolKill", { ...droneParams(item, drone), hunter: hunter.type });
+  return true;
+}
+
+/** Lands in the ship's own bay, always cleanly, with a public line there. */
+function land(state: GameState, item: ItemState, drone: DroneState, ship: PatrolShip): RoomId {
+  dockShip(state, ship);
+  logPublic(state, ship.bay, "droneLanded", { ...droneParams(item, drone), room: ship.id });
+  return ship.bay;
+}
+
+/** The Daedalus jumps: every ship a drone flies docks first (`pullShipsAboard`, actions/land.ts). Mutates a cloned state. */
+export function dockDroneShips(state: GameState): void {
+  for (const item of state.items) {
+    const ship = shipFlown(item);
+    if (ship) land(state, item, item.drone!, ship);
+  }
+}
+
+/**
+ * One turn: put out a fire (Firefighter), else repair, else fly (Pilot): take off, or in flight land if in danger, shoot,
+ * or land with nothing left to shoot (at or with). Else wander. Returns the room it ends the turn in.
+ */
 function turn(state: GameState, item: ItemState, drone: DroneState, room: RoomId): RoomId {
   if (extinguish(state, item, drone, room) || repair(state, item, drone, room)) return room;
+  const flown = shipFlown(item);
+  if (flown) return !inDanger(state, drone, flown) && shoot(state, item, drone, flown) ? room : land(state, item, drone, flown);
+  const ship = shipToFly(state, item, room);
+  if (ship) return takeOff(state, item, drone, ship);
   return wander(state, item, drone, room);
 }
 
@@ -152,7 +232,7 @@ export const supportDrone: Npc = {
     item.drone = newDrone(state);
   },
   act: (state, item, room) => {
-    if (item.broken || offShip(room)) return;
+    if (item.broken || (offShip(room) && !shipFlown(item))) return;
     // A drone made before drones had state (a game started before #411 landed) gets it on its first turn.
     const drone = (item.drone ??= newDrone(state));
     const now = turn(state, item, drone, room);

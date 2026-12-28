@@ -66,7 +66,7 @@ describe("drone upgrades: the action", () => {
   it("costs 2 AP and 2 metal scraps, with 25% dirt and 5% injury; Turbo's second turn is 80%", () => {
     const { cost, scraps, dirtyChance, injuryChance } = DEFAULT_CONFIG.drones.upgrade;
     expect([cost.ap, scraps, dirtyChance, injuryChance, DEFAULT_CONFIG.drones.turboChance]).toEqual([2, 2, 0.25, 0.05, 0.8]);
-    expect([...DRONE_UPGRADES]).toEqual(["firefighter", "turbo", "sensor"]);
+    expect([...DRONE_UPGRADES]).toEqual(["firefighter", "turbo", "sensor", "pilot"]);
   });
 
   it("only a Robotics Expert is offered it, one option per upgrade the drone lacks, at the config's AP", () => {
@@ -112,13 +112,13 @@ describe("drone upgrades: the action", () => {
     expect(refusal(s, "p0", drone.id, "turbo")).toBe("no_scrap");
   });
 
-  it("never fits an upgrade twice, nor one that isn't offered (Pilot); the state is unchanged", () => {
+  it("never fits an upgrade twice, nor one that doesn't exist; the state is unchanged", () => {
     const { s, drone } = workshop();
-    drone.drone!.upgrades = ["firefighter", "sensor"];
+    drone.drone!.upgrades = ["firefighter", "sensor", "pilot"];
     expect(offered(s, "p0").filter((a) => a.type === "upgrade_drone")).toEqual([{ type: "upgrade_drone", item: drone.id, upgrade: "turbo" }]);
     const before = clone(s);
     expect(refusal(s, "p0", drone.id, "firefighter")).toBe("already_upgraded");
-    expect(refusal(s, "p0", drone.id, "pilot")).toBe("cant_upgrade");
+    expect(refusal(s, "p0", drone.id, "laser")).toBe("cant_upgrade");
     expect(s).toEqual(before);
     drone.drone!.upgrades = [...DRONE_UPGRADES];
     expect(offered(s, "p0").some((a) => a.type === "upgrade_drone")).toBe(false);
@@ -308,7 +308,7 @@ describe("drone upgrades: Sensor", () => {
     expect(stepOf(reversed, drone.id)).toBe("LABORATORY");
   });
 
-  it("falls back to a random move with no target, even when hunters are attacking (Pilot is phase 5)", () => {
+  it("falls back to a random move with no target, even when hunters are attacking", () => {
     const rooms = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const s = ship(quiet(), seed);

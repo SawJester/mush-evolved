@@ -1,11 +1,10 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
-import { patrolDamageBonus } from "../comms.ts";
 import { grantGlory } from "../glory.ts";
 import { damageHunter } from "../hunters.ts";
 import { logPrivate } from "../log.ts";
 import { hitMerchant, merchantInSpace, merchantsInSpace } from "../merchants.ts";
-import { commandId, onPlanet, patrolBlasterBonus, shipAboard, type PatrolShip } from "../patrol.ts";
-import { roll } from "../rng.ts";
+import { commandId, onPlanet, shipAboard, type PatrolShip } from "../patrol.ts";
+import { patrolShotDamage } from "../patrolFlight.ts";
 import { recordStat } from "../stats.ts";
 import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -64,7 +63,7 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
     recordStat(state, player, "patrol_shots_fired");
     if (hasSkill(player, "pilot")) recordStat(state, player, "skill_pilot_piloting_actions");
     recordStat(state, player, "patrol_hits");
-    const amount = roll(state, state.config.patrol.shot.damage) + patrolDamageBonus(state) + patrolBlasterBonus(state);
+    const amount = patrolShotDamage(state);
     const merchant = merchantInSpace(state, target.hunter)?.merchant?.kind;
     if (merchant) {
       if (hitMerchant(state, target.hunter, amount)) logPrivate(state, player.id, "merchantDestroyed", { merchant });

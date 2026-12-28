@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ACTIONS } from "../src/actions.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
@@ -34,5 +35,13 @@ describe("food AP", () => {
     for (const type of ["uncooked_ration", "cooked_ration", "coffee", "fruit_banana"]) {
       expect(player(eat(ship(), "p0", type), "p0").ap).toBe(config.startAp);
     }
+  });
+});
+
+describe("eating's visibility", () => {
+  it("is secret, like its log line", () => {
+    expect(ACTIONS.consume.visibility).toBe("secret");
+    const after = eat(ship(), "p1", "cooked_ration");
+    expect(after.log.find((e) => e.key === "consumed")).toMatchObject({ kind: "secret" });
   });
 });

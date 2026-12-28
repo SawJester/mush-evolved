@@ -714,6 +714,14 @@ export interface GameConfig {
     // Owner, 2026-11-12 (#412): a Robotics Expert's Upgrade costs `cost.ap` and `scraps` metal scraps, with the original's dirt and injury chances.
     upgrade: { cost: { ap: number }; scraps: number; dirtyChance: number; injuryChance: number };
     turboChance: number; // A Turbo drone's chance of a second action each cycle change, never a third (eMushpedia: 80%).
+    // A Pilot drone (#415, owner, 2026-12-27). Every hunter count here is of hunters that shoot.
+    pilot: {
+      accuracyFactor: number; // Its shot's base chance is `patrol.shot.chance` times this.
+      takeoffCharges: number; // The fewest charges a ship needs for it to take off in it.
+      landingArmor: number; // It lands a ship at this armor or less, and only takes off in one above it.
+      crowd: { hunters: number; cycles: number }; // With this many hunters it lands, from this many cycle changes after its takeoff.
+      swarm: number; // With this many hunters it lands at its next turn, and never takes off.
+    };
   };
   // Schrödinger the cat (owner, 2026-11-21; schrodinger.ts): he appears in `room` when `owner` (a character id) boards,
   // each cycle change takes his favoured move (toward his owner; away from people once she's dead) with `favoredChance`,

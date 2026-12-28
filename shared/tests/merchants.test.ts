@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ACTIONS } from "../src/actions.ts";
 import { isNimble } from "../src/actions/nimble.ts";
 import { jump } from "../src/actions/travel.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
@@ -372,6 +373,7 @@ describe("merchant ships", () => {
     const open = (item: string): Action => ({ type: "open_lunchbox", item });
 
     it("gives a standard ration per opening, for free and privately, and is gone after 3", () => {
+      expect(ACTIONS.open_lunchbox.visibility).toBe("private");
       let s = ship();
       s.items.push({ id: "box", type: "lunchbox", at: { kind: "room", id: "COMMAND_CENTER" }, charges: 3 });
       const rations = (st: GameState) => st.items.filter((i) => i.type === "uncooked_ration" && i.at.kind === "player" && i.at.id === "p1").length;

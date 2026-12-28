@@ -6,7 +6,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import type { LogKind } from "@mush2/shared";
-import { LOG_VISIBILITY_ICONS } from "../art/assets.ts";
+import { VISIBILITY_ICONS } from "../art/assets.ts";
 
 /** The popover's text: what the kind means and, for secret and covert, whether the line leaked. */
 const MEANING = {
@@ -25,7 +25,7 @@ export function VisibilityBadge({ kind, leaked, text, seenBy }: { kind: LogKind;
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="visibility-badge" aria-label={label}>
-        <img src={LOG_VISIBILITY_ICONS[kind]} alt="" />
+        <img src={VISIBILITY_ICONS[kind]} alt="" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
