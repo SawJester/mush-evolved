@@ -6,6 +6,8 @@ const GB = 1024 ** 3;
 export const WORKER_BYTES = 0.5 * GB;
 /** Room per worker without isolation: it keeps every module it loads, and `shared`'s reached 0.73 GB (2026-12-23). */
 export const SHARED_MODULES_WORKER_BYTES = 1 * GB;
+/** The same for `web`, whose largest worker reached 0.69 GB (2026-12-28). */
+export const WEB_SHARED_MODULES_WORKER_BYTES = 0.75 * GB;
 /** Left free for Vitest's main thread, the editor and the rest of the machine. */
 export const RESERVED_BYTES = 1 * GB;
 

@@ -128,11 +128,13 @@ export function reloadGraphicsForTests(): void {
   notify();
 }
 
-const reducedQuery = typeof window !== "undefined" && typeof window.matchMedia === "function"
+/** Read on use, not at import, like useMobile's. */
+const reducedMotionQuery = () => typeof window !== "undefined" && typeof window.matchMedia === "function"
   ? window.matchMedia(REDUCED_MOTION_QUERY)
   : null;
 
 const subscribeReducedMotion = (cb: () => void) => {
+  const reducedQuery = reducedMotionQuery();
   if (!reducedQuery) return () => {};
   reducedQuery.addEventListener("change", cb);
   return () => reducedQuery.removeEventListener("change", cb);
@@ -140,5 +142,5 @@ const subscribeReducedMotion = (cb: () => void) => {
 
 /** Whether the OS/browser has `prefers-reduced-motion: reduce` enabled. */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeReducedMotion, () => reducedQuery?.matches ?? false);
+  return useSyncExternalStore(subscribeReducedMotion, () => reducedMotionQuery()?.matches ?? false);
 }

@@ -22,9 +22,11 @@
 // The number of test workers is limited by free memory (`testWorkers.ts`); set
 // VITEST_MAX_WORKERS to choose it yourself.
 //
-// `shared`'s test files share their worker's modules (`--no-isolate`) instead of
-// importing them again for each file, which more than halves its time. `npm test`,
-// and so CI, keeps every file isolated and catches what sharing could hide.
+// `shared`'s and `web`'s test files share their worker's modules instead of
+// importing them again for each file, which more than halves `shared`'s time and
+// takes about 40% off `web`'s. A few `web` files can't, and stay isolated
+// (`web/vitest.verify.config.ts`). `npm test`, and so CI, keeps every file
+// isolated and catches what sharing could hide.
 //
 // Only one verify or layout-check runs at a time on this machine (`runLock.ts`):
 // a second one prints who holds the lock and waits.
@@ -40,7 +42,7 @@ import { acquireLock } from "./runLock.ts";
 import { startRunLog, verifyResult } from "./runLog.ts";
 import { DEFERRED_TO_CI, slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
-import { SHARED_MODULES_WORKER_BYTES, testWorkers, WORKER_BYTES } from "./testWorkers.ts";
+import { SHARED_MODULES_WORKER_BYTES, testWorkers, WEB_SHARED_MODULES_WORKER_BYTES, WORKER_BYTES } from "./testWorkers.ts";
 import {
   cachePathForRoot,
   loadVerifyCache,
@@ -64,8 +66,11 @@ const TEST_WORKSPACES: readonly Workspace[] = webOnly ? ["web", "tools"] : WORKS
  */
 const WEB_TOOLS_TESTS = ["tools/tests/i18n/i18n.test.ts", "tools/tests/a11y/noTitleAttr.test.ts", "tools/tests/shipLayout/check.test.ts"];
 
-/** Extra Vitest flags per workspace. `shared` is pure code, so its test files can share one module graph per worker. */
-const WORKSPACE_FLAGS: Partial<Record<Workspace, readonly string[]>> = { shared: ["--no-isolate"] };
+/** Workspaces whose test files share one module graph per worker: the Vitest flags for it, and the memory a worker needs. */
+const SHARED_MODULES: Partial<Record<Workspace, { flags: readonly string[]; workerBytes: number }>> = {
+  shared: { flags: ["--no-isolate"], workerBytes: SHARED_MODULES_WORKER_BYTES },
+  web: { flags: ["--config", "vitest.verify.config.ts"], workerBytes: WEB_SHARED_MODULES_WORKER_BYTES },
+};
 
 const steps: [name: string, run: () => { ok: boolean; output: string; summary?: string; after?: string[] }][] = [
   ["typecheck", () => npm(["run", "typecheck"])],
@@ -159,7 +164,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
       // An incremental plan never names a deferred file; a full one has to exclude them.
       const deferred = plan.mode === "full" && !forceFull ? Object.keys(DEFERRED_TO_CI).filter((f) => f.startsWith(`${ws}/`)) : [];
       const excludes = deferred.flatMap((f) => ["--exclude", f.slice(ws.length + 1)]);
-      const run = npmTest(["-w", ws, "--", ...wsFiles, ...excludes, ...(WORKSPACE_FLAGS[ws] ?? []), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`], WORKSPACE_FLAGS[ws] ? SHARED_MODULES_WORKER_BYTES : WORKER_BYTES);
+      const run = npmTest(["-w", ws, "--", ...wsFiles, ...excludes, ...(SHARED_MODULES[ws]?.flags ?? []), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`], SHARED_MODULES[ws]?.workerBytes);
       const report = readReport(reportPath);
       if (run.ok) {
         const merged = mergeWorkspaceResult(ws, snapshot, cache.workspaces[ws], plan, report, ROOT);
@@ -179,7 +184,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
         delete cache.workspaces[ws];
       }
       failures.push(formatted ?? `FAIL  [${ws}] (raw output):\n${run.output.trimEnd()}`);
-      if (WORKSPACE_FLAGS[ws]) failures.push(`note  [${ws}] ran without isolation: if a failing file passes on its own (npm test -w ${ws} -- <file>), another file's leftover module state broke it`);
+      if (SHARED_MODULES[ws]) failures.push(`note  [${ws}] ran without isolation: if a failing file passes on its own (npm test -w ${ws} -- <file>), another file's leftover module state broke it`);
     }
 
     saveVerifyCache(cachePath, cache);

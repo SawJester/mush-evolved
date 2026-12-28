@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHARED_MODULES_WORKER_BYTES, testWorkers } from "../../src/dev/testWorkers.ts";
+import { SHARED_MODULES_WORKER_BYTES, testWorkers, WEB_SHARED_MODULES_WORKER_BYTES } from "../../src/dev/testWorkers.ts";
 
 const GB = 1024 ** 3;
 
@@ -22,5 +22,6 @@ describe("testWorkers", () => {
     const available = 4 * 1024 ** 3;
     expect(testWorkers(32, available)).toBe(6);
     expect(testWorkers(32, available, SHARED_MODULES_WORKER_BYTES)).toBe(3);
+    expect(testWorkers(32, available, WEB_SHARED_MODULES_WORKER_BYTES)).toBe(4);
   });
 });

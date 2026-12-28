@@ -10508,3 +10508,9 @@ A review found that when the visible range began inside a group of key moments, 
 ## 2026-12-28: Routine cycle lines don't pop up in the room view (#927)
 
 The owner asked for the per-cycle and daily AP, MP, HP, morale, glory and skill-point lines to join the pop-up skip list. Their log keys are shared with one-off gains (`gainAp` is also a coffee), so skipping by key alone would have hidden those too. `popStep` skips them only when the cycle changed since the last view; survival glory is told apart by its cause. Known limits: a morale loss from a death during a cycle change is skipped too, and when a replay's filter passes over the cycle change, the next stop's gains are skipped with it.
+
+## 2026-12-28: `verify` shares modules between `web`'s test files (#944)
+
+- **What changed:** `verify` runs `web` with `web/vitest.verify.config.ts`: 171 of 196 files share their worker's modules, 58s to about 33s with 8 workers. Files that use `vi.mock` and the like stay isolated, found by a text search. `npm test` and CI isolate everything, as before.
+- **What worked:** shuffled file orders showed the leaks a single passing run hid, and a temporary setup file that opened a menu before each test file named the culprit at once. It was a spy on a fake `setInterval`, restored after the real timers were back, which stopped Testing Library's polling in every later file.
+- **What needed correction:** two guesses (Base UI's frame scheduler, then machine load) were wrong. Timings taken beside another session's `verify` were useless, so later ones took the verify lock. Mixing jsdom and node files made Vitest restart shared workers; separate projects fixed that.
