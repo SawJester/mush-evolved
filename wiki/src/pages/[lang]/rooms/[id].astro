@@ -1,15 +1,16 @@
 ---
 // A room's page (#850), generated at build time from `shared` for every language, at the lower-cased id
-// (`/rooms/sick_bay/`): the ship's map with the room highlighted, the rooms its doors lead to, the equipment it starts
+// (`/rooms/sick_bay/`): a picture of the room as a game starts (`roomPicture.ts`), the ship's map with the room highlighted, the rooms its doors lead to, the equipment it starts
 // with (and whether it starts broken) and the items that always start there (`wikiRoomFacts`), then any hand-written
 // prose (src/content/prose/<lang>/rooms/<slug>.md). Nothing placed at random is shown.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemPage, wikiRoomUrl, wikiUrl } from "@mush2/shared";
+import { WIKI_BASE, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemPage, wikiRoomUrl, wikiUrl } from "@mush2/shared";
 import "../../../styles/generated.css";
 import { BROKEN_ICON } from "../../../../../web/src/art/assets.ts";
 import Prose from "../../../components/Prose.astro";
 import ShipMap from "../../../components/ShipMap.astro";
 import { equipmentName, itemIcon, itemName, itemPageIcon, itemPageTitle, plantIcon, plantName, roomFacts, roomName, roomPages } from "../../../game.ts";
+import { roomFrame, roomPicturePath, roomSprites } from "../../../roomPicture.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => roomPages.map(({ slug, room }) => ({ params: { lang, id: slug }, props: { room } })));
@@ -19,6 +20,8 @@ const { lang, id } = Astro.params as { lang: string; id: string };
 const { room } = Astro.props as { room: string };
 const t = (key: string) => Astro.locals.t(key as never) as string;
 const facts = roomFacts(room);
+const { width, height } = roomFrame(roomSprites(room));
+const alt = Astro.locals.t("wiki.roomPicture" as never, { room: roomName(lang, room) } as never) as string;
 /** An item type with no effect yet has no page (`wikiItemPage`), so it is named without a link. */
 const items = [
   ...facts.items.map(({ type, plant, count }) => ({
@@ -39,6 +42,8 @@ const times = (count: number) => (count > 1 ? `${count} × ` : "");
 ---
 
 <StarlightPage frontmatter={{ title: roomName(lang, room), tableOfContents: false }} headings={headings}>
+  <img class="wiki-room-picture" src={`${WIKI_BASE}${roomPicturePath(id)}`} width={width} height={height} alt={alt} />
+
   <section>
     <h2 id="location">{t("wiki.location")}</h2>
     <ShipMap lang={lang} here={room} />
