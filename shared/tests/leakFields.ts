@@ -276,7 +276,7 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   broken: { reach: "filtered", test: "broken_items.test.ts", note: "Goes with the item to whoever can see it, like its type." },
   installed: { reach: "filtered", test: "install.test.ts", note: "Pneumatic tube installed in its room: goes with the item to whoever can see it." },
   document: { reach: "filtered", test: "lostAnalysis.test.ts", note: "A printed document's rows (characters and marks), to whoever can see the item (#394)." },
-  drone: { reach: "filtered", test: "drones.test.ts", note: "Name, serial and upgrades go with the item to whoever can see it; the failure counts never leave the server (#411)." },
+  drone: { reach: "filtered", test: "drones.test.ts", note: "Name, serial and upgrades go with the item to whoever can see it; the failure counts and the ship it flies (`flight`, dronePilot.test.ts) never leave the server (#411, #415)." },
   owner: { reach: "filtered", test: "ownership.test.ts", note: "The player who owns this friendly NPC, plant, customized blaster or iTrackie (#916, publicITrackies.test.ts); goes with the item to whoever can see it." },
   customName: { reach: "filtered", test: "ownership.test.ts", note: "Custom name set by the item's owner; goes with the item to whoever can see it." },
   mush: { reach: "filtered", test: "schrodinger.test.ts", note: "Mush only (living): whether Schrödinger has been infected." },

@@ -1,4 +1,4 @@
-import { Action, isString } from "./action.ts";
+import { Action, type ActionVisibility, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { DYNARCADE_EQUIPMENT, equipmentHere } from "../equipment.ts";
@@ -13,6 +13,8 @@ export type PlayArcadeActionData = { type: "play_arcade"; equipment: string };
  * (2 HP random injury). Outcome is private to the player.
  */
 export class PlayArcadeAction extends Action<PlayArcadeActionData> {
+  override visibility: ActionVisibility = "private";
+
   constructor() {
     super("play_arcade", { equipment: isString });
   }

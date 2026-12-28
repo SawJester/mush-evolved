@@ -80,6 +80,7 @@ import type {
   Report,
   DocumentRow,
   DocumentState,
+  DroneFlight,
   DroneState,
   FloorSpot,
   ItemState,
@@ -319,7 +320,19 @@ function theListFor(raw: Partial<Omit<GameState, "config">>): TheListState {
 export function normalizeDrone(raw: Partial<DroneState>): DroneState {
   const t = "DroneState";
   const failures = need(raw, "failures", t);
-  return { name: need(raw, "name", t), serial: need(raw, "serial", t), upgrades: [...need(raw, "upgrades", t)], failures: { repair: failures.repair, extinguish: failures.extinguish, shoot: failures.shoot } };
+  return stripUndefined<DroneState>({
+    name: need(raw, "name", t),
+    serial: need(raw, "serial", t),
+    upgrades: [...need(raw, "upgrades", t)],
+    failures: { repair: failures.repair, extinguish: failures.extinguish, shoot: failures.shoot },
+    // 2026-12-27 (#415): absent unless it flies a patrol ship, as in every game stored before.
+    flight: opt(raw.flight, normalizeDroneFlight),
+  });
+}
+
+export function normalizeDroneFlight(raw: Partial<DroneFlight>): DroneFlight {
+  const t = "DroneFlight";
+  return { ship: need(raw, "ship", t), since: need(raw, "since", t) };
 }
 
 export function normalizeNpcs(raw: Partial<NpcState>): NpcState {

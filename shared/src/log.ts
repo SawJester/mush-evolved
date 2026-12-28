@@ -145,13 +145,15 @@ export function inReaderWindow(state: Readonly<GameState>, e: Readonly<LogEntry>
  * A crew move or ship takeoff/landing line's ship/direction-free key, by its directional one (owner, 2026-11-21,
  * 2026-11-22; eMushpedia Traqueur): someone without Tracker sees "X left the room", "X entered the room",
  * "X took off in a ship", and "X landed a ship", never the room or ship. Drones and Schrödinger write their own keys
- * and always show it.
+ * for a move and always show it; a Pilot drone's takeoff and landing hide the ship like a player's (#415).
  */
 const UNDIRECTED_MOVE_KEYS: Readonly<Record<string, string>> = {
   left: "leftRoom",
   entered: "enteredRoom",
   patrolTakeoff: "patrolTakeoffShip",
   patrolLanded: "patrolLandedShip",
+  droneTakeoff: "droneTakeoffShip",
+  droneLanded: "droneLandedShip",
 };
 
 /**

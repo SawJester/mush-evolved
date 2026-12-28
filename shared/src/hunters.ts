@@ -280,7 +280,8 @@ export function retargetNow(state: GameState, ship: PatrolShip): void {
 /**
  * A patrol ship is destroyed for good (owner, 2026-10-28): NERON tells the whole crew (`key` says how: shot down, or left
  * behind by a jump), and everyone aboard dies, since there are no spacesuits yet. Everything in the wreck, their bodies
- * and belongings too, floats off as debris (phase 5). Mutates a state the caller already cloned.
+ * and belongings too, floats off as debris (phase 5), except a drone that was flying it, which is destroyed for good
+ * (owner, 2026-12-27, #415). Mutates a state the caller already cloned.
  */
 export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patrolDestroyed" | "patrolLost"): void {
   const shipState = state.patrolShips[ship.id]!;
@@ -291,14 +292,15 @@ export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patr
   neronAnnounce(state, key, { room: ship.id });
   for (const p of state.players) if (p.alive && p.room === ship.id) killPlayer(state, p, key === "patrolLost" ? "abandoned" : "space_battle");
   const wreck = { kind: "room", id: ship.id } as const;
+  state.items = state.items.filter((i) => i.drone?.flight?.ship !== ship.id);
   for (const { at: _at, hiddenBy: _hiddenBy, installed: _installed, spot: _spot, ...item } of state.items.filter((i) => sameContainer(i.at, wreck))) state.space.push(item);
   state.items = state.items.filter((i) => !sameContainer(i.at, wreck));
 }
 
 /**
- * The Daedalus jumps (travel or leaving orbit): each ship out is lost with its pilot (owner, 2026-10-24, answer 5), and
- * the debris around the ship, the wrecks' included, is left behind. With Magnetic net the ships were already pulled
- * aboard (`pullShipsAboard`, actions/land.ts), so only the debris goes.
+ * The Daedalus jumps (travel or leaving orbit): each ship a player took out is lost with its pilot (owner, 2026-10-24, answer 5), and
+ * the debris around the ship, the wrecks' included, is left behind. Ships flown by drones, and with
+ * Magnetic net the others too, were already pulled aboard (`pullShipsAboard`, actions/land.ts), so only the debris goes.
  */
 export function loseShipsInFlight(state: GameState): void {
   for (const ship of shipsInFlight(state)) destroyPatrolShip(state, ship, "patrolLost");

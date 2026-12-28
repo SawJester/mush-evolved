@@ -10373,3 +10373,21 @@ A review found that when the visible range began inside a group of key moments, 
 
 - **Fixed:** the in-room hack's log line names the hacked iTrackie's owner instead of the crewmate carrying it, so `radioHacked` is back to "you read their channels" in en/fr/es. A spoofed `@everyone` as a dead owner now alerts readers and uses the owner's one per cycle.
 - **Needed correction:** the second was an AI reading pinned by a test but never listed as one. It would have shown the crew that the owner was dead once unknown deaths (#464) land.
+
+## 2026-12-27: action labels that contradicted their log lines
+
+- The owner decided: `consume` is now declared secret, `open_lunchbox` and `play_arcade` private, matching the log lines they already wrote. `land_on_planet` stays public, because everyone sees the expedition. A declared visibility also drives rules: a non-public action no longer stands you up from a chair for the room, playing the arcade no longer ends a wheelchair push, and the two private ones show the room no progress bar.
+
+### 2026-12-27: Pilot drones (#415)
+
+- **Decided by the owner** in the issue beforehand (one shot per action, 6 charges, the safety landing at 8 and 30 hunters or 4 armor, a downed drone gone for good), so no rule question was left to ask.
+- **Worked:** docking and shot damage moved to `patrolFlight.ts`, shared by players and drones. `DroneState.flight` marks the ship a drone took off in itself, so a drone carried or dropped in a player's ship is never mistaken for its pilot.
+- **AI readings to confirm:** a drone carried in a bay takes off from its carrier's inventory, as it already wanders out of it; asteroids and pirate ships count as hunters to take off for and shoot, but not for the cutoffs; the takeoff and landing lines name the ship only to a Tracker; the launch to Sol or Eden still loses drone-flown ships, as it isn't a jump.
+
+## 2026-12-27: Action visibility wiki page (#918)
+
+- **Worked:** the page's rows read each action's kind from `ACTIONS`, and a test scans every action file's log calls against that kind, pinning each explained difference exactly. It caught two of the AI's own wrong entries on its first run (`body_transfer`, `summon`).
+- **Decided by the owner beforehand:** the kinds of `consume`, `open_lunchbox`, `play_arcade` and `land_on_planet`.
+- **AI readings to confirm:** which differences deserve a note on the page (the rest are explained only in the test), and leaving out End cycle, since it exists only with hand-ended cycles.
+- **Found, not changed:** `neron_depress` has the `mush` tag but not `mushOnly`, so its AP isn't counted as spent on Mush actions. `EQUIPMENT_ACTIONS` lists Return to Sol under PILGRED, Travel to Eden under the Super Calculator and Land on the planet under the Command terminal, though the first two are done at the Command terminal and the last from the patrol ship's own command.
+- **Changed by the owner on review:** the four kinds are one full-width row each instead of a grid of cards, and private actions use the `personnal.png` icon everywhere instead of the padlock, so `LOG_VISIBILITY_ICONS` merged into `VISIBILITY_ICONS`.

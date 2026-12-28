@@ -52,6 +52,7 @@ describe("Dynarcade project (CALL_OF_DIRTY)", () => {
   });
 
   it("costs 1 AP, gives +2 morale on win, raises odds x1.5 per consecutive miss, and logs privately", () => {
+    expect(ACTIONS.play_arcade.visibility).toBe("private");
     const base = builtShip();
     const p1Before = player(base, "p1");
     p1Before.morale = 4;

@@ -371,21 +371,19 @@ export const WARNING_ICON = urls(
 )["att"]!;
 
 const visibilityIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{lock,camera,discrete,personnal}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{camera,discrete,personnal}.png", { eager: true, query: "?url", import: "default" }),
 );
-/** Drawn after an action's label when others don't simply see it: a padlock, a hand hushing, a camera (only a camera reveals covert actions). */
+/**
+ * Drawn after an action's label when others don't simply see it, and on a room log line that wasn't public: a personal log
+ * page for private, a hand hushing for secret, a camera for covert (only a camera reveals covert actions).
+ */
 export const VISIBILITY_ICONS: Readonly<Record<"private" | "secret" | "covert", string>> = {
-  private: visibilityIcons["lock"]!,
+  private: visibilityIcons["personnal"]!,
   secret: visibilityIcons["discrete"]!,
   covert: visibilityIcons["camera"]!,
 };
 /** A room's camera: the sender of a message written through it, and the mark of a room seen through one (Watchman, #713). */
 export const CAMERA_ICON = visibilityIcons["camera"]!;
-/** Drawn on a room log line that wasn't public: a personal log page for private, a hand hushing for secret, a camera for covert. */
-export const LOG_VISIBILITY_ICONS: Readonly<Record<"private" | "secret" | "covert", string>> = {
-  ...VISIBILITY_ICONS,
-  private: visibilityIcons["personnal"]!,
-};
 
 /** 5x5 pips from the original site: pink for action points, cyan for movement points. */
 export const AP_PIP = design["pa1"]!;

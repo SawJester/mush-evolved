@@ -20,6 +20,7 @@ const upgradeText: Record<DroneUpgrade, string> = {
   firefighter: t("wiki.npc.drone.firefighter"),
   turbo: t("wiki.npc.drone.turbo", { percent: pct(facts.turboChance) }),
   sensor: t("wiki.npc.drone.sensor", names),
+  pilot: t("wiki.npc.drone.pilot", { charges: facts.pilot.takeoffCharges, armor: facts.pilot.landingArmor, percent: pct(facts.pilot.shotChance) }),
 };
 const actions = [
   { name: actionName(lang, "extinguish"), needs: names.firefighter, chance: pct(facts.extinguishChance), effect: t("wiki.npc.drone.fireEffect") },

@@ -1,4 +1,4 @@
-import { Action, type ActionCost, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { canReachItem, isWorking, produceItem, removeItem } from "../items.ts";
 import { LUNCHBOX_ITEM } from "../itemIds.ts";
@@ -13,6 +13,8 @@ export type OpenLunchboxActionData = { type: "open_lunchbox"; item: string };
  * gone. Private, as in eMush.
  */
 export class OpenLunchboxAction extends Action<OpenLunchboxActionData> {
+  override visibility: ActionVisibility = "private";
+
   constructor() {
     super("open_lunchbox", { item: isString });
   }

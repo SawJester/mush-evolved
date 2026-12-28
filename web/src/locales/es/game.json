@@ -2765,6 +2765,11 @@
     "mushCaressedCat": "{{name}} le da un gran abrazo infeccioso a {{cat}}; evidentemente no lo quiere, pero no importa, siempre sienta bien...",
     "mushConvertedCat": "{{name}} ha convertido a {{cat}} en Mush.",
     "droneExtinguishFailed": "{{drone}} no ha conseguido apagar el incendio...",
+    "droneTakeoff": "{{drone}} acaba de despegar a bordo de {{room}}.",
+    "droneTakeoffShip": "{{drone}} acaba de despegar.",
+    "droneLanded": "{{room}} de {{drone}} acaba de aterrizar.",
+    "droneLandedShip": "La nave de {{drone}} acaba de aterrizar.",
+    "dronePatrolKill": "¡{{drone}} emite un trino de felicidad! ¡{{hunter}} fuera de combate, bli bli blip!",
     "droneUpgraded": "{{name}} se ensaña un poco con este pobre {{drone}}. Pero es por su bien. {{drone}} recibe la mejora {{upgrade}}.",
     "itemRepairFailed": "A pesar de tu tenacidad, tus intentos de reparación resultan infructuosos: {{item}}.",
     "fireExtinguished": "¡{{name}} ha apagado el incendio!",
@@ -4040,7 +4045,8 @@
     "upgrades": {
       "firefighter": "Bombero",
       "turbo": "Turbo",
-      "sensor": "Sensor"
+      "sensor": "Sensor",
+      "pilot": "Piloto"
     }
   },
   "signals": {

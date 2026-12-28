@@ -122,7 +122,8 @@ export const CREATURES_CONFIG = {
   },
   // #411, owner, 2026-11-11 (eMushpedia "Drone de soutien"): x1.25 a failure in a row, capped at 99%; reset by a success.
   // Owner, 2026-11-12 (#412): Upgrade is 2 AP and 2 metal scraps, 25% dirt and 5% injury (the original's actions.json); Turbo's 80% is eMushpedia's.
-  drones: { failureMultiplier: 1.25, maxChance: 0.99, upgrade: { cost: { ap: 2 }, scraps: 2, dirtyChance: 0.25, injuryChance: 0.05 }, turboChance: 0.8 },
+  // Owner, 2026-12-27 (#415): Pilot's x1.2 accuracy is eMush's; the charges, armor and hunter cutoffs are the owner's.
+  drones: { failureMultiplier: 1.25, maxChance: 0.99, upgrade: { cost: { ap: 2 }, scraps: 2, dirtyChance: 0.25, injuryChance: 0.05 }, turboChance: 0.8, pilot: { accuracyFactor: 1.2, takeoffCharges: 6, landingArmor: 4, crowd: { hunters: 8, cycles: 2 }, swarm: 30 } },
   // Owner, 2026-11-21: eMush's cat AI (70% favoured move), spawn room (schrodinger_in_laboratory), and actions (Caress 1 AP/+3 morale once/10% injury, Infectious Caress 1 AP + 1 spore, Take 20% injury).
   schrodinger: {
     owner: "raluca",

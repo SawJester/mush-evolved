@@ -109,7 +109,7 @@ export function useLogSeenBy(id: number | undefined): string | undefined {
 }
 
 /**
- * A message's badge in a replay: in all-seeing, a padlock on a message of a channel not everyone reads (a private
+ * A message's badge in a replay: in all-seeing, the private icon on a message of a channel not everyone reads (a private
  * channel, named, or the Mush channel), saying who could read it.
  */
 export function MessageReplayBadge({ id, channel }: { id: number; channel: ChannelId }) {
