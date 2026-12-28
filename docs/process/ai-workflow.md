@@ -10537,3 +10537,17 @@ Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hu
 - **What needed correction:** the issue listed three open questions, but reading the code turned up two more (succession onto an unknown death, and the launch key), so the owner was asked twice.
 - **Worth noting:** hiding NERON's line about the patrol ship wasn't enough, since its bay also showed the ship as destroyed.
 - **After review (owner, same day):** the review found that Collect scrap still gives away the Pasiphae's loss (accepted by the owner), that an all-seeing replay following a human showed a lost patrol ship as merely out (fixed), and that an unknown-dead player could still become hungry and set off the famine alert (fixed: nobody gets hungry after they die).
+
+### 2026-12-28: Watch and replay messages in the system panel (#943)
+
+- **What:** every message shown in place of a watched ship or a replay now uses `SystemPanel`, with its buttons and the way back. The panel went from a fixed height to a minimum one, with the scroll on an inner body so the frame's top and bottom pieces stay put. `ReplayNotice` now draws the whole page, back link included.
+- **Decided by the assistant:** a too-old replay's summary card sits under the panel (`below`), and the page scrolls; the panel keeps its place when the card arrives. While a replay's first chunk loads, the page keeps saying "Loading" where it used to be blank. "Nobody aboard" stays as it was, since it shows with the transport bar and the issue left it open.
+- **Checked:** the panel's box was measured for seven states in en/fr/es at four window sizes with a throwaway script; `layout-check` gained `watch-refused`, `replay-failed` and `replay-too-old`.
+- **Needed correction:** the first made-up "too old" index lacked fields every real index has, so that screen never opened; it now reuses the fake replay's index with another format version.
+
+### 2026-12-28: System panel follow-up (#943)
+
+- **Decided by the owner:** the panel is taller, so every message fits in French and Spanish too without it growing; a too-old replay's summary card is a popover instead of sitting under the panel.
+- **Decided by the assistant:** a Results button in the panel (the existing translated label) opens the popover in the middle of the window, with a Close button; `SystemPanel`'s `below` is gone again. The panel's minimum height is 13.5rem.
+- **Checked:** 14 states in en/fr/es at three window sizes all give the same box. `layout-check` gained `replay-summary`.
+- **Needed correction:** with a full crew of 16 the card was clipped on phones instead of scrolling; the first made-up game had only four players and hid it.

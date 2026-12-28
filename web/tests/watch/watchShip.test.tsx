@@ -118,7 +118,10 @@ describe("watching a ship", () => {
     const { container, socket } = open();
     act(() => socket.open());
     says(socket, status("too_young"));
-    expect(container.textContent).toContain("once it is 8 cycles old (24 hours)");
+    const panel = container.querySelector(".system-panel")!;
+    expect(panel.textContent).toContain("once it is 8 cycles old (24 hours)");
+    expect(panel.querySelector('[role="status"]')).not.toBeNull();
+    expect(panel.querySelector("a")?.getAttribute("href")).toBe("/watch");
   });
 
   it("keeps the view when the connection is lost, and says it is reconnecting", () => {
@@ -148,8 +151,9 @@ describe("watching a ship", () => {
   });
 
   it("asks a signed-out visitor to sign in", () => {
-    const { socket } = open();
+    const { container, socket } = open();
     act(() => socket.drop(SPECTATE_CLOSE, "sign_in_required"));
+    expect(container.querySelector(".system-panel")!.contains(screen.getByRole("alert"))).toBe(true);
     expect(screen.getByRole("alert").textContent).toBe("Sign in to watch this ship.");
     expect(screen.getAllByRole("button").length).toBe(2);
   });

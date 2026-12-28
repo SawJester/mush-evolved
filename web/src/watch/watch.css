@@ -33,14 +33,7 @@
   border-color: var(--gold-mid);
 }
 
-/* In place of the view: nothing to watch, or a refusal. */
-.watch-notice {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
+/* The sign-in buttons, when only a signed-in visitor can watch. */
 .watch-sign-in {
   display: flex;
   flex-wrap: wrap;

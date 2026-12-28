@@ -19,7 +19,7 @@
 import { type ChannelId, type PlayerId, type PlayerView, type ReplayIndex, type ReportTargetBy, roomChannel, type RoomId } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { leaveBackEntry } from "../hud/backButton.ts";
 import { api, useMe } from "../account/api.ts";
 import { ChatPagesProvider } from "../chatPages.tsx";
@@ -423,16 +423,7 @@ export default function ReplayPage() {
   );
 
   if (status !== "ready" || !index || !step || replay.cyclesPerDay === null) {
-    return (
-      <main className="replay-page">
-        <ReplayNotice replay={replay} />
-        {status !== "loading" && status !== "preparing" && status !== "ready" && (
-          <p className="replay-back">
-            <Link to={home}>{t(($) => (home === "/" ? $.replay.backLobby : $.replay.back))}</Link>
-          </p>
-        )}
-      </main>
-    );
+    return <ReplayNotice replay={replay} home={home} />;
   }
 
   const transport = (
@@ -466,9 +457,9 @@ export default function ReplayPage() {
   if (!replay.view) {
     // Nobody aboard yet (an empty ship's launch state): the transport alone, to move on.
     return (
-      <main className="replay-page replay-empty">
+      <main className="replay-empty">
         <div className="game-transport">{transport}</div>
-        <p className="replay-notice">{t(($) => $.replay.nobodyAboard)}</p>
+        <p>{t(($) => $.replay.nobodyAboard)}</p>
       </main>
     );
   }

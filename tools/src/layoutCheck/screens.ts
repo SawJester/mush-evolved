@@ -22,6 +22,10 @@ export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projec
 export type Viewer = Seat | "spectator";
 /** The finished game the replay screen opens (fakeGame.ts `fakeReplay`). */
 export const REPLAY_ID = "replay-test";
+/** A ship whose spectator socket is refused (sign in first), and replays that fail to load or are too old to read. */
+export const REFUSED_SHIP_ID = "ship-refused";
+export const FAILED_REPLAY_ID = "replay-failed";
+export const OLD_REPLAY_ID = "replay-old";
 
 export const SIZES = {
   // 360px wide: the narrowest width we support (web/CLAUDE.md).
@@ -117,6 +121,17 @@ export const SCREENS: Record<string, Screen> = {
     open: async (page, size) => {
       await panel(page, size, "iTrackie");
       await page.locator(".itrackie-tabs").getByRole("tab", { name: /^Global chat/ }).click();
+    },
+  },
+  // The system panel in place of a watched ship or a replay (#943); a replay too old has its summary card in a popover.
+  "watch-refused": { at: { path: `/watch/${REFUSED_SHIP_ID}`, ready: '.system-panel [role="alert"]' }, open: stay },
+  "replay-failed": { at: { path: `/replay/${FAILED_REPLAY_ID}`, ready: '.system-panel [role="alert"]' }, open: stay },
+  "replay-too-old": { at: { path: `/replay/${OLD_REPLAY_ID}`, ready: '.system-panel [role="alert"]' }, open: stay },
+  "replay-summary": {
+    at: { path: `/replay/${OLD_REPLAY_ID}`, ready: '.system-panel [role="alert"]' },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Results" }).click();
+      await page.locator(".replay-summary .games-card").waitFor();
     },
   },
   picker: {

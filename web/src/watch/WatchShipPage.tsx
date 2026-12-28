@@ -12,7 +12,7 @@ import { GameView } from "../GameView.tsx";
 import { GameTransportProvider } from "../gameTransportContext.tsx";
 import { leaveBackEntry } from "../hud/backButton.ts";
 import { ReconnectingPill } from "../ReconnectingPill.tsx";
-import { ConnectingPanel } from "../SystemPanel.tsx";
+import { ConnectingPanel, SystemPanel } from "../SystemPanel.tsx";
 import { useSpectator, type WatchRefusal } from "./useSpectator.ts";
 import "./watch.css";
 
@@ -80,12 +80,12 @@ export default function WatchShipPage() {
 function Notice({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <main className="watch-notice">
+    <SystemPanel>
       {children}
       <p>
         <Link to="/watch">{t(($) => $.spectate.back)}</Link>
       </p>
-    </main>
+    </SystemPanel>
   );
 }
 

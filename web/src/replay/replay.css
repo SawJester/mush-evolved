@@ -1,19 +1,32 @@
-/* The replay's notices (ReplayNotice.tsx, #369). The summary card reuses games.css. */
-
-.replay-notice {
-  color: var(--muted);
-  margin: 1rem;
-  overflow-wrap: anywhere;
+/* How a game whose replay is too old ended (ReplayNotice.tsx, #369): its summary card (games.css) in a popover, as tall as
+   the window at most. The card scrolls; Close stays under it. */
+.replay-summary-positioner {
+  z-index: 20;
 }
-
-.replay-too-old {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 0 1rem;
+.replay-summary {
+  box-sizing: border-box;
+  width: min(48rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text);
+  background: var(--chrome-2);
+  border: 1px solid var(--panel-rim);
+  border-radius: var(--panel-radius);
 }
-
-.replay-too-old .replay-notice {
-  margin: 1rem 0;
+.replay-summary > .games-list {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  /* The card clips what is past it, so its row would otherwise shrink to the space left. */
+  grid-auto-rows: max-content;
+}
+.replay-summary > button {
+  flex: none;
+  margin: 0;
 }
 
 /* An info icon opening the "older version" tooltip: the bare icon, no button sprite, with a wider hit area for touch. */
@@ -47,15 +60,16 @@ button.replay-older-build:focus-visible {
 
 /* ---- The replay page (ReplayPage.tsx, #370) ---- */
 
-.replay-back {
-  margin: 1rem;
-}
-
 /* An empty ship's launch state: the transport over a notice, no game screen yet. */
 .replay-empty {
   max-width: none;
   margin: 0;
   padding: 0;
+}
+.replay-empty > p {
+  color: var(--muted);
+  margin: 1rem;
+  overflow-wrap: anywhere;
 }
 
 /* The stage dims while the frame shown is older than the position asked for (its chunk is loading). */
