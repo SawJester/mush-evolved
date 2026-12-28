@@ -10428,3 +10428,11 @@ A review found that when the visible range began inside a group of key moments, 
 - **What worked:** #464 had left one function to call (`deathBecameKnown`), so the action is only its conditions and the room line.
 - **Needed correction:** the action first went into `actions/report.ts`, as the issue's sketch said. The wiki's visibility test reads log calls per file, so it then took all the reports for public lines; the action moved to its own file.
 - **AI readings to confirm:** it counts in the "Reports filed" stat; reporting a body on a trapped room's floor sets off the trap, as touching any item there does; a Ninja's name is masked in the room line and Nimble mode hides it, as for other public actions. The French and Spanish strings are drafts.
+
+## 2026-12-27: Claude organizes the release notes at `npm run release`
+
+- **Asked:** release notes in `###` sections, with bullets about the same change merged, without opening the editor.
+- **Built:** `tools/src/ops/organizeNotes.ts` sends the `Changelog:` lines to the `claude` CLI (no tools, JSON schema). The model only proposes a grouping: code checks that every line is in exactly one bullet, keeps unmerged lines' own text and writes the headings. Any failure falls back to the plain list; `r` at the prompt does too.
+- **Why there:** the wiki page and the GitHub Release both read the text approved at that prompt, and it needs no API key in GitHub.
+- **Found:** the last seven releases had 46 lines and 23 published bullets, mostly cuts, some of them rule changes. The owner chose that the pass never drops a line.
+- **Corrected:** trying it on past releases showed the first prompt merged too much (a rule change with a card size, unrelated tracker changes joined by "and"). Asking for one sentence shorter than its lines, and limiting the small-tweaks bullet to sizes, spacing and colours, fixed it. Unit tests could not have shown this.
