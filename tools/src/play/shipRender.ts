@@ -13,11 +13,12 @@
 // With --ends, magenta marks an end with no floor beyond it (an open front edge or the hull, usually
 // fine), orange one with floor beyond (look at it).
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { gridToPx, type PlacedSprite } from "../../../web/src/iso/placement.ts";
-import { decodePng, encodePng } from "../shipLayout/png.ts";
+import { gridToPx } from "../../../web/src/iso/placement.ts";
+import { composeSprites, sheetReader } from "../shipLayout/compose.ts";
+import { encodePng } from "../shipLayout/png.ts";
 import { freeEnds, listEnds, loadScene, MUSH, parseCells, SCENE_OPTIONS } from "./shipScene.ts";
 
 const { values: args } = parseArgs({
@@ -44,35 +45,7 @@ if (box) {
 }
 [L, T, R, B] = [Math.floor(L), Math.floor(T), Math.ceil(R), Math.ceil(B)];
 const W = R - L, H = B - T;
-const img = new Uint8Array(W * H * 4);
-for (let i = 0; i < W * H; i++) img.set([24, 22, 64, 255], i * 4);
-
-const sheets = new Map<string, { png: ReturnType<typeof decodePng>; clear?: number[] }>();
-const sheet = (id: string) => {
-  let s = sheets.get(id);
-  if (!s) {
-    const info = ship.sheets[id]!;
-    const clear = info.transparentColor ? [0, 2, 4].map((o) => Number.parseInt(info.transparentColor!.slice(o, o + 2), 16)) : undefined;
-    s = { png: decodePng(readFileSync(`${MUSH}/${info.image}`)), ...(clear && { clear }) };
-    sheets.set(id, s);
-  }
-  return s;
-};
-const draw = (s: PlacedSprite) => {
-  const { png, clear } = sheet(s.sheet);
-  for (let y = 0; y < s.height; y++) {
-    for (let x = 0; x < s.width; x++) {
-      const si = ((s.sy + (s.flipY ? s.height - 1 - y : y)) * png.width + s.sx + (s.flipX ? s.width - 1 - x : x)) * 4;
-      const a = png.rgba[si + 3]!;
-      if (!a || (clear && png.rgba[si] === clear[0] && png.rgba[si + 1] === clear[1] && png.rgba[si + 2] === clear[2])) continue;
-      const dx = Math.round(s.left) + x - L, dy = Math.round(s.top) + y - T;
-      if (dx < 0 || dy < 0 || dx >= W || dy >= H) continue;
-      const di = (dy * W + dx) * 4;
-      for (let c = 0; c < 3; c++) img[di + c] = Math.round((png.rgba[si + c]! * a + img[di + c]! * (255 - a)) / 255);
-    }
-  }
-};
-for (const s of [...scene].sort((a, b) => a.order - b.order)) if (s.sheet) draw(s);
+const img = composeSprites(scene, sheetReader(ship, MUSH), { left: L, top: T, width: W, height: H }, [24, 22, 64]).rgba;
 
 if (args.ends) {
   for (const e of listEnds(freeEnds(ship, scene), box)) {

@@ -4,8 +4,8 @@ import { DEFAULT_CONFIG, SHIP_ROOMS } from "../src/config.ts";
 import { DRUG_ITEMS } from "../src/itemIds.ts";
 import { createGame } from "../src/rules.ts";
 import { wikiRoomsUrl, wikiRoomUrl } from "../src/wiki.ts";
-import { wikiEquipmentPage, wikiItemPage } from "../src/wikiCatalog.ts";
-import { WIKI_ROOMS, wikiRoomFacts } from "../src/wikiRooms.ts";
+import { wikiEquipmentPage, wikiEquipmentTypes, wikiItemPage } from "../src/wikiCatalog.ts";
+import { WIKI_ROOMS, wikiEquipmentRooms, wikiRoomFacts } from "../src/wikiRooms.ts";
 import { makeSeats } from "./support.ts";
 
 const facts = (room: string) => wikiRoomFacts(DEFAULT_CONFIG, room);
@@ -73,5 +73,14 @@ describe("wiki room pages (#850)", () => {
         expect(here.filter((i) => (DRUG_ITEMS as readonly string[]).includes(i.type))).toHaveLength(f.drugs);
       }
     }
+  });
+
+  it("gives each equipment type the same rooms and counts as the room pages do (#903)", () => {
+    for (const type of wikiEquipmentTypes()) {
+      const listed = WIKI_ROOMS.flatMap((room) => facts(room).equipment.filter((e) => e.type === type).map(({ count }) => ({ room, count })));
+      expect(wikiEquipmentRooms(DEFAULT_CONFIG, type), type).toEqual(listed);
+    }
+    expect(wikiEquipmentRooms(DEFAULT_CONFIG, "BED").map((r) => r.room).sort()).toEqual(["BEDROOM_A", "BEDROOM_B", "SICK_BAY"]);
+    expect(wikiEquipmentRooms(DEFAULT_CONFIG, "SOFA")).toEqual([]);
   });
 });

@@ -1,18 +1,20 @@
 ---
 // An equipment page (#680), generated at build time from `shared` for every language, at the lower-cased type
 // (`/equipment/astro_module/`): the sprite the room draws for it (cut from the ship's sheets by a class in `equipment-sprites.css`, `equipmentArt.ts`), the
-// game's description and Examine's flavour line, the actions particular to it with price and odds (terminal actions
-// included), its fixed facts (a terminal, the title with full access, built only, what it dispenses, dismantling,
+// game's description and Examine's flavour line, a room that has it with the equipment picked out
+// (`roomPicture.ts`) and links to every room that starts with it, the actions particular to it with price and odds (terminal actions
+// included), its fixed facts (a terminal, the title with full access, what it dispenses, dismantling,
 // sabotage), then any hand-written prose (src/content/prose/<lang>/equipment/<slug>.md). Every number comes from the rules.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { WIKI_BASE, WIKI_LANGUAGES, wikiItemUrl } from "@mush2/shared";
+import { WIKI_BASE, DEFAULT_CONFIG, WIKI_LANGUAGES, wikiEquipmentRooms, wikiItemUrl, wikiRoomUrl } from "@mush2/shared";
 import "../../../styles/generated.css";
 import ActionsTable from "../../../components/ActionsTable.astro";
 import CommonFacts from "../../../components/CommonFacts.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import { hasSprite, spriteClass } from "../../../equipmentArt.ts";
-import { equipmentDescription, equipmentFacts, equipmentFlavour, equipmentName, equipmentPages, gameText, itemIcon, itemName } from "../../../game.ts";
+import { equipmentDescription, equipmentFacts, equipmentFlavour, equipmentName, equipmentPages, gameText, itemIcon, itemName, roomName } from "../../../game.ts";
+import { equipmentFrame, equipmentPicturePath, equipmentSpot } from "../../../roomPicture.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => equipmentPages.map(({ slug, type }) => ({ params: { lang, id: slug }, props: { type } })));
@@ -25,8 +27,18 @@ const facts = equipmentFacts(type);
 const description = equipmentDescription(lang, type);
 const flavour = equipmentFlavour(lang, type);
 const sprite = hasSprite(type);
-const hasFacts = facts.terminal || facts.title || facts.builtOnly || facts.dispenses || facts.dismantle || facts.sabotage;
+const hasFacts = facts.terminal || facts.title || facts.dispenses || facts.dismantle || facts.sabotage;
+/** The room its picture shows, and every room that starts with it. */
+const spot = equipmentSpot(type);
+const frame = spot && equipmentFrame(spot);
+const rooms = wikiEquipmentRooms(DEFAULT_CONFIG, type);
+const times = (room: string) => {
+  const count = rooms.find((r) => r.room === room)?.count ?? 1;
+  return count > 1 ? ` (× ${count})` : "";
+};
+const alt = spot && (Astro.locals.t("wiki.equipmentPicture" as never, { equipment: equipmentName(lang, type), room: roomName(lang, spot.room) } as never) as string);
 const headings = [
+  ...(spot ? [{ depth: 2, slug: "location", text: t("wiki.location") }] : []),
   ...(facts.actions.length > 0 ? [{ depth: 2, slug: "actions", text: t("wiki.actions") }] : []),
   ...(hasFacts ? [{ depth: 2, slug: "facts", text: t("wiki.facts") }] : []),
 ];
@@ -45,6 +57,29 @@ const headings = [
     {description && <p><RichText text={description} lang={lang} /></p>}
   </div>
   {flavour && <p class="wiki-flavour">{flavour}</p>}
+
+  {
+    spot && frame && (
+      <section>
+        <h2 id="location">{t("wiki.location")}</h2>
+        {rooms.length === 0 && <p>{t(facts.builtOnly ? "wiki.builtOnlyDesc" : "wiki.installedDesc")}</p>}
+        <figure class="wiki-equipment-picture">
+          <img class="wiki-room-picture" src={`${WIKI_BASE}${equipmentPicturePath(id)}`} width={frame.width} height={frame.height} alt={alt} />
+          <figcaption>
+            {spot.example && `${t("wiki.exampleRoom")} `}<a href={wikiRoomUrl(lang, spot.room)}>{roomName(lang, spot.room)}</a>{times(spot.room)}
+          </figcaption>
+        </figure>
+        {rooms.length > 1 && (
+          <>
+            <p>{t("wiki.startRooms")}</p>
+            <ul class="wiki-list wiki-rooms">
+              {rooms.map(({ room }) => <li><span><a href={wikiRoomUrl(lang, room)}>{roomName(lang, room)}</a>{times(room)}</span></li>)}
+            </ul>
+          </>
+        )}
+      </section>
+    )
+  }
 
   {
     facts.actions.length > 0 && (
@@ -70,12 +105,6 @@ const headings = [
             <>
               <dt>{t("wiki.fullAccess")}</dt>
               <dd>{gameText(lang, `titles.names.${facts.title}`) ?? facts.title}</dd>
-            </>
-          )}
-          {facts.builtOnly && (
-            <>
-              <dt>{t("wiki.builtOnly")}</dt>
-              <dd>{t("wiki.builtOnlyDesc")}</dd>
             </>
           )}
           {facts.dispenses && (

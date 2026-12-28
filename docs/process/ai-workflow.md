@@ -10332,6 +10332,13 @@ A review found that when the visible range began inside a group of key moments, 
 - **Changed from the issue's sketch:** the cause is on the key moment (#913), not read from the end-of-game reveal, so markers have it before any cycle loads. Replays recorded before this show only the name.
 - **Shared:** the end screen and the replay now get the cause's wording from one helper, `useNames().deathCause`.
 
+## 2026-12-28: Room pictures on the wiki (#902)
+
+- **Built:** each room page shows the room as every game starts, drawn at build time. The game's own code decides what is there, so there is no second list of what to leave out.
+- **Shared:** `ship-render`'s drawing loop moved to `tools/src/shipLayout/compose.ts`, with a transparent background as an option. Its output was byte-identical before and after.
+- **Found on the way:** Astro bundles the code before running it, so the art folder is found from the folder the build runs in, not from the file's own path.
+- **Checked:** five rooms at 360px and 1280px, in both themes, under the wiki's real CSP: no error and no sideways scroll.
+- **Decided for #903:** one picture for equipment in several rooms, one example room for the sofa and the camera, and a dormitory rather than the Medlab for beds.
 ## 2026-12-27: Wiki pages for the ship titles and the Commander (#904)
 
 - **Built:** the titles overview and the Commander's page in en/fr/es. Numbers and lines of succession come from `shared/src/wikiTitles.ts`; what a coup, a hack, a trip and a launch do is hand-worded in `wiki.title.*`, with a note in the rule files to keep it in step.
@@ -10367,6 +10374,14 @@ A review found that when the visible range began inside a group of key moments, 
 - **Fixed:** the in-room hack's log line names the hacked iTrackie's owner instead of the crewmate carrying it, so `radioHacked` is back to "you read their channels" in en/fr/es. A spoofed `@everyone` as a dead owner now alerts readers and uses the owner's one per cycle.
 - **Needed correction:** the second was an AI reading pinned by a test but never listed as one. It would have shown the crew that the owner was dead once unknown deaths (#464) land.
 
+## 2026-12-28: Equipment picked out in its room on the wiki (#903)
+
+- **Built:** each equipment page shows a room that has it, the rest darkened and the piece outlined in white with a dark edge, and links every room that starts with it.
+- **One lookup:** the close-up and the room picture now take their sprite from the same place, so they can't disagree. The hand-kept exceptions went from three to one (the Surgery Pod's bed).
+- **Beds:** instead of an exception for the dormitory, the room with the most of the equipment is shown.
+- **Found by measuring:** the Engine room shrinks to about 40% on a phone, so the outline gets thicker with the picture's width.
+- **Found on the way:** the page never said the camera isn't aboard at the start, since the camera isn't marked as built only. It does now.
+- **Corrected:** #902's picture test took over 30 s and timed out while other work loaded the machine. Reading the sprite sheets is what is slow, so both tests have a longer limit.
 ## 2026-12-27: action labels that contradicted their log lines
 
 - The owner decided: `consume` is now declared secret, `open_lunchbox` and `play_arcade` private, matching the log lines they already wrote. `land_on_planet` stays public, because everyone sees the expedition. A declared visibility also drives rules: a non-public action no longer stands you up from a chair for the room, playing the arcade no longer ends a wheelchair push, and the two private ones show the room no progress bar.
