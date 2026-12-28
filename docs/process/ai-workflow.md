@@ -10429,6 +10429,12 @@ A review found that when the visible range began inside a group of key moments, 
 - **Needed correction:** the action first went into `actions/report.ts`, as the issue's sketch said. The wiki's visibility test reads log calls per file, so it then took all the reports for public lines; the action moved to its own file.
 - **AI readings to confirm:** it counts in the "Reports filed" stat; reporting a body on a trapped room's floor sets off the trap, as touching any item there does; a Ninja's name is masked in the room line and Nimble mode hides it, as for other public actions. The French and Spanish strings are drafts.
 
+## 2026-12-27: Checks whose result survives `tail`
+
+- **Problem:** Claude kept piping `verify` through `tail`, which hid failed steps and the exit code, then reran it. `layout-check` screens often "could not be opened" on an overloaded machine.
+- **Built:** `verify` ends with one line giving the whole result. Both checks save their output to `.logs/`. `layout-check` takes `verify`'s lock, and its time limits went from 10s and 12s to 45s.
+- **Why in the scripts:** an instruction not to use `tail` is easy to forget; a last line that says everything works either way.
+
 ## 2026-12-27: Claude organizes the release notes at `npm run release`
 
 - **Asked:** release notes in `###` sections, with bullets about the same change merged, without opening the editor.

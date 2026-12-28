@@ -4,6 +4,7 @@ dist/
 .dev.vars
 *.log
 .screenshots/
+.logs/
 # Claude Code worktrees (short-lived; each is its own checkout)
 .claude/worktrees/
 # Upstream eMush reference (clean-room specification only)

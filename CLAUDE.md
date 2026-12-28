@@ -87,6 +87,7 @@ Node is on `PATH` via nvm (pinned in the user settings `env`); if `node` isn't f
 - `npm run verify`: typecheck, lint and all tests in one call, quiet unless something fails. Run it once, at the very end.
 - `npm run verify:web`: typecheck, lint, `web` tests, the `tools` tests that scan `web/src` (i18n, a11y, editor checks) and `build` in one call, for `web`-only UI changes.
 - `npm run layout-check -- [screen...]`: measures the main screens in a real browser, phone and desktop (about 40s for all; no dev server). Run it for the affected screens at the end of every change to UI, CSS or layout. Add `--shots` for pictures of failing screens. A deliberate problem goes in `EXCEPTIONS` in `tools/src/layoutCheck/screens.ts` with its reason.
+- `verify` and `layout-check` end with a line giving the whole result, and save their output to `.logs/verify.log` and `.logs/layout-check.log`. If output was cut off, read the log; never rerun just to see it. They share one lock, so run them one after the other, not in parallel.
 - `npm run build`: production build of `web` and the wiki, if `web` or `wiki` changed.
 - `npm run dev-state`: the local dev game's state, read-only (`--path players.0` for a part; see the `dev-state` skill). Shows hidden info: debugging only.
 - `npm run layout-query -- <regex>`: search `ship-art.json` and `ship-map.json` (reading them directly is denied).

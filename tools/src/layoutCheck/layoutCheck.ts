@@ -6,18 +6,22 @@
 //   npm run layout-check -- --shots            # save a picture of each failing screen to .screenshots/layout-check/
 //
 // Fails when a page scrolls sideways, text is cut off without an ellipsis or a scroll area, or two visible controls
-// overlap. The screens and the deliberate exceptions are in screens.ts, the measuring in measure.js.
+// overlap. Waits for any verify or layout-check already running on this machine. The output is also saved to
+// .logs/layout-check.log. The screens and the deliberate exceptions are in screens.ts, the measuring in measure.js.
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, chromium } from "playwright";
 import { runnerImport } from "vite";
+import { acquireLock } from "../dev/runLock.ts";
+import { startRunLog } from "../dev/runLog.ts";
 import { startBuiltWeb } from "./fakeSite.ts";
 import { checkScreen } from "./run.ts";
 import { SCREENS, type Size, SIZES } from "./screens.ts";
 
-const SHOTS = resolve(import.meta.dirname, "../../../.screenshots/layout-check");
+const ROOT = resolve(import.meta.dirname, "../../..");
+const SHOTS = join(ROOT, ".screenshots/layout-check");
 /** Pages open at once. */
 const PAGES = 4;
 
@@ -30,6 +34,8 @@ async function main(): Promise<number> {
   }
   const names = positionals.length ? [...new Set(positionals)] : Object.keys(SCREENS);
   const jobs = names.flatMap((name) => (Object.keys(SIZES) as Size[]).map((size) => ({ name, size })));
+  acquireLock("verify", ROOT);
+  const log = startRunLog("layout-check", ROOT);
   if (values.shots) {
     rmSync(SHOTS, { recursive: true, force: true });
     mkdirSync(SHOTS, { recursive: true });
@@ -68,9 +74,9 @@ async function main(): Promise<number> {
   }
 
   const failed = lines.filter((l) => l.length).length;
-  for (const line of lines.flat()) console.log(line);
+  for (const line of lines.flat()) log.print(line);
   const seconds = Math.round((Date.now() - started) / 1000);
-  console.log(failed ? `layout-check: problems on ${failed} of ${jobs.length} (${seconds}s)` : `layout-check: ok, ${names.length} screens at ${Object.keys(SIZES).length} sizes (${seconds}s)`);
+  log.print(failed ? `layout-check: problems on ${failed} of ${jobs.length} (${seconds}s), full output: ${log.path}` : `layout-check: ok, ${names.length} screens at ${Object.keys(SIZES).length} sizes (${seconds}s)`);
   return failed ? 1 : 0;
 }
 
