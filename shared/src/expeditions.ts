@@ -45,6 +45,7 @@ import { dock } from "./actions/land.ts";
 import { board } from "./actions/takeoff.ts";
 import { damage, killPlayer, type DeathCause } from "./death.ts";
 import { FAST_EXPEDITION_STEP_MS, fastExpeditions } from "./cheats.ts";
+import { sectorEventOdds, sectorPickWeight, type ExpeditionCrew } from "./expeditionOdds.ts";
 import { activeExpoPlans, EXPO_PLAN_SKILLS, performPlanned } from "./expoPlan.ts";
 import { soil } from "./dirt.ts";
 import { rebelContacted } from "./comms.ts";
@@ -62,7 +63,7 @@ import { retargetNow } from "./hunters.ts";
 import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpedition, PATROL_SHIPS, patrolShip, type PatrolShip, withCrew } from "./patrol.ts";
 // In patrol.ts so actions/action.ts can read them without an import cycle.
 export { awayOnPlanet, expeditionCraft, onExpedition, withCrew } from "./patrol.ts";
-import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
+import type { PlanetTag } from "./planets.ts";
 import { publishReport } from "./sharedPlanets.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { combatDamage, itemLost } from "./modifiers.ts";
@@ -176,11 +177,11 @@ export function pickSectors(state: GameState, planet: Readonly<Planet>, count = 
 
 /** One draw among `candidates` (sector indices, not empty) by their tag's `explo` weight and the crew's finders: the position in `candidates`. */
 function drawSector(state: GameState, planet: Readonly<Planet>, candidates: readonly number[]): number {
-  const finders = state.config.expedition.gear.finders.filter((f) => crewCarries(state, f.item));
-  const weight = (tag: PlanetTag) => finders.reduce<number>((w, f) => (f.tags.includes(tag) ? w * f.factor : w), PLANET_TAGS[tag].explo);
+  const rules = state.config.expedition;
+  const carried = new Set(rules.gear.finders.map((f) => f.item).filter((item) => crewCarries(state, item)));
   return rollWeighted(
     state,
-    candidates.map((index) => weight(planet.sectors[index]!.tag)),
+    candidates.map((index) => sectorPickWeight(rules, planet.sectors[index]!.tag, carried)),
   );
 }
 
@@ -684,16 +685,10 @@ interface Ctx {
 /** Draws and applies one sector's event. An empty table is a sector where nothing happens. */
 function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly ExpeditionEventRule[]): ExpeditionEvent {
   const { state } = ctx;
-  // A cancelled event can't be drawn: the sector rolls among its others, or is Nothing if none is left (owner, 2026-11-08).
-  // Sabotaged by a Traitor: only the negative events can be drawn, in the next sector only (owner, 2026-11-08, #358; 2026-11-17).
-  const sabotaged = state.expedition?.sabotageNext ?? false;
-  // A pacified Fight isn't cancelled: its replacement takes its place, at its weight (owner, 2026-11-26).
-  const weights = table.map((e) =>
-    cancelled(ctx, sector, e) || (sabotaged && (pacified(ctx, sector, e) !== null || !e.negative)) ? 0 : eventWeight(ctx, sector, e),
-  );
-  if (weights.every((w) => w === 0)) return { sector, kind: "nothing" };
-  const rule = table[rollWeighted(state, weights)]!;
-  const kind = pacified(ctx, sector, rule) ?? rule.kind;
+  // Sabotaged by a Traitor: the next sector only (owner, 2026-11-17).
+  const odds = sectorEventOdds(state.config.expedition, sector, table, crewOdds(ctx), state.expedition?.sabotageNext ?? false);
+  if (odds.every((o) => o.weight === 0)) return { sector, kind: "nothing" };
+  const { rule, kind } = odds[rollWeighted(state, odds.map((o) => o.weight))]!;
   if (kind !== rule.kind) recordCombatPrevented(ctx, sector);
   const event: ExpeditionEvent = { sector, kind };
   const rules = state.config.expedition;
@@ -866,39 +861,17 @@ function sicken(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
   addDisease(state, victim, diseases[rollInt(state, diseases.length)]!, undefined, "diseaseFromExpedition");
 }
 
-/**
- * Whether an event is cancelled for this crew (owner, 2026-11-08, #357, #358): a Tracker cancels Found dead; a compass
- * cancels Again, and Lost when every member who explores carries one. Fight is never cancelled here: see `pacified`.
- */
-function cancelled(ctx: Ctx, sector: string, rule: ExpeditionEventRule): boolean {
+/** What this crew has that changes a sector's odds (expeditionOdds.ts). */
+function crewOdds(ctx: Ctx): ExpeditionCrew {
   const { state } = ctx;
-  const { gear } = state.config.expedition;
+  const { compass, whiteFlag, babel } = state.config.expedition.gear;
   const explorers = ctx.crew.filter((p) => withCrew(state, p));
-  switch (rule.kind) {
-    case "foundDead":
-      return explorers.some((p) => hasSkill(p, "hunt"));
-    case "again":
-      return crewCarries(state, gear.compass);
-    case "lost":
-      return explorers.length > 0 && explorers.every((p) => carries(state, p, gear.compass));
-    default:
-      return false;
-  }
-}
-
-/**
- * What an avoided Fight becomes, or `null` when it happens (owner, 2026-11-08, #358; 2026-11-26, from eMushpedia's
- * Diplomatie): in the white flag's sector (Intelligent life), New Sector, with a white flag or a Diplomat or Skilful
- * member still with the crew; in `expedition.diplomacyTags` (Wreckage, Ruins, Insects, Ruminants, Predators, Mankarog,
- * Crystalite), Nothing to report, with a Diplomat or Skilful member only. A Polymath doesn't count.
- */
-function pacified(ctx: Ctx, sector: string, rule: ExpeditionEventRule): "newSector" | "nothing" | null {
-  if (rule.kind !== "fight") return null;
-  const { state } = ctx;
-  const { gear, diplomacyTags } = state.config.expedition;
-  const diplomat = diplomats(ctx).length > 0;
-  if (sector === gear.whiteFlag.tag) return diplomat || crewCarries(state, gear.whiteFlag.item) ? "newSector" : null;
-  return diplomat && (diplomacyTags as readonly string[]).includes(sector) ? "nothing" : null;
+  return {
+    carried: new Set([compass, whiteFlag.item, babel.item].filter((item) => crewCarries(state, item))),
+    allHaveCompass: explorers.length > 0 && explorers.every((p) => carries(state, p, compass)),
+    tracker: explorers.some((p) => hasSkill(p, "hunt")),
+    diplomat: diplomats(ctx).length > 0,
+  };
 }
 
 /** Diplomat and Skilful members still with the crew: either one pacifies a Fight. */
@@ -916,12 +889,6 @@ function recordCombatPrevented(ctx: Ctx, sector: string): void {
     if (hasSkill(p, "diplomacy")) recordStat(state, p, "skill_diplomacy_combats_prevented");
     if (hasSkill(p, "skilful")) recordStat(state, p, "skill_skilful_combats_prevented");
   }
-}
-
-/** An event's weight for this crew: the Babel module makes Artifact more likely in its sector (owner, 2026-11-08). */
-function eventWeight(ctx: Ctx, sector: string, rule: ExpeditionEventRule): number {
-  const { babel } = ctx.state.config.expedition.gear;
-  return rule.kind === "artifact" && sector === babel.tag && crewCarries(ctx.state, babel.item) ? rule.weight * babel.artifactFactor : rule.weight;
 }
 
 /**

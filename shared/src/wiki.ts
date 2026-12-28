@@ -14,7 +14,7 @@ export const WIKI_LANGUAGES: readonly LobbyLanguage[] = LOBBY_LANGUAGES;
 export const WIKI_DEFAULT_LANGUAGE: LobbyLanguage = "en";
 
 /** The kinds of game thing with one page per ID. The folder of the same name under each language holds them. */
-export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics"] as const;
+export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics", "sectors"] as const;
 export type WikiSection = (typeof WIKI_SECTIONS)[number];
 
 /** IDs are used as URL path segments as they are: lower-case letters, digits, `_` and `-`. */
@@ -120,6 +120,16 @@ export function wikiRoomUrl(lang: string, room: string): string {
 /** The Rooms page: the clickable map of the ship and the list of its rooms. */
 export function wikiRoomsUrl(lang: string): string {
   return `${WIKI_BASE}/${wikiLanguage(lang)}/rooms/`;
+}
+
+/** A planet sector's page (#892), at its tag lower-cased, e.g. `/wiki/en/sectors/fruit_trees/`. */
+export function wikiSectorUrl(lang: string, tag: string): string {
+  return wikiUrl(lang, "sectors", tag.toLowerCase());
+}
+
+/** The expedition sectors overview page (#892): every sector, and what is tied to none of them. */
+export function wikiSectorsUrl(lang: string): string {
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/sectors/`;
 }
 
 /** The NPCs overview page (#893): the list of NPCs and what they share. */

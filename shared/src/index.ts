@@ -45,6 +45,7 @@ export * from "./wikiRooms.ts";
 export * from "./wikiNpcs.ts";
 export * from "./wikiResearch.ts";
 export * from "./wikiTitles.ts";
+export * from "./wikiSectors.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";
 export * from "./accounts.ts";

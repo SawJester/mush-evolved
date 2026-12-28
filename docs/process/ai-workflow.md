@@ -10400,6 +10400,13 @@ A review found that when the visible range began inside a group of key moments, 
 - **Found, not changed:** `neron_depress` has the `mush` tag but not `mushOnly`, so its AP isn't counted as spent on Mush actions. `EQUIPMENT_ACTIONS` lists Return to Sol under PILGRED, Travel to Eden under the Super Calculator and Land on the planet under the Command terminal, though the first two are done at the Command terminal and the last from the patrol ship's own command.
 - **Changed by the owner on review:** the four kinds are one full-width row each instead of a grid of cards, and private actions use the `personnal.png` icon everywhere instead of the padlock, so `LOG_VISIBILITY_ICONS` merged into `VISIBILITY_ICONS`.
 
+## 2026-12-28: The wiki's planet sector pages (#892)
+
+- **Decision:** the odds of an expedition's draws moved out of `expeditions.ts` into a pure `expeditionOdds.ts`, so the wiki shows the odds the rules draw with instead of a hand-kept copy. The draws and their order didn't change, and the existing expedition tests passed unedited.
+- **Decision (owner):** a sector is compared with the others as a multiple of the average sector ("×1.29"), not a percentage, since the real chance depends on the planet's other sectors and the caps.
+- **What worked:** finding which gear and skills change a sector by switching each one on and comparing the tables. Reading the rendered text of the pages caught wording that the tests couldn't ("1 × Artifacts").
+- **What needed correction:** the typecheck caught a fact read from the wrong place in the config (`combatDamageFloor`) that the first tests had passed, so a test now covers it.
+- **Still by hand:** what each event, skill and piece of gear does is worded in `wiki.sector.*`. The French and Spanish are drafts that need a native speaker's review.
 ## 2026-12-27: NERON's Depression as a Mush action, and three wiki listings
 
 - **Fixed:** the two leftovers found in #918. `neron_depress` is now `mushOnly`, so Fungal Vision's statements count its AP and uses and can name it. `EQUIPMENT_ACTIONS` lists Return to Sol and Travel to Eden under the Command terminal, and Land on the planet under the patrol ship's and the Pasiphae's cockpits, so the overrides in `WIKI_ACTION_SOURCES` are gone.

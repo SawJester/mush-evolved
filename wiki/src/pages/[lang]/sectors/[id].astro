@@ -1,0 +1,71 @@
+---
+// A planet sector's page (#892), generated at build time from `shared` for every language: its name, icon and the game's
+// description, how common it is, every event with its chance (sabotaged or not), and the gear and skills that change
+// them, then any hand-written prose (src/content/prose/<lang>/sectors/<id>.md). Facts from `wikiSectorFacts`, words from
+// `src/sectors.ts`.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, WIKI_SECTORS, wikiSectorFacts } from "@mush2/shared";
+import { planetTagIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import SectorEvents from "../../../components/SectorEvents.astro";
+import { factorText } from "../../../game.ts";
+import { expedition, sectorDescription, sectorName, sectorWords } from "../../../sectors.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => WIKI_SECTORS.map((tag) => ({ params: { lang, id: tag.toLowerCase() } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const tag = WIKI_SECTORS.find((s) => s.toLowerCase() === id)!;
+const { t, item, skill, who, effect, fights } = sectorWords(lang, Astro.locals.t as never);
+const { max, generated, revealed, explored, finders, events, oddsChanges, effects } = wikiSectorFacts(DEFAULT_CONFIG, tag);
+
+const compared = [
+  ...(generated === undefined ? [] : [t("generated", { factor: factorText(lang, generated) })]),
+  ...(revealed === undefined ? [] : [t("revealed", { factor: factorText(lang, revealed) })]),
+  t("explored", { factor: factorText(lang, explored) }),
+];
+const lines = [
+  ...finders.map((f) => t("effect.finder", { who: item(f.item), factor: factorText(lang, f.factor) })),
+  ...effects.map(effect),
+  ...(events.some((e) => e.kind === "fight") ? [t("effect.fight", { shooter: skill("gunman"), armor: item(expedition.fight.armor.item), link: fights })] : []),
+];
+const hasChanges = lines.length > 0 || oddsChanges.length > 0;
+const headings = [
+  { depth: 2, slug: "details", text: Astro.locals.t("wiki.facts" as never) as string },
+  { depth: 2, slug: "events", text: t("events") },
+  { depth: 2, slug: "changes", text: t("changes") },
+];
+---
+
+<StarlightPage frontmatter={{ title: sectorName(lang, tag) }} headings={headings}>
+  <div class="wiki-card">
+    <img class="wiki-skill-icon" src={planetTagIcon(tag)} alt="" />
+    <p>{sectorDescription(lang, tag)}</p>
+  </div>
+
+  <h2 id="details">{headings[0]!.text}</h2>
+  <p>{max > 0 ? t("max", { count: max }) : t("lostMax")}</p>
+  <p>{t("compare")}</p>
+  <ul>{compared.map((line) => <li>{line}</li>)}</ul>
+
+  <h2 id="events">{t("events")}</h2>
+  <p><NpcText text={t("eventsDesc", { skill: skill("traitor") })} lang={lang} /></p>
+  <SectorEvents lang={lang} events={events} />
+
+  <h2 id="changes">{t("changes")}</h2>
+  <p>{t(hasChanges ? "changesDesc" : "changesNone")}</p>
+  {lines.length > 0 && <ul>{lines.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>}
+  {
+    oddsChanges.map((change) => (
+      <>
+        <p><NpcText text={t(change.everyone ? "ifAll" : "ifOne", { who: who(change) })} lang={lang} /></p>
+        <SectorEvents lang={lang} events={change.events} compact />
+      </>
+    ))
+  }
+
+  <Prose lang={lang} section="sectors" id={id} />
+</StarlightPage>

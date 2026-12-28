@@ -2,8 +2,9 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
 import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, npcName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
+import { sectorName } from "./sectors.ts";
 
 type Entry = { id: string; label: string };
 
@@ -44,6 +45,9 @@ export const onRequest = defineRouteMiddleware((context) => {
   const npcs = group(t("wiki.npcs"), "npcs", WIKI_NPC_IDS.map((id) => ({ id, label: npcName(lang, id) })));
   const npcsOverview = wikiNpcsUrl(lang);
   npcs.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: npcsOverview, isCurrent: path === npcsOverview, badge: undefined, attrs: {} });
+  const sectors = group(t("wiki.sectors"), "sectors", WIKI_SECTORS.map((tag) => ({ id: tag.toLowerCase(), label: sectorName(lang, tag) })));
+  const sectorsOverview = wikiSectorsUrl(lang);
+  sectors.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: sectorsOverview, isCurrent: path === sectorsOverview, badge: undefined, attrs: {} });
   const titles = group(gameText(lang, "titles.label")!, "titles", WIKI_TITLE_PAGES.map((id) => ({ id, label: titleName(lang, id) })));
   const titlesOverview = wikiTitlesUrl(lang);
   titles.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: titlesOverview, isCurrent: path === titlesOverview, badge: undefined, attrs: {} });
@@ -60,6 +64,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     items,
     group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     rooms,
+    sectors,
     npcs,
     // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
     ...diseaseGroups,
