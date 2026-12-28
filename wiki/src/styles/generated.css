@@ -559,3 +559,12 @@
 .wiki-action-from .wiki-skill-link {
   margin-inline-end: 0.75rem;
 }
+/* A planet sector's events (#892): long words in the headers still fit a 360px screen. */
+@media (max-width: 30rem) {
+  .wiki-sector-events :is(th, td) {
+    padding-inline: 0.4rem;
+  }
+  .wiki-sector-events th {
+    font-size: var(--sl-text-xs);
+  }
+}

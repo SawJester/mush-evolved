@@ -1,0 +1,48 @@
+---
+// A table of what a planet sector (or the landing) can bring (#892): each event with its chance, its chance when
+// sabotaged (left out for the landing, which can't be) and, unless `compact`, what it does.
+import type { WikiSectorEvent } from "@mush2/shared";
+import { percent } from "../game.ts";
+import { sectorWords } from "../sectors.ts";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+  events: readonly (Omit<WikiSectorEvent, "sabotaged"> & { sabotaged?: number })[];
+  compact?: boolean;
+}
+const { lang, events, compact = false } = Astro.props;
+const { t, does } = sectorWords(lang, Astro.locals.t as never);
+const sabotage = events.some((e) => e.sabotaged !== undefined);
+const chance = (n: number) => (n === 0 ? "—" : percent(lang, n));
+// Two amounts of the same event are told apart where the effect isn't shown.
+const label = (e: Props["events"][number]) => (compact && e.amount !== undefined ? `${t(`event.${e.kind}`)} (${e.amount})` : t(`event.${e.kind}`));
+---
+
+<table class="wiki-actions wiki-sector-events">
+  <thead>
+    <tr>
+      <th scope="col">{t("col.event")}</th>
+      <th scope="col">{Astro.locals.t("wiki.hit.chance" as never)}</th>
+      {sabotage && <th scope="col">{t("col.sabotaged")}</th>}
+    </tr>
+  </thead>
+  <tbody>
+    {
+      events.map((e) => (
+        <tr>
+          <td>
+            <strong>{label(e)}</strong>
+            {!compact && (
+              <span class="wiki-requires">
+                <NpcText text={does(e)} lang={lang} />
+              </span>
+            )}
+          </td>
+          <td>{chance(e.chance)}</td>
+          {sabotage && <td>{chance(e.sabotaged ?? 0)}</td>}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

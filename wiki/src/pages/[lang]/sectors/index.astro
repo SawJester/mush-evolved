@@ -1,0 +1,197 @@
+---
+// The planet sectors overview page (#892), for every language: every sector, then what is tied to none of them (crew,
+// spacesuit, landing, fights, creatures, sabotage, finds, and what happens if the ship leaves). Numbers from
+// `wikiExpeditionFacts` and `wikiCreatures`; the rules are worded in `wiki.sector.*`, so a change to expeditions.ts, or to
+// the sabotage_expedition, u_turn, divert, icarus_takeoff or land_on_planet actions must update them.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, WIKI_SECTORS, wikiCreatures, wikiSectorFacts, wikiSectorUrl, winChance } from "@mush2/shared";
+import { planetTagIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import SectorEvents from "../../../components/SectorEvents.astro";
+import { actionName, factorText, gameText, itemIcon, percent } from "../../../game.ts";
+import { creatureName, expedition, projectName, sectorName, sectorWords } from "../../../sectors.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const { t, and, item, skill, sector, disease, loot, strength } = sectorWords(lang, Astro.locals.t as never);
+const { crew, sectors, cost, takeoffInjuryChance, fight } = expedition;
+const project = (id: string) => projectName(lang, id);
+const pct = (n: number) => percent(lang, n);
+const times = (n: number | undefined) => (n === undefined ? "—" : factorText(lang, n));
+
+const rows = WIKI_SECTORS.map((tag) => ({ ...wikiSectorFacts(DEFAULT_CONFIG, tag), name: sectorName(lang, tag) })).sort((a, b) => a.name.localeCompare(b.name, lang));
+const creatures = wikiCreatures(DEFAULT_CONFIG);
+
+const crewLines = [
+  t("crewIcarus", { max: crew.max, larger: crew.larger, project: project("ICARUS_LARGER_BAY"), ap: cost.icarus, percent: pct(takeoffInjuryChance.icarus) }),
+  t("crewPatrol", { ap: cost.patrol, percent: pct(takeoffInjuryChance.patrol) }),
+  t("count", { sectors: sectors.icarus, extra: sectors.perSprinter, skill: skill("sprint"), patrol: sectors.patrol, divisor: sectors.patrolDivisor }),
+  t("pace", { minutes: expedition.stepMinutes }),
+  t("next", { uTurn: skill("fast_backward"), rebel: skill("rebel"), traitor: skill("traitor") }),
+  t("uTurn", { skill: skill("fast_backward"), ap: cost.uTurn }),
+  t("divert", { skill: skill("rebel"), ap: cost.divert }),
+  t("return", { percent: pct(expedition.dirtyChance), project: project("ICARUS_LAVATORY") }),
+];
+
+// The example is a creature with one strength: at half of it, between, and at all of it.
+const foe = creatures.find((c) => c.strength.length === 1 && c.strength[0]! >= 12)!.strength[0]!;
+const half = Math.floor(foe / 2);
+const examples = [half - 1, half, Math.floor((half + foe) / 2), foe].map((n) => t("fightExample", { crew: n, percent: pct(winChance(n, foe)) }));
+const fightLines = [
+  t("fightStrength"),
+  ...fight.weapons.filter((w) => w.consumed).map((w) => t("fightConsumed", { item: item(w.item) })),
+  t("fightShooter", { skill: skill("gunman"), value: fight.shooterBonus }),
+  t("fightCentauri", { value: fight.centauriBonus }),
+  t("fightChance", { strength: foe, examples: examples.join(lang === "fr" ? " ; " : "; ") }),
+  t("fightDamage"),
+  t("fightArmor", { item: item(fight.armor.item), value: fight.armor.absorb, floor: fight.damageFloor }),
+  t("fightDisease", { percent: pct(fight.diseaseChance), diseases: and(fight.diseases.map(disease)) }),
+];
+const sabotageLines = [t("sabotageHow", { action: actionName(lang, "sabotage_expedition"), skill: skill("traitor") }), t("sabotageNext"), t("sabotageSpares"), t("sabotageTold")];
+const leaveLines = [t("leavesDesc"), t("leavesReturn", { project: project("AUTO_RETURN_ICARUS") }), t("leavesLost"), t("leavesLaunch")];
+
+const landing = gameText(lang, "expedition.landing")!;
+const headings = (
+  [
+    ["sectors", t("all")],
+    ["crew", t("crew")],
+    ["spacesuit", t("suit")],
+    ["landing", landing],
+    ["fights", t("fights")],
+    ["creatures", t("creatures")],
+    ["sabotage", t("sabotage")],
+    ["artifacts", t("artifacts")],
+    ["diseases", t("diseases")],
+    ["leaving", t("leaves")],
+  ] as const
+).map(([slug, text]) => ({ depth: 2, slug, text }));
+---
+
+<StarlightPage frontmatter={{ title: Astro.locals.t("wiki.sectors" as never) as string }} headings={headings}>
+  <p>{t("intro")}</p>
+
+  <h2 id="sectors">{headings[0]!.text}</h2>
+  <p>{t("tableDesc")}</p>
+  <div class="wiki-table-scroll">
+    <table class="wiki-sources">
+      <thead>
+        <tr>
+          <th scope="col">{t("col.sector")}</th>
+          <th scope="col">{t("col.max")}</th>
+          <th scope="col">{t("col.generated")}</th>
+          <th scope="col">{t("col.revealed")}</th>
+          <th scope="col">{t("col.explored")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <th scope="row">
+                <span class="wiki-sources-name">
+                  <img src={planetTagIcon(r.tag)} alt="" />
+                  <a href={wikiSectorUrl(lang, r.tag)}>{r.name}</a>
+                </span>
+              </th>
+              <td>{r.max || "—"}</td>
+              <td>{times(r.generated)}</td>
+              <td>{times(r.revealed)}</td>
+              <td>{times(r.explored)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="crew">{t("crew")}</h2>
+  <ul>{crewLines.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>
+
+  <h2 id="spacesuit">{t("suit")}</h2>
+  <p><NpcText text={t("suitDesc", { item: item(expedition.spacesuit), sector: sector("OXYGEN") })} lang={lang} /></p>
+
+  <h2 id="landing">{landing}</h2>
+  <p>{t("landingDesc")}</p>
+  <SectorEvents lang={lang} events={expedition.landing} />
+  <p><NpcText text={t("landingSafe", { skill: skill("pilot"), project: project("ICARUS_ANTIGRAV_PROPELLER") })} lang={lang} /></p>
+
+  <h2 id="fights">{t("fights")}</h2>
+  <ul>{fightLines.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>
+  <table class="wiki-actions">
+    <thead>
+      <tr>
+        <th scope="col">{t("weapons")}</th>
+        <th scope="col">{t("col.strength")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        fight.weapons.map((w) => (
+          <tr>
+            <td>
+              <span class="wiki-inline-icon">
+                {itemIcon(w.item) && <img src={itemIcon(w.item)} alt="" />}
+                <span><NpcText text={item(w.item)} lang={lang} /></span>
+              </span>
+            </td>
+            <td>+{w.strength}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <h2 id="creatures">{t("creatures")}</h2>
+  <div class="wiki-table-scroll">
+    <table class="wiki-actions">
+      <thead>
+        <tr>
+          <th scope="col">{t("col.creature")}</th>
+          <th scope="col">{t("col.strength")}</th>
+          <th scope="col">{t("col.loot")}</th>
+          <th scope="col">{t("col.sectors")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          creatures.map((c) => (
+            <tr>
+              <th scope="row">{creatureName(lang, c.id)}</th>
+              <td>{strength(c.strength)}</td>
+              <td><NpcText text={loot(c.loot)} lang={lang} /></td>
+              <td><NpcText text={and(c.sectors.map(sector))} lang={lang} /></td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="sabotage">{t("sabotage")}</h2>
+  <ul>{sabotageLines.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>
+
+  <h2 id="artifacts">{t("artifacts")}</h2>
+  <ul class="wiki-list">
+    {
+      expedition.loot.artifacts.map((type) => (
+        <li>
+          {itemIcon(type) && <img src={itemIcon(type)} alt="" />}
+          <NpcText text={item(type)} lang={lang} />
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2 id="diseases">{t("diseases")}</h2>
+  <p><NpcText text={and(expedition.diseases.map(disease))} lang={lang} /></p>
+
+  <h2 id="leaving">{t("leaves")}</h2>
+  <ul>{leaveLines.map((line) => <li>{line}</li>)}</ul>
+
+  <Prose lang={lang} section="sectors" id="index" />
+</StarlightPage>

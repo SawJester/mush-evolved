@@ -11,6 +11,9 @@ import type { CreatureLoot, ExpeditionEventKind, GameConfig } from "./types.ts";
 import type { DeepReadonly, WeaponStats } from "./types/config.ts";
 import { wikiItemTypes } from "./wikiCatalog.ts";
 
+/** A fight's odds, for the overview's example. */
+export { winChance } from "./expeditions.ts";
+
 type Config = DeepReadonly<GameConfig>;
 
 /** Every sector has a page, the Lost crewmate sector included. */
