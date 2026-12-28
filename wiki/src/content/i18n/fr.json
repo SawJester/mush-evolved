@@ -206,6 +206,7 @@
   "wiki.otherSources.injury": "Ce tableau ne liste pas toutes les sources : certaines blessures viennent aussi de l'effet d'une autre maladie ou blessure, de l'attaque d'une créature ou d'une action particulière.",
   "wiki.rooms": "Pièces",
   "wiki.allRooms": "Toutes les pièces",
+  "wiki.roomPicture": "Image de la pièce : {{room}}",
   "wiki.location": "Emplacement",
   "wiki.doorsTo": "Portes vers",
   "wiki.startEquipment": "Équipements au départ",

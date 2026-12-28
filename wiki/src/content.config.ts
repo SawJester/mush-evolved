@@ -218,6 +218,7 @@ export const collections = {
           "wiki.treatAddiction_many": z.string(),
           "wiki.rooms": z.string(),
           "wiki.allRooms": z.string(),
+          "wiki.roomPicture": z.string(),
           "wiki.location": z.string(),
           "wiki.doorsTo": z.string(),
           "wiki.startEquipment": z.string(),

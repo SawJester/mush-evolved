@@ -206,6 +206,7 @@
   "wiki.otherSources.injury": "Esta tabla no indica todos los orígenes: algunas lesiones también vienen del efecto de otra enfermedad o lesión, del ataque de una criatura o de una acción concreta.",
   "wiki.rooms": "Salas",
   "wiki.allRooms": "Todas las salas",
+  "wiki.roomPicture": "Imagen de la sala: {{room}}",
   "wiki.location": "Ubicación",
   "wiki.doorsTo": "Puertas a",
   "wiki.startEquipment": "Equipamiento al principio",

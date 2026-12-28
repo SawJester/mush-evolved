@@ -10331,3 +10331,11 @@ A review found that when the visible range began inside a group of key moments, 
 - **Found first:** the issue asked whether a replay can be opened during a running game. It can't, so the marker can't reveal anything early.
 - **Changed from the issue's sketch:** the cause is on the key moment (#913), not read from the end-of-game reveal, so markers have it before any cycle loads. Replays recorded before this show only the name.
 - **Shared:** the end screen and the replay now get the cause's wording from one helper, `useNames().deathCause`.
+
+## 2026-12-28: Room pictures on the wiki (#902)
+
+- **Built:** each room page shows the room as every game starts, drawn at build time. The game's own code decides what is there, so there is no second list of what to leave out.
+- **Shared:** `ship-render`'s drawing loop moved to `tools/src/shipLayout/compose.ts`, with a transparent background as an option. Its output was byte-identical before and after.
+- **Found on the way:** Astro bundles the code before running it, so the art folder is found from the folder the build runs in, not from the file's own path.
+- **Checked:** five rooms at 360px and 1280px, in both themes, under the wiki's real CSP: no error and no sideways scroll.
+- **Decided for #903:** one picture for equipment in several rooms, one example room for the sofa and the camera, and a dormitory rather than the Medlab for beds.
