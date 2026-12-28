@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { STANDING_CLOSE, TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView, type PostGameView } from "@mush2/shared";
 import i18n from "i18next";
-import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
 import type { ServerClock } from "./hud/serverClock.ts";
 import { RenderWatch } from "./RenderWatch.tsx";
@@ -17,6 +16,7 @@ import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
 import { refusalText } from "./reliableSubmit.ts";
 import { ReconnectingPill } from "./ReconnectingPill.tsx";
+import { ConnectingPanel } from "./SystemPanel.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
 import { ChatExportProvider, useChatExportClient } from "./chatExportClient.tsx";
@@ -31,7 +31,6 @@ import { ReportProvider } from "./hud/ReportDialog.tsx";
 const WATCH_ID = "GameView"; // i18n-ignore: dev console only
 
 export default function GameScreen({ ticket, onLeave, waking = false }: { ticket: SeatTicket; onLeave: () => void; waking?: boolean }) {
-  const { t } = useTranslation();
   const [view, setView] = useState<PlayerView | null>(null);
   const [cheatsAllowed, setCheatsAllowed] = useState(false);
   const [botSpawning, setBotSpawning] = useState(false);
@@ -234,7 +233,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     [ownBodyId],
   );
 
-  if (!view) return <main className="connecting loading">{t(($) => $.common.connecting)}</main>;
+  if (!view) return <ConnectingPanel />;
   return (
     <GameTransportProvider value={transport}>
     <ChatOutboxContext.Provider value={outbox}>

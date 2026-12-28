@@ -10487,3 +10487,9 @@ A review found that when the visible range began inside a group of key moments, 
 - **Needed correction:** the plan was to raise descriptions too and hide repeated tables. Raising descriptions put the Customized Blaster above the Blaster, and hiding tables or changing Pagefind's ranking settings did nothing, so all three were dropped. A flat top weight on titles did nothing either; it had to depend on the title's length.
 - **2026-12-28 (Mush skill stats, #765):** Added 26 new `skill_*` stats and widened `SKILL_STATS` and `withoutSkill` to cover all 19 active Mush skills (excluding disabled skills). Stored attribution fields (`GameState.deloggedBy`, `PlayerState.radioHackedOwners`, `PlayerState.badLuckBy`, `LogEntry.aggressive`) were added as additive optional/dict fields so no `STATE_VERSION` bump was required; `leaks.test.ts` caught `youView` destructuring needing explicit strips for `radioHackedOwners` and `badLuckBy`, confirming the leak test suite's value.
   - **Needed correction (owner review):** Hard-boiled's stat was recorded by a separate call at all eight hit sites, so a new attack could forget it. One function, `absorbHit`, now returns the damage of a real hit and counts the stat. Cheat checks were dropped from the stats (a cheated game's stats may be wrong), and the injury roll moved from `rules.ts` to `injury.ts`.
+
+## 2026-12-28: One panel for connecting and crashes
+
+- **What changed:** "Connecting…" and "Something went wrong on this page." share `SystemPanel`: one fixed size, centred in the window, in the pop-up box's art. The art moved from `.confirm-popup` to `.pop-box`, which `PopPanel` uses too.
+- **What worked:** measuring both states in Chromium and Firefox from a throwaway script. It showed the button's default margin putting the error 2px off centre.
+- **Needed correction:** the script first caught the crash page during its one automatic reload, so it had to mark that reload as already done.

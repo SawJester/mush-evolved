@@ -91,7 +91,7 @@ const says = (socket: FakeSocket, ...msgs: GameServerMessage[]) => act(() => msg
 describe("watching a ship", () => {
   it("shows the view read-only, always with how late it is", () => {
     const { container, socket } = open();
-    expect(container.querySelector(".connecting")).not.toBeNull();
+    expect(container.querySelector(".system-panel .loading")).not.toBeNull();
     act(() => socket.open());
     says(socket, status("watching"), full());
     expect(container.querySelector("main.game")).not.toBeNull();
@@ -165,7 +165,7 @@ describe("watching a ship", () => {
     const before = sockets.length;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(sockets.length).toBe(before + 1);
-    expect(container.querySelector(".connecting")).not.toBeNull();
+    expect(container.querySelector(".system-panel .loading")).not.toBeNull();
   });
 });
 
