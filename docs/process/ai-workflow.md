@@ -10366,3 +10366,7 @@ A review found that when the visible range began inside a group of key moments, 
 
 - **Fixed:** the in-room hack's log line names the hacked iTrackie's owner instead of the crewmate carrying it, so `radioHacked` is back to "you read their channels" in en/fr/es. A spoofed `@everyone` as a dead owner now alerts readers and uses the owner's one per cycle.
 - **Needed correction:** the second was an AI reading pinned by a test but never listed as one. It would have shown the crew that the owner was dead once unknown deaths (#464) land.
+
+## 2026-12-27: action labels that contradicted their log lines
+
+- The owner decided: `consume` is now declared secret, `open_lunchbox` and `play_arcade` private, matching the log lines they already wrote. `land_on_planet` stays public, because everyone sees the expedition. A declared visibility also drives rules: a non-public action no longer stands you up from a chair for the room, playing the arcade no longer ends a wheelchair push, and the two private ones show the room no progress bar.

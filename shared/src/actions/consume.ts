@@ -1,4 +1,4 @@
-import { Action, isString, ON_EXPEDITION } from "./action.ts";
+import { Action, type ActionVisibility, isString, ON_EXPEDITION } from "./action.ts";
 import { hybridParents, isAlienFruitType } from "../itemIds.ts";
 import { awayFromShip } from "../patrol.ts";
 import { heal as healHp } from "../death.ts";
@@ -25,6 +25,7 @@ export const FULL_BELLY = "full_belly";
 export const DRUG_TAKEN = "drug_taken";
 
 export class ConsumeAction extends Action<ConsumeActionData> {
+  override visibility: ActionVisibility = "secret";
   // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
   override allowedOnPlanet = true;
 
