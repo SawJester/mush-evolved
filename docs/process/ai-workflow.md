@@ -10295,3 +10295,11 @@ A review found that when the visible range began inside a group of key moments, 
 ### 2026-12-27 — Minigames approved and landed ([#742](https://github.com/nearbear/mush-evolved/issues/742))
 
 - **Decisions (owner):** approved the en/fr/es wording; public spectators keep seeing the running minigame and the new ship name eight cycles late (an AI choice until now); the minigames get one 🟡 entry in `changes-from-emush.md`.
+
+## 2026-12-27: Spores left today on the spore card
+
+- **Decided by the owner:** a Mush hovering over their spore resource sees how many spores their faction can still extract.
+- **Chosen without asking:** living Mush only; the number is what is left of today's cap (rings and Antispore gas included), sent as `you.sporesLeftToday`, never the raw count.
+- **Checked:** the leak review was done inline. French and Spanish are drafts for a native speaker.
+- **Colour (owner):** the "Left today" line is in the warning colour. It moved out of the card's help list, whose 75% opacity would have dulled it.
+- **Real cap (owner):** the line also gives the day's real cap (`you.sporesPerDay`). The base 4 a day left the "Gained" line, since a Fairy Ring made the two disagree.

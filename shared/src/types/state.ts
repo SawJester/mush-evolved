@@ -214,7 +214,7 @@ export interface GameCore {
   contamination: Record<PlayerId, number>;
   /** The ship's resources. Public: sent to everyone (owner, 2026-10-19). */
   ship: ShipResources;
-  /** Spores the Mush faction has extracted today; reset at each day boundary. Hidden from everyone. */
+  /** Spores the Mush faction has extracted today; reset at each day boundary. Never sent as is: living Mush get what is left of the cap and the cap (`you.sporesLeftToday`, `you.sporesPerDay`). */
   sporesToday: number;
   /** What the Mush did on each day, oldest first (mushLedger.ts), for Fungal Vision's statements. Days spent wholly in pre-selection are left out. Never sent. */
   mushLedger: MushDay[];

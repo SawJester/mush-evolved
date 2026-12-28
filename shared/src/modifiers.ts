@@ -840,6 +840,9 @@ export const sporesPerDay = (state: Readonly<GameState>, player: Readonly<Player
   return Math.max(0, fold("sporesPerDay", state.config.spores.perDay + state.fairyRings.length * state.config.myceliumSpirit.grow.capBonus - reduction, state, player, registry));
 };
 
+/** Spores the Mush faction may still extract today, by `player`'s own cap; never negative (the cap can drop below what was already extracted). */
+export const sporesLeftToday = (state: Readonly<GameState>, player: Readonly<PlayerState>) => Math.max(0, sporesPerDay(state, player) - state.sporesToday);
+
 /** Extra HP heal and bandage restore once the Ultra-healing ointment research completes (owner, 2026-11-14). */
 const ointmentHealBonus = (state: Readonly<GameState>): number =>
   (state.research.HEALING_OINTMANT ?? 0) >= RESEARCH_COMPLETE ? state.config.heal.effect.ointmentBonusHp : 0;

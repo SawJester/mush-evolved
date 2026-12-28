@@ -1,7 +1,7 @@
 // Your other resources (the hunger countdown first, then sanity, spores, free IT points, ...) as icons and counts, and a popover with them all:
 // on desktop a row of the first three and "…" at the ID card's foot (SelfHud); on phones a dark column the ID card's full height, two rows
 // deep, with as many columns as fit beside AP/MP and HP/morale, the last cell a "…" when some don't (PlayerSummary). Each chip that
-// shows opens its own card (name, description, and for spores how they are gained and spent, like StatInfo's AP card).
+// shows opens its own card (name, description, and for spores how many the Mush can still extract today and how they are gained and spent, like StatInfo's AP card).
 
 import { Popover } from "@base-ui/react/popover";
 import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
@@ -14,14 +14,14 @@ import { SatietyHelp, cyclesUntilHungry, useSatietyLines } from "./SatietyInfo.t
 /** How many resources show before the "…" (what fits in a row across the desktop ID card). */
 const COMPACT_COUNT = 3;
 
-/** `help`: static rules help under the description (base numbers, as StatInfo's). */
+/** `help`: rules help under the description (base numbers, as StatInfo's). */
 type Chip = { key: string; icon: string; name: string; description?: string; help?: ReactNode; count: number };
 
-/** How spores are gained and spent, in broad strokes: the skills that use them are left to their own cards. */
-function SporeHelp() {
+/** What the Mush can still extract today and the day's cap (`leftToday`, `perDay`; living Mush only), then how spores are gained and spent, in broad strokes: the skills that use them are left to their own cards. */
+function SporeHelp({ leftToday, perDay }: { leftToday: number | undefined; perDay: number | undefined }) {
   const { t } = useTranslation();
   const { spores, spike } = DEFAULT_CONFIG;
-  const values = { extractAp: spores.cost.ap, perDay: spores.perDay, max: spores.max, spikeAp: spike.cost.ap };
+  const values = { extractAp: spores.cost.ap, max: spores.max, spikeAp: spike.cost.ap };
   // Each line is one whole sentence with its label ("Gained:", "Spent:") in a <b> tag and the AP/spore icons as <ap/>/<spore/>, so translators keep the word order.
   const components = {
     b: <strong />,
@@ -29,27 +29,35 @@ function SporeHelp() {
     spore: <img className="inline-stat-icon" src={SPORE_ICON} alt={t(($) => $.emotes.names.spore)} />,
   };
   return (
-    <ul className="stat-info-help">
-      <li>
-        <Trans i18nKey={($) => $.resources.sporesInfo.gain} values={values} components={components} />
-      </li>
-      <li>
-        <Trans i18nKey={($) => $.resources.sporesInfo.spend} values={values} components={components} />
-      </li>
-    </ul>
+    <>
+      {/* Outside the list, whose opacity would dull the warning colour. */}
+      {leftToday !== undefined && perDay !== undefined && (
+        <p className="spores-left">
+          <Trans i18nKey={($) => $.resources.sporesInfo.left} count={leftToday} values={{ perDay }} components={components} />
+        </p>
+      )}
+      <ul className="stat-info-help">
+        <li>
+          <Trans i18nKey={($) => $.resources.sporesInfo.gain} values={values} components={components} />
+        </li>
+        <li>
+          <Trans i18nKey={($) => $.resources.sporesInfo.spend} values={values} components={components} />
+        </li>
+      </ul>
+    </>
   );
 }
 
 /** The hunger countdown (cycles until Hungry) leads the list, then sanity: neither has a place of its own on either layout. */
 function useChips(view: PlayerView): Chip[] {
   const { t } = useTranslation();
-  const { spores, resources, skills, bookSkill, role, sanity } = view.you;
+  const { spores, sporesLeftToday, sporesPerDay, resources, skills, bookSkill, role, sanity } = view.you;
   const satietyLines = useSatietyLines(view);
   // Only resources this player could use: held, or granted by one of their skills (spores: Mush only).
   return [
     { key: "hunger", icon: HUNGER_ICON, name: t(($) => $.stat.hunger), description: satietyLines.join(" "), help: <SatietyHelp view={view} />, count: cyclesUntilHungry(view) },
     { key: "sanity", icon: SANITY_ICON, name: t(($) => $.stat.sanity), description: t(($) => $.stat.sanityInfo), count: sanity },
-    ...(spores > 0 || role === "mush" ? [{ key: "spores", icon: SPORE_ICON, name: t(($) => $.resources.spores), description: t(($) => $.resources.sporesInfo.what), help: <SporeHelp />, count: spores }] : []),
+    ...(spores > 0 || role === "mush" ? [{ key: "spores", icon: SPORE_ICON, name: t(($) => $.resources.spores), description: t(($) => $.resources.sporesInfo.what), help: <SporeHelp leftToday={sporesLeftToday} perDay={sporesPerDay} />, count: spores }] : []),
     ...RESOURCE_IDS.filter((id) => resourceAvailable(id, resources[id], skills, bookSkill)).map((id) => ({
       key: id,
       icon: RESOURCE_ICONS[id],

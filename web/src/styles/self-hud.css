@@ -15,6 +15,10 @@
 .resource-card p {
   margin: var(--space-1) 0 0;
 }
+/* On the spore card: how many the Mush can still extract today (ResourceChips.tsx). */
+.spores-left {
+  color: var(--warning);
+}
 /* A research's or project's popover with the original game's flavor text: a little wider for the longer blurb, which sits under the effect in italics. */
 .tooltip.entry-card {
   max-width: min(20rem, calc(100vw - 2rem));

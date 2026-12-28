@@ -170,6 +170,29 @@ describe("spore extraction visibility", () => {
     for (const o of viewFor(s, "p1").players) expect(o).not.toHaveProperty("spores");
   });
 
+  it("tells living Mush, and nobody else, how many the faction can still extract today", () => {
+    const left = (s: GameState, id: string) => viewFor(s, id).you.sporesLeftToday;
+    const s = mustApply(ship(), "p0", extract);
+    const expected = config.spores.perDay - config.spores.effect.spores;
+    expect([left(ship(), "p0"), left(s, "p0"), left(s, "p1")]).toEqual([config.spores.perDay, expected, expected]);
+    expect(viewFor(s, "p1").you.sporesPerDay).toBe(config.spores.perDay);
+    const hidden = (id: string) => {
+      const sent = JSON.stringify(viewFor(s, id).you);
+      expect(sent).not.toContain("sporesLeftToday");
+      expect(sent).not.toContain("sporesPerDay");
+    };
+    hidden("p2");
+
+    player(s, "p1").alive = false;
+    hidden("p1");
+
+    // The cap can drop below what was already extracted.
+    s.sporesToday = config.spores.perDay;
+    s.research.ANTISPORE_GAZ = RESEARCH_COMPLETE;
+    expect(left(s, "p0")).toBe(0);
+    expect(viewFor(s, "p0").you.sporesPerDay).toBe(config.spores.perDay - config.spores.antisporeReduction);
+  });
+
   // Secret (decided 2026-10-17): room history if someone else saw it, otherwise only the extractor's.
   it("logs secretly: unwitnessed it stays yours, witnessed it is room history", () => {
     const alone = ship();

@@ -297,6 +297,10 @@ export type YouView = Omit<
   protecting?: PlayerId;
   /** With the `the_list` status (living Trackers only): how many names THE List would hold if printed now (theList.ts `trackerListSize`). */
   listSize?: number;
+  /** Living Mush only: how many spores the Mush, all together, may still extract today (modifiers.ts `sporesLeftToday`). */
+  sporesLeftToday?: number;
+  /** Living Mush only, with `sporesLeftToday`: today's cap it is counted from, Fairy Rings and Antispore gas included (modifiers.ts `sporesPerDay`). */
+  sporesPerDay?: number;
   /** Your glory and your human ledger, sealed gains left out; null while blind, and never the breakdown by cause while playing (glory.ts). */
   glory: Pick<PlayerGlory, "score" | "asHuman"> | null;
   /** Recent message positions (`seq`) that mentioned you, by channel, for channels you can read now and from where you can read them (#636). */

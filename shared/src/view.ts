@@ -11,7 +11,7 @@ import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireR
 import { trackerListSize } from "./theList.ts";
 import { relayView } from "./relayView.ts";
 import { carriesITrackie, itemsIn, seesItem } from "./items.ts";
-import { capBreakdown, channelLimit, inventorySlots, movementRules, withItemsFrozen } from "./modifiers.ts";
+import { capBreakdown, channelLimit, inventorySlots, movementRules, sporesLeftToday, sporesPerDay, withItemsFrozen } from "./modifiers.ts";
 import { contaminationSeenBy } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, showsStatusCountdown, stacksOf, statusesOf, type StatusId } from "./statuses.ts";
 import { withoutCurses } from "./curses.ts";
@@ -247,6 +247,8 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     ...yours,
     ...(protecting !== undefined ? { protecting } : {}),
     ...(listSize !== null ? { listSize } : {}),
+    // The faction's shared count and cap, so living Mush only (owner, 2026-12-27).
+    ...(you.role === "mush" && you.alive && !blind ? { sporesLeftToday: sporesLeftToday(state, you), sporesPerDay: sporesPerDay(state, you) } : {}),
     // Your own curses are never sent, in any form (curses.ts).
     modifiers: withoutCurses(you.modifiers),
     statuses: withoutCurses(you.statuses),

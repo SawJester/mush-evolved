@@ -66,7 +66,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   sharedOnDay: { reach: "never", test: "leaks.test.ts" },
   contamination: { reach: "never", test: "leaks.test.ts", note: "Except to a living Mush in the human's room (infection.test.ts)." },
   ship: { reach: "public", test: "ship.test.ts" },
-  sporesToday: { reach: "never", test: "leaks.test.ts" },
+  sporesToday: { reach: "filtered", test: "spores.test.ts", note: "Only as what is left of the day's cap, with the cap, to living Mush (`you.sporesLeftToday`, `you.sporesPerDay`; owner, 2026-12-27); the count is never a field of its own (leaks.test.ts)." },
   mushRooms: { reach: "never", test: "leaks.test.ts", note: "Mush actions and entries through doors, by room. As mushLedger." },
   startingSpores: { reach: "never", test: "leaks.test.ts", note: "Who was contaminated at Mush selection. As mushLedger." },
   mushTogether: { reach: "never", test: "leaks.test.ts", note: "Cycles ended with two Mush in one room. As mushLedger." },
