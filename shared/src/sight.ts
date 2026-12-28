@@ -10,6 +10,7 @@ import { doorsOf } from "./doors.ts";
 import { projectEquipment, type EquipmentSight } from "./equipmentView.ts";
 import { fairyRingIn } from "./fairyRings.ts";
 import { isOnFire } from "./fire.ts";
+import { CORPSE_ITEM } from "./itemIds.ts";
 import { iTrackieRoom, itemsIn } from "./items.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
 import { activitySeen, isDefaced, moveLineFor } from "./log.ts";
@@ -29,7 +30,9 @@ export interface Sight {
   doorSpots: boolean;
   /** Curse statuses on `o` visible to this viewer (called only when `o.alive && here(o.room)`). */
   curses(o: Readonly<PlayerState>): string[];
-  /** Sees the `mush` flag on a living Mush (dead Mush are always public). */
+  /** Knows whether `o` is alive (`deathKnown`). False only for a dead player it takes for a living one (#464). */
+  knowsDeath(o: Readonly<PlayerState>): boolean;
+  /** Sees the `mush` flag on a living Mush (known dead Mush are public). */
   seesLivingMush: boolean;
   /** Sees `mushSkills` on a living Mush in a room where `here` is true. */
   mushSkills: boolean;
@@ -52,6 +55,23 @@ export type RoomContentsView = Pick<
   "roomItems" | "roomEquipment" | "hostiles" | "doors" | "roomOnFire" | "roomDefaced" | "roomCeasefire" | "roomTrapped" | "roomFairyRing"
 >;
 
+/**
+ * Whether a viewer knows if `o` is alive (#464). `truth`: the Mush, the dead and an all-seeing replay always do; anyone
+ * else takes an unknown death for a living player.
+ */
+export const deathKnown = (o: Readonly<PlayerState>, truth: boolean): boolean => truth || o.alive || !o.deathUnknown;
+
+/** Whether the viewer knows `o` to be dead. */
+const knownDead = (o: Readonly<PlayerState>, sight: Pick<Sight, "knowsDeath">): boolean => !o.alive && sight.knowsDeath(o);
+
+/** Everyone the viewer takes for living: the living, and those whose death they don't know of. For `placePeople`. */
+export const seemingAlive = <P extends Readonly<PlayerState>>(people: readonly P[], sight: Pick<Sight, "knowsDeath">): P[] =>
+  people.filter((p) => !knownDead(p, sight));
+
+/** How many alpha Mush the viewer takes for living; 0 before the Mush are chosen. */
+export const livingAlphaMushSeen = (state: Readonly<GameState>, sight: Pick<Sight, "knowsDeath">): number =>
+  state.preselection ? 0 : seemingAlive(state.players, sight).filter((p) => p.role === "mush" && p.alpha).length;
+
 /** Where the minimap puts people: the named, the unidentified dots, and the markers the viewer knows are wrong. */
 export interface Placement {
   rooms: ReadonlyMap<PlayerId, RoomId>;
@@ -60,25 +80,35 @@ export interface Placement {
 }
 
 /**
- * Places `people` (the dead are skipped) for a viewer who sees into `inSight` (owner, 2026-12-22, #802). People in the viewer's own
+ * Places `people` (`seemingAlive`: never someone the viewer knows is dead) for a viewer who sees into `inSight` (owner, 2026-12-22, #802). People in the viewer's own
  * room are where they are; anyone else is where their iTrackie is, and only for a `tracking` viewer (one carrying an
  * iTrackie). A mismatch shows only when the viewer's own room proves it, so nothing here may depend on the real room of
  * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch. `inSight` is every room the
  * viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
+ *
+ * Someone whose death the viewer doesn't know of is placed by their iTrackie like anyone else (owner, 2026-12-27, #464).
+ * They are never seen in person, so their marker is wrong in a room the viewer sees into, or, with ACTOPI on, elsewhere
+ * while the viewer sees their body: in plain sight in such a room (`seesItem`), or carried by the viewer (`self`).
  */
 export function placePeople(
   state: Readonly<GameState>,
   people: readonly Readonly<PlayerState>[],
-  viewer: { inSight: readonly RoomId[]; actopi: boolean; tracking: boolean; allSeeing?: boolean },
+  viewer: { self?: PlayerId; inSight: readonly RoomId[]; actopi: boolean; tracking: boolean; seesItem: Sight["seesItem"]; allSeeing?: boolean },
 ): Placement {
-  const { inSight, actopi, tracking, allSeeing = false } = viewer;
+  const { self, inSight, actopi, tracking, seesItem, allSeeing = false } = viewer;
   const rooms = new Map<PlayerId, RoomId>();
   const unidentified: RoomId[] = [];
   const invalidMarkers: InvalidMarker[] = [];
+  const bodySeen = (id: PlayerId) =>
+    state.items.some(
+      (i) =>
+        i.type === CORPSE_ITEM &&
+        i.of === id &&
+        ((i.at.kind === "room" && inSight.includes(i.at.id) && seesItem(i)) || (i.at.kind === "player" && i.at.id === self)),
+    );
   for (const p of people) {
-    if (!p.alive) continue;
-    const present = inSight.includes(p.room);
-    if (present || allSeeing) rooms.set(p.id, p.room);
+    const present = p.alive && inSight.includes(p.room);
+    if (present || (allSeeing && p.alive)) rooms.set(p.id, p.room);
     const marker = tracking || allSeeing ? iTrackieRoom(state, p) : undefined;
     // In space (#390) nobody is shown anywhere.
     if (marker === undefined || isSpacePlace(marker)) continue;
@@ -86,12 +116,12 @@ export function placePeople(
     if (allSeeing) {
       if (onMap && marker !== p.room) invalidMarkers.push({ room: marker, character: p.character });
     } else if (inSight.includes(marker)) {
-      if (marker !== p.room) invalidMarkers.push({ room: marker, ...(actopi && { character: p.character }) });
+      if (!present || marker !== p.room) invalidMarkers.push({ room: marker, ...(actopi && { character: p.character }) });
     } else if (!actopi) {
       // Never a hint that its owner is in your room: that would say whose it is. A lost player's place names them, and
       // `lost` already says who and where.
       if (onMap) unidentified.push(marker);
-    } else if (!present) rooms.set(p.id, marker);
+    } else if (!present && (p.alive || !bodySeen(p.id))) rooms.set(p.id, marker);
     else if (onMap) invalidMarkers.push({ room: marker, character: p.character });
   }
   unidentified.sort();
@@ -107,8 +137,11 @@ export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId
 
 /** One crewmate as seen through `sight`. Lists fields explicitly; never spreads `PlayerState`. */
 export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerState>, sight: Sight): OtherPlayerView {
-  const { id, isBot, botKind, character, room, alive, ready } = o;
-  const here = alive && sight.here(room);
+  const { id, isBot, botKind, character, room } = o;
+  // An unknown death shows as a living player who isn't here, and always as ready (owner, 2026-12-27, #464).
+  const alive = !knownDead(o, sight);
+  const ready = o.alive ? o.ready : alive;
+  const here = o.alive && sight.here(room);
   const placed = alive ? sight.placed(o) : undefined;
   const contamination = here ? sight.contamination(o) : undefined;
   // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
@@ -155,7 +188,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
     ...(protecting !== undefined ? { protecting } : {}),
     // Mush see a contaminated human's level, like a status, on people in their room.
     ...(contamination !== undefined ? { contamination } : {}),
-    // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees all dead Mush (alpha and beta; owner, 2026-12-03).
+    // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees all dead Mush (alpha and beta; owner, 2026-12-03) whose death is known.
     ...(o.role === "mush" && (!alive || sight.seesLivingMush) ? { mush: true as const } : {}),
     ...(busy && { busy }),
   };

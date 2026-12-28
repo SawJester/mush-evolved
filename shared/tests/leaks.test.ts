@@ -67,6 +67,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.watching = { from: p.room, room: str(`watching-${p.id}`, []), seen: num(`watchingSeen-${p.id}`, []) };
     // A dead player's frozen death-room cutoff is never sent, not even to the owner (#605).
     p.deathCutoff = { room: p.room, log: num(`deathCutoff-log-${p.id}`, []), chat: num(`deathCutoff-chat-${p.id}`, []) };
+    // Whose glory waits on this death (#464).
+    p.pendingDeathGlory = [{ mind: str(`pendingDeathGloryMind-${p.id}`, []), cause: "MUSH_FEAR", points: num(`pendingDeathGlory-${p.id}`, []), real: true }];
     p.chatMentions = {
       global: [num(`chatMentions-global-${p.id}`, own)],
       "pc-1": [num(`chatMentions-private-${p.id}`, p.id === "p1" || p.id === "p3" ? own : [])],

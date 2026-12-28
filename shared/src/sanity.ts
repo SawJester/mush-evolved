@@ -1,6 +1,7 @@
 // ---- Sanity ----------------------------------------------------------------
 // Owner, 2026-11-25. Every player has a private sanity, from `config.sanity.start` (100), floored at 0. When a human
-// dies (not traded away, not with the ship), every living player loses `deathLoss`; those in the victim's room also lose
+// dies (not traded away, not with the ship), every living player loses `deathLoss`, once the death is known (death.ts
+// `deathBecameKnown`, #464); at the death itself, those in the victim's room also lose
 // `witnessLoss` and are marked as witnesses; the one who dealt the fatal blow (a punch, an attack or an interrogation)
 // also loses `killLoss` and is marked as the killer, on top of being a witness when in the room.
 // At each cycle change a living human rolls, one roll per condition, each giving a random disorder they don't have:
@@ -24,15 +25,19 @@ function loseSanity(state: GameState, player: PlayerState, amount: number): void
   if (lost > 0) recordStat(state, player, "sanity_lost", lost);
 }
 
+/** A human's death became known (death.ts): costs everyone alive now `deathLoss`. Mutates a state the caller already cloned. */
+export function humanDeathKnown(state: GameState): void {
+  for (const p of state.players) if (p.alive) loseSanity(state, p, state.config.sanity.deathLoss);
+}
+
 /**
- * A human `victim` has just died (death.ts), by `killer`'s blow if anyone's. Costs the living their sanity and marks the
- * witnesses and the killer. Mutates a state the caller already cloned.
+ * A human `victim` has just died (death.ts), by `killer`'s blow if anyone's. Costs the witnesses and the killer their
+ * sanity and marks them, whether or not the death is known. Mutates a state the caller already cloned.
  */
-export function humanDied(state: GameState, victim: Readonly<PlayerState>, killer?: Readonly<PlayerState>): void {
-  const { deathLoss, witnessLoss, killLoss } = state.config.sanity;
+export function humanDeathWitnessed(state: GameState, victim: Readonly<PlayerState>, killer?: Readonly<PlayerState>): void {
+  const { witnessLoss, killLoss } = state.config.sanity;
   for (const p of state.players) {
     if (!p.alive || p.id === victim.id) continue;
-    loseSanity(state, p, deathLoss);
     if (p.room === victim.room) {
       loseSanity(state, p, witnessLoss);
       p.witnessedDeath = true;

@@ -34,7 +34,7 @@ export function recordRoleMoment(state: GameState, player: Readonly<PlayerState>
 }
 
 /**
- * A death: the crew list shows it to everyone, whether or not NERON announces it. The cause comes with it whoever is
+ * A death: marked when it happens and for everyone, even while the crew doesn't know (owner, 2026-12-27, #464). The cause comes with it whoever is
  * followed, even if they never learned it (owner, 2026-12-27, #737).
  */
 export function recordDeathMoment(state: GameState, player: Readonly<PlayerState>, cause: DeathCause): void {

@@ -1,10 +1,11 @@
 // Glory (#354, #542; rules-design.md "Glory"): each mind's personal score, shown at the end. Cosmetic only. This file
 // is the only place `PlayerState.glory` changes (tools/tests/glory/gloryWrites.test.ts): `grantGlory` adds a gain,
-// `settleGlory` reveals the sealed ones when the game ends.
+// `settleGlory` reveals the sealed ones when the game ends, and `unsealDeathGlory` those of one death when it becomes known.
 //
 // Two ledgers (owner, 2026-11-28): `score` is the real score, earned from the receiver's current team's causes;
 // `asHuman` earns every human cause whatever the role, so a Mush can quote a human figure in chat. A gain that
-// would reveal hidden information is sealed: it reaches neither the score nor any view until the end.
+// would reveal hidden information is sealed: it reaches neither the score nor any view until the end, or, for a Mush's
+// death nobody has announced, until that death becomes known (#464).
 
 import { logPrivate } from "./log.ts";
 import { rollShuffle } from "./rng.ts";
@@ -81,14 +82,57 @@ function credit(state: GameState, p: PlayerState, cause: GloryCause, points: num
   const glory = p.glory;
   if (real && (team === "both" || team === p.role)) {
     if (sealed) add(glory.sealed, cause, points);
-    else {
-      glory.score += points;
-      add(glory.byCause, cause, points);
-      if (points !== 0 && (cause !== "CYCLE_HUMAN" || state.config.statLogs)) logPrivate(state, p.id, points > 0 ? "gloryGained" : "gloryLost", { gloryCause: cause, points: Math.abs(points) });
-    }
+    else score(state, p, cause, points);
   }
   // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.
   if (!sealed && team !== "mush") glory.asHuman += points;
+}
+
+/** Adds `points` to the real score, with its private line. */
+function score(state: GameState, p: PlayerState, cause: GloryCause, points: number): void {
+  p.glory.score += points;
+  add(p.glory.byCause, cause, points);
+  if (points !== 0 && (cause !== "CYCLE_HUMAN" || state.config.statLogs)) logPrivate(state, p.id, points > 0 ? "gloryGained" : "gloryLost", { gloryCause: cause, points: Math.abs(points) });
+}
+
+/**
+ * Grants `cause` (a human cause) for the death of the Mush `dead`, as `grantGlory` does, but sealed, and noted on `dead`
+ * so `unsealDeathGlory` can release exactly this death's glory. A Mush receiver gets nothing yet, only the note: their
+ * human ledger gains with the others' scores. Mutates a state the caller already cloned.
+ */
+export function grantDeathGlory(state: GameState, dead: PlayerState, cause: GloryCause, target: PlayerId | GloryTeam): void {
+  if (state.phase !== "playing" || state.preselection) return;
+  const rule = state.config.glory[cause];
+  for (const p of receivers(state, target)) {
+    if (rule.character !== undefined && p.character !== rule.character) continue;
+    const real = rule.team === "both" || rule.team === p.role;
+    if (real) add(p.glory.sealed, cause, rule.points);
+    (dead.pendingDeathGlory ??= []).push({ mind: p.mind, cause, points: rule.points, real });
+  }
+}
+
+/**
+ * `dead`'s death became known (#464): its sealed glory reaches each earner's score and human ledger, on whichever body
+ * their mind plays now, even if they converted or died since. Does nothing once `settleGlory` has settled it. Mutates a
+ * state the caller already cloned.
+ */
+export function unsealDeathGlory(state: GameState, dead: PlayerState): void {
+  const pending = dead.pendingDeathGlory ?? [];
+  delete dead.pendingDeathGlory;
+  for (const { mind, cause, points, real } of pending) {
+    const p = state.players.find((o) => o.mind === mind);
+    if (!p) continue;
+    if (real) {
+      const sealed = p.glory.sealed[cause];
+      if (sealed) {
+        sealed.n -= 1;
+        sealed.points -= points;
+        if (sealed.n <= 0) delete p.glory.sealed[cause];
+      }
+      score(state, p, cause, points);
+    }
+    if (state.config.glory[cause].team !== "mush") p.glory.asHuman += points;
+  }
 }
 
 function receivers(state: GameState, target: PlayerId | GloryTeam): PlayerState[] {
@@ -117,6 +161,7 @@ function add(tallies: Partial<Record<GloryCause, { n: number; points: number }>>
  */
 export function settleGlory(state: GameState): void {
   for (const p of state.players) {
+    delete p.pendingDeathGlory; // the earners' `sealed` holds it, folded in here
     const glory = p.glory;
     for (const [cause, gain] of Object.entries(glory.sealed) as [GloryCause, { n: number; points: number }][]) {
       glory.score += gain.points;

@@ -10411,3 +10411,13 @@ A review found that when the visible range began inside a group of key moments, 
 - **Worked:** opening all 66 pages in a browser at two widths, checking overflow, unfilled placeholders and images, and the links of the English overview.
 - **Needed care:** the first build after changing `content.config.ts` silently dropped the Changes from eMush page (a stale Astro cache); building again brought it back.
 - **To review:** the French and Spanish wording is a draft.
+## 2026-12-27: Unknown deaths, phase 1a (#464)
+
+- **Decided by the owner** (2026-12-06, 2026-12-22, 2026-12-27, in the issue): when a death becomes known, what waits for it, what a living human sees, and that a trade is always announced. Recorded in `rules-design.md`.
+- **What worked:** the issue listed invariants first and a sketch after, so no rule question was left. Storing `deathUnknown` rather than `deathKnown` means saved games and old replays read as "known" with no version bump. Every Mush death's glory goes through the same seal-then-release path, announced or not, so there is one code path.
+- **Beyond the sketch:** the all-seeing replay takes its people from the followed seat's view, so following a living human would have shown an unknown-dead player as alive; `allSeeingPeople` corrects it.
+- **Not covered here:** channels, plans and bonds (#465), titles, expedition crew and the lost (#466) still give a death away. `changes-from-emush.md` is unchanged until those are done.
+
+- **#464, after the leak review** (2026-12-27): it found five signals outside the issue that give an unknown death away. The owner decided: the famine alert, the jukebox's song and THE List count the unknown dead as living (not built, planned with #466); merchant deals and the Pheromodem are accepted leaks.
+
+- **#464, after the code review** (2026-12-27): picking up a body flipped the dead player's marker back to valid, because only bodies on a floor counted as seen. The owner decided that a body in your own inventory counts too. Also decided: Fungal Vision's counts of living Mush and of held spores are accepted leaks, like the Pheromodem. The review also found docs that still described deaths as always announced and the iTrackie as destroyed; fixed.

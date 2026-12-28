@@ -25,7 +25,7 @@ import { watchTargets } from "./spectator.ts";
 import { hasMushDied } from "./death.ts";
 import { perceivedRooms, tracksOwnRoom, type PerceivedRoom } from "./watching.ts";
 import { inReaderWindow, logWindowOf, privateLogWindow, seesLine } from "./log.ts";
-import { otherPlayerView, placePeople, protectingOf, publicLogLine, roomContentsView, unseenRoomContents, type Sight } from "./sight.ts";
+import { deathKnown, livingAlphaMushSeen, otherPlayerView, placePeople, seemingAlive, protectingOf, publicLogLine, roomContentsView, unseenRoomContents, type Sight } from "./sight.ts";
 import { planetsOf } from "./planets.ts";
 import { canSharePlanets, reportView, sharedPlanetsView } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
@@ -235,6 +235,8 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
     watching: _watching, // the view's own `watching` has the room, checked (`watchedRoom`)
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
+    deathUnknown: _deathUnknown,
+    pendingDeathGlory: _pendingDeathGlory,
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
     glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
@@ -398,13 +400,16 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
   const perceived = you.alive ? perceivedRooms(state, you) : [];
   // Without ACTOPI, anyone outside your room is a room-only dot: no identity, so no room on their entry.
   // A dead body is a corpse item, not a person in a room: nobody gets a dead player's room.
-  const placement = placePeople(state, others.filter((o) => o.alive), { inSight: perceived.map((r) => r.room), actopi: state.bios.actopi, tracking });
+  // The Mush and the dead always know who is dead; a living human only the known deaths (owner, 2026-12-06, #464).
+  const knowsDeath = (o: Readonly<PlayerState>) => deathKnown(o, you.role === "mush" || !you.alive);
+  const placement = placePeople(state, seemingAlive(others, { knowsDeath }), { self: you.id, inSight: perceived.map((r) => r.room), actopi: state.bios.actopi, tracking, seesItem: (item) => seesItem(item, you) });
   // Your eyes, on no room yet: how you see people out of sight. `sightInto` turns them on a room you perceive.
   const sight: Sight = {
     here: () => false,
     placed: (o) => placement.rooms.get(o.id),
     doorSpots: hasSkill(you, "hunt"),
     curses: (o) => curseStatusesSeenBy(you, o),
+    knowsDeath,
     seesLivingMush: you.role === "mush",
     mushSkills: you.role === "mush",
     contamination: (o) => contaminationSeenBy(state, you, o),
@@ -437,7 +442,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     ...dayOf(state),
     startCycle: state.startCycle,
     preselection: state.preselection,
-    livingAlphaMush: state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
+    livingAlphaMush: livingAlphaMushSeen(state, sight),
     sleepers: state.preselection ? state.lineup.filter((c) => !state.players.some((p) => p.character === c)) : [],
     inventory: itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     ...(you.alive ? livingView(state, you, { sight: sights.get(you.room) ?? sight, tracking, watching }) : noLivingView()),
