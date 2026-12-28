@@ -10551,3 +10551,9 @@ Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hu
 - **Decided by the assistant:** a Results button in the panel (the existing translated label) opens the popover in the middle of the window, with a Close button; `SystemPanel`'s `below` is gone again. The panel's minimum height is 13.5rem.
 - **Checked:** 14 states in en/fr/es at three window sizes all give the same box. `layout-check` gained `replay-summary`.
 - **Needed correction:** with a full crew of 16 the card was clipped on phones instead of scrolling; the first made-up game had only four players and hid it.
+
+### 2026-12-28: Retold jokes credit their first teller
+
+- **Asked by the owner:** a retold joke counts for the Optimist who first told it. `jokes_retold` used to count for the reteller, and the morale from retells counted for nobody.
+- **Built:** `Joke.tellerMind` (server-only) records the first teller's mind. `hearJoke` and `recordJokeStat` credit that mind through a Transfer and after death. A joke stored before this falls back to the first player who heard it, which is its teller.
+- **Decided by the assistant:** the reteller no longer gets `jokes_retold`, so the ship total still counts each retell once.

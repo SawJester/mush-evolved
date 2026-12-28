@@ -294,7 +294,8 @@ describe("Social, Chat, Leadership & Pets stats (v2)", () => {
     const jokeId = s.jokes[0]!.id;
     player(s, "p0").room = room;
     s = mustApply(s, "p2", { type: "retell_joke", target: "p0", joke: jokeId });
-    expect(player(s, "p2").stats.jokes_retold).toBe(1);
+    expect(player(s, "p1").stats.jokes_retold).toBe(1); // the first teller's, not the reteller's
+    expect(player(s, "p2").stats.jokes_retold).toBeUndefined();
     expect(s.shipStats.jokes_retold).toBe(1);
 
     // Speeches (both Fiery and Boring)

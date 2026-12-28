@@ -202,6 +202,32 @@ describe("morale generated and actions revealed", () => {
     expect(player(s, "p1").stats.skill_optimistic_morale_generated).toBe(player(s, "p2").morale);
   });
 
+  it("credits retells along a chain, and their morale, to the first teller, through a Transfer and after death", () => {
+    let s = ship();
+    putIn(s, "MEDLAB", "p0", "p1", "p2", "p3");
+    player(s, "p1").skills.push("optimistic");
+    for (const p of s.players) {
+      p.ap = 12;
+      p.morale = 0;
+    }
+    s = mustApply(s, "p1", { type: "tell_joke", target: "p2", text: "x" });
+    const joke = s.jokes[0]!.id;
+    s = mustApply(s, "p2", { type: "retell_joke", target: "p3", joke });
+    const soFar = player(s, "p2").morale + player(s, "p3").morale;
+    expect(player(s, "p1").stats).toMatchObject({ jokes_told: 1, jokes_retold: 1, skill_optimistic_morale_generated: soFar });
+
+    // The teller's mind moves to p2's body, then that body dies.
+    swapMinds(s, player(s, "p1"), player(s, "p2"));
+    player(s, "p2").alive = false;
+    s = mustApply(s, "p3", { type: "retell_joke", target: "p0", joke });
+    expect(player(s, "p2").stats).toMatchObject({ jokes_told: 1, jokes_retold: 2, skill_optimistic_morale_generated: soFar + player(s, "p0").morale });
+    for (const id of ["p0", "p1", "p3"]) {
+      expect(player(s, id).stats.jokes_retold).toBeUndefined();
+      expect(player(s, id).stats.skill_optimistic_morale_generated).toBeUndefined();
+    }
+    expect(s.shipStats.jokes_retold).toBe(2);
+  });
+
   it("counts the covert actions an Observant reveals, not the actor's own", () => {
     const s = ship({ observant: { revealChance: 1 } });
     putIn(s, "MEDLAB", "p0", "p1");

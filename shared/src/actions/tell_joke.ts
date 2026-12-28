@@ -42,9 +42,9 @@ export class TellJokeAction extends Action<TellJokeActionData> {
     const listener = state.players.find((o) => o.id === action.target)!; // checked, so it exists
     player.jokeToldToday = true;
     recordStat(state, player, "jokes_told");
-    const joke: Joke = { id: newJokeId(state), text: action.text, heard: [player.id], retellers: [] };
+    const joke: Joke = { id: newJokeId(state), text: action.text, tellerMind: player.mind, heard: [player.id], retellers: [] };
     state.jokes.push(joke);
     logPublic(state, player.room, "toldJoke", { name: player.character, target: listener.character });
-    recordStat(state, player, "skill_optimistic_morale_generated", hearJoke(state, player, listener, joke));
+    hearJoke(state, player, listener, joke);
   }
 }

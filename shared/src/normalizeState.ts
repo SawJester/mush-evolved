@@ -1055,7 +1055,10 @@ export function normalizeDoor(raw: Partial<DoorState>): DoorState {
 
 export function normalizeJoke(raw: Partial<Joke>): Joke {
   const t = "Joke";
-  return stripUndefined<Joke>({ id: need(raw, "id", t), text: need(raw, "text", t), heard: copy(need(raw, "heard", t)), retellers: copy(need(raw, "retellers", t)) });
+  const heard = copy(need(raw, "heard", t));
+  // Added 2026-12-28. The first to have heard a joke is whoever told it.
+  const tellerMind = added(raw, "tellerMind", heard[0]!);
+  return stripUndefined<Joke>({ id: need(raw, "id", t), text: need(raw, "text", t), tellerMind, heard, retellers: copy(need(raw, "retellers", t)) });
 }
 
 export function normalizeFairyRing(raw: Partial<FairyRing>): FairyRing {
