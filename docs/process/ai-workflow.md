@@ -10504,3 +10504,7 @@ A review found that when the visible range began inside a group of key moments, 
 
 - **What changed:** extracting with a Clean extraction stack logs `sporeExtractedClean`, only the first sentence of the usual line, in en/fr/es.
 - **Watch out:** a witness reads the same line, so they can tell a stack was used.
+
+## 2026-12-28: Routine cycle lines don't pop up in the room view (#927)
+
+The owner asked for the per-cycle and daily AP, MP, HP, morale, glory and skill-point lines to join the pop-up skip list. Their log keys are shared with one-off gains (`gainAp` is also a coffee), so skipping by key alone would have hidden those too. `popStep` skips them only when the cycle changed since the last view; survival glory is told apart by its cause. Known limits: a morale loss from a death during a cycle change is skipped too, and when a replay's filter passes over the cycle change, the next stop's gains are skipped with it.

@@ -3,7 +3,7 @@
 import { SOMEONE, type LogLine, type PlayerView } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import en from "../../src/locales/en/game.json" with { type: "json" };
-import { capPops, MAX_POPS, popSource, popStep, SKIPPED_LINES, type LogPop, type PopView } from "../../src/scene/logPops.ts";
+import { capPops, MAX_POPS, popSource, popStep, ROUTINE_AT_CYCLE, SKIPPED_LINES, type LogPop, type PopView } from "../../src/scene/logPops.ts";
 
 const ROOM = "LABORATORY";
 const view = {
@@ -83,7 +83,7 @@ describe("popSource", () => {
   });
 
   it("skips only lines that exist", () => {
-    for (const key of SKIPPED_LINES) expect(en.logEvent).toHaveProperty(key);
+    for (const key of [...SKIPPED_LINES, ...ROUTINE_AT_CYCLE]) expect(en.logEvent).toHaveProperty(key);
   });
 });
 
@@ -104,6 +104,19 @@ describe("popStep", () => {
     const { room: _, ...shipWide } = line("cycleBegins", { seq: 9 });
     const added = [line("accessedTerminal", { seq: 5 }), line("enteredRoom", { seq: 6 }), line("healed", { seq: 7, room: "BRIDGE" as never }), mine("gainHp", { room: "BRIDGE" as never }), shipWide];
     expect(keys(step(v([old]), v([old, ...added])))).toEqual([]);
+  });
+
+  it("leaves out a cycle change's routine gains, but not the same lines from anything else", () => {
+    const gains = [...ROUTINE_AT_CYCLE].map((key, i) => mine(key, { seq: i, cycle: 2 }));
+    const hurt = mine("loseHp", { seq: gains.length, cycle: 2 });
+    expect(keys(step(v([]), v([...gains, hurt], { cycle: 2 })))).toEqual(["loseHp"]);
+    expect(keys(step(v([], { cycle: 2 }), v(gains, { cycle: 2 })))).toEqual([...ROUTINE_AT_CYCLE]);
+  });
+
+  it("leaves out glory for time survived, but not for deeds", () => {
+    const glory = (gloryCause: string, seq: number) => mine("gloryGained", { seq, cycle: 2, params: { gloryCause, points: 1 } });
+    const s = step(v([]), v([glory("CYCLE_HUMAN", 0), glory("CHUN_LIVES", 1), glory("MUSH_FEAR", 2)], { cycle: 2 }));
+    expect(s.fresh.map((e) => e.params?.gloryCause)).toEqual(["MUSH_FEAR"]);
   });
 
   it("clears on entering a room and pops none of its history, only what is new to you", () => {

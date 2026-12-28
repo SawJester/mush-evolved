@@ -2,7 +2,7 @@
 // view already holds, and never guesses: a line whose source is hidden, ambiguous or unknown has none (`null`) and is
 // shown at the room view's fixed spot (`iso/LogPopLayer.tsx`).
 
-import { DELOGGED_KEY, MYCOSCAN_EQUIPMENT, SOMEONE, SUPPORT_DRONE_ITEM, type LogEntry, type LogLine, type PlayerView } from "@mush2/shared";
+import { DELOGGED_KEY, MYCOSCAN_EQUIPMENT, SOMEONE, SUPPORT_DRONE_ITEM, type GloryCause, type LogEntry, type LogLine, type PlayerView } from "@mush2/shared";
 import { entryId } from "../hud/replayHud.tsx";
 import { shownInMode } from "../logRead.ts";
 import { allPeople } from "../viewPeople.ts";
@@ -22,6 +22,34 @@ export const SKIPPED_LINES: ReadonlySet<string> = new Set([
   "fellAsleep",
   "wokeUp",
 ]);
+
+/**
+ * Everyone's routine lines at a cycle change (owner, 2026-12-28): the AP, MP and skill-point refills, a Shrink's morale
+ * by the bed, and a new day's healing and morale loss. They don't pop up when a cycle change wrote them; the same line
+ * from anything else (a coffee, a punch) does.
+ */
+export const ROUTINE_AT_CYCLE: ReadonlySet<string> = new Set([
+  "gainAp",
+  "gainMp",
+  "gainHp",
+  "gainMorale",
+  "loseMorale",
+  "gainHealPoints",
+  "gainCompPoints",
+  "gainShootPoints",
+  "gainCorePoints",
+  "gainEngPoints",
+  "gainPilgredPoints",
+  "gainGardenPoints",
+  "gainCookPoints",
+]);
+
+/** Glory for the time survived: each cycle, and Chun's each day. */
+const ROUTINE_GLORY: ReadonlySet<unknown> = new Set<GloryCause>(["CYCLE_HUMAN", "CHUN_LIVES"]);
+
+/** Whether `e` never pops up. `cycleChanged`: the cycle changed since the last view, so `e` counts as written by that. */
+const skipped = (e: LogLine, cycleChanged: boolean): boolean =>
+  SKIPPED_LINES.has(e.key) || (cycleChanged && ROUTINE_AT_CYCLE.has(e.key)) || (e.key === "gloryGained" && ROUTINE_GLORY.has(e.params?.gloryCause));
 
 /** What a line is drawn over. A person is a player's body, drawn as their corpse once dead. */
 export interface PopSource {
@@ -131,7 +159,7 @@ export function popStep(prev: PopSeen | null, view: Pick<PlayerView, "you" | "lo
   if (!prev || jumped || prev.body !== body) return { fresh: [], clear: jumped || moved, seen };
   const fresh = here.filter((e) => {
     // A Tracker learned from a book brings back older lines: those are from earlier cycles.
-    if (SKIPPED_LINES.has(e.key) || e.cycle < prev.cycle || !landed(e, snap, landedAt)) return false;
+    if (skipped(e, view.cycle > prev.cycle) || e.cycle < prev.cycle || !landed(e, snap, landedAt)) return false;
     return isMine(e) ? position(e) > prev.mine : !moved && position(e) > prev.others;
   });
   return { fresh, clear: moved, seen };

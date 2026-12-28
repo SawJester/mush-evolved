@@ -204,7 +204,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `StatusBadges.tsx`: status icons over a character's head.
 - `ActionBar.tsx`: the draining bar over a busy character's head (CSS animation in server time from `serverClock.ts`; paused at the step when the clock is frozen).
 - `useSpeechBubbles.ts`: new global and room chat messages as speech bubbles. A replay's jump clears them (`snap`); its next stop (`landedAt`, from `ReplayPage`) pops only what that step wrote, as `popStep` does.
-- `logPops.ts` (pure, #927): room log lines popping up in the room view: which are new (`popStep`), who or what each came from (`popSource`, never a guess), and the owner's skip list (`SKIPPED_LINES`). `useLogPops.ts`: the same for `GameView`, each line for 5 seconds.
+- `logPops.ts` (pure, #927): room log lines popping up in the room view: which are new (`popStep`), who or what each came from (`popSource`, never a guess), and the owner's skip lists (`SKIPPED_LINES`; `ROUTINE_AT_CYCLE`, only when a cycle change wrote the line; glory for time survived). `useLogPops.ts`: the same for `GameView`, each line for 5 seconds.
 
 ## art/
 
