@@ -23,7 +23,7 @@
 // importing them again for each file, which more than halves its time. `npm test`,
 // and so CI, keeps every file isolated and catches what sharing could hide.
 //
-// Only one verify runs at a time on this machine (`verifyLock.ts`): a second
+// Only one verify runs at a time on this machine (`runLock.ts`): a second
 // one prints who holds the lock and waits.
 //
 // `--web` runs only `web`'s tests, plus the `tools` tests that scan or import
@@ -33,10 +33,10 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { availableParallelism, freemem, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { acquireLock } from "./runLock.ts";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
 import { SHARED_MODULES_WORKER_BYTES, testWorkers, WORKER_BYTES } from "./testWorkers.ts";
-import { acquireVerifyLock } from "./verifyLock.ts";
 import {
   cachePathForRoot,
   loadVerifyCache,
@@ -72,14 +72,7 @@ const steps: [name: string, run: () => { ok: boolean; output: string; summary?: 
   ...(webOnly ? [["build", () => npm(["run", "build"])] as [string, () => { ok: boolean; output: string }]] : []),
 ];
 
-const waitStarted = Date.now();
-let waited = false;
-acquireVerifyLock(ROOT, (holder) => {
-  waited = true;
-  const where = holder.root === ROOT ? "this checkout" : holder.root;
-  console.log(`wait  another verify is running in ${where} (pid ${holder.pid}, for ${Math.round((Date.now() - holder.started) / 1000)}s)`);
-});
-if (waited) console.log(`go    after waiting ${Math.round((Date.now() - waitStarted) / 1000)}s`);
+acquireLock("verify", ROOT);
 
 let failed = 0;
 for (const [name, run] of steps) {

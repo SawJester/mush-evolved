@@ -8,11 +8,15 @@
 //
 // Exits 0 within budget, 1 over it, 2 if it could not measure. An edit to `web` during the run reloads the page, which
 // ends the run with 2.
+//
+// Only one perf runs at a time on this machine (`../dev/runLock.ts`): a second one prints who holds the lock and waits.
 
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright";
 import { PERF_BUDGET_MS } from "../../../web/src/renderBudget.ts";
 import { devPorts } from "../dev/ports.ts";
+import { acquireLock, STALE_MS } from "../dev/runLock.ts";
 import { targets, waitForArt } from "../play/isoProbe.ts";
 import { fillGame, type Player, volumeOf } from "./fullGame.ts";
 import { judge, type Move } from "./judge.ts";
@@ -26,6 +30,10 @@ const { values: args } = parseArgs({
   },
 });
 const movesEach = Number(args.moves);
+
+const ROOT = resolve(import.meta.dirname, "../../..");
+/** Well over what one `--moves` step takes (three moves in each layout), so a long run keeps its lock. */
+const STEP_MAX_MS = 60_000;
 
 const LAYOUTS: { name: string; phone: boolean; options: BrowserContextOptions }[] = [
   { name: "desktop", phone: false, options: { viewport: { width: 1280, height: 800 } } },
@@ -62,6 +70,7 @@ const VIEWPORT = ".iso-viewport";
 
 async function main(): Promise<number> {
   if (!Number.isInteger(movesEach) || movesEach < 1) throw new Error("--moves must be a whole number from 1");
+  acquireLock("perf", ROOT, { staleMs: Math.max(STALE_MS, movesEach * STEP_MAX_MS) });
   for (const url of [args.url!, args.server!]) {
     const up = await fetch(url, { signal: AbortSignal.timeout(3000) }).then(() => true, () => false);
     if (!up) throw new Error(`Not reachable: ${url}. Start the dev servers with \`npm run dev\`.`);

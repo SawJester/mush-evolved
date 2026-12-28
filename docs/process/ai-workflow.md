@@ -10317,3 +10317,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **Checked:** counted WebGL draws over 4 s in Chromium and Firefox; a selected machine costs about the same as nothing selected. The Laboratory still redraws at rest, from its ambient machine animations.
 - **Left as is:** the blue see-through outline of people behind walls still pulses, and redraws the room every frame while one shows.
 - **Then removed (owner):** the blue see-through outline of people behind walls, with the code that worked out who was covered (`occluded`, `Scene.outlines`). It redrew the room every frame while one showed.
+
+## 2026-12-27: One `npm run perf` at a time (#798)
+
+- **Built:** `verifyLock.ts` became `runLock.ts`, with one lock file each for `verify` and `perf`. A second `perf` prints the holder's checkout, pid and running time, then waits.
+- **Kept separate:** a `verify` and a `perf` can still run together, as the issue asked unless the owner decides otherwise.
+- **Chosen without asking:** a holder can set how old its lock may get, so a `perf` with many `--moves` isn't taken over at 20 minutes while still running.
+- **Checked:** unit tests with real processes (exit 0, 1 and 2, Ctrl-C, a killed holder), then two real runs on the dev server: the second waited 71 s, and Ctrl-C with its browser open released the lock and closed the browser.
