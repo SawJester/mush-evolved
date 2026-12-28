@@ -731,6 +731,11 @@ export const collections = {
           "wiki.sector.leavesReturn": z.string(),
           "wiki.sector.leavesLost": z.string(),
           "wiki.sector.leavesLaunch": z.string(),
+          "wiki.searchType": z.string(),
+          "wiki.meta.character": z.string(),
+          "wiki.meta.room": z.string(),
+          "wiki.meta.rooms": z.string(),
+          "wiki.meta.plants": z.string(),
         }).partial() }),
   }),
   // Hand-written prose beside a generated page (#679): src/content/prose/<lang>/<section>/<id>.md, shown under the

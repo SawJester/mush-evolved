@@ -10479,3 +10479,9 @@ A review found that when the visible range began inside a group of key moments, 
 - **What was wrong:** the bubble hook kept the furthest message it had ever seen, so after a step back or a jump, room and global chat never popped again in a replay. The log pop-ups had a fault of their own: with "skip" on (the default), a stop that passed over an empty step counted as a jump and popped nothing.
 - **Design choice:** the replay page now says when a move is just its next stop (`landedAt`), and only what that step wrote pops up. Real jumps still clear everything.
 - **Needed correction:** #927 was first checked with steps that each wrote something, so the default skip mode was never really tested. A made-up replay with empty steps in one chunk shows it.
+
+## 2026-12-28: Wiki page descriptions and better search (#930, #933, #934)
+
+- **What changed:** every wiki page has a description for link previews and search engines, the search box filters by type of page, and a page's own name counts more the shorter it is. Ten more stories came from the same look at what Starlight offers (up to #942).
+- **What worked:** a throwaway script searched every page's own title in the built wiki and counted the pages beaten by another one. It took seconds, and turned "add some weights" into something to check: 18 to 12 of 360 in English, 16 to 11 in French, 17 to 12 in Spanish.
+- **Needed correction:** the plan was to raise descriptions too and hide repeated tables. Raising descriptions put the Customized Blaster above the Blaster, and hiding tables or changing Pagefind's ranking settings did nothing, so all three were dropped. A flat top weight on titles did nothing either; it had to depend on the title's length.

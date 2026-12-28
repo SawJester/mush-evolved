@@ -15,6 +15,7 @@ import RichText from "../../../components/RichText.astro";
 import { hasSprite, spriteClass } from "../../../equipmentArt.ts";
 import { equipmentDescription, equipmentFacts, equipmentFlavour, equipmentName, equipmentPages, gameText, itemIcon, itemName, roomName } from "../../../game.ts";
 import { equipmentFrame, equipmentPicturePath, equipmentSpot } from "../../../roomPicture.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => equipmentPages.map(({ slug, type }) => ({ params: { lang, id: slug }, props: { type } })));
@@ -47,6 +48,7 @@ const headings = [
 <StarlightPage
   frontmatter={{
     title: equipmentName(lang, type),
+    description: pageDescription(lang, [description, flavour]),
     tableOfContents: false,
     head: [{ tag: "link", attrs: { rel: "stylesheet", href: `${WIKI_BASE}/equipment-sprites.css` } }],
   }}

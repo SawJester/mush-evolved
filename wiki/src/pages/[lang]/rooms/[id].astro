@@ -38,10 +38,12 @@ const headings = [
   ...(facts.equipment.length > 0 ? [{ depth: 2, slug: "equipment", text: t("wiki.startEquipment") }] : []),
   ...(items.length > 0 ? [{ depth: 2, slug: "items", text: t("wiki.startItems") }] : []),
 ];
+const doors = new Intl.ListFormat(lang).format(facts.doors.map((to) => roomName(lang, to)));
+const description = Astro.locals.t("wiki.meta.room" as never, { room: roomName(lang, room), doors, interpolation: { escapeValue: false } } as never) as string;
 const times = (count: number) => (count > 1 ? `${count} × ` : "");
 ---
 
-<StarlightPage frontmatter={{ title: roomName(lang, room), tableOfContents: false }} headings={headings}>
+<StarlightPage frontmatter={{ title: roomName(lang, room), description, tableOfContents: false }} headings={headings}>
   <img class="wiki-room-picture" src={`${WIKI_BASE}${roomPicturePath(id)}`} width={width} height={height} alt={alt} />
 
   <section>

@@ -31,6 +31,7 @@ import {
   itemPages,
   percent,
 } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => itemPages.map((id) => ({ params: { lang, id } })));
@@ -87,7 +88,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: itemPageTitle(lang, id, t), tableOfContents: false }} headings={headings}>
+<StarlightPage frontmatter={{ title: itemPageTitle(lang, id, t), description: pageDescription(lang, [description, unknownLine, flavour]), tableOfContents: false }} headings={headings}>
   <div class="wiki-card">
     {itemPageIcon(id) && <img class="wiki-item-icon" src={itemPageIcon(id)} alt="" />}
     {description && <p><RichText text={description} lang={lang} /></p>}

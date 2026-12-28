@@ -26,6 +26,7 @@ import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import { actionName, equipmentName, gameText, itemIcon, itemName, itemPageTitle, npcLink, percent, skillName, traitName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -110,7 +111,7 @@ const rows = wikiActionRows()
   .sort((a, b) => a.name.localeCompare(b.name, lang));
 ---
 
-<StarlightPage frontmatter={{ title: t("title"), tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, [t("intro")]), tableOfContents: false }}>
   <p>{t("intro")}</p>
   <div class="wiki-kinds">
     {

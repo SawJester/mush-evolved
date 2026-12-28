@@ -4,6 +4,7 @@
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
 import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
 import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, npcName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
+import { sectionLabel } from "./sections.ts";
 import { sectorName } from "./sectors.ts";
 
 type Entry = { id: string; label: string };
@@ -26,12 +27,13 @@ export const onRequest = defineRouteMiddleware((context) => {
       })
       .sort((a, b) => a.label.localeCompare(b.label, lang)),
   });
-  const items = group(t("wiki.items"), "items", itemPages.map((id) => ({ id, label: itemPageTitle(lang, id, t) })));
+  const sectionGroup = (section: WikiSection, entries: Entry[]) => group(sectionLabel(lang, section, t), section, entries);
+  const items = sectionGroup("items", itemPages.map((id) => ({ id, label: itemPageTitle(lang, id, t) })));
   // The Plants page, the one generated page outside a per-ID section, at the end of the Items group.
   const plants = wikiPlantsUrl(lang);
   items.entries.push({ type: "link", label: t("wiki.plants"), href: plants, isCurrent: path === plants, badge: undefined, attrs: {} });
   if (path === plants) items.collapsed = false;
-  const rooms = group(t("wiki.rooms"), "rooms", roomPages.map(({ slug, room }) => ({ id: slug, label: roomName(lang, room) })));
+  const rooms = sectionGroup("rooms", roomPages.map(({ slug, room }) => ({ id: slug, label: roomName(lang, room) })));
   // The ship map sits on its own under Patch notes, the last of Starlight's own links (owner, 2026-12-25).
   const map = wikiRoomsUrl(lang);
   // Each kind's overview page, first in its group, which it opens.
@@ -42,27 +44,27 @@ export const onRequest = defineRouteMiddleware((context) => {
     if (path === overview) g.collapsed = false;
     return g;
   });
-  const npcs = group(t("wiki.npcs"), "npcs", WIKI_NPC_IDS.map((id) => ({ id, label: npcName(lang, id) })));
+  const npcs = sectionGroup("npcs", WIKI_NPC_IDS.map((id) => ({ id, label: npcName(lang, id) })));
   const npcsOverview = wikiNpcsUrl(lang);
   npcs.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: npcsOverview, isCurrent: path === npcsOverview, badge: undefined, attrs: {} });
-  const sectors = group(t("wiki.sectors"), "sectors", WIKI_SECTORS.map((tag) => ({ id: tag.toLowerCase(), label: sectorName(lang, tag) })));
+  const sectors = sectionGroup("sectors", WIKI_SECTORS.map((tag) => ({ id: tag.toLowerCase(), label: sectorName(lang, tag) })));
   const sectorsOverview = wikiSectorsUrl(lang);
   sectors.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: sectorsOverview, isCurrent: path === sectorsOverview, badge: undefined, attrs: {} });
-  const titles = group(gameText(lang, "titles.label")!, "titles", WIKI_TITLE_PAGES.map((id) => ({ id, label: titleName(lang, id) })));
+  const titles = sectionGroup("titles", WIKI_TITLE_PAGES.map((id) => ({ id, label: titleName(lang, id) })));
   const titlesOverview = wikiTitlesUrl(lang);
   titles.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: titlesOverview, isCurrent: path === titlesOverview, badge: undefined, attrs: {} });
-  const research = group(gameText(lang, "research.title")!, "research", WIKI_RESEARCH_IDS.map((id) => ({ id: wikiResearchSlug(id), label: researchName(lang, id) })));
+  const research = sectionGroup("research", WIKI_RESEARCH_IDS.map((id) => ({ id: wikiResearchSlug(id), label: researchName(lang, id) })));
   const researchOverview = wikiResearchUrl(lang);
   research.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: researchOverview, isCurrent: path === researchOverview, badge: undefined, attrs: {} });
   route.sidebar.push(
     { type: "link", label: gameText(lang, "minimap.title")!, href: map, isCurrent: path === map, badge: undefined, attrs: {} },
-    group(gameText(lang, "emotes.picker.categories.characters")!, "characters", characters.map((c) => ({ id: c.id, label: c.name }))),
-    group(gameText(lang, "lobby.characterSkills")!, "skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
+    sectionGroup("characters", characters.map((c) => ({ id: c.id, label: c.name }))),
+    sectionGroup("skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
     titles,
     research,
-    group(t("wiki.mechanics"), "mechanics", [{ id: WIKI_ACTION_VISIBILITY_PAGE, label: t("wiki.visibility.title") }]),
+    sectionGroup("mechanics", [{ id: WIKI_ACTION_VISIBILITY_PAGE, label: t("wiki.visibility.title") }]),
     items,
-    group(t("wiki.equipment"), "equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
+    sectionGroup("equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     rooms,
     sectors,
     npcs,

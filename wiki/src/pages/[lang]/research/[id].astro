@@ -12,6 +12,7 @@ import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import SampleGains from "../../../components/SampleGains.astro";
 import { actionName, character, equipmentName, fillText, gameText, itemIcon, itemName, npcLink, percent, researchEffect, researchFacts, researchFlavour, researchName, roomName, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => WIKI_RESEARCH_IDS.map((research) => ({ params: { lang, id: wikiResearchSlug(research) }, props: { research } })));
@@ -50,7 +51,7 @@ const added = [
 const overview = npcLink(wikiResearchUrl(lang), gameText(lang, "research.title")!);
 ---
 
-<StarlightPage frontmatter={{ title: researchName(lang, research), tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: researchName(lang, research), description: pageDescription(lang, [researchEffect(lang, research), flavour]), tableOfContents: false }}>
   <div class="wiki-card">
     <img class="wiki-research-card" src={RESEARCH_CARDS[id]} alt="" />
     <p><RichText text={researchEffect(lang, research)} lang={lang} /></p>

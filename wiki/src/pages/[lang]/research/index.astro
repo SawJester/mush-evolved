@@ -11,6 +11,7 @@ import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import { actionName, equipmentName, gameText, itemName, npcLink, percent, researchEffect, researchFacts, researchName, roomName, skillName, titleName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -88,7 +89,7 @@ const rows = [...WIKI_RESEARCH_IDS].sort((x, y) => researchName(lang, x).localeC
 const headings = [...sections, { id: "sabotage", heading: t("sabotage") }, { id: "all", heading: t("all") }].map(({ id, heading }) => ({ depth: 2, slug: id, text: heading }));
 ---
 
-<StarlightPage frontmatter={{ title: gameText(lang, "research.title")! }} headings={headings}>
+<StarlightPage frontmatter={{ title: gameText(lang, "research.title")!, description: pageDescription(lang, [gameText(lang, "research.basicsWhat")]) }} headings={headings}>
   <p>{gameText(lang, "research.basicsWhat")}</p>
   {
     sections.map(({ id, heading, lines }) => (

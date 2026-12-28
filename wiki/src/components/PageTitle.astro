@@ -1,0 +1,30 @@
+---
+// Starlight's page title, plus what the search index (Pagefind) reads from it: a weight, and the page's type, which the
+// search box offers as a filter. A shorter title weighs more, so "blaster" finds the Blaster before the Customized
+// Blaster (Pagefind itself ignores how much of a title matched). Descriptions have no extra weight on purpose: they name
+// other things, and raising them put those pages first. Pagefind takes a filter as `name:value`; both are translated,
+// since each language has its own index.
+import { pageType } from "../sections.ts";
+
+const { entry, lang } = Astro.locals.starlightRoute;
+const t = (key: string) => Astro.locals.t(key as never) as string;
+const type = pageType(lang, Astro.url.pathname, t);
+const words = entry.data.title.trim().split(/\s+/).length;
+// Pagefind's scale goes up to 10; a plain heading of this level is 7.
+const weight = words === 1 ? 10 : words === 2 ? 7 : 5;
+---
+
+<h1 id="_top" data-pagefind-weight={weight} data-pagefind-filter={type && `${t("wiki.searchType")}:${type}`}>{entry.data.title}</h1>
+
+<style>
+  /* As Starlight's own PageTitle.astro. */
+  @layer starlight.core {
+    h1 {
+      margin-top: 1rem;
+      font-size: var(--sl-text-h1);
+      line-height: var(--sl-line-height-headings);
+      font-weight: 600;
+      color: var(--sl-color-white);
+    }
+  }
+</style>

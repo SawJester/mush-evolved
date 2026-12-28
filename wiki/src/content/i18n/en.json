@@ -704,5 +704,10 @@
   "wiki.sector.leavesLost": "Anyone lost on the planet dies in both cases.",
   "wiki.sector.leavesLaunch": "When the ship leaves for Sol or Eden, everyone away dies, even with that project.",
   "wiki.sector.all": "All sectors",
-  "wiki.sector.oneArtifact": "random artifact"
+  "wiki.sector.oneArtifact": "random artifact",
+  "wiki.searchType": "Type",
+  "wiki.meta.character": "{{name}}, {{profession}}. Skills: {{skills}}.",
+  "wiki.meta.room": "{{room}}, a room of the Daedalus. Doors to: {{doors}}.",
+  "wiki.meta.rooms": "Map of the Daedalus, with a page for each room.",
+  "wiki.meta.plants": "The plants that grow in a hydropot, what they give and what harms them."
 }

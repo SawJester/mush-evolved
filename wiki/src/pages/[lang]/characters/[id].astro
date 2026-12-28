@@ -60,6 +60,12 @@ const Guide = renderedGuide?.Content;
 const guideHeadings = (renderedGuide?.headings ?? []).filter((h) => h.depth === 2);
 // The guide's line for each skill, shown under it in the Skills list.
 const skillNotes: Record<string, string> = guide?.data.skills ?? {};
+const description = Astro.locals.t("wiki.meta.character" as never, {
+  name: c.name,
+  profession: profession(lang, id),
+  skills: new Intl.ListFormat(lang).format(characterSkills(id).map((skill) => skillName(lang, skill))),
+  interpolation: { escapeValue: false },
+} as never) as string;
 const headings = [
   ...guideHeadings,
   { depth: 2, slug: "skills", text: skillsHeading },
@@ -69,7 +75,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: c.name, tableOfContents: false }} headings={headings}>
+<StarlightPage frontmatter={{ title: c.name, description, tableOfContents: false }} headings={headings}>
   <div class="wiki-char">
     {intro && <p class="wiki-intro">{intro}</p>}
     <div class="wiki-card wiki-character">

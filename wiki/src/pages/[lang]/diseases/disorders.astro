@@ -7,6 +7,7 @@ import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiUrl } from "@mush2/shared";
 import { statusIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import { actionName, diseaseFacts, diseaseName, diseasePages, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -29,7 +30,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: t("wiki.disorders") }} headings={headings}>
+<StarlightPage frontmatter={{ title: t("wiki.disorders"), description: pageDescription(lang, [t("wiki.overviewIntro.disorder")]) }} headings={headings}>
   <p>{t("wiki.overviewIntro.disorder")}</p>
 
   <h2 id="caught">{t("wiki.acquireHeadingDisorder")}</h2>

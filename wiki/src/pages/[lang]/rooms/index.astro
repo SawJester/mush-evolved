@@ -17,7 +17,7 @@ const t = (key: string) => Astro.locals.t(key as never) as string;
 const rooms = roomPages.map(({ room }) => ({ room, name: roomName(lang, room) })).sort((a, b) => a.name.localeCompare(b.name, lang));
 ---
 
-<StarlightPage frontmatter={{ title: t("wiki.rooms"), tableOfContents: false }} headings={[{ depth: 2, slug: "all", text: t("wiki.allRooms") }]}>
+<StarlightPage frontmatter={{ title: t("wiki.rooms"), description: t("wiki.meta.rooms"), tableOfContents: false }} headings={[{ depth: 2, slug: "all", text: t("wiki.allRooms") }]}>
   <ShipMap lang={lang} />
 
   <section>

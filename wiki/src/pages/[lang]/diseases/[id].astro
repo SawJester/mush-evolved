@@ -10,6 +10,7 @@ import "../../../styles/generated.css";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import { actionName, diseaseEffects, diseaseFacts, diseaseName, diseasePages, gameText, itemIcon, itemName, percent, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => diseasePages.map((id) => ({ params: { lang, id } })));
@@ -62,7 +63,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: diseaseName(lang, id) }} headings={headings}>
+<StarlightPage frontmatter={{ title: diseaseName(lang, id), description: pageDescription(lang, [...effects, ...details]) }} headings={headings}>
   <div class="wiki-card">
     <img class="wiki-skill-icon" src={statusIcon(id)} alt="" />
     <p>{gameText(lang, `tag.${facts.kind}`)}</p>

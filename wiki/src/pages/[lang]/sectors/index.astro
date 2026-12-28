@@ -12,6 +12,7 @@ import Prose from "../../../components/Prose.astro";
 import SectorEvents from "../../../components/SectorEvents.astro";
 import { actionName, factorText, gameText, itemIcon, percent } from "../../../game.ts";
 import { creatureName, expedition, projectName, sectorName, sectorWords } from "../../../sectors.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -72,7 +73,7 @@ const headings = (
 ).map(([slug, text]) => ({ depth: 2, slug, text }));
 ---
 
-<StarlightPage frontmatter={{ title: Astro.locals.t("wiki.sectors" as never) as string }} headings={headings}>
+<StarlightPage frontmatter={{ title: Astro.locals.t("wiki.sectors" as never) as string, description: pageDescription(lang, [t("intro")]) }} headings={headings}>
   <p>{t("intro")}</p>
 
   <h2 id="sectors">{headings[0]!.text}</h2>

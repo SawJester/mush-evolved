@@ -718,5 +718,10 @@
   "wiki.sector.leavesLost": "Quien esté perdido en el planeta muere en ambos casos.",
   "wiki.sector.leavesLaunch": "Cuando la nave sale hacia Sol o Edén, todos los ausentes mueren, incluso con ese proyecto.",
   "wiki.sector.all": "Todos los sectores",
-  "wiki.sector.oneArtifact": "artefacto al azar"
+  "wiki.sector.oneArtifact": "artefacto al azar",
+  "wiki.searchType": "Tipo",
+  "wiki.meta.character": "{{name}}, {{profession}}. Habilidades: {{skills}}.",
+  "wiki.meta.room": "{{room}}, una sala del Daedalus. Puertas a: {{doors}}.",
+  "wiki.meta.rooms": "Mapa del Daedalus, con una página para cada sala.",
+  "wiki.meta.plants": "Las plantas que crecen en una Hidromaceta, lo que dan y lo que las daña."
 }

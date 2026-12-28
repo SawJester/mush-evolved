@@ -13,6 +13,7 @@ import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import VerminNpc from "../../../components/VerminNpc.astro";
 import { itemDescription, itemIcon, npcName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => WIKI_NPC_IDS.map((id) => ({ params: { lang, id } })));
@@ -25,7 +26,7 @@ const description = hostile ? undefined : itemDescription(lang, id);
 const Sections = { support_drone: DroneNpc, body_cat: CatNpc, pirate: PirateNpc, vermin: VerminNpc }[id];
 ---
 
-<StarlightPage frontmatter={{ title: npcName(lang, id), tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: npcName(lang, id), description: pageDescription(lang, [description ?? t("wiki.npc.hostileDesc")]), tableOfContents: false }}>
   <div class="wiki-card">
     {hostile ? <div class={`wiki-npc-sprite wiki-npc-${id}`} role="img" aria-label={npcName(lang, id)} /> : <img class="wiki-item-icon" src={itemIcon(id)} alt="" />}
     {description && <p><RichText text={description} lang={lang} /></p>}

@@ -6,6 +6,7 @@ import { DEFAULT_CONFIG, WIKI_FRIENDLY_NPCS, WIKI_HOSTILES, WIKI_LANGUAGES, wiki
 import "../../../styles/generated.css";
 import RichText from "../../../components/RichText.astro";
 import { actionName, itemIcon, npcName, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -18,7 +19,7 @@ const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format
 const elusive = `<a href="${wikiUrl(lang, "skills", "escape")}">${skillName(lang, "escape")}</a>`;
 ---
 
-<StarlightPage frontmatter={{ title: t("wiki.npcs"), tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: t("wiki.npcs"), description: pageDescription(lang, [t("wiki.npc.intro")]), tableOfContents: false }}>
   <p>{t("wiki.npc.intro")}</p>
 
   <h2 id="friendly">{t("wiki.npc.friendly")}</h2>

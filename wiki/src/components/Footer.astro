@@ -28,7 +28,7 @@ function render(text: string): string {
 ---
 
 <Default {...Astro.props}><slot /></Default>
-<p class="credits">
+<p class="credits" data-pagefind-ignore>
   <Fragment set:html={render(c.text)} />
   {" "}{c.nonCommercial}{" "}
   <Fragment set:html={render(c.mechanics)} />

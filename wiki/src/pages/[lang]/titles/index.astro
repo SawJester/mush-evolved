@@ -9,6 +9,7 @@ import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import { actionName, character, equipmentName, factorText, gameText, itemName, npcLink, percent, roomName, skillName, titleEffect, titleName, traitName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -51,7 +52,7 @@ const hackLines = [
 const keyLines = [t("key", { action: actionName(lang, "set_launch_key"), terminal: equipment(command) }), t("keyFree"), t("keyOff"), t("keyStays"), t("keyAll")];
 ---
 
-<StarlightPage frontmatter={{ title: gameText(lang, "titles.label")!, tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: gameText(lang, "titles.label")!, description: pageDescription(lang, given), tableOfContents: false }}>
   <h2 id="titles">{t("what")}</h2>
   <dl class="wiki-facts">
     {

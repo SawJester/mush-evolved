@@ -718,5 +718,10 @@
   "wiki.sector.leavesLost": "Toute personne perdue sur la planète meurt dans les deux cas.",
   "wiki.sector.leavesLaunch": "Quand le vaisseau part pour Sol ou Éden, toutes les personnes absentes meurent, même avec ce projet.",
   "wiki.sector.all": "Tous les secteurs",
-  "wiki.sector.oneArtifact": "artefact au hasard"
+  "wiki.sector.oneArtifact": "artefact au hasard",
+  "wiki.searchType": "Type",
+  "wiki.meta.character": "{{name}}, {{profession}}. Compétences : {{skills}}.",
+  "wiki.meta.room": "{{room}}, une pièce du Daedalus. Portes vers : {{doors}}.",
+  "wiki.meta.rooms": "Plan du Daedalus, avec une page pour chaque pièce.",
+  "wiki.meta.plants": "Les plantes qui poussent dans un HydroPot, ce qu'elles donnent et ce qui leur nuit."
 }
