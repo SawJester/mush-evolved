@@ -69,6 +69,7 @@ export class TravelAction extends Action<TravelActionData> {
 /**
  * The ship goes `distance` the way it faces, with everything a jump does (above) but the fuel: the warp cheat
  * (warp_to_planet.ts) jumps the same way. Returns the planet it is heading for, if any; the ship arrives at the next cycle change.
+ * The wiki words what this does by hand (`wiki.title.*`, the Commander's page, #904): update it with this.
  */
 export function jump(state: GameState, player: Readonly<PlayerState>, distance: number): Planet | null {
   shipMoved(state);

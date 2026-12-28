@@ -15,6 +15,7 @@ import { endGame, noHumansLeft } from "./victory.ts";
  * abandon everyone off-ship (flying patrol ships, active expeditions, or lost on a planet). If those deaths leave no
  * living human, NERON destroys the ship (`ship_destroyed`, Mush win) instead of `humans_dead`. Otherwise the game
  * continues through the final cycle and ends at the next cycle change with no cycle-change processing.
+ * The wiki words what this does by hand (`wiki.title.*`, the Commander's page, #904): update it with this.
  */
 export function launchShip(state: GameState, player: Readonly<PlayerState>, destination: LaunchDestination): void {
   state.launched = { destination, by: player.id };

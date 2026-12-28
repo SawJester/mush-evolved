@@ -1,0 +1,126 @@
+---
+// The Commander's sections on the title's page (#904): steering, what a trip does, leaving for Sol or Eden, and Issue
+// mission. The rules are turn_ship.ts, travel.ts, leave_orbit.ts, launch.ts, victory.ts and issue_mission.ts, worded in
+// `wiki.title.commander.*`; every number comes from `wikiCommanderFacts`.
+import { DEFAULT_CONFIG, wikiCommanderFacts, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiUrl, type HunterType } from "@mush2/shared";
+import { actionName, diseaseName, equipmentName, gameText, itemName, npcLink, percent, priceText, roomName, skillName } from "../game.ts";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.title.commander.${key}` as never, { ...values, ...raw } as never) as string;
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
+const hunters = (types: readonly HunterType[]) => list(types.map((type) => gameText(lang, `turret.kinds.${type}`) ?? type));
+const project = (id: string) => gameText(lang, `projects.names.${id}`) ?? id;
+const describe = (id: string) => gameText(lang, `actionDescriptions.${id}`)!;
+
+const facts = wikiCommanderFacts(DEFAULT_CONFIG);
+const terminal = equipment("PILOT_MODULE");
+const chamber = equipment("COMBUSTION_CHAMBER_ACCESS");
+const reactor = equipment("EMERGENCY_REACTOR");
+const arack = gameText(lang, "turret.kinds.spider")!;
+const names = { travel: actionName(lang, "travel"), leave: actionName(lang, "leave_orbit") };
+const sol = actionName(lang, "return_to_sol");
+const eden = actionName(lang, "travel_to_eden");
+const net = project("MAGNETIC_NET");
+const magneticReturn = project("AUTO_RETURN_ICARUS");
+
+const steering = [
+  { id: "turn_ship", ap: facts.turnAp, lines: [t("turnReactor", { reactor: equipment("ROTATIONAL_REACTOR") }), t("turnOrbit"), t("underWay")] },
+  {
+    id: "travel",
+    ap: facts.travelAp,
+    lines: [t("distance", { max: facts.maxDistance }), t("destination"), t("noFuel", { chamber }), t("travelReactor", { reactor }), t("arack", { arack }), t("inOrbit", { leave: names.leave }), t("underWay")],
+  },
+  { id: "leave_orbit", ap: facts.leaveOrbit.ap, lines: [t("shortFuel", { fuel: facts.leaveOrbit.fuel, chamber }), t("arack", { arack }), t("leaveReactor", { reactor })] },
+] as const;
+
+const trip = [
+  t("arrives"),
+  t("ships"),
+  t("space"),
+  t("expedition"),
+  t("lostOnPlanet"),
+  t("calls"),
+  t("planets", names),
+  t("huntersSome", { percent: percent(lang, facts.hunters.share), kinds: hunters(facts.hunters.some) }),
+  t("huntersAll", { kinds: hunters(facts.hunters.all) }),
+  t("huntersNever", { kinds: hunters(facts.hunters.never) }),
+  t("tinnitus", { disease: npcLink(wikiUrl(lang, "diseases", "extreme_tinnitus_disease"), diseaseName(lang, "extreme_tinnitus_disease")), ...facts.tinnitus }),
+];
+const projects = [
+  t("net", { project: net }),
+  t("magneticReturn", { project: magneticReturn }),
+  t("trail", { project: project("TRAIL_REDUCER"), percent: percent(lang, facts.hunters.reducedShare), kinds: hunters(facts.hunters.some) }),
+];
+
+const { compute, mission } = facts;
+const pilgred = t("needsPilgred", { pilgred: equipment("PILGRED") });
+const launches = [
+  { name: sol, ap: facts.solAp, needs: [pilgred, t("needsKeys")], wins: t("solWins") },
+  {
+    name: eden,
+    ap: facts.edenAp,
+    needs: [
+      pilgred,
+      t("needsKeys"),
+      t("needsEden", {
+        action: actionName(lang, "compute_eden"),
+        equipment: equipment(compute.equipment),
+        count: compute.fragments,
+        item: npcLink(wikiItemUrl(lang, compute.item), itemName(lang, compute.item)),
+      }),
+    ],
+    wins: t("edenWins"),
+  },
+];
+const launchLines = [t("launchFree", { arack }), t("launchEnds"), t("launchLeft"), t("launchNoRescue", { net, magneticReturn }), t("launchNoHuman")];
+const missionLines = [
+  t("missionCost", { ap: mission.ap }),
+  t("missionGives", { ap: mission.granted }),
+  t("missionDevoted", { skill: npcLink(wikiUrl(lang, "skills", "devoted"), skillName(lang, "devoted")), ap: mission.devotedAp }),
+  t("missionWho"),
+  t("missionOnce"),
+  t("missionPrivate"),
+  t("missionHack"),
+];
+---
+
+<h2 id="steering">{t("steering")}</h2>
+<p><NpcText text={t("where", { terminal, rooms: list(facts.rooms.map((room) => roomName(lang, room))) })} lang={lang} /></p>
+{
+  steering.map(({ id, ap, lines }) => (
+    <>
+      <h3 id={id}>{actionName(lang, id)}</h3>
+      <p><NpcText text={`${t("cost", { price: priceText({ ap, mp: 0 }) })} ${describe(id)}`} lang={lang} /></p>
+      <ul>{lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+    </>
+  ))
+}
+
+<h2 id="trip">{t("trip")}</h2>
+<p>{t("tripIntro", names)}</p>
+<ul>{trip.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+<h3 id="projects">{t("projects")}</h3>
+<ul>{projects.map((text) => <li>{text}</li>)}</ul>
+
+<h2 id="launch">{t("launch")}</h2>
+{
+  launches.map(({ name, ap, needs, wins }) => (
+    <>
+      <h3>{name}</h3>
+      <p><NpcText text={`${t("cost", { price: priceText({ ap, mp: 0 }) })} ${t("needs")}`} lang={lang} /></p>
+      <ul>{needs.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+      <p>{wins}</p>
+    </>
+  ))
+}
+<h3 id="departure">{t("departure")}</h3>
+<ul>{launchLines.map((text) => <li>{text}</li>)}</ul>
+
+<h2 id="mission">{actionName(lang, "issue_mission")}</h2>
+<ul>{missionLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>

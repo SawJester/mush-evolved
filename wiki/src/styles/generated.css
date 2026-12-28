@@ -451,3 +451,25 @@
 .wiki-npc-sprite {
   flex: none;
 }
+/* A title's line of succession (#904): numbered, read down the columns, as many as the screen has room for. */
+.wiki-succession {
+  columns: 11rem;
+  column-gap: 1.5rem;
+}
+.wiki-succession li {
+  margin: 0;
+  padding-block: 0.15rem;
+  break-inside: avoid;
+}
+.wiki-succession li + li {
+  margin-top: 0;
+}
+.wiki-succession img {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin: 0 0.35rem 0 0;
+  object-fit: contain;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}

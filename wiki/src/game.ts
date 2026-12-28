@@ -32,6 +32,7 @@ import {
   type CharacterId,
   type ItemTypeId,
   type SkillId,
+  type TitleId,
   type WikiEquipmentFacts,
   type WikiItemFacts,
   type WikiItemGroup,
@@ -337,5 +338,16 @@ export function npcName(lang: string, id: string): string {
   return isWikiHostile(id) ? (gameText(lang, `hostiles.names.${id}`) ?? id) : itemName(lang, id);
 }
 
-/** A link inside a sentence that NpcText.astro draws. */
+/** A link inside a sentence that NpcText.astro draws (the NPC and title pages). */
 export const npcLink = (href: string, label: string): string => `[[${href}|${label}]]`;
+
+// ---- Ship titles (#904) ----------------------------------------------------------------------------------------
+
+export function titleName(lang: string, id: TitleId): string {
+  return gameText(lang, `titles.names.${id}`) ?? id;
+}
+
+/** A title's one-line description, as the game's own title list gives it. */
+export function titleEffect(lang: string, id: TitleId): string {
+  return gameText(lang, `titles.effects.${id}`) ?? "";
+}

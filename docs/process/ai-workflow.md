@@ -10331,3 +10331,11 @@ A review found that when the visible range began inside a group of key moments, 
 - **Found first:** the issue asked whether a replay can be opened during a running game. It can't, so the marker can't reveal anything early.
 - **Changed from the issue's sketch:** the cause is on the key moment (#913), not read from the end-of-game reveal, so markers have it before any cycle loads. Replays recorded before this show only the name.
 - **Shared:** the end screen and the replay now get the cause's wording from one helper, `useNames().deathCause`.
+
+## 2026-12-27: Wiki pages for the ship titles and the Commander (#904)
+
+- **Built:** the titles overview and the Commander's page in en/fr/es. Numbers and lines of succession come from `shared/src/wikiTitles.ts`; what a coup, a hack, a trip and a launch do is hand-worded in `wiki.title.*`, with a note in the rule files to keep it in step.
+- **Left unlinked:** the NERON Admin and the Comms Officer have no page yet (separate stories), so the overview names them without a link. A test fails on a title with neither a page nor a reason.
+- **Corrected on the way:** a link check over the built pages found that Bypass is a Mush skill with no page, so it is named without a link.
+- **Added beyond the issue, from the code:** Icarus magnetic return, Trail Minimizer and Extreme Tinnitus on a trip; Magnetic net and magnetic return not helping on a launch.
+- **Second opinion:** Gemini reviewed the fr/es strings and found eight wording problems, all fixed. They still need a native speaker.

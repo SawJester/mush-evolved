@@ -1,0 +1,105 @@
+---
+// The ship titles overview page (#904), for every language: what each title does, how titles are handed out and move, each
+// whole line of succession, hacking a title's terminal, and launch keys. The rules are titles.ts, coup.ts, anathema.ts,
+// hack.ts and set_launch_key.ts, worded in `wiki.title.*`; every number comes from `wikiTitlesFacts`.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiTitlePage, wikiTitlesFacts, wikiUrl, type SkillId } from "@mush2/shared";
+import { bustIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { actionName, character, equipmentName, factorText, gameText, itemName, npcLink, percent, roomName, skillName, titleEffect, titleName, traitName } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.title.${key}` as never, { ...values, ...raw } as never) as string;
+const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+const skill = (id: SkillId) => npcLink(wikiUrl(lang, "skills", id), skillName(lang, id));
+const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
+
+const { titles, inactiveAfterHours, coup, anathemaAp, hack } = wikiTitlesFacts(DEFAULT_CONFIG);
+const command = titles.find((title) => title.id === "commander")!.terminal;
+const bios = titles.find((title) => title.id === "neron_admin")!.terminal;
+const mission = actionName(lang, "issue_mission");
+const outcast = traitName(lang, "outcast");
+
+const given = [t("given"), t("several"), t("skipped"), t("lost", { hours: inactiveAfterHours }), t("noReturn"), t("vacant"), t("public")];
+const coupLines = [
+  t("coup", { skill: skill("politician"), action: actionName(lang, "coup"), core: equipment("NERON_CORE"), rooms: list(coup.rooms.map((room) => roomName(lang, room))), ap: coup.ap, dirty: percent(lang, coup.dirtyChance) }),
+  t("coupWhen"),
+  t("coupPending"),
+  t("coupSecret"),
+];
+const outcastLines = [
+  t("outcast", { skill: skill("juge"), action: actionName(lang, "anathema"), ap: anathemaAp, outcast }),
+  t("outcastLine"),
+  t("outcastEnds"),
+];
+const hackLines = [
+  t("hack", { action: actionName(lang, "hack"), kit: npcLink(wikiItemUrl(lang, "hacker_kit"), itemName(lang, "hacker_kit")), ap: hack.ap }),
+  t("hackChance", { percent: percent(lang, hack.chance), failure: factorText(lang, hack.failureFactor), skill: skill("computer"), factor: factorText(lang, hack.computerFactor) }),
+  t("hackLasts"),
+  t("hackPrivate"),
+  t("hackSteer", { terminal: equipment(command) }),
+  t("hackCant", { mission }),
+  t("bypass", { skill: skillName(lang, "neron_access"), terminal: equipment(bios) }),
+];
+const keyLines = [t("key", { action: actionName(lang, "set_launch_key"), terminal: equipment(command) }), t("keyFree"), t("keyOff"), t("keyStays"), t("keyAll")];
+---
+
+<StarlightPage frontmatter={{ title: gameText(lang, "titles.label")!, tableOfContents: false }}>
+  <h2 id="titles">{t("what")}</h2>
+  <dl class="wiki-facts">
+    {
+      titles.map(({ id }) => {
+        const page = wikiTitlePage(lang, id);
+        return (
+          <>
+            <dt>{page ? <a href={page}>{titleName(lang, id)}</a> : titleName(lang, id)}</dt>
+            <dd>{titleEffect(lang, id)}</dd>
+          </>
+        );
+      })
+    }
+  </dl>
+
+  <h2 id="given">{t("givenHeading")}</h2>
+  <ul>{given.map((text) => <li>{text}</li>)}</ul>
+
+  <h2 id="lines">{gameText(lang, "titles.line")}</h2>
+  {
+    titles.map(({ id, line }) => (
+      <>
+        <h3 id={`line-${id}`}>{titleName(lang, id)}</h3>
+        <ol class="wiki-succession">
+          {line.map((who) => (
+            <li>
+              <img src={bustIcon(who)} alt="" />
+              <a href={wikiUrl(lang, "characters", who)}>{character(who)!.name}</a>
+            </li>
+          ))}
+        </ol>
+      </>
+    ))
+  }
+
+  <h2 id="moves">{t("moves")}</h2>
+  <h3 id="coup">{actionName(lang, "coup")}</h3>
+  <ul>{coupLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+  <h3 id="outcast">{outcast}</h3>
+  <ul>{outcastLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+
+  <h2 id="access">{t("access")}</h2>
+  <p>{t("terminals")}</p>
+  <ul>{titles.map(({ id, terminal }) => <li><NpcText text={t("terminal", { title: titleName(lang, id), terminal: equipment(terminal) })} lang={lang} /></li>)}</ul>
+  <ul>{hackLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+
+  <h2 id="keys">{gameText(lang, "command.keysHeading")}</h2>
+  <ul>{keyLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+
+  <Prose lang={lang} section="titles" id="index" />
+</StarlightPage>
