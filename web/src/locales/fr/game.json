@@ -237,8 +237,8 @@
     "logPopups": {
       "label": "Lignes du journal dans la vue de la salle",
       "off": "Désactivées",
-      "replays": "Replays uniquement",
-      "always": "Parties en cours et replays"
+      "watched": "Parties observées uniquement",
+      "always": "Parties jouées et observées"
     },
     "damageFlash": {
       "label": "Flash de dégâts"

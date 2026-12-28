@@ -40,7 +40,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `fogDepth.ts`: the fog depth preference, in localStorage.
 - `pressMode.ts`: the "single press for actions" preference (localStorage), and the count of double-press actions done and lapsed presses behind the `doublePress` tip, which `hud/TipCard.tsx` adds to the shared tips.
 - `overheadNames.ts`: the "Show names above characters" preference (`mush2.overheadNames`, on by default), read by `iso/SceneOverlay.tsx`.
-- `logPopups.ts`: the "Log lines in the room view" preference (`mush2.logPopups`: `off`, `replays` (default) or `always`), read by `GameView`.
+- `logPopups.ts`: the "Log lines in the room view" preference (`mush2.logPopups`: `off`, `watched` (default: replays and spectated ships) or `always`), read by `GameView`.
 - `tips.ts`: the viewer's tip choices in localStorage (on/off, snoozed, muted) and which tip to show (`shownTip`, `forgetEnded`, `dismissed`).
 - `styles.css`: only `@import`s of `styles/*.css`; `responsive.css` must stay last.
 - `@mush2/assets/derived/kit.css` (imported by `styles.css`, lives in `Mush/derived/` since it adapts CC BY-NC-SA art): image-free CSS versions of `Mush/www/img/design` pieces (`.kit-progress`, `.kit-tab`, `.kit-minitab`, `.kit-slot`, `.kit-tooltip`, `.kit-popup`, `.kit-box`, `.kit-panel`, `.kit-alarm`), any size. The game uses `.kit-progress.counter` and `.neron`, `.kit-minitab`, `.kit-slot.big`, `.kit-box`, `.kit-panel` and `.kit-alarm`; `.kit-tab`, `.kit-tooltip` and `.kit-popup` are unused (`.settings-tab` copies `.kit-tab`'s shape).
@@ -202,7 +202,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `Minimap.tsx`: the ship map in the room view's lower-left corner. `ShipPlanMap.tsx`: the map's SVG and the pointed room's tooltip (one line each for fire, broken equipment and each person), shared with the Superkube's Travel tab. `plan.ts`: their pure helpers.
 - `StatusBadges.tsx`: status icons over a character's head.
 - `ActionBar.tsx`: the draining bar over a busy character's head (CSS animation in server time from `serverClock.ts`; paused at the step when the clock is frozen).
-- `useSpeechBubbles.ts`: chat messages as speech bubbles.
+- `useSpeechBubbles.ts`: new global and room chat messages as speech bubbles. A replay's jump clears them (`snap`); its next stop (`landedAt`, from `ReplayPage`) pops only what that step wrote, as `popStep` does.
 - `logPops.ts` (pure, #927): room log lines popping up in the room view: which are new (`popStep`), who or what each came from (`popSource`, never a guess), and the owner's skip list (`SKIPPED_LINES`). `useLogPops.ts`: the same for `GameView`, each line for 5 seconds.
 
 ## art/

@@ -121,6 +121,12 @@ describe("popStep", () => {
     expect(keys(step(v([], { cycle: 5 }), v([line("cooked", { seq: 3, cycle: 2 }), line("bookRead", { seq: 9, cycle: 5 })], { cycle: 5 })))).toEqual(["bookRead"]);
   });
 
+  it("pops only what a replay's next stop wrote when steps were passed over, and clears nothing", () => {
+    const before = popStep(null, v([line("cooked", { id: 1, at: 10 })]), false).seen;
+    const s = popStep(before, v([line("cooked", { id: 1, at: 10 }), line("healed", { id: 2, at: 20 }), line("washed", { id: 3, at: 30 })]), true, 30);
+    expect([s.clear, keys(s)]).toEqual([false, ["washed"]]);
+  });
+
   it("clears on a replay's jump, pops none of what it skipped, and shows a stretch again when it is played again", () => {
     const [a, b, c] = [line("cooked", { id: 10 }), line("healed", { id: 11 }), line("gainHp", { id: 14, visibleTo: ["p2"], kind: "private" })];
     const end = v([a, b, c]);

@@ -1,9 +1,9 @@
 // The "Log lines in the room view" option (#927): when new room log lines pop up in the room view (`scene/logPops.ts`).
-// A per-device preference kept in localStorage, like `overheadNames.ts`. Replays only by default.
+// A per-device preference kept in localStorage, like `overheadNames.ts`. Watched games (replays and running ships you spectate) only, by default.
 
 import { useSyncExternalStore } from "react";
 
-export const LOG_POPUP_SETTINGS = ["off", "replays", "always"] as const;
+export const LOG_POPUP_SETTINGS = ["off", "watched", "always"] as const;
 export type LogPopups = (typeof LOG_POPUP_SETTINGS)[number];
 
 const KEY = "mush2.logPopups";
@@ -14,7 +14,7 @@ const subscribe = (cb: () => void) => {
   return () => listeners.delete(cb);
 };
 
-export const parseLogPopups = (v: string | null): LogPopups => LOG_POPUP_SETTINGS.find((s) => s === v) ?? "replays";
+export const parseLogPopups = (v: string | null): LogPopups => LOG_POPUP_SETTINGS.find((s) => s === v) ?? "watched";
 
 let current: LogPopups = load();
 
@@ -22,7 +22,7 @@ function load(): LogPopups {
   try {
     return parseLogPopups(localStorage.getItem(KEY));
   } catch {
-    return "replays"; // storage blocked: the default
+    return "watched"; // storage blocked: the default
   }
 }
 
@@ -40,5 +40,5 @@ export function useLogPopups(): LogPopups {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-/** Whether lines pop up under `setting`, in a replay or in a live game. */
-export const popsUp = (setting: LogPopups, replay: boolean): boolean => setting === "always" || (setting === "replays" && replay);
+/** Whether lines pop up under `setting`. `watched`: a replay or a spectated ship, not a game you play. */
+export const popsUp = (setting: LogPopups, watched: boolean): boolean => setting === "always" || (setting === "watched" && watched);

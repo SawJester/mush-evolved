@@ -10472,3 +10472,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **Known limits:** entering a room, a public line written in that same moment can't be told from the room's history, so it doesn't pop up (private ones do). A line about one of two identical machines goes to the fixed spot.
 - **What worked:** driving the layout check's made-up game and replay from a throwaway script, in Chromium and Firefox, measured overlaps instead of judging them by eye.
 - **Needed correction:** the first replay script ran four pages at once; on software WebGL the key presses merged into jumps, which rightly pop up nothing, and looked like a bug in the seat view.
+
+## 2026-12-28: Log pop-ups follow-up, and chat bubbles in replays (#927)
+
+- **Owner's decisions:** falling asleep and waking up join the skip list; drones, the cat, hostiles and wheelchair pushes keep popping up. Spectating a running ship counts as watching, so the setting is now off, watched games only (default), or live and watched games. The room-entry limit is accepted, with no follow-up story.
+- **What was wrong:** the bubble hook kept the furthest message it had ever seen, so after a step back or a jump, room and global chat never popped again in a replay. The log pop-ups had a fault of their own: with "skip" on (the default), a stop that passed over an empty step counted as a jump and popped nothing.
+- **Design choice:** the replay page now says when a move is just its next stop (`landedAt`), and only what that step wrote pops up. Real jumps still clear everything.
+- **Needed correction:** #927 was first checked with steps that each wrote something, so the default skip mode was never really tested. A made-up replay with empty steps in one chunk shows it.

@@ -18,6 +18,9 @@ export const SKIPPED_LINES: ReadonlySet<string> = new Set([
   "left",
   "enteredRoom",
   "leftRoom",
+  // The inactive icon over their head comes and goes.
+  "fellAsleep",
+  "wokeUp",
 ]);
 
 /** What a line is drawn over. A person is a player's body, drawn as their corpse once dead. */
@@ -111,11 +114,12 @@ export interface PopStep {
 
 /**
  * What pops up for `view`, given how far was read before. `view` is the one the room on screen is drawn from. Nothing on
- * the first view, for a new body, or when `snap` (a replay's jump). Entering a room, only private lines can be told from
+ * the first view, for a new body, or when `snap` (a replay's jump), unless `landedAt` says the replay only went on to its
+ * next stop: then what that step wrote does (lines stamped then), and none of those passed over. Entering a room, only private lines can be told from
  * its history, so only those pop up. `seen` is always where this view stands, not the furthest read, so a replay played
  * again from an earlier step shows its lines again.
  */
-export function popStep(prev: PopSeen | null, view: Pick<PlayerView, "you" | "log" | "cycle">, snap: boolean): PopStep {
+export function popStep(prev: PopSeen | null, view: Pick<PlayerView, "you" | "log" | "cycle">, snap: boolean, landedAt?: number): PopStep {
   const { id: body, room } = view.you;
   const isMine = (e: LogLine) => e.visibleTo !== "all" && e.visibleTo.includes(body);
   const newest = (lines: readonly LogLine[]) => lines.reduce((n, e) => Math.max(n, position(e)), -1);
@@ -123,14 +127,18 @@ export function popStep(prev: PopSeen | null, view: Pick<PlayerView, "you" | "lo
   const here = view.log.filter((e) => e.room !== undefined && shownInMode(e, room, "both"));
   const seen: PopSeen = { body, room, cycle: view.cycle, mine: newest(view.log.filter(isMine)), others: newest(here.filter((e) => !isMine(e))) };
   const moved = prev !== null && (prev.body !== body || prev.room !== room);
-  if (!prev || snap || prev.body !== body) return { fresh: [], clear: snap || moved, seen };
+  const jumped = snap && landedAt === undefined;
+  if (!prev || jumped || prev.body !== body) return { fresh: [], clear: jumped || moved, seen };
   const fresh = here.filter((e) => {
     // A Tracker learned from a book brings back older lines: those are from earlier cycles.
-    if (SKIPPED_LINES.has(e.key) || e.cycle < prev.cycle) return false;
+    if (SKIPPED_LINES.has(e.key) || e.cycle < prev.cycle || !landed(e, snap, landedAt)) return false;
     return isMine(e) ? position(e) > prev.mine : !moved && position(e) > prev.others;
   });
   return { fresh, clear: moved, seen };
 }
+
+/** Whether `e` may pop up: always on a single step; on a replay's next stop, only if that step wrote it. */
+export const landed = (e: { at?: number }, snap: boolean, landedAt: number | undefined): boolean => !snap || (landedAt !== undefined && e.at !== undefined && e.at >= landedAt);
 
 /** One line on screen. */
 export interface LogPop {

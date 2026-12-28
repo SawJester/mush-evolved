@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isRoomChannel, type ChannelId, type ChatLine } from "@mush2/shared";
+import { landed } from "./logPops.ts";
 
 export interface Bubble {
   /** Unique key per message (`channel:seq`). */
@@ -20,8 +21,11 @@ const isBubbleChannel = (channel: ChannelId): boolean => channel === "global" ||
  * it becomes readable (a room you walk into, an iTrackie picked up again), never does. `readable` is the channels the
  * view reads now (`PlayerView.readChannels`). Pass undefined chat until the first view has arrived, so history that
  * loads after mount isn't mistaken for new messages.
+ * `snap`: a replay's jump (`GameView`'s `snapWalks`). It clears the bubbles, pops none of the messages passed over, and
+ * counts on from where it lands, so a stretch played again pops its messages again. With `landedAt`, the replay only
+ * went on to its next stop: nothing is cleared, and what that step wrote pops up.
  */
-export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable: readonly ChannelId[], alive = true): ReadonlyMap<string, Bubble[]> {
+export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable: readonly ChannelId[], alive = true, snap = false, landedAt?: number): ReadonlyMap<string, Bubble[]> {
   const [bubbles, setBubbles] = useState<ReadonlyMap<string, Bubble[]>>(new Map());
   /** Highest `seq` seen per bubble channel. A channel missing from the map is seeded on first sight (no history pop). */
   const seen = useRef<Map<ChannelId, number> | null>(null);
@@ -37,8 +41,11 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable
       if (!maxByChannel.has(c.channel)) continue;
       maxByChannel.set(c.channel, Math.max(maxByChannel.get(c.channel) ?? -1, c.seq));
     }
-    if (!alive) {
+    if (!alive || (snap && landedAt === undefined)) {
       seen.current = maxByChannel;
+      // A message can pop up again after a jump back: its old timer mustn't end it early.
+      for (const t of timers.current) clearTimeout(t);
+      timers.current.clear();
       setBubbles((prev) => (prev.size === 0 ? prev : new Map()));
       return;
     }
@@ -53,7 +60,7 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable
       const last = prevSeen.get(c.channel);
       // A channel that just became readable (walked into a room, picked up an iTrackie): seed its history, no bubbles.
       if (last === undefined) continue;
-      if (c.seq > last) fresh.push(c);
+      if (c.seq > last && landed(c, snap, landedAt)) fresh.push(c);
     }
     const nextSeen = new Map<ChannelId, number>();
     for (const [ch, max] of maxByChannel) nextSeen.set(ch, Math.max(prevSeen.get(ch) ?? -1, max));
@@ -83,7 +90,7 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable
       }, BUBBLE_MS);
       timers.current.add(t);
     }
-  }, [chat, readable, alive]);
+  }, [chat, readable, alive, snap, landedAt]);
 
   useEffect(() => {
     const set = timers.current;

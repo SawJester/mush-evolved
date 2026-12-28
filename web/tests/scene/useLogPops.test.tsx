@@ -51,9 +51,9 @@ it("clears on a jump and pops the same stretch up again when it is played again"
   expect(result.current[0]!.id).not.toBe(first);
 });
 
-it("has three settings, replays only by default", () => {
+it("has three settings, watched games only by default", () => {
   expect(LOG_POPUP_SETTINGS.map((s) => [popsUp(s, false), popsUp(s, true)])).toEqual([[false, false], [false, true], [true, true]]);
-  expect(parseLogPopups(null)).toBe("replays");
-  expect(parseLogPopups("nonsense")).toBe("replays");
+  expect(parseLogPopups(null)).toBe("watched");
+  expect(parseLogPopups("nonsense")).toBe("watched");
   expect(parseLogPopups("always")).toBe("always");
 });

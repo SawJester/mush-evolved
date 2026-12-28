@@ -11,8 +11,8 @@ export const POP_MS = 5000;
 const NONE: readonly LogPop[] = [];
 let nextId = 0;
 
-/** `view`: the one the room on screen is drawn from (`seenView`). `observer`: it has no real self. `snap`: a replay's jump. */
-export function useLogPops(view: PlayerView, on: boolean, snap: boolean, observer: boolean): readonly LogPop[] {
+/** `view`: the one the room on screen is drawn from (`seenView`). `observer`: it has no real self. `snap`, `landedAt`: a replay's jump, or its next stop (`popStep`). */
+export function useLogPops(view: PlayerView, on: boolean, snap: boolean, observer: boolean, landedAt?: number): readonly LogPop[] {
   const [pops, setPops] = useState(NONE);
   const seen = useRef<PopSeen | null>(null);
   // Whether any is up: with none, there is nothing to clear, and setting state would draw the whole game screen again.
@@ -21,7 +21,7 @@ export function useLogPops(view: PlayerView, on: boolean, snap: boolean, observe
     showing.current = pops.length > 0;
   }, [pops]);
   useLayoutEffect(() => {
-    const step = popStep(seen.current, view, snap);
+    const step = popStep(seen.current, view, snap, landedAt);
     seen.current = step.seen;
     const at = performance.now();
     const fresh = on ? step.fresh.map((entry): LogPop => ({ id: nextId++, entry, source: popSource(entry, view, observer), at })) : [];
@@ -31,7 +31,7 @@ export function useLogPops(view: PlayerView, on: boolean, snap: boolean, observe
       const next = capPops([...(clear ? [] : prev), ...fresh]);
       return next.length === 0 ? NONE : next;
     });
-  }, [view, on, snap, observer]);
+  }, [view, on, snap, observer, landedAt]);
   // The oldest one's end; the next is waited for once it is gone.
   const oldest = pops[0]?.at;
   useLayoutEffect(() => {

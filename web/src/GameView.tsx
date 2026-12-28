@@ -104,6 +104,11 @@ export interface GameViewProps {
    * A replay sets it on any move that isn't a single step forward (a step back, a cycle jump, a seek).
    */
   snapWalks?: boolean;
+  /**
+   * With `snapWalks`: a replay went on to its next stop, not to somewhere else, and that step was written at this time.
+   * Its chat bubbles and log lines still pop up, though those of the steps passed over don't.
+   */
+  landedAt?: number | undefined;
   /** The game's room, for the end screen's "Watch the replay" link and the death view's link to watch the ship (live only). */
   replayId?: string | undefined;
   /** Post-game standing (#630): multiplayer only, sent once dead or ended; null in single player, replays, or while alive. */
@@ -148,7 +153,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud: givenHud, startEndClosed = false, observer = false, onWatchRoom }: GameViewProps) {
+export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, landedAt, replayId, postGame = null, postGameDraftKey, replayHud: givenHud, startEndClosed = false, observer = false, onWatchRoom }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -363,7 +368,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     return !!access;
   };
 
-  const bubbles = useSpeechBubbles(view.chat, view.readChannels, view.you.alive);
+  const bubbles = useSpeechBubbles(view.chat, view.readChannels, view.you.alive, snapWalks, landedAt);
 
   const { you } = view;
   const comatose = !observer && you.alive && view.statuses.includes("coma") && view.phase !== "ended";
@@ -392,8 +397,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
   const flashes = useDamageFlashes(seen, snapWalks, selfless);
   // A Mass Mushification fills your room with gas for a few seconds.
   const gas = useGas(seenLog, clock, snapWalks);
-  // New lines of the room on screen, over who or what they came from (#927). `replayHud` is what tells a replay.
-  const logPops = useLogPops(seen, popsUp(useLogPopups(), givenHud !== undefined), snapWalks || cameraSwitched, observer);
+  // New lines of the room on screen, over who or what they came from (#927). Read-only is a watched game: a replay or a spectated ship.
+  const logPops = useLogPops(seen, popsUp(useLogPopups(), readOnly), snapWalks || cameraSwitched, observer, cameraSwitched ? undefined : landedAt);
   const move = (to: string) => (onWatchRoom ? onWatchRoom(to as RoomId) : act({ type: "move", to }));
   // A replay's double press on a door (onWatchRoom): counted from the taps, not the dblclick event (touch has none
   // reliably). A room camera on a phone opens Inspect on a door tap, so it waits out the window first.

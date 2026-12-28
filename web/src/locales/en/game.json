@@ -230,8 +230,8 @@
     "logPopups": {
       "label": "Log lines in the room view",
       "off": "Off",
-      "replays": "Replays only",
-      "always": "Live games and replays"
+      "watched": "Watched games only",
+      "always": "Live and watched games"
     },
     "damageFlash": {
       "label": "Damage flash"
