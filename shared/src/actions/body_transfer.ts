@@ -14,8 +14,8 @@ export type BodyTransferActionData = { type: "body_transfer"; target: string };
  * free (`bodyTransfer.cost.ap`) and instant, a Mush takes over the body of a living human in their room whose
  * contamination is at least 1 (Antique Perfume immunity doesn't stop it) and who isn't inactive (owner, 2026-10-31,
  * #145). The minds swap (`swapMinds`): the Mush player now plays the target's body, which becomes Mush; the victim
- * plays the old body, now human with no contamination and no spores, at satiety 0 and counting toward hunger from this cycle. The new Mush body keeps its
- * satiety but stops counting toward hunger, as Mush do. Bodies keep everything else (AP, HP, morale, inventory,
+ * plays the old body, now human with no contamination and no spores. Bodies keep everything else (AP, HP, morale, satiety and
+ * the empty-stomach count, so the victim can be hungry at once (owner, 2026-12-28), inventory,
  * human skills, titles, channels). Private: only the Mush gets a log line; the victim gets a pop-up naming who took
  * their body (`bodyTakenBy`). Aggressive, and a `spore` action, so myco-alarms ring.
  */
@@ -66,9 +66,6 @@ export class BodyTransferAction extends Action<BodyTransferActionData> {
     // `player` is the old body, now the victim's (human); `victim` is the Mush's new body.
     delete state.contamination[victim.id];
     delete state.contamination[player.id];
-    player.satiety = 0;
-    player.satietyZeroSince = state.cycle;
-    victim.satietyZeroSince = victim.satiety === 0 ? state.cycle : null; // the Mush's empty-stomach count restarts (never hunger)
     victim.transferUsed = true;
     player.bodyTakenBy = taker;
     withLogActor(victim.id, () => logPrivate(state, victim.id, "bodyTransferred", { name: taker, target: victim.character }));

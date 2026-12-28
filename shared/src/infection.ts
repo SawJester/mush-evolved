@@ -122,8 +122,8 @@ export function contaminationSeenBy(state: Readonly<GameState>, viewer: Readonly
 }
 
 /**
- * Turns a human into a (beta) Mush. Skills, HP, and morale stay; satiety and hunger
- * are human-only, so they go. Spore extraction is ready at once (no cooldown entry). The caps are recomputed, since
+ * Turns a human into a (beta) Mush. Skills, HP, morale, satiety and the empty-stomach count stay (the last two:
+ * owner, 2026-12-28; Mush never get hungry). Spore extraction is ready at once (no cooldown entry). The caps are recomputed, since
  * the folds skip a Mush's diseases (owner, 2026-11-22, #267).
  * Only the convert is told, privately; nobody learns who caused it.
  */
@@ -135,8 +135,6 @@ export function convert(state: GameState, player: PlayerState): void {
     recordHumansMoment(state, player, "converted");
     recordRoleMoment(state, player, "converted");
   }
-  player.satiety = 0;
-  player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
   updateMaxValues(state, player);
   player.convertedNotice = true; // the pop-up with their new goal (web hud/ConvertedDialog.tsx)
@@ -144,8 +142,8 @@ export function convert(state: GameState, player: PlayerState): void {
 }
 
 /**
- * The anti-Mush serum's effect (owner, 2026-10-25). A Mush becomes human again: spores and Mush skills go, and human
- * satiety restarts at 0 from now. A human with some contamination loses it. Returns whether anything was cured; a
+ * The anti-Mush serum's effect (owner, 2026-10-25). A Mush becomes human again: spores and Mush skills go.
+ * Satiety and the empty-stomach count stay, so they can be hungry at once (owner, 2026-12-28). A human with some contamination loses it. Returns whether anything was cured; a
  * healthy human is untouched. `by` gave it, and learns that it worked. Mutates a state that the caller already cloned. Choosing human skills again is not built.
  */
 export function cure(state: GameState, player: PlayerState, by?: Readonly<PlayerState>): boolean {
@@ -160,8 +158,6 @@ export function cure(state: GameState, player: PlayerState, by?: Readonly<Player
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds
-    player.satiety = 0;
-    player.satietyZeroSince = state.cycle;
     delete state.spikedOn[player.id];
     delete state.spikeCount[player.id];
     removeStatus(player, "nimble");

@@ -60,7 +60,8 @@ describe("Transfer (Mush skill)", () => {
     s.items.push({ id: "wrench-1", type: "wrench", at: { kind: "player", id: "p1" } });
     human.ap = 7;
     human.hp = 9;
-    human.satiety = 3;
+    Object.assign(human, { satiety: 3, satietyZeroSince: null });
+    Object.assign(player(s, "p0"), { satiety: 0, satietyZeroSince: -5 });
     human.skills = ["medic"];
     const r = swapped(s);
     const [oldBody, newBody] = [player(r, "p0"), player(r, "p1")];
@@ -75,8 +76,8 @@ describe("Transfer (Mush skill)", () => {
     // The body kept its own.
     expect([newBody.ap, newBody.hp, newBody.satiety, newBody.skills, newBody.satietyZeroSince]).toEqual([7, 9, 3, ["medic"], null]);
     expect(r.items.find((i) => i.id === "wrench-1")?.at).toEqual({ kind: "player", id: "p1" });
-    // The old Mush body is now a human at satiety 0, counting toward hunger from now.
-    expect([oldBody.satiety, oldBody.satietyZeroSince]).toEqual([0, r.cycle]);
+    // The old Mush body is now a human and keeps its empty-stomach count.
+    expect([oldBody.satiety, oldBody.satietyZeroSince]).toEqual([0, -5]);
   });
 
   it("can be used again at once from the new body with the unlimitedAbilities cheat", () => {
