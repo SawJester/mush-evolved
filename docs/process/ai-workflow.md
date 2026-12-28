@@ -10529,3 +10529,11 @@ Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hu
 - **What worked:** moving every tie into one function (`endTies`) that runs when the death becomes known, so an announced death behaves as before and no existing test changed.
 - **Worth noting:** keeping the dead as channel members opened new leaks in the other direction. The view listed channels by membership alone, and the replay's "seen by" did too, so both now ask whether the member is alive.
 - **After review (owner, same day):** both of Claude's readings above are confirmed. A Bodyguard's extra AP cost must end at the true death, or people would leave bodies unreported; it already did, and a test now pins it, with another for summoning an unknown-dead holder.
+
+## 2026-12-28: Titles and ship-wide signals wait until the death is known (#466)
+
+- **Decided by the owner:** the lost stay in the alert until the ship leaves; NERON's line for a patrol ship lost on a planet comes with the death announcement; the expedition panel keeps everyone's name, and its early end when all die is an accepted leak; a title passes to an unknown-dead next in line as if they lived; a dead holder's launch key stays in until the title passes. Titles in general and the human tank were decided on 2026-12-06, the famine alert, jukebox and THE List on 2026-12-27.
+- **What worked:** one small struct on the dead player (`deathHolds`) for everything the crew still believes, dropped when the death becomes known.
+- **What needed correction:** the issue listed three open questions, but reading the code turned up two more (succession onto an unknown death, and the launch key), so the owner was asked twice.
+- **Worth noting:** hiding NERON's line about the patrol ship wasn't enough, since its bay also showed the ship as destroyed.
+- **After review (owner, same day):** the review found that Collect scrap still gives away the Pasiphae's loss (accepted by the owner), that an all-seeing replay following a human showed a lost patrol ship as merely out (fixed), and that an unknown-dead player could still become hungry and set off the famine alert (fixed: nobody gets hungry after they die).

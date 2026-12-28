@@ -8,8 +8,8 @@
 
 import type { CharacterId } from "./characters.ts";
 import { GRAVITY_SIMULATOR, gravityAlert } from "./gravity.ts";
-import { findPlayer } from "./helpers.ts";
-import { isLostPlace } from "./patrol.ts";
+import { findPlayer, seemsAlive } from "./helpers.ts";
+import { lostSeen } from "./patrol.ts";
 import { projectActive } from "./projects.ts";
 import { wouldBeHungry } from "./statuses.ts";
 import type { DoorId, Equipment, GameState, Report, RoomId } from "./types.ts";
@@ -110,8 +110,8 @@ export function forgetReports(state: GameState, problem: { room: RoomId } | { eq
   );
 }
 
-/** Every living player hungry, Mush included as if they were human (`wouldBeHungry`). */
-const hungryCount = (state: Readonly<GameState>): number => state.players.filter((p) => p.alive && wouldBeHungry(state, p)).length;
+/** Every player hungry who is alive as far as the crew knows (an unknown death stays as it was, #466), Mush included as if they were human (`wouldBeHungry`). */
+const hungryCount = (state: Readonly<GameState>): number => state.players.filter((p) => seemsAlive(p) && wouldBeHungry(state, p)).length;
 
 /** The ship-wide alerts that are on or off (owner, 2026-12-08): low oxygen, low hull and famine. */
 export function shipCrises(state: Readonly<GameState>): Pick<Alerts, "lowOxygen" | "lowHull" | "famine"> {
@@ -160,7 +160,7 @@ export function alertsFor(state: Readonly<GameState>): Alerts {
 export function shipAlertTotal(state: Readonly<GameState>): number {
   const a = alertsFor(state);
   const gravityBroken = a.gravity === "broken" ? 1 : 0;
-  const lost = state.players.filter((p) => p.alive && isLostPlace(p.room)).length;
+  const lost = lostSeen(state, () => false).length; // as the crew sees it, or the count would give a death away (#466)
   const on = (flag: boolean) => (flag ? 1 : 0);
   return (
     state.hunters.list.length +

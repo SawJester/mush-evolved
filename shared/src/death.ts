@@ -15,11 +15,11 @@ import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, seesLine, withoutActor } from "./log.ts";
 import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
-import { PATROL_SHIPS } from "./patrol.ts";
+import { isLostPlace, PATROL_SHIPS } from "./patrol.ts";
 import { bodySpot } from "./spot.ts";
 import { recordHumansMoment } from "./humansLeft.ts";
 import { recordDeathMoment } from "./moments.ts";
-import { removeStatus } from "./statuses.ts";
+import { removeStatus, wouldBeHungry } from "./statuses.ts";
 import type { PureShipStatId } from "./statIds.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { strikeSlots } from "./plans.ts";
@@ -174,6 +174,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   removeStatus(player, "nimble");
   removeStatus(player, "ninja");
   removeStatus(player, "hidden_symptoms");
+  // The dead never get hungry: whoever wasn't yet stops counting; whoever was stays so (owner, 2026-12-28, #466).
+  if (!wouldBeHungry(state, player)) player.satietyZeroSince = null;
   player.hp = 0;
   player.ready = false;
   player.current = null;
@@ -201,6 +203,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // The room always gets a line, without the role; NERON's crew-wide announcement (`deathBecameKnown`) reveals it.
   // Both give the cause, never the killer (#177).
   loseShipOnPlanet(state, player);
+  if (isLostPlace(player.room)) (player.deathHolds ??= {}).lost = true;
   const logCountBeforeDeath = state.log.length;
   if (!spared) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
   // Freeze the death room's log and chat right after the death line (owner, 2026-12-05, #605).
@@ -223,7 +226,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   if (!spared && cause !== "daedalus_destroyed" && player.role === "human") humanDeathWitnessed(state, player, killer?.id === player.id ? undefined : killer);
   deathGlory(state, player, killer);
   // What the crew learns, and what it costs them, waits until the death is known (#464), and so do their ties to the
-  // living (`endTies`, #465).
+  // living (`endTies`, #465) and what `deathHolds` keeps up: their titles, their lost place and their ship (#466).
   player.deathUnknown = true;
   if (deathAnnounced(state, player, cause)) deathBecameKnown(state, player);
   refreshTitles(state);
@@ -244,6 +247,8 @@ export function deathBecameKnown(state: GameState, player: PlayerState): void {
   endTies(state, player);
   const cause = player.deathCause;
   const mush = player.role === "mush";
+  // Owner, 2026-12-28 (#466): the ship lost with them is announced with the death, whenever that is.
+  if (player.deathHolds?.ship !== undefined) neronAnnounce(state, "patrolLeftOnPlanet", { room: player.deathHolds.ship });
   // Each line gives the role and the cause, never the killer (#177). A trade and a quarantine have their own.
   if (cause === "quarantined") neronAnnounce(state, mush ? "quarantinedMush" : "quarantinedHuman", { name: player.character });
   else if (cause === "traded") neronAnnounce(state, mush ? "tradedMush" : "tradedHuman", { name: player.character });
@@ -265,6 +270,8 @@ export function deathBecameKnown(state: GameState, player: PlayerState): void {
     if (cause !== "daedalus_destroyed" && !mush) humanDeathKnown(state);
   }
   unsealDeathGlory(state, player);
+  refreshTitles(state); // before `deathHolds` goes: it says which titles they seemed to hold
+  delete player.deathHolds;
 }
 
 /**
@@ -339,10 +346,10 @@ export function endIfAllInactive(state: GameState): boolean {
 
 /**
  * A patrol ship its pilot landed on a planet is lost for good when they die before it docks (owner, 2026-11-09, #359),
- * with everything in it (their body too, if they died aboard). NERON tells everyone, unless the BIOS has death
- * announcements off (owner, 2026-11-09): the line would only echo the death.
+ * with everything in it (their body too, if they died aboard). NERON tells everyone once the death is known (owner,
+ * 2026-12-28, #466): before, the line would give it away.
  */
-function loseShipOnPlanet(state: GameState, player: Readonly<PlayerState>): void {
+function loseShipOnPlanet(state: GameState, player: PlayerState): void {
   for (const ship of PATROL_SHIPS) {
     const shipState = state.patrolShips[ship.id]!;
     if (shipState.onPlanet !== player.id) continue;
@@ -350,13 +357,14 @@ function loseShipOnPlanet(state: GameState, player: Readonly<PlayerState>): void
     shipState.destroyed = true;
     shipState.armor = 0;
     state.items = state.items.filter((i) => !sameContainer(i.at, { kind: "room", id: ship.id }));
-    if (state.bios.death_announcements) neronAnnounce(state, "patrolLeftOnPlanet", { room: ship.id });
+    (player.deathHolds ??= {}).ship = ship.id;
   }
 }
 
 /**
  * Whether a Mush has died on the ship at any point in the game.
- * Public to everyone: the sick bay's human_tank shows a person in it.
+ * Public to everyone: the sick bay's human_tank shows a person in it, an unknown death
+ * included (an accepted leak for now; owner, 2026-12-06, #466).
  */
 export function hasMushDied(state: Readonly<{ players: readonly PlayerState[] }>): boolean {
   return state.players.some((p) => p.role === "mush" && !p.alive);

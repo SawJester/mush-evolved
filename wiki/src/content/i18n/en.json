@@ -373,7 +373,7 @@
   "wiki.title.given": "Titles are handed out when the Mush are chosen. Each goes to the first person in its line of succession, whatever their role: a Mush can hold one.",
   "wiki.title.several": "The same person can hold several titles.",
   "wiki.title.skipped": "Characters who aren't aboard are skipped.",
-  "wiki.title.lost": "A holder who dies or goes inactive loses the title. It passes to the first person in line who is alive and not inactive. A player goes inactive after {{hours}} hours without connecting.",
+  "wiki.title.lost": "A holder who dies or goes inactive loses the title. It passes to the first person in line who is alive and not inactive. A player goes inactive after {{hours}} hours without connecting. If a holder dies and the crew doesn't know it yet, everyone but the Mush and the dead still sees them hold the title. It passes once the death is known.",
   "wiki.title.noReturn": "Someone who comes back after being inactive doesn't get the title back from its new holder.",
   "wiki.title.vacant": "When nobody can hold a title, it is vacant until somebody can.",
   "wiki.title.public": "Everyone sees who holds each title and each line of succession. NERON announces every later change to the whole crew.",

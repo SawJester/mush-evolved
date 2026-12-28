@@ -43,8 +43,8 @@ import { playerMinigameView } from "./minigames.ts";
 import { itemSightFor, itemView } from "./itemView.ts";
 import { shipView } from "./ship.ts";
 import { huntersView, turretsHere } from "./hunters.ts";
-import { expeditionReturnAt, lostPlayers, maxCrew, nextSectorFor, withCrew } from "./expeditions.ts";
-import { canScavenge, shipAboard } from "./patrol.ts";
+import { expeditionReturnAt, maxCrew, nextSectorFor, withCrew } from "./expeditions.ts";
+import { canScavenge, lostSeen, shipAboard } from "./patrol.ts";
 import { titlesView } from "./titles.ts";
 import { crewRevealView } from "./victory.ts";
 import type {
@@ -238,6 +238,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     radioHackedOwners: _radioHackedOwners, // server-only set of hacked iTrackie owners for Radio Piracy stats (#765)
     deathUnknown: _deathUnknown,
+    deathHolds: _deathHolds,
     pendingDeathGlory: _pendingDeathGlory,
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
@@ -481,8 +482,8 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     minigame: playerMinigameView(state, you),
     expedition: expeditionView(state, you, readsAstrophysics),
     icarusSeats: maxCrew(state),
-    // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it).
-    lost: lostPlayers(state).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
+    // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it); an unknown death there stays listed until the ship leaves (#466).
+    lost: lostSeen(state, knowsDeath).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
     // Your own planets only, and only the tags an analysis revealed (owner, 2026-10-19).
     planets: planetsOf(state, you.id).map((p) => ({
       id: p.id,
@@ -494,7 +495,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     })),
     patrolShip: patrolShipView(state, you),
     navigation: navigationView(state, { seesHeading: you.alive && commandTerminalsHere(state, you).length > 0, readsAstrophysics }),
-    titles: titlesView(state),
+    titles: titlesView(state, knowsDeath),
     launched: state.launched ? { ...state.launched } : null,
   };
 }

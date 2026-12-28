@@ -387,7 +387,7 @@
   "wiki.title.given": "Los títulos se reparten cuando se eligen los Mush. Cada uno va a la primera persona de su línea de sucesión, sea cual sea su rol: un Mush puede tener uno.",
   "wiki.title.several": "Una misma persona puede tener varios títulos.",
   "wiki.title.skipped": "Se omite a los personajes que no están a bordo.",
-  "wiki.title.lost": "Quien muere o queda inactivo pierde su título. Pasa a la primera persona de la línea que esté viva y no esté inactiva. Un jugador queda inactivo tras {{hours}} horas sin conectarse.",
+  "wiki.title.lost": "Quien muere o queda inactivo pierde su título. Pasa a la primera persona de la línea que esté viva y no esté inactiva. Un jugador queda inactivo tras {{hours}} horas sin conectarse. Si quien tiene el título muere y la tripulación aún no lo sabe, todos menos los Mush y los muertos siguen viéndolo con el título. Pasa cuando se conoce la muerte.",
   "wiki.title.noReturn": "Quien vuelve tras haber estado inactivo no recupera el título de quien lo tiene ahora.",
   "wiki.title.vacant": "Cuando nadie puede tener un título, queda vacante hasta que alguien pueda.",
   "wiki.title.public": "Todos ven quién tiene cada título y cada línea de sucesión. NERON anuncia después cada cambio a toda la tripulación.",

@@ -51,6 +51,7 @@ import type {
   GloryTally,
   PlayerGlory,
   DeathCutoff,
+  DeathHolds,
   PendingDeathGlory,
   RadioHack,
   MushActions,
@@ -494,6 +495,10 @@ export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
   });
 }
 
+export function normalizeDeathHolds(raw: Partial<DeathHolds>): DeathHolds {
+  return stripUndefined<DeathHolds>({ titles: opt(raw.titles, copy), lost: raw.lost, ship: raw.ship });
+}
+
 export function normalizePendingDeathGlory(raw: Partial<PendingDeathGlory>): PendingDeathGlory {
   const t = "PendingDeathGlory";
   return stripUndefined<PendingDeathGlory>({ mind: need(raw, "mind", t), cause: need(raw, "cause", t), points: need(raw, "points", t), real: need(raw, "real", t) });
@@ -596,6 +601,8 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     // #464 (2026-12-27): absent means known, right for anyone who died before the field: their death was already paid for.
     deathUnknown: raw.deathUnknown,
+    // #466 (2026-12-28): absent on a death from before the field, whose titles, lost place and ship were already settled.
+    deathHolds: opt(raw.deathHolds, normalizeDeathHolds),
     pendingDeathGlory: opt(raw.pendingDeathGlory, (list) => list.map(normalizePendingDeathGlory)),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),

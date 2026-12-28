@@ -387,7 +387,7 @@
   "wiki.title.given": "Les titres sont attribués quand les Mush sont choisis. Chacun va à la première personne de son ordre de succession, quel que soit son rôle : un Mush peut en avoir un.",
   "wiki.title.several": "Une même personne peut avoir plusieurs titres.",
   "wiki.title.skipped": "Les personnages qui ne sont pas à bord sont ignorés.",
-  "wiki.title.lost": "Qui meurt ou devient inactif perd son titre. Il passe à la première personne de l'ordre de succession qui est en vie et n'est pas inactive. Un joueur devient inactif après {{hours}} heures sans connexion.",
+  "wiki.title.lost": "Qui meurt ou devient inactif perd son titre. Il passe à la première personne de l'ordre de succession qui est en vie et n'est pas inactive. Un joueur devient inactif après {{hours}} heures sans connexion. Si la personne qui a le titre meurt sans que l'équipage le sache encore, tout le monde sauf les Mush et les morts la voit toujours avec le titre. Il passe une fois la mort connue.",
   "wiki.title.noReturn": "Une personne qui revient après avoir été inactive ne reprend pas le titre à qui l'a reçu.",
   "wiki.title.vacant": "Quand personne ne peut avoir un titre, il reste vacant jusqu'à ce que quelqu'un le puisse.",
   "wiki.title.public": "Tout le monde voit qui a chaque titre, ainsi que chaque ordre de succession. NERON annonce ensuite chaque changement à tout l'équipage.",

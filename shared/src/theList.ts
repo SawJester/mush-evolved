@@ -4,6 +4,7 @@
 // Finola's lost analysis, and never changes once printed.
 
 import type { CharacterId } from "./characters.ts";
+import { seemsAlive } from "./helpers.ts";
 import { hasSkill } from "./skills.ts";
 import { type RngState, rollInt, rollShuffle, streamFor } from "./rng.ts";
 import type { GameState, PlayerState } from "./types.ts";
@@ -35,7 +36,8 @@ export function trackerListSize(state: Readonly<GameState>, player: Readonly<Pla
   return player.alive && hasSkill(player, "hunt") ? shownListSize(state) : null;
 }
 
-const living = (state: Readonly<GameState>): PlayerState[] => state.players.filter((p) => p.alive);
+/** The living as far as the crew knows: an unknown death counts as living, on the list too, so it gives none away (owner, 2026-12-27, #466). */
+const living = (state: Readonly<GameState>): PlayerState[] => state.players.filter(seemsAlive);
 
 /**
  * How many names a print would hold now: `startNames` less one per whole day since selection, never below 1, and

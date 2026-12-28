@@ -8,15 +8,18 @@ import type { Equipment, EquipmentView, GameState, PlayerState } from "./types.t
 export interface EquipmentSight {
   jelly: boolean;
   shield: boolean;
+  /** Knows every death (#464), so also a patrol ship lost with a pilot whose death is unknown. */
+  deaths: boolean;
 }
 
-export const ALL_EQUIPMENT_SIGHT: EquipmentSight = { jelly: true, shield: true };
-export const PUBLIC_EQUIPMENT_SIGHT: EquipmentSight = { jelly: false, shield: false };
+export const ALL_EQUIPMENT_SIGHT: EquipmentSight = { jelly: true, shield: true, deaths: true };
+export const PUBLIC_EQUIPMENT_SIGHT: EquipmentSight = { jelly: false, shield: false, deaths: false };
 
 export function equipmentSightFor(viewer: Readonly<PlayerState>): EquipmentSight {
   return {
     jelly: viewer.role === "mush" && viewer.alive,
     shield: seesShield(viewer),
+    deaths: viewer.role === "mush" || !viewer.alive,
   };
 }
 
@@ -29,6 +32,8 @@ export function projectEquipment(
   // so Renovate being offered tells nothing new (owner, 2026-10-28).
   const ship = type === PATROL_INTERFACE ? PATROL_SHIPS.find((s) => interfaceId(s) === id) : undefined;
   const shipState = ship && state.patrolShips[ship.id];
+  // A ship lost on a planet with its pilot still shows as out until their death is known (#466).
+  const destroyed = shipState?.destroyed && (sight.deaths || !state.players.some((p) => p.deathHolds?.ship === ship!.id));
   // Its charges too (owner, 2026-12-12), except the unarmed Pasiphae's.
   const docked =
     shipState &&
@@ -50,7 +55,7 @@ export function projectEquipment(
     ...(jelly !== undefined && sight.jelly && { jelly }),
     ...(shield !== undefined && sight.shield && { shield }),
     ...(out && { out: true as const }),
-    ...(shipState?.destroyed && { destroyed: true as const }),
+    ...(destroyed && { destroyed: true as const }),
     ...docked,
   };
 }

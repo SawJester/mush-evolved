@@ -292,6 +292,7 @@ export type YouView = Omit<
   | "watching"
   | "deathCutoff"
   | "deathUnknown"
+  | "deathHolds"
   | "pendingDeathGlory"
   | "chatMentions"
   | "glory"
@@ -664,7 +665,7 @@ export interface PlayerView {
   icarusSeats: number;
   /**
    * Who is lost on a planet, and its name, public to everyone (owner, 2026-11-08, #357): a crew-wide alert while they
-   * are alive and lost. Seat order. You are in it yourself while lost.
+   * are alive and lost, or died there without the viewer knowing, until the ship leaves (`lostSeen`, #466). Seat order. You are in it yourself while lost.
    */
   lost: { name: CharacterId; planet: string }[];
   /** Your own planets (private, owner 2026-10-19). Unknown sectors are null: their tags are never sent. */

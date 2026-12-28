@@ -88,6 +88,7 @@ function handFilled() {
     unheard: { global: [[3, 9], [12, 13]] },
     glory: { score: 4, asHuman: 6, byCause: { CYCLE_HUMAN: { n: 3, points: 4, sealed: 1 } }, sealed: { CYCLE_HUMAN: { n: 1, points: 2 } } },
     deathUnknown: true,
+    deathHolds: { titles: ["commander"], lost: true, ship: "PATROL_SHIP_A_0" },
     pendingDeathGlory: [{ mind: b.mind, cause: "MUSH_FEAR", points: 3, real: true }],
     stats: { placeholder: 2 },
     interrogatedToday: true,

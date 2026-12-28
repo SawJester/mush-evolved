@@ -22,8 +22,8 @@ import { runningMinigameView } from "./minigames.ts";
 import { publicConfigView } from "./config.ts";
 import { isCurseId } from "./curses.ts";
 import { hasMushDied } from "./death.ts";
-import { ALL_EQUIPMENT_SIGHT, PUBLIC_EQUIPMENT_SIGHT } from "./equipmentView.ts";
-import { expeditionReturnAt, lostPlayers, maxCrew } from "./expeditions.ts";
+import { ALL_EQUIPMENT_SIGHT, equipmentSightFor, projectEquipment, PUBLIC_EQUIPMENT_SIGHT } from "./equipmentView.ts";
+import { expeditionReturnAt, maxCrew } from "./expeditions.ts";
 import { clone, dayOf } from "./helpers.ts";
 import { huntersView } from "./hunters.ts";
 import { ALL_ITEM_SIGHT, PUBLIC_ITEM_SIGHT } from "./itemView.ts";
@@ -31,7 +31,7 @@ import { activitySeen, inLogWindow, privateLogWindow } from "./log.ts";
 import { moderateName } from "./moderation.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { navigationView, orbitName } from "./navigation.ts";
-import { isSpacePlace } from "./patrol.ts";
+import { isSpacePlace, lostSeen } from "./patrol.ts";
 import { isPilgredRepaired } from "./pilgred.ts";
 import { plansView } from "./plans.ts";
 import { PROJECT_COMPLETE } from "./projects.ts";
@@ -200,10 +200,19 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const log = streams.log.filter(
     (e) => shown.has(e.id) || (e.room !== undefined && rooms.includes(e.room)) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
   );
-  const running = runningMinigameView(stateOfFull(full), body, { allSeeing: true });
+  const state = stateOfFull(full);
+  const running = runningMinigameView(state, body, { allSeeing: true });
+  // What the followed body sees of a room's equipment, but with every death known.
+  const equipmentIn = (room: RoomId, seen: SeatView["roomEquipment"]) =>
+    (state.equipment[room] ?? []).filter((e) => seen.some((s) => s.id === e.id)).map((e) => projectEquipment(state, e, { ...equipmentSightFor(body), deaths: true }));
   const view: SeatView = {
     ...own,
     ...allSeeingPeople(full, own),
+    // The truth on these, even while the followed body doesn't know of a death (#466). Someone in a coma senses none.
+    ...(own.titles.length > 0 && { titles: titlesView(state, () => true) }),
+    roomEquipment: equipmentIn(body.room, own.roomEquipment),
+    watching: own.watching && { ...own.watching, roomEquipment: equipmentIn(own.watching.room, own.watching.roomEquipment) },
+    lost: own.lost.filter((l) => full.players.some((p) => p.character === l.name && p.alive)),
     log,
     minigame: { ...own.minigame, running },
     ...allSeeingChat(full, rooms, streams),
@@ -500,7 +509,7 @@ export function roomViewFor(
       expeditions: [],
       expedition: publicExpeditionView(state),
       icarusSeats: maxCrew(state),
-      lost: lostPlayers(state).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
+      lost: lostSeen(state, knowsDeath).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
       maxPlanets: state.config.astro.maxPlanets,
       canSharePlanets: false,
       canSharePlants: false,
@@ -511,7 +520,7 @@ export function roomViewFor(
       planets: [],
       patrolShip: null,
       navigation: navigationView(state, { seesHeading: false, readsAstrophysics: true }),
-      titles: titlesView(state),
+      titles: titlesView(state, knowsDeath),
       launchKeys: null,
       launched: state.launched ? { ...state.launched } : null,
       actions: [],
