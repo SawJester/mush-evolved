@@ -2,7 +2,7 @@
 // The NPCs overview page (#893), for every language: the NPCs aboard and what they share. The intruder, which only test
 // tools make, is never named (`WIKI_HOSTILES`).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_BASE, WIKI_FRIENDLY_NPCS, WIKI_HOSTILES, WIKI_LANGUAGES, wikiGuardingHostiles, wikiLanguage, wikiNpcPage, wikiUrl } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_FRIENDLY_NPCS, WIKI_HOSTILES, WIKI_LANGUAGES, wikiGuardingHostiles, wikiLanguage, wikiNpcPage, wikiUrl } from "@mush2/shared";
 import "../../../styles/generated.css";
 import RichText from "../../../components/RichText.astro";
 import { actionName, itemIcon, npcName, skillName } from "../../../game.ts";
@@ -18,7 +18,7 @@ const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format
 const elusive = `<a href="${wikiUrl(lang, "skills", "escape")}">${skillName(lang, "escape")}</a>`;
 ---
 
-<StarlightPage frontmatter={{ title: t("wiki.npcs"), tableOfContents: false, head: [{ tag: "link", attrs: { rel: "stylesheet", href: `${WIKI_BASE}/npc-sprites.css` } }] }}>
+<StarlightPage frontmatter={{ title: t("wiki.npcs"), tableOfContents: false }}>
   <p>{t("wiki.npc.intro")}</p>
 
   <h2 id="friendly">{t("wiki.npc.friendly")}</h2>

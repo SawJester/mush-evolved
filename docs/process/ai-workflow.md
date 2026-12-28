@@ -10457,3 +10457,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **Beyond the sketch:** the "had a starting spore" statement was the only one shown at most once per game, so `Statement.once` went with it.
 - **Needed correction:** the first version of the "doesn't kill" test used Open Air Brain, which kills after any action, so it proved nothing about dirt; it now uses the 90% burn.
 - **State version 132** removes `startingSpores`: this must land in a deploy of its own.
+
+## 2026-12-28: Icons in the wiki's sidebar
+
+- **What was placed:** each entry shows the art its page already uses (characters, skills, items, sectors, diseases, titles, friendly NPCs), and groups take the icon the game uses for the same subject. The unclear ones were put to the owner in two short rounds of questions.
+- **Decided by the owner:** equipment is the computer, rooms the room log marker, NPCs the cat, mechanics the gears, the ship map the map page; about, changes and patch notes are info, the new marker and the calendar; every Overview link is the small info icon; pirate and vermin sprites are shrunk; research uses the picture cropped out of its card, as the active project tiles do.
+- **Skipped:** equipment sprites (the owner didn't pick them), single rooms and the corpse, which have no small art.
+- **Needed correction:** the vermin fills so little of its frame that shrinking the whole frame made it invisible; only a screenshot showed it. It is now cropped to the animal.
