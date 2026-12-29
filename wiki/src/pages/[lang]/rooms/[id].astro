@@ -44,7 +44,9 @@ const times = (count: number) => (count > 1 ? `${count} × ` : "");
 ---
 
 <StarlightPage frontmatter={{ title: roomName(lang, room), description, tableOfContents: false }} headings={headings}>
-  <img class="wiki-room-picture" src={`${WIKI_BASE}${roomPicturePath(id)}`} width={width} height={height} alt={alt} />
+  <div class="wiki-room-scroll">
+    <img class="wiki-room-picture" src={`${WIKI_BASE}${roomPicturePath(id)}`} width={width} height={height} alt={alt} />
+  </div>
 
   <section>
     <h2 id="location">{t("wiki.location")}</h2>
@@ -92,3 +94,7 @@ const times = (count: number) => (count > 1 ? `${count} × ` : "");
 
   <Prose lang={lang} section="rooms" id={id} />
 </StarlightPage>
+
+<script>
+  import "../../../artPixels.ts";
+</script>

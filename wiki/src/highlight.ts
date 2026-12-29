@@ -3,7 +3,7 @@
 
 import type { Image } from "../../tools/src/shipLayout/png.ts";
 
-/** A phone shows a picture about this wide; a wider one is scaled down to it. */
+/** A phone shows a picture about this wide; a wider one is scaled down towards it (`artPixels.ts`). */
 const PHONE = 328;
 const LIGHT = [255, 255, 255, 255] as const;
 const DARK = [16, 16, 32, 255] as const;

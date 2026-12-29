@@ -21,7 +21,8 @@ import { lyingFrame } from "../art/assets.ts";
 import { bounds, gridToPx, lyingPose, type PlacedSprite } from "../iso/placement.ts";
 import { describeScene, type FrameTarget, type FrameUpdate, imageOf, LYING_SIZE, type Scene, type SceneImage } from "../iso/scene.ts";
 import { loadShip } from "../iso/shipLayout.ts";
-import { cssZoom, useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { cssZoom } from "../iso/devicePixels.ts";
+import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import {
   ARROWS,
   deleteTile,

@@ -7,7 +7,7 @@
 // which would paint a frame after the card, so the outline trailed the card while the iTrackie was dragged wider (#710).
 
 import { useLayoutEffect, useRef } from "react";
-import { useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import { useUiScale } from "../uiScale.ts";
 
 /** The selected tab's top corner radius (itrackie.css's .itrackie-tab border-radius). */

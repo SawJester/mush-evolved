@@ -3,7 +3,8 @@
 
 import { useContext, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { BackdropContext } from "../backdrop.ts";
-import { pixelBase, useDevicePixelRatio } from "../devicePixels.ts";
+import { pixelBase } from "../devicePixels.ts";
+import { useDevicePixelRatio } from "../useDevicePixelRatio.ts";
 import type { SceneRendererProps } from "../scene.ts";
 import { PixiRenderer } from "./PixiRenderer.ts";
 

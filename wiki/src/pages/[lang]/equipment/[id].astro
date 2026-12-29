@@ -66,7 +66,16 @@ const headings = [
         <h2 id="location">{t("wiki.location")}</h2>
         {rooms.length === 0 && <p>{t(facts.builtOnly ? "wiki.builtOnlyDesc" : "wiki.installedDesc")}</p>}
         <figure class="wiki-equipment-picture">
-          <img class="wiki-room-picture" src={`${WIKI_BASE}${equipmentPicturePath(id)}`} width={frame.width} height={frame.height} alt={alt} />
+          <div class="wiki-room-scroll">
+            <img
+              class="wiki-room-picture"
+              src={`${WIKI_BASE}${equipmentPicturePath(id)}`}
+              width={frame.width}
+              height={frame.height}
+              alt={alt}
+              data-focus-x={Math.round(spot.piece.left + spot.piece.width / 2 - frame.left)}
+            />
+          </div>
           <figcaption>
             {spot.example && `${t("wiki.exampleRoom")} `}<a href={wikiRoomUrl(lang, spot.room)}>{roomName(lang, spot.room)}</a>{times(spot.room)}
           </figcaption>
@@ -126,3 +135,7 @@ const headings = [
 
   <Prose lang={lang} section="equipment" id={id} />
 </StarlightPage>
+
+<script>
+  import "../../../artPixels.ts";
+</script>

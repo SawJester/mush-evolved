@@ -36,7 +36,8 @@ import { chairAt, seatFor } from "./seats.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import { LogPopLayer, type PopStack } from "./LogPopLayer.tsx";
 import { sourceKey, type LogPop, type PopSource } from "../scene/logPops.ts";
-import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
+import { cssZoom } from "./devicePixels.ts";
+import { useDevicePixelRatio } from "./useDevicePixelRatio.ts";
 import { timed } from "../perfMarks.ts";
 import {
   CORPSE_PREFIX,
