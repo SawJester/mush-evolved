@@ -4,7 +4,6 @@
 // shared/src/expeditions.ts must update them.
 import {
   DEFAULT_CONFIG,
-  isMushSkill,
   wikiExpeditionFacts,
   wikiItemUrl,
   wikiLanguage,
@@ -18,7 +17,7 @@ import {
   type WikiSectorEffect,
   type WikiSectorEvent,
 } from "@mush2/shared";
-import { diseaseName, factorText, gameText, itemName, npcLink, percent, skillName } from "./game.ts";
+import { diseaseName, factorText, gameText, itemName, npcLink, percent, skillLink } from "./game.ts";
 
 export const expedition = wikiExpeditionFacts(DEFAULT_CONFIG);
 
@@ -44,8 +43,7 @@ export function sectorWords(lang: string, translate: (key: never, values?: never
   const or = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang), { type: "disjunction" }).format(names);
   const range = ([min, max]: readonly [number, number]) => (min === max ? String(min) : `${min}–${max}`);
   const item = (type: ItemTypeId) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
-  // Mush skills have no page.
-  const skill = (id: SkillId | "traitor") => (isMushSkill(id) ? skillName(lang, id) : npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)));
+  const skill = (id: SkillId | "traitor") => skillLink(lang, id);
   const sector = (tag: PlanetTag) => npcLink(wikiSectorUrl(lang, tag), sectorName(lang, tag));
   const disease = (id: string) => npcLink(wikiUrl(lang, "diseases", id), diseaseName(lang, id));
   /** A link to a part of the overview page. */

@@ -1,4 +1,4 @@
-// The game data the generated pages show (#679): characters and human skills, read from `shared` (the same tables the
+// The game data the generated pages show (#679): characters and skills, read from `shared` (the same tables the
 // rules use) and named with the game's own translations (`web/src/locales`), so no fact or term on these pages is
 // typed by hand. Only what a player can know before a game starts is read here: nothing seeded per game, nothing
 // hidden in play.
@@ -9,6 +9,9 @@ import {
   DEFAULT_CONFIG,
   SKILLS,
   WIKI_DEFAULT_LANGUAGE,
+  WIKI_MUSH_SKILLS,
+  hasWikiSkillPage,
+  wikiUrl,
   projectCountFor,
   skillTextValues,
   wikiLanguage,
@@ -32,6 +35,7 @@ import {
   type CharacterId,
   wikiResearchFacts,
   type ItemTypeId,
+  type MushSkillId,
   type ResearchId,
   type SkillId,
   type TitleId,
@@ -92,6 +96,8 @@ export type Character = (typeof CHARACTERS)[number];
 export const characters: readonly Character[] = CHARACTERS;
 
 export const skills: readonly SkillId[] = SKILLS;
+
+export const mushSkills: readonly MushSkillId[] = WIKI_MUSH_SKILLS;
 
 export function character(id: string): Character | undefined {
   return CHARACTERS.find((c) => c.id === id);
@@ -343,6 +349,9 @@ export function npcName(lang: string, id: string): string {
 
 /** A link inside a sentence that NpcText.astro draws (the NPC and title pages). */
 export const npcLink = (href: string, label: string): string => `[[${href}|${label}]]`;
+
+/** A skill's name for NpcText.astro, linked to its page when it has one (a disabled Mush skill has none, #901). */
+export const skillLink = (lang: string, id: string): string => (hasWikiSkillPage(id) ? npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)) : skillName(lang, id));
 
 // ---- Ship titles (#904) ----------------------------------------------------------------------------------------
 
