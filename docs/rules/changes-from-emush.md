@@ -27,7 +27,7 @@ This document summarizes the implemented gameplay, mechanical, and UI difference
 >
 > 1. **Eden is always a human win**, even if Mush are alive aboard. Passive Mush lose by default, and crews have a real reason to push Eden instead of stalling.
 > 2. **No solo Commander launches.** Returning to Sol or jumping to Eden requires all three title holders' Launch Keys inserted at the Command terminal. The launch resolves at the next cycle change.
-> 3. **No mechanical humanity tests.** Mush track real morale instead of being locked at 14. They also catch, carry, and spread diseases with symptom logs (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
+> 3. **No mechanical humanity tests.** Mush track real morale instead of being locked at 14. They also catch, carry, and spread diseases, and with the Mush skill Bacteriophilia they show the symptoms too (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
 > 4. **Research can spoil and be sabotaged.** Lab progress sits in pending samples tested by assays at 25/50/75/100%, and Mush can covertly contaminate samples. On the bright side, relaying is pooled automatically.
 > 5. **Actions take 2 seconds.** Movement and almost all actions have a real-time cast bar, and you can queue up to 3. Public actions show a progress bar overhead.
 > 6. **Hidden tells are gone.** Body Transfer keeps the victim's human skills, so no skill reset gives it away. THE List can name converted Mush or Chun, so it no longer guarantees a starting Mush. Retro-Fungal Serum puts any target, human or Mush, into a 2-cycle blind coma, so the coma doesn't show who was Mush.
@@ -106,7 +106,7 @@ In both games, NERON doesn't announce a death if death announcements are off in 
 
 | Impact | Mechanic | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🔴 | **Mush as Disease Carriers** | Mush are immune to diseases and silently cure existing ones at cycle change. | Mush **catch, carry, and spread diseases** with the same odds and delays as humans. They produce symptom logs such as vomiting and sneezing, but suffer no stat penalties (see [How Diseases Work](#how-diseases-work)). |
+| 🔴 | **Mush as Disease Carriers** | Mush are immune to diseases and silently cure existing ones at cycle change. | Mush **catch, carry, and spread diseases** with the same odds and delays as humans. They suffer no stat penalties and normally show no symptoms. **Only a Mush with the Bacteriophilia skill shows symptoms**, such as vomiting and sneezing, and so fully passes for a sick human (see [How Diseases Work](#how-diseases-work)). |
 | 🔴 | **Body Transfer** | Deletes the victim's human skills, leaving a visible reset trace. Can target inactive players. | Costs 0 AP and **preserves the victim's human skills**, with no reset trace. Cannot target inactive players. In both games, private logs and private channels stay with the body. |
 | 🟠 | **Finola's Lost Analysis** | Always marks Chun negative. | **Chun is rolled like any other non-Mush character.** At Mush selection, the analysis marks some non-Mush characters negative: 2.5 per starting Mush, rounded down in total. |
 | 🟡 | **Clean Extraction** | Extracting a spore always makes the Mush dirty. | The starting Mush share up to 2 **Clean extraction** stacks, by the number of humans per Mush when the Mush are chosen: none under 5.5, 1 from 5.5, 2 from 7 (a full ship of 16 with 2 Mush: 1 each). Each extraction uses a stack automatically and then doesn't make the Mush dirty. Only the holder sees them. Mush converted later get none. |
@@ -400,7 +400,7 @@ Injuries are separate and last until surgery. Disorders are separate too, and la
 - **Other sources:**
   - Viscous Oozing (eMush's Rejuvenation, renamed in English only) and a Third-Degree Burn give a 3% chance per cycle to catch an incident disease.
   - A failed surgery gives Sepsis.
-  - The Mush skill Bacteriophilia (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus.
+  - The Mush skill Bacteriophilia (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus. It also makes the Mush show symptoms (see **Mush** below).
 
 **Resisting and immunity:**
 
@@ -417,7 +417,7 @@ Injuries are separate and last until surgery. Disorders are separate too, and la
 - **Ultraheal (Jar of Alien Oil):** 0 AP, on yourself. It removes every disease and injury at once, but not disorders. It restores full HP and always makes you dirty.
 - **Heal:** 2 AP on others or 3 AP on yourself. It restores HP only and does not touch diseases.
 
-**Mush:** Mush catch, carry and spread every disease with the same odds as humans. They show the same vomiting and sneezing logs, but suffer no stat penalties (see [Section 2](#2-mush-identity-deduction--anti-testing)).
+**Mush:** Mush catch, carry and spread every disease with the same odds as humans. They suffer no stat penalties, and without the Mush skill Bacteriophilia they show no symptoms. With it, they show the same symptoms as a human: the vomiting and sneezing logs, getting dirty, and Space Rabies' weapon attacks. They can switch these off and on for 0 AP, and nobody else can tell (see [Section 2](#2-mush-identity-deduction--anti-testing)).
 
 ### New Disorders
 
