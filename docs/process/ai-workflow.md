@@ -10603,3 +10603,9 @@ Also corrected: the owner found `hasITrackie` hard to read. Checked against the 
 Follow-up the same day: the owner found the overview's descriptions too thin ("The :hp: are lost at once") and split in two. Each incident is now one paragraph of up to three sentences that names the target, what happens to them and what follows; the separate "Who is affected" line is gone from the overview.
 
 Also corrected by the owner: the overview paragraphs no longer restate general rules (dying at 0 :hp: or :morale:, what sick plants cost the crew); an incident's text says only what is particular to it.
+
+## 2026-12-29: Replay stops in a player's own view
+
+The owner asked what "Skip quiet steps" was for and why "Only this player" wasn't always on. Explaining it turned up a real problem: in a player's own view, playback stopped on every log line and message on the ship, so it often stopped with nothing changing on screen. Agreed with the owner: a player's view now stops only on what that player could notice (`seatNoticedStep`, applied to the marks by `seatMarksOf`), the skip toggle is removed with raw stepping, and the filter is named "Only this player's actions". A throwaway check compared the new test with the real player view for all 16 seats on two random games (about 8,000 comparisons): no differences, at about 0.15 ms each. Not changed: a room followed without all-seeing still stops on the whole ship's steps unless "Only this room" is on.
+
+Follow-up the same day: the owner asked for the same fix in a room's view with all-seeing off. It now stops only on a new cycle, something public in that room, or a public ship-wide line or message (`roomNoticedStep`); `seatMarksOf` became `noticedMarksOf`, for a seat or a room.

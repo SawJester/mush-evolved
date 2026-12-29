@@ -1,5 +1,5 @@
 // The replay page's transport (#370, docs/plans/replay-viewer.md, story 4), as pure functions so it is tested
-// without React or a DOM: where step, skip, moment and cycle buttons go, the cycle label, the playback speed, the URL,
+// without React or a DOM: where step, moment and cycle buttons go, the cycle label, the playback speed, the URL,
 // and which keys the page binds. The page (ReplayPage.tsx) and the bar (Transport.tsx) only call these.
 //
 // Positions are record positions, as in replayState.ts: -1 is the launch state, the last input the end.
@@ -25,7 +25,9 @@ import {
   type PlayerId,
   type ReplayIndex,
   type RoomId,
+  roomNoticedStep,
   roomPublicStep,
+  seatNoticedStep,
   seatSawChannelStep,
   type StepActivity,
   stepActivity,
@@ -60,6 +62,54 @@ export function marksOf(chunks: Readonly<Record<number, LoadedChunk>>, index: Pi
     const marks = stepMarks(chunk.frames, info.firstInput, before, info.from);
     markCache.set(chunk, { before, marks });
     out[n] = marks;
+  }
+  return out;
+}
+
+/** Whose limited view (all-seeing off) is on screen: a seat's own, or a room's public one. */
+export type LimitedViewer = { seat: PlayerId } | { room: RoomId };
+
+/** `noticedMarksOf` per chunk and viewer; redone when the chunk's marks are (`marksOf`). */
+const noticedCache = new WeakMap<readonly Mark[], Map<string, readonly Mark[]>>();
+
+/**
+ * The marks to stop on in a limited view: those of `marks` (from `marksOf`) that `viewer` could notice (shared
+ * `seatNoticedStep` and `roomNoticedStep`), so playback never stops where nothing changes on screen. A frame this
+ * build can't read is left out.
+ */
+export function noticedMarksOf(
+  marks: ChunkMarks,
+  chunks: Readonly<Record<number, LoadedChunk>>,
+  index: Pick<ReplayIndex, "chunks">,
+  viewer: LimitedViewer,
+): ChunkMarks {
+  const out: Record<number, readonly Mark[]> = {};
+  const viewerKey = "seat" in viewer ? `seat|${viewer.seat}` : `room|${viewer.room}`;
+  for (const [key, chunkMarks] of Object.entries(marks)) {
+    const n = Number(key);
+    const chunk = chunks[n];
+    const info = index.chunks[n];
+    if (!chunk || !info) continue;
+    let byViewer = noticedCache.get(chunkMarks);
+    if (!byViewer) noticedCache.set(chunkMarks, (byViewer = new Map()));
+    let noticed = byViewer.get(viewerKey);
+    if (!noticed) {
+      const before = chunks[n - 1]?.frames.at(-1)?.view;
+      noticed = chunkMarks.filter((mark) => {
+        const i = mark.step - info.firstInput;
+        const frame = chunk.frames[i]!;
+        const prev = chunk.frames[i - 1]?.view ?? before;
+        try {
+          if ("seat" in viewer) return seatNoticedStep(frame, prev, viewer.seat, info.from);
+          return roomNoticedStep(frame, prev, viewer.room, info.from);
+        } catch (e) {
+          if (!(e instanceof HistoryError)) throw e;
+          return false;
+        }
+      });
+      byViewer.set(viewerKey, noticed);
+    }
+    out[n] = noticed;
   }
   return out;
 }
@@ -193,9 +243,6 @@ export function roomPublicOf(
 
 // ---- Stops ---------------------------------------------------------------------
 
-/** Raw steps every input; skip stops on every mark. */
-export type StopMode = "raw" | "skip";
-
 type Index = Pick<ReplayIndex, "chunks">;
 
 /** Where chunk `n` starts: its first input, or the launch state (-1) for chunk 0. */
@@ -204,15 +251,13 @@ export function cycleStart(index: Index, n: number): number {
 }
 
 /**
- * The next stop after `pos`, or null (at the end, or `pos`'s chunk isn't loaded yet: the button waits).
- * - raw: the next input.
- * - skip: the next mark of `pos`'s chunk, else the next chunk's start.
+ * The next stop after `pos`: the next mark of its chunk, else the next chunk's start. Null at the end, or when `pos`'s
+ * chunk isn't loaded yet (the button waits).
  * Past the last mark of the game, the end is the last stop.
  */
-export function nextStop(index: Index, marks: ChunkMarks, pos: number, mode: StopMode): number | null {
+export function nextStop(index: Index, marks: ChunkMarks, pos: number): number | null {
   const last = lastSeq(index);
   if (pos >= last) return null;
-  if (mode === "raw") return pos + 1;
   const n = chunkOf(index, pos);
   const own = marks[n];
   if (!own) return null;
@@ -225,9 +270,8 @@ export function nextStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
  * The stop before `pos`, the same backward: when the chunk behind isn't loaded, its start. The launch state (-1) is
  * the first stop. Null at the launch state, or when `pos`'s chunk isn't loaded.
  */
-export function prevStop(index: Index, marks: ChunkMarks, pos: number, mode: StopMode): number | null {
+export function prevStop(index: Index, marks: ChunkMarks, pos: number): number | null {
   if (pos <= -1) return null;
-  if (mode === "raw") return pos - 1;
   const n = chunkOf(index, pos);
   if (!marks[n]) return null;
   for (let c = n; c >= 0; c--) {
@@ -239,7 +283,7 @@ export function prevStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
 }
 
 /**
- * Which steps the step controls, play and the pips use instead of the stop mode: only a seat's own steps (#653,
+ * Which steps the step controls, play and the pips use instead of the marks: only a seat's own steps (#653,
  * #651's `StepActivity.seats`), only steps touching a room (#654, `StepActivity.rooms`, or `publicSteps` in
  * room-public mode), or only steps that add a message to a channel (#655, `StepActivity.channels`). In a seat's own
  * view a channel filter carries `seen`, the steps that seat could read the message in (`seenOf`); a chunk without it

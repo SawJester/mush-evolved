@@ -1278,7 +1278,6 @@
     "pause": "Pause",
     "speed": "Speed",
     "speedValue": "{{speed}}×",
-    "skip": "Skip quiet steps",
     "more": "More controls",
     "allSeeing": "All-seeing",
     "perspective": "Point of view",
@@ -1344,7 +1343,7 @@
       "other": "Step",
       "own": "Step"
     },
-    "only": "Only this player",
+    "only": "Only this player's actions",
     "onlyRoom": "Only this room",
     "searching": "Looking for the next step…",
     "pipsOwn": "This player's steps this cycle",

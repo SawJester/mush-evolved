@@ -156,12 +156,6 @@ button.replay-older-build:focus-visible {
   }
 }
 
-.replay-skip {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
 .replay-perspective {
   display: flex;
   align-items: center;

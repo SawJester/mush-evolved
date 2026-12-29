@@ -26,6 +26,12 @@
 4. **Seat view counts only what that seat saw;** hidden actors count only in all-seeing.
 5. **Following a channel is kept,** mainly for moderation (with #157's raw text).
 
+## Decided (owner, 2026-12-29): stops with all-seeing off
+
+1. **A player's own view stops only on what that player could notice:** a new cycle, a log line or message they could read, or their own death, coma or Transfer. A room's public view does the same: a new cycle, something public in that room, or a public ship-wide line or message. All-seeing still stops on every mark.
+2. **The skip toggle is gone** (decision 3 above): playback always skips steps that add nothing. Raw stepping, one input at a time, is no longer offered.
+3. **"Only this player" is now "Only this player's actions"**, since it filters what they did, not what they saw.
+
 ## Prerequisites (not in these stories)
 
 The history the replay reads is the full view, so it inherits how the state keeps log and chat. Today the state deletes old chat (200 per channel), so it isn't append-only. (A Transfer no longer rewrites past `visibleTo`: private lines stay with the body since #281 step 1.) These land first, or the stories below have to follow them later:

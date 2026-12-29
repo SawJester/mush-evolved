@@ -1296,7 +1296,6 @@
     "pause": "Pause",
     "speed": "Vitesse",
     "speedValue": "{{speed}}×",
-    "skip": "Sauter les étapes sans rien de neuf",
     "more": "Plus de commandes",
     "allSeeing": "Omniscient",
     "perspective": "Point de vue",
@@ -1365,7 +1364,7 @@
       "other": "Étape",
       "own": "Étape"
     },
-    "only": "Seulement ce joueur",
+    "only": "Seulement les actions de ce joueur",
     "onlyRoom": "Seulement cette pièce",
     "searching": "Recherche de l'étape suivante…",
     "pipsOwn": "Étapes de ce joueur pendant ce cycle",

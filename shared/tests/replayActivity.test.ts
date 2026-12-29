@@ -4,12 +4,12 @@ import { fullViewFor, seatStarts, type FullView } from "../src/fullView.ts";
 import { bodyOf, swapMinds } from "../src/mind.ts";
 import { placeHack } from "../src/radioPiracy.ts";
 import { applyInput, stampEntries, type Input } from "../src/replay.ts";
-import { seatSawChannelStep, stepActivity } from "../src/replayView.ts";
+import { roomNoticedStep, seatNoticedStep, seatSawChannelStep, stepActivity } from "../src/replayView.ts";
 import { STATE_VERSION } from "../src/normalizeState.ts";
 import { type BuildStamp, type HistoryFrame } from "../src/viewHistory.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { roomChannel } from "../src/chat.ts";
-import { deface } from "../src/log.ts";
+import { deface, logPrivate, logPublic } from "../src/log.ts";
 import { killPlayer } from "../src/death.ts";
 import { createGame } from "../src/rules.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
@@ -380,5 +380,81 @@ describe("seatSawChannelStep", () => {
     expect(seatSawChannelStep(swapChat.frame, swapChat.prev, p0.mind, roomChannel(b.room))).toBe(true);
     expect(seatSawChannelStep(swapChat.frame, swapChat.prev, p2.mind, roomChannel(b.room))).toBe(false);
     expect(p3.id).toBeDefined();
+  });
+});
+
+describe("noticed steps", () => {
+  /** Three seats: p0 and p1 share a room, p2 is next door. */
+  const threeSeats = () => {
+    const s = makeState(3);
+    const [p0, p1, p2] = s.players as [GameState["players"][0], GameState["players"][0], GameState["players"][0]];
+    p1.room = p0.room;
+    p2.room = s.config.rooms[p0.room]![0]!;
+    return { s, p0, p1, p2 };
+  };
+
+  /** A frame of what `change` did to `s`, with the view before it. */
+  const stepBy = (s: GameState, change: (next: GameState) => void) => {
+    const starts = seatStarts(s);
+    const next = structuredClone(s);
+    change(next);
+    const frame: HistoryFrame = { view: fullViewFor(next, starts), build: BUILD };
+    return { prev: fullViewFor(s, starts), frame };
+  };
+
+  it("counts room chat only for those in the room, and global chat for everyone", () => {
+    const { s, p0, p1, p2 } = threeSeats();
+    const here = stepOnce(s, { by: p0.id, type: "chat", channel: roomChannel(p0.room), text: "hey" });
+    expect(seatNoticedStep(here.frame, here.prev, p1.mind)).toBe(true);
+    expect(seatNoticedStep(here.frame, here.prev, p2.mind)).toBe(false);
+    const global = stepOnce(s, { by: p0.id, type: "chat", channel: "global", text: "all" });
+    expect(seatNoticedStep(global.frame, global.prev, p2.mind)).toBe(true);
+  });
+
+  it("counts a room's public log line only for those who perceive the room, and a private line only for its reader", () => {
+    const { s, p0, p1, p2 } = threeSeats();
+    const publicLine = stepBy(s, (n) => logPublic(n, p0.room, "fireStarted"));
+    expect(seatNoticedStep(publicLine.frame, publicLine.prev, p1.mind)).toBe(true);
+    expect(seatNoticedStep(publicLine.frame, publicLine.prev, p2.mind)).toBe(false);
+    const privateLine = stepBy(s, (n) => logPrivate(n, p0.id, "fireStarted"));
+    expect(seatNoticedStep(privateLine.frame, privateLine.prev, p0.mind)).toBe(true);
+    expect(seatNoticedStep(privateLine.frame, privateLine.prev, p1.mind)).toBe(false);
+  });
+
+  it("counts the seat's own death, coma and Transfer, even with no line to read", () => {
+    const { s, p0, p1, p2 } = threeSeats();
+    const death = stepBy(s, (n) => killPlayer(n, n.players[1]!, "injury"));
+    expect(seatNoticedStep(death.frame, death.prev, p1.mind)).toBe(true);
+    const coma = stepBy(s, (n) => {
+      n.players[1]!.statusCycles.coma = 2;
+    });
+    expect(seatNoticedStep(coma.frame, coma.prev, p1.mind)).toBe(true);
+    expect(seatNoticedStep(coma.frame, coma.prev, p0.mind)).toBe(false);
+    const swap = stepBy(s, (n) => swapMinds(n, n.players[0]!, n.players[2]!));
+    expect(seatNoticedStep(swap.frame, swap.prev, p2.mind)).toBe(true);
+    expect(seatNoticedStep(swap.frame, swap.prev, p1.mind)).toBe(false);
+  });
+
+  it("counts a new cycle for everyone", () => {
+    const { s, p2 } = threeSeats();
+    const cycle = stepBy(s, (n) => {
+      n.cycle += 1;
+    });
+    expect(seatNoticedStep(cycle.frame, cycle.prev, p2.mind)).toBe(true);
+  });
+
+  it("for a room: counts its public lines and ship-wide ones, not private lines, other rooms or the Mush channel", () => {
+    const { s, p0, p2 } = threeSeats();
+    const noticed = (room: string, change: (next: GameState) => void) => {
+      const { prev, frame } = stepBy(s, change);
+      return roomNoticedStep(frame, prev, room);
+    };
+    expect(noticed(p0.room, (n) => logPublic(n, p0.room, "fireStarted"))).toBe(true);
+    expect(noticed(p2.room, (n) => logPublic(n, p0.room, "fireStarted"))).toBe(false);
+    expect(noticed(p2.room, (n) => logPublic(n, undefined, "fireStarted"))).toBe(true);
+    expect(noticed(p0.room, (n) => logPrivate(n, p0.id, "fireStarted"))).toBe(false);
+    const mush = s.players.find((p) => p.role === "mush")!;
+    const mushChat = stepOnce(s, { by: mush.id, type: "chat", channel: "mush", text: "hidden" });
+    expect(roomNoticedStep(mushChat.frame, mushChat.prev, mush.room)).toBe(false);
   });
 });

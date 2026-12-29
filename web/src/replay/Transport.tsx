@@ -67,7 +67,7 @@ export interface TransportProps {
   pips: readonly Pip[];
   /** The key moments shown (#913), over the whole game. */
   moments: readonly MomentStop[];
-  /** "Only this player" (#653) or "Only this room" (#654). */
+  /** "Only this player's actions" (#653) or "Only this room" (#654). */
   only: boolean;
   onOnly: (only: boolean) => void;
   /** The channel followed (#655), or null. */
@@ -83,8 +83,6 @@ export interface TransportProps {
   onPlayPause: () => void;
   speed: Speed;
   onSpeed: (speed: Speed) => void;
-  skip: boolean;
-  onSkip: (skip: boolean) => void;
 }
 
 /** A channel in the picker, named for this perspective. */
@@ -167,10 +165,6 @@ export function Transport(props: TransportProps) {
             {stepButton("stepForward", "▶")}
             {stepButton("momentForward", "⇥")}
             <SpeedSelect speed={props.speed} onSpeed={props.onSpeed} />
-            <label className="replay-skip">
-              <input type="checkbox" checked={props.skip} onChange={(e) => props.onSkip(e.target.checked)} />
-              {t(($) => $.replay.skip)}
-            </label>
             <Perspective {...props} />
             <button type="button" className="replay-only" aria-pressed={props.only} onClick={() => props.onOnly(!props.only)}>
               <img className="log-chip-box" src={props.only ? CHECK_ICON : UNCHECK_ICON} alt="" />
@@ -874,8 +868,8 @@ function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps)
   );
 }
 
-/** The phone strip's overflow: moments, cycles, All-seeing, skip, only this player and speed. */
-function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onOnly, allSeeing, onPerspective }: TransportProps) {
+/** The phone strip's overflow: moments, cycles, All-seeing, only this player's actions and speed. */
+function MoreMenu({ replay, targets, go, speed, onSpeed, only, onOnly, allSeeing, onPerspective }: TransportProps) {
   const { t } = useTranslation();
   const target = perspectiveTarget(replay);
   const item = (key: "momentBack" | "momentForward" | "cycleBack" | "cycleForward") => (
@@ -903,12 +897,6 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
                 {t(($) => $.replay.allSeeing)}
               </Menu.CheckboxItem>
             )}
-            <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={skip} onCheckedChange={onSkip} closeOnClick={false}>
-              <Menu.CheckboxItemIndicator keepMounted className="replay-check">
-                {skip ? "☑" : "☐"}
-              </Menu.CheckboxItemIndicator>
-              {t(($) => $.replay.skip)}
-            </Menu.CheckboxItem>
             <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={only} onCheckedChange={onOnly} closeOnClick={false}>
               <Menu.CheckboxItemIndicator keepMounted className="replay-check">
                 {only ? "☑" : "☐"}

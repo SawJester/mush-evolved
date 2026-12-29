@@ -27,7 +27,7 @@ import { expeditionReturnAt, maxCrew } from "./expeditions.ts";
 import { clone, dayOf } from "./helpers.ts";
 import { huntersView } from "./hunters.ts";
 import { ALL_ITEM_SIGHT, PUBLIC_ITEM_SIGHT } from "./itemView.ts";
-import { activitySeen, inLogWindow, privateLogWindow } from "./log.ts";
+import { activitySeen, inLogWindow, privateLogWindow, seesLine } from "./log.ts";
 import { moderateName } from "./moderation.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { navigationView, orbitName } from "./navigation.ts";
@@ -534,7 +534,7 @@ export function roomViewFor(
 /** What a mark is about, for its pip's colour: the most notable thing the step added. */
 export type MarkKind = "death" | "conversion" | "fire" | "chat" | "cycle" | "other";
 
-/** A step a playback stops on with skipping on (decision 3): it added a log line or a message, or started a cycle. */
+/** A step a playback stops on (decision 3): it added a log line or a message, or started a cycle. */
 export interface Mark {
   /** The record position of the input (`ChunkInfo.firstInput` plus its place in the chunk). */
   step: number;
@@ -1073,6 +1073,65 @@ export function seatSawChannelStep(
   if (!bounds) return false;
   const { messages } = stepDelta(full, prior, from);
   return messages.some((m) => m.channel === channel && inReadableBounds(bounds, m.seq) && heardBy(you, m));
+}
+
+/** Whether `seat` changed body, died, or entered or left a coma between `prior` and `you`: a change it notices even with no line to read. */
+function seatConditionChanged(prior: Readonly<FullView> | undefined, seat: PlayerId, you: Readonly<PlayerState>): boolean {
+  const before = prior?.players?.find((p) => (p.mind ?? p.id) === seat);
+  if (before === undefined || before.id !== you.id) return true;
+  const wasComatose = (before.statusCycles?.coma ?? 0) > 0;
+  const comatose = (you.statusCycles?.coma ?? 0) > 0;
+  return before.alive !== you.alive || wasComatose !== comatose;
+}
+
+/**
+ * Whether `seat` (a mind, across a Transfer) could notice `frame`'s step, for the stops in a seat's own view: a cycle
+ * started, it could read a line or message the step added, or its own condition changed (`seatConditionChanged`).
+ * Only for steps `stepMarks` marked. Throws `HistoryError` when this build can't read the frame.
+ */
+export function seatNoticedStep(
+  frame: Pick<HistoryFrame, "base" | "view" | "build">,
+  prev: Readonly<FullView> | undefined,
+  seat: PlayerId,
+  from?: number,
+): boolean {
+  const prior = frame.base ?? prev;
+  if (stepDelta(frame.view, prior, from).cycle) return true;
+  const full = readFrame(frame);
+  const state = stateOfFull(full);
+  const body = bodyOf(state, seat);
+  const you = state.players.find((p) => p.id === body);
+  if (!you) return false;
+  if (seatConditionChanged(prior, seat, you)) return true;
+  const { lines, messages } = stepDelta(full, prior, from);
+  if (lines.some((e) => seesLine(state, e, you))) return true;
+  if (messages.length === 0) return false;
+  const readable = readableFrom(state, you);
+  return messages.some((m) => {
+    const bounds = readable.get(m.channel);
+    return bounds !== undefined && inReadableBounds(bounds, m.seq) && heardBy(you, m);
+  });
+}
+
+/**
+ * Whether a room-public observer of `room` (`roomViewFor` with all-seeing off) could notice `frame`'s step: a cycle
+ * started, something public happened in the room (`roomPublicStep`), or a public ship-wide line or message was added.
+ * Only for steps `stepMarks` marked. Throws `HistoryError` when this build can't read the frame.
+ */
+export function roomNoticedStep(
+  frame: Pick<HistoryFrame, "base" | "view" | "build">,
+  prev: Readonly<FullView> | undefined,
+  room: RoomId,
+  from?: number,
+): boolean {
+  const prior = frame.base ?? prev;
+  if (stepDelta(frame.view, prior, from).cycle) return true;
+  if (roomPublicStep(frame, prev, room, from)) return true;
+  const full = readFrame(frame);
+  const { lines, messages } = stepDelta(full, prior, from);
+  if (lines.some((e) => e.room === undefined && e.visibleTo === "all")) return true;
+  const readable = new Set(publicRoomChannels(full, room));
+  return messages.some((m) => readable.has(m.channel));
 }
 
 /**

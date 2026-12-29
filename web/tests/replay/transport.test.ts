@@ -55,6 +55,7 @@ import {
   prevMoment,
   type Span,
   nextStop,
+  noticedMarksOf,
   ownsKey,
   parseReplayParams,
   MAX_STOP_GAP_MS,
@@ -89,32 +90,24 @@ const all: ChunkMarks = {
 const only = (...ns: number[]): ChunkMarks => Object.fromEntries(ns.map((n) => [n, all[n]!]));
 
 describe("stops", () => {
-  it("steps every input raw, from the launch state to the end", () => {
-    expect(nextStop(index, {}, -1, "raw")).toBe(0);
-    expect(nextStop(index, {}, 28, "raw")).toBe(29);
-    expect(nextStop(index, {}, 29, "raw")).toBeNull();
-    expect(prevStop(index, {}, 0, "raw")).toBe(-1);
-    expect(prevStop(index, {}, -1, "raw")).toBeNull();
-  });
-
   it("skips to each mark, then the next chunk's start, and ends at the last input", () => {
     const stops: number[] = [];
-    for (let pos: number | null = -1; pos !== null; pos = nextStop(index, all, pos, "skip")) stops.push(pos);
+    for (let pos: number | null = -1; pos !== null; pos = nextStop(index, all, pos)) stops.push(pos);
     expect(stops).toEqual([-1, 0, 3, 6, 10, 14, 20, 25, 29]);
   });
 
   it("skips back through the same stops to the launch state", () => {
     const stops: number[] = [];
-    for (let pos: number | null = 29; pos !== null; pos = prevStop(index, all, pos, "skip")) stops.push(pos);
+    for (let pos: number | null = 29; pos !== null; pos = prevStop(index, all, pos)) stops.push(pos);
     expect(stops).toEqual([29, 25, 20, 14, 10, 6, 3, 0, -1]);
   });
 
   it("goes to the next chunk's start when its marks aren't loaded, and waits when its own aren't", () => {
-    expect(nextStop(index, only(0), 7, "skip")).toBe(10);
-    expect(nextStop(index, only(1), 7, "skip")).toBeNull();
-    expect(prevStop(index, only(1), 10, "skip")).toBe(-1);
-    expect(prevStop(index, only(2), 20, "skip")).toBe(10);
-    expect(prevStop(index, only(0), 12, "skip")).toBeNull();
+    expect(nextStop(index, only(0), 7)).toBe(10);
+    expect(nextStop(index, only(1), 7)).toBeNull();
+    expect(prevStop(index, only(1), 10)).toBe(-1);
+    expect(prevStop(index, only(2), 20)).toBe(10);
+    expect(prevStop(index, only(0), 12)).toBeNull();
   });
 });
 
@@ -389,6 +382,13 @@ describe("follow a channel (#655)", () => {
     expect(p1Seen[1]).toEqual([10, 12]);
     expect(seenOf(withBefore, idx, p2.mind, here)[1]).toEqual([]);
     expect(seenOf(withBefore, idx, p2.mind, "global")[1]).toEqual([11]);
+    // In a seat's own view, playback stops only on what that seat could notice (chunk 1's room chat isn't p2's).
+    const marks = marksOf(withBefore, idx);
+    const stops = (seat: string) => noticedMarksOf(marks, withBefore, idx, { seat })[1]!.map((m) => m.step);
+    expect(marks[1]!.map((m) => m.step)).toEqual([10, 11, 12]);
+    expect(stops(p1.mind)).toEqual([10, 11, 12]);
+    expect(stops(p2.mind)).toEqual([11]);
+    expect(noticedMarksOf(marks, withBefore, idx, { seat: p2.mind })[1]).toBe(noticedMarksOf(marks, withBefore, idx, { seat: p2.mind })[1]);
     // Cached while the chunk before is the same.
     expect(seenOf(withBefore, idx, p1.mind, here)[1]).toBe(p1Seen[1]);
     expect(keepSeen(p1Seen, seenOf(withBefore, idx, p1.mind, here))).toBe(p1Seen);
@@ -450,6 +450,11 @@ describe("follow a room (#654)", () => {
     expect(pub[1]).toEqual([10]);
     // Cached while `before` is unchanged.
     expect(roomPublicOf(chunks, idx, targetRoom, act)[1]).toBe(pub[1]);
+    // Without the filter, playback also stops on ship-wide chat, but not on another room's.
+    const nextDoor = state.config.rooms[targetRoom]![0]!;
+    const stops = (room: string) => noticedMarksOf(marksOf(chunks, idx), chunks, idx, { room })[1]!.map((m) => m.step);
+    expect(stops(targetRoom)).toEqual([10, 11]);
+    expect(stops(nextDoor)).toEqual([11]);
   });
 
   it("publicFollowableChannel excludes mush, graveyard and private channels", () => {
