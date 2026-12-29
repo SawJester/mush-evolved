@@ -10591,3 +10591,15 @@ Also corrected: the owner found `hasITrackie` hard to read. Checked against the 
 - **Asked first:** who carries, how many pass, the direction and the Spore Sucker. The direction answer (never receives, even from a Mush) differed from the recommended one.
 - **Claude's defaults:** no glory, Mush channel notice or disease reaction for a carried spore; listed in `rules-design.md`.
 - **Needed correction:** several Transfer tests used Chun as the victim and now remove the trait.
+
+## 2026-12-28: Wiki incident pages, first half (#949)
+
+- **Built:** an incidents overview and one page per incident in en/fr/es, with short-term and long-term outcomes, responses and what helps, plus an outcome for every piece of equipment that can break.
+- **Split where the issue says to:** crew roles, "who responds", urgency levels and the character page links are not built. The role list (#820) and the urgency levels are the owner's to set, and the issue says not to guess them.
+- **Checked against the rules code, not the docs:** a fire and an oxygen leak already act at the cycle change they start; a broken fuel tank loses no fuel; a human brought to 0 morale by an incident dies at the next cycle change, not at once.
+- **Names:** the French incident names follow eMushpedia; the Spanish ones mostly do ("Sobrecarga eléctrica" follows the game's own line). Both languages are drafts.
+- **Corrected by the owner the same day:** "How to respond" and "What helps" made every page too long and repeated the same healing and repair lines, so both were removed. That material goes on one page per mechanic: healing (#950), breakage and repair (#951), fire (#952) and combat (#953). Botany (#907), space combat (#909, #910), morale (#895) and disease treatment (the live overview pages) were already covered.
+
+Follow-up the same day: the owner found the overview's descriptions too thin ("The :hp: are lost at once") and split in two. Each incident is now one paragraph of up to three sentences that names the target, what happens to them and what follows; the separate "Who is affected" line is gone from the overview.
+
+Also corrected by the owner: the overview paragraphs no longer restate general rules (dying at 0 :hp: or :morale:, what sick plants cost the crew); an incident's text says only what is particular to it.

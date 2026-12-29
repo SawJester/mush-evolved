@@ -1,0 +1,39 @@
+---
+// Everything a breakdown can break (#949): each piece of equipment with its base repair chance and what follows if nobody
+// repairs it, then the items. The outcomes share one cell, so the table fits a 360px screen.
+import { incidentWords } from "../incidents.ts";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const { t, breakables, breakableItems } = incidentWords(lang, Astro.locals.t as never);
+---
+
+<p>{t("breakablesDesc")}</p>
+<table class="wiki-actions wiki-outcomes">
+  <thead>
+    <tr>
+      <th scope="col">{t("col.equipment")}</th>
+      <th scope="col">{t("ignored")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      breakables().map((row) => (
+        <tr>
+          <th scope="row">
+            <a href={row.href}>{row.name}</a>
+            <span class="wiki-requires">{row.repairChance}</span>
+          </th>
+          <td>
+            <p><strong>{t("now")}</strong><br /><NpcText text={row.now} lang={lang} /></p>
+            <p><strong>{t("later")}</strong><br /><NpcText text={row.later} lang={lang} /></p>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+{breakableItems().map((line) => <p><NpcText text={line} lang={lang} /></p>)}

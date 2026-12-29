@@ -14,7 +14,7 @@ export const WIKI_LANGUAGES: readonly LobbyLanguage[] = LOBBY_LANGUAGES;
 export const WIKI_DEFAULT_LANGUAGE: LobbyLanguage = "en";
 
 /** The kinds of game thing with one page per ID. The folder of the same name under each language holds them. */
-export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics", "sectors"] as const;
+export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics", "sectors", "incidents"] as const;
 export type WikiSection = (typeof WIKI_SECTIONS)[number];
 
 /** IDs are used as URL path segments as they are: lower-case letters, digits, `_` and `-`. */
@@ -140,4 +140,9 @@ export function wikiNpcsUrl(lang: string): string {
 /** The ship titles overview page (#904): what the three titles do and how they are handed out. */
 export function wikiTitlesUrl(lang: string): string {
   return `${WIKI_BASE}/${wikiLanguage(lang)}/titles/`;
+}
+
+/** The incidents overview page (#949): every incident, with what it costs the crew if nobody responds. */
+export function wikiIncidentsUrl(lang: string): string {
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/incidents/`;
 }

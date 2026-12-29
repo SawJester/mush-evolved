@@ -1,0 +1,48 @@
+---
+// The incidents overview page (#949), for every language: when incidents strike, then every incident in one paragraph: who
+// it hits, what happens to them and what follows, so two can be compared here. The words are in src/incidents.ts. Urgency and crew roles
+// wait for the owner's list (#820).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES } from "@mush2/shared";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { incidentWords } from "../../../incidents.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const { t, overview, patchUp } = incidentWords(lang, Astro.locals.t as never);
+const title = Astro.locals.t("wiki.incidents" as never) as string;
+---
+
+<StarlightPage frontmatter={{ title, description: pageDescription(lang, [t("intro")]), tableOfContents: false }}>
+  <p><NpcText text={t("intro")} lang={lang} /></p>
+  <p><NpcText text={patchUp} lang={lang} /></p>
+
+  <h2 id="incidents">{t("all")}</h2>
+  <p><NpcText text={t("tanks")} lang={lang} /></p>
+  <table class="wiki-actions wiki-outcomes">
+    <thead>
+      <tr>
+        <th scope="col">{t("col.incident")}</th>
+        <th scope="col">{t("what")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        overview().map((row) => (
+          <tr>
+            <th scope="row"><NpcText text={row.link} lang={lang} /></th>
+            <td><NpcText text={row.short} lang={lang} /></td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <Prose lang={lang} section="incidents" id="index" />
+</StarlightPage>

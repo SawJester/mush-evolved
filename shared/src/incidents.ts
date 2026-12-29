@@ -4,6 +4,7 @@
 // by weight among those the pool can afford that have a valid target, until none is left. Unspent points carry over.
 // Pre-selection earns and spends nothing (owner, 2026-11-21: incident points start accumulating only after Mush
 // selection). Incidents hit humans and Mush alike.
+// The wiki words what each one leads to by hand (`wiki.incident.*` in wiki/src/content/i18n/, #949): change it there too.
 
 import { noGravity } from "./gravity.ts";
 import { gainMorale } from "./adjustStats.ts";

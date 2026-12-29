@@ -4,7 +4,7 @@
 // which have no small art, and the corpse) is drawn without one.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, type ItemTypeId, type TitleId } from "@mush2/shared";
-import { bustIcon, CREW_ICONS, INFO_ICON, planetTagIcon, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
+import { bustIcon, CREW_ICONS, INFO_ICON, planetTagIcon, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
 import { character, diseasePages, itemIcon, itemPageIcon } from "./game.ts";
 
 export type SidebarEntry = StarlightRouteData["sidebar"][number];
@@ -33,6 +33,7 @@ const SECTION_ICONS: Readonly<Record<string, string | undefined>> = {
   rooms: TAB_ICONS.roomLog,
   sectors: TAB_ICONS.astrophysics,
   npcs: ownIcon("cat"),
+  incidents: SHIP_RESOURCE_ICONS.alerts,
 };
 
 /** The three disease groups, which share a section, by their first link (each kind's overview page). */
@@ -57,6 +58,7 @@ const PAGE_ICONS: Readonly<Record<string, string | undefined>> = {
   research: OVERVIEW_ICON,
   sectors: OVERVIEW_ICON,
   npcs: OVERVIEW_ICON,
+  incidents: OVERVIEW_ICON,
   diseases: OVERVIEW_ICON,
   "diseases/disorders": OVERVIEW_ICON,
   "diseases/injuries": OVERVIEW_ICON,

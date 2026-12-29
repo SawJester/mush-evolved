@@ -1,0 +1,64 @@
+---
+// An incident's page (#949), generated at build time from `shared` for every language: what happens, who it affects, what the
+// crew sees and what follows if nobody responds, then any hand-written prose (src/content/prose/<lang>/incidents/<id>.md).
+// How to respond is left to the mechanics pages. The equipment breakdown's page also lists everything that can break
+// (components/BreakablesTable.astro). The words are in src/incidents.ts. Who responds waits for the crew roles (#820).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_INCIDENTS, WIKI_LANGUAGES, type IncidentId } from "@mush2/shared";
+import "../../../styles/generated.css";
+import BreakablesTable from "../../../components/BreakablesTable.astro";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { BREAKABLES_ANCHOR, incidentWords } from "../../../incidents.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => WIKI_INCIDENTS.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: IncidentId };
+const words = incidentWords(lang, Astro.locals.t as never);
+const { t, seeOverview } = words;
+const page = words.page(id);
+const listsBreakables = id === "equipment_breakdown";
+const headings = [
+  { depth: 2, slug: "what", text: t("what") },
+  { depth: 2, slug: "who", text: t("who") },
+  { depth: 2, slug: "seen", text: t("seen") },
+  { depth: 2, slug: "ignored", text: t("ignored") },
+  ...(listsBreakables ? [{ depth: 2, slug: BREAKABLES_ANCHOR, text: t("breakables") }] : []),
+];
+---
+
+<StarlightPage frontmatter={{ title: page.name, description: pageDescription(lang, [page.what, page.now]) }} headings={headings}>
+  <h2 id="what">{t("what")}</h2>
+  <p><NpcText text={page.what} lang={lang} /></p>
+  {page.over && <p><strong>{page.over}</strong></p>}
+
+  <h2 id="who">{t("who")}</h2>
+  <ul>{page.affects.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>
+
+  <h2 id="seen">{t("seen")}</h2>
+  <ul>{page.seen.map((line) => <li><NpcText text={line} lang={lang} /></li>)}</ul>
+
+  <h2 id="ignored">{t("ignored")}</h2>
+  <dl class="wiki-facts">
+    <dt>{t("now")}</dt>
+    <dd><NpcText text={page.now} lang={lang} /></dd>
+    <dt>{t("later")}</dt>
+    <dd><NpcText text={page.later} lang={lang} /></dd>
+  </dl>
+  {page.tanks && <p><NpcText text={page.tanks} lang={lang} /></p>}
+  <p><NpcText text={seeOverview} lang={lang} /></p>
+
+  {
+    listsBreakables && (
+      <>
+        <h2 id={BREAKABLES_ANCHOR}>{t("breakables")}</h2>
+        <BreakablesTable lang={lang} />
+      </>
+    )
+  }
+
+  <Prose lang={lang} section="incidents" id={id} />
+</StarlightPage>

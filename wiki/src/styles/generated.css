@@ -195,6 +195,16 @@
 .wiki-actions th {
   vertical-align: middle;
 }
+/* An outcomes table: prose beside each name, so the names sit at the top of their rows. */
+.wiki-outcomes td,
+.wiki-outcomes th[scope="row"] {
+  vertical-align: top;
+}
+.wiki-outcomes th[scope="row"] {
+  text-align: start;
+  overflow-wrap: anywhere;
+  min-width: 6.5rem;
+}
 .wiki-skill-link {
   display: inline-flex;
   gap: 0.25rem;
