@@ -1152,7 +1152,6 @@
     "lacksNotInNexus": "Las sesiones solo se pueden iniciar en el Nexus.",
     "lacksBroken": "Averiado: hace falta una reparación.",
     "lacksGermaphobe": "Germáfoba: no puedes acariciar a Schrödinger.",
-    "lacksImmune": "Inmunidad: el succionador de esporas no te sirve de nada.",
     "lacksFullBelly": "Tienes la barriga llena: no puedes comer ahora mismo.",
     "lacksDrugTaken": "Ya has tomado un medicamento este ciclo: uno por ciclo.",
     "lacksNotYourSong": "Esta canción no va contigo.",
@@ -1893,7 +1892,7 @@
     "unclaimed": "Desocupado",
     "desc": {
       "dirty": "Algunas acciones están restringidas.\nDarte una ducha lo elimina.",
-      "immunity": "Rasgo: los intentos de infectarte nunca hacen nada.",
+      "immunity": "Rasgo: nunca puedes volverte Mush. Las esporas que recibes se quedan en ti, sin límite. Hacerlo y Pasar tiempo en compañía con un humano le transmiten una.",
       "pacifist": "Rasgo: toda acción agresiva en tu sala cuesta {{ap}} :ap: más, incluidas las tuyas.",
       "hyperactive": "Rasgo: ganas {{mp}} :mp: más en cada cambio de ciclo y no ganas :ap: extra por tumbarte.",
       "antisocial": "Rasgo: pierdes {{morale}} :morale: en cada cambio de ciclo que pasas en una sala con alguien más.\nNo puedes vincularte.",
@@ -2001,7 +2000,7 @@
     },
     "descOther": {
       "dirty": "Esta persona tiene algunas acciones restringidas.\nPuede volver a estar limpia dándose una ducha.",
-      "immunity": "Rasgo: los intentos de infectar a esta persona nunca hacen nada.",
+      "immunity": "Rasgo: esta persona nunca puede volverse Mush. Las esporas que recibe se quedan en ella, sin límite. Hacerlo y Pasar tiempo en compañía con un humano le transmiten una.",
       "pacifist": "Rasgo: toda acción agresiva en la sala de esta persona cuesta {{ap}} :ap: más, incluidas las suyas.",
       "hyperactive": "Rasgo: esta persona gana {{mp}} :mp: más en cada cambio de ciclo y no gana :ap: extra por tumbarse.",
       "antisocial": "Rasgo: esta persona pierde {{morale}} :morale: en cada cambio de ciclo que pasa en una sala con alguien más.\nNo puede vincularse.",

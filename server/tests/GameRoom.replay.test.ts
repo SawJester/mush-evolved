@@ -407,6 +407,7 @@ describe("GameRoom chat read state (#400)", () => {
     mush.mushSkills.push("transfert");
     mush.room = victim.room = "LABORATORY";
     for (const o of game.players.slice(2)) o.room = "REFECTORY";
+    victim.modifiers = []; // Chun's Immunity stops a Transfer
     game.contamination[victim.id] = 1;
     const mushConn = connect(room, "tok0");
     await send(room, mushConn, { type: "createChannel", name: "crew" });
@@ -588,6 +589,7 @@ describe("GameRoom private notes (#503)", () => {
     mush.mushSkills.push("transfert");
     mush.room = victim.room = "LABORATORY";
     for (const o of game.players.slice(2)) o.room = "REFECTORY";
+    victim.modifiers = []; // Chun's Immunity stops a Transfer
     game.contamination[victim.id] = 1;
     const [mushConn, victimConn] = [connect(room, "tok0"), connect(room, "tok1")];
     await send(room, mushConn, { type: "note", tab: 0, text: "plan" });

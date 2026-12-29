@@ -466,7 +466,7 @@ describe("Schrödinger: Take, Caress & scratch contamination", () => {
     expect(caressed.contamination["p0"]).toBeUndefined();
   });
 
-  it("does not contaminate Mush or immune humans (Chun) when scratched", () => {
+  it("leaves a spore on Chun without converting her, and none on a Mush, when scratched", () => {
     const s = createGame(
       makeSeats(3).map((x, i) => ({ ...x, character: (["raluca", "chun", "kuanti"] as const)[i]! })),
       testConfig({ schrodinger: { take: { injuryChance: 1 } } }),
@@ -483,7 +483,7 @@ describe("Schrödinger: Take, Caress & scratch contamination", () => {
     const onFloor = mustApply(infected, "p2", { type: "drop", item: c.id });
 
     const chunTook = mustApply(onFloor, "p1", { type: "take", item: c.id });
-    expect(chunTook.contamination["p1"]).toBeUndefined();
+    expect(chunTook.contamination["p1"]).toBe(1);
 
     const dropped = mustApply(chunTook, "p1", { type: "drop", item: c.id });
     const mushTook = mustApply(dropped, "p2", { type: "take", item: c.id });

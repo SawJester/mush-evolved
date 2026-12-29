@@ -213,7 +213,7 @@ describe("pacifist", () => {
 });
 
 describe("immunity trait", () => {
-  it("is a permanent public status kept off the over-head badges, and infection never touches the holder", () => {
+  it("is a permanent public status kept off the over-head badges, and its holder carries spores without limit but never converts (owner, 2026-12-28)", () => {
     const s = ship();
     s.players[1]!.modifiers.push("immunity");
     expect(viewFor(s, "p1").statuses).toEqual(expect.arrayContaining(["immunity"]));
@@ -222,7 +222,20 @@ describe("immunity trait", () => {
     expect(overheadStatuses(["dirty", "immunity", "pacifist"])).toEqual(["dirty"]);
     contaminate(s, s.players[1]!, 10);
     expect(s.players[1]!.role).toBe("human");
-    expect(s.contamination["p1"] ?? 0).toBe(0);
+    expect(s.contamination["p1"]).toBe(10);
+    // The carrier isn't told; only a Mush in the room sees the level.
+    const mush = s.players.find((p) => p.role === "mush")!;
+    mush.room = s.players[1]!.room;
+    expect(JSON.stringify(viewFor(s, "p1"))).not.toMatch(/contamin/i);
+    expect(viewFor(s, mush.id).players.find((p) => p.id === "p1")!.contamination).toBe(10);
+  });
+
+  it("lets a temporary immunity still block spores", () => {
+    const s = ship();
+    s.players[1]!.modifiers.push("immunity");
+    grantTimedBuff(s.players[1]!, "immune", 2);
+    contaminate(s, s.players[1]!, 1);
+    expect(s.contamination["p1"]).toBeUndefined();
   });
 
   it("is given to Chun at the start", () => {

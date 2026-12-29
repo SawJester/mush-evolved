@@ -1134,7 +1134,6 @@
     "lacksNotInNexus": "Sessions can only be started in the Nexus.",
     "lacksBroken": "Broken: it must be repaired first.",
     "lacksGermaphobe": "Germaphobe: you can't caress Schrödinger.",
-    "lacksImmune": "Immunity: the Spore Sucker is useless to you.",
     "lacksFullBelly": "You're too full to eat right now.",
     "lacksDrugTaken": "You've already taken a drug this cycle: one per cycle.",
     "lacksNotYourSong": "This song isn't your vibe.",
@@ -1844,7 +1843,7 @@
     "unclaimed": "Unclaimed",
     "desc": {
       "dirty": "Some actions are restricted.\nTaking a shower removes this.",
-      "immunity": "Trait: Attempts to infect you never do anything.",
+      "immunity": "Trait: You can never turn Mush. Spores you receive stay on you, with no limit. Do the thing and Spend time together with a human pass one of them on.",
       "pacifist": "Trait: Every aggressive action in your room costs {{ap}} more :ap:, yours included.",
       "hyperactive": "Trait: You gain {{mp}} more :mp: at each cycle change, and get no extra :ap: from lying down.",
       "antisocial": "Trait: You lose {{morale}} :morale: at each cycle change spent in a room with anyone else.\nYou cannot bond.",
@@ -1952,7 +1951,7 @@
     },
     "descOther": {
       "dirty": "This person has some actions restricted.\nThey can become clean by taking a shower.",
-      "immunity": "Trait: Attempts to infect this person never do anything.",
+      "immunity": "Trait: This person can never turn Mush. Spores they receive stay on them, with no limit. Do the thing and Spend time together with a human pass one of them on.",
       "pacifist": "Trait: Every aggressive action in this person's room costs {{ap}} more :ap:, theirs included.",
       "hyperactive": "Trait: This person gains {{mp}} more :mp: at each cycle change, and gets no extra :ap: from lying down.",
       "antisocial": "Trait: This person loses {{morale}} :morale: at each cycle change spent in a room with anyone else.\nThey cannot bond.",

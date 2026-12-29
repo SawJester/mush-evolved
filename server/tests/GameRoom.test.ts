@@ -631,6 +631,7 @@ describe("GameRoom after a Transfer", () => {
     mush.mushSkills.push("transfert");
     mush.room = victim.room = "LABORATORY";
     for (const o of game.players.slice(2)) o.room = "REFECTORY";
+    victim.modifiers = []; // Chun's Immunity stops a Transfer
     game.contamination[victim.id] = 1;
     const victimConn = connect(room, "tok1");
     const mushConn = connect(room, "tok0");

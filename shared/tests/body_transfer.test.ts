@@ -8,10 +8,11 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, setCheat } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { clone, must, offered, player, testConfig } from "./support.ts";
+import { clone, must, noCharacterModifiers, offered, player, testConfig } from "./support.ts";
 import { makeSeats } from "./support.ts";
 
-const base = testConfig();
+// No character traits: seat p1 is Chun, whom Transfer can't take.
+const base = noCharacterModifiers(testConfig());
 const transfer = (target: string): Action => ({ type: "body_transfer", target });
 
 /**
@@ -49,6 +50,14 @@ describe("Transfer (Mush skill)", () => {
     const s = ship();
     player(s, "p1").statusCycles.immune = 10;
     expect(applyAction(s, "p0", transfer("p1")).ok).toBe(true);
+  });
+
+  it("is not offered on someone with the Immunity trait, however many spores they carry (owner, 2026-12-28)", () => {
+    const s = ship();
+    player(s, "p1").modifiers.push("immunity");
+    s.contamination.p1 = 5;
+    expect(offered(s, "p0").some((a) => a.type === "body_transfer")).toBe(false);
+    expect(applyAction(s, "p0", transfer("p1"))).toMatchObject({ ok: false });
   });
 
   it("moves the mind and everything Mush; the body keeps the rest", () => {

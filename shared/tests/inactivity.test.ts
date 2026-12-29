@@ -313,6 +313,7 @@ describe("inactivity and Transfer", () => {
     let s = createGame(makeSeats(4), config, 5, { p0: "mush" });
     for (const p of s.players) p.room = "LABORATORY";
     player(s, "p0").mushSkills.push("transfert");
+    player(s, "p1").modifiers = []; // Chun's Immunity stops a Transfer
     s.contamination.p1 = 1;
     const transfer = { type: "body_transfer", target: "p1" } as const;
     expect(offered(s, "p0")).toContainEqual(transfer);
@@ -330,6 +331,7 @@ describe("inactivity and Transfer", () => {
     s = must(seen(s, h(20), "p0"));
     for (const p of s.players) p.role = p.id === "p0" ? "mush" : "human";
     player(s, "p0").mushSkills.push("transfert");
+    player(s, "p1").modifiers = []; // Chun's Immunity stops a Transfer
     s.contamination.p1 = 1;
     s = mustApply(s, "p0", { type: "body_transfer", target: "p1" });
     // The victim now plays p0's body and carries their own old time; the Mush, in p1's body, their recent one.

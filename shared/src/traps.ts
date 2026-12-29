@@ -1,6 +1,6 @@
 // Room spore traps (Trapper Mush skill, owner 2026-11-21, #473).
 // A Mush with `trapper` can booby-trap their current room with a spore (`trap_room`). The next player who interacts
-// with the room triggers the trap, consuming it and contaminating the actor (Mush or Immune players waste the spore).
+// with the room triggers the trap, consuming it and contaminating the actor (a Mush or someone temporarily immune wastes the spore).
 
 import { contaminate } from "./infection.ts";
 import { bodyOf } from "./mind.ts";
@@ -50,7 +50,7 @@ export function willTriggerRoomTrap(state: Readonly<GameState>, actor: Readonly<
 /**
  * Consumes the trap in `room` and contaminates `actor` (+1 contamination; conversion, Immunity, Strong Skin, and
  * Mush-channel notices are handled by `contaminate`). Silent to humans, and no private log when wasted by a Mush or
- * Immune human. Mutates a state the caller already cloned.
+ * temporarily immune human. Mutates a state the caller already cloned.
  */
 export function triggerRoomTrap(state: GameState, actor: PlayerState, room: RoomId): void {
   const index = state.trappedRooms.indexOf(room);

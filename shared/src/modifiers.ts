@@ -235,7 +235,7 @@ export interface Modifier extends Partial<FoldHooks> {
   onHeal?: (next: GameState, player: PlayerState, patient: PlayerState) => void;
   /**
    * Runs at the end of `contaminate` (infection.ts), once the player's contamination rose by `amount` or converted them
-   * (then they are already Mush). Not when the contamination was refused (immune, not a living human). Mutates a state
+   * (then they are already Mush). Not when it was refused (immune, not a living human) or only carried (Immunity trait). Mutates a state
    * the caller already cloned.
    */
   onContaminate?: (next: GameState, player: PlayerState, amount: number) => void;

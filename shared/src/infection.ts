@@ -13,7 +13,7 @@ import { recordRoleMoment } from "./moments.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
-import { clearStacks, hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
+import { clearStacks, hasImmunityTrait, hasTimedStatus, removeStatus } from "./statuses.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { endGame, noHumansLeft } from "./victory.ts";
 import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
@@ -24,6 +24,8 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * glory, and the giver of the spore that converts is the converter, who gets `NEW_MUSH`'s leftover (owner,
  * 2026-11-30 and 2026-12-02, #541, #543). Converting the last living human ends the game at once, as their death would
  * (owner, 2026-12-27). Returns whether the contamination landed (false when immune or resisted).
+ * Someone with the Immunity trait carries the spores instead, without limit (owner, 2026-12-28): they never convert, and
+ * nothing else a contamination causes (glory, the Mush channel's notice, `onContaminate`) happens.
  * Mutates a state that the caller already cloned.
  */
 export function contaminate(
@@ -34,9 +36,9 @@ export function contaminate(
   opts: { spikedFood?: boolean } = {},
 ): boolean {
   if (human.role !== "human" || !human.alive) return false;
-  if (isImmune(human)) {
+  if (hasTimedStatus(human, "immune")) {
     // #761: a shower's immunity is Antique Perfume's (a fruit's resistance gives the same status, so it counts too).
-    if (!hasImmunityTrait(human) && hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
+    if (hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
     return false;
   }
   if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) {
@@ -45,6 +47,10 @@ export function contaminate(
   }
   const before = state.contamination[human.id] ?? 0;
   const level = before + amount;
+  if (hasImmunityTrait(human)) {
+    state.contamination[human.id] = level;
+    return true;
+  }
   const capacity = contaminationCapacity(state, human);
   for (let i = 0; i < amount; i++) {
     const giver = giverBody(state, givers[i]);
@@ -78,6 +84,19 @@ export function contaminate(
   // Last, so the conversion's own glory, lines and stats are in before the game ends.
   if (noHumansLeft(state)) endGame(state, "mush", "humans_dead");
   return true;
+}
+
+/**
+ * STT or DTT between a human with the Immunity trait and another human (owner, 2026-12-28): one spore the first carries
+ * moves to the second. The carrier keeps it if the partner is immune or resists. Silent, and no Mush gets the credit.
+ */
+export function passCarriedSpore(state: GameState, carrier: PlayerState, partner: PlayerState): void {
+  const carried = state.contamination[carrier.id] ?? 0;
+  const canPass = carrier.role === "human" && hasImmunityTrait(carrier) && carried > 0;
+  if (!canPass || hasImmunityTrait(partner)) return;
+  if (!contaminate(state, partner)) return;
+  if (carried === 1) delete state.contamination[carrier.id];
+  else state.contamination[carrier.id] = carried - 1;
 }
 
 /** The living Mush body a giver mind plays now, if any: a giver cured or dead since earns nothing. */

@@ -242,12 +242,12 @@ export function wouldBeHungry(state: Readonly<Pick<GameState, "config" | "cycle"
   );
 }
 
-/** Immune to infection while `statusCycles.immune` runs (granted by `antic_perfume` or fruit `resistance`). */
+/** Can't be converted: the Immunity trait, or while `statusCycles.immune` runs (granted by `antic_perfume` or fruit `resistance`). */
 export function isImmune(p: Readonly<PlayerState>): boolean {
   return hasImmunityTrait(p) || hasTimedStatus(p, "immune");
 }
 
-/** Immunity is a permanent trait (Chun's): infection never touches the holder. */
+/** Immunity is a permanent trait (Chun's): the holder carries spores without limit but never converts (`contaminate`). */
 export function hasImmunityTrait(p: Readonly<PlayerState>): boolean {
   return p.modifiers.includes("immunity");
 }

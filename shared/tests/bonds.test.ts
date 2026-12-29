@@ -265,6 +265,53 @@ describe("contamination", () => {
     });
   }
 
+  // p1 is Chun, with the Immunity trait.
+  describe("carried by someone with the Immunity trait (owner, 2026-12-28)", () => {
+    const together = (partner: PlayerId, spores: number): GameState => {
+      const s = alone(pairUp(ship(), "p1", partner), "p1", partner);
+      s.contamination.p1 = spores;
+      return s;
+    };
+
+    for (const type of ["dtt", "stt"] as const) {
+      it(`passes one spore to the human partner by ${type.toUpperCase()}, whoever starts it`, () => {
+        let s = mustApply(together("p0", 5), "p1", { type, target: "p0" });
+        expect(s.contamination).toEqual({ p0: 1, p1: 4 });
+        s = mustApply(nextDay(s), "p0", { type, target: "p1" });
+        expect(s.contamination).toEqual({ p0: 2, p1: 3 });
+      });
+
+      it(`never receives one by ${type.toUpperCase()}, from a Mush or a contaminated human`, () => {
+        const withMush = together("p2", 1);
+        player(withMush, "p2").spores = 1;
+        const afterMush = mustApply(withMush, "p2", { type, target: "p1" });
+        expect(afterMush.contamination).toEqual({ p1: 1 });
+        expect(player(afterMush, "p2").spores).toBe(1);
+
+        const withHuman = together("p0", 0);
+        withHuman.contamination = { p0: 2 };
+        expect(mustApply(withHuman, "p0", { type, target: "p1" }).contamination).toEqual({ p0: 2 });
+      });
+    }
+
+    it("is kept when the partner is immune for now or resists", () => {
+      const immune = together("p0", 2);
+      player(immune, "p0").statusCycles.immune = 2;
+      const hygienist = together("p0", 2);
+      player(hygienist, "p0").skills.push("strong_skin");
+      hygienist.config = { ...hygienist.config, strongSkin: { ...hygienist.config.strongSkin, resistOdds: 1 } };
+      for (const s of [immune, hygienist]) expect(mustApply(s, "p1", stt("p0")).contamination).toEqual({ p1: 2 });
+    });
+
+    it("can convert the partner, and the last one leaves the carrier clean", () => {
+      const s = together("p0", 1);
+      s.contamination.p0 = config.infection.capacity - 1;
+      const after = mustApply(s, "p1", stt("p0"));
+      expect(player(after, "p0").role).toBe("mush");
+      expect(after.contamination).toEqual({});
+    });
+  });
+
   it("converts the human at the capacity", () => {
     let s = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
     player(s, "p2").spores = config.infection.capacity;

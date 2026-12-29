@@ -10584,3 +10584,10 @@ Follow-up the same day: the assistant pointed out that a broken iTrackie kept tr
 Follow-up to the `relayView.ts` entry of 2026-12-28: the owner decided PILGRED's current repairs show their relay penalty too, like its finished stages. Only the server's view changed; the shared token chip already drew it.
 
 Also corrected: the owner found `hasITrackie` hard to read. Checked against the new "Write code to be read" rule: the lists are now named, and the repeated tests became `isOwnITrackie` (shared) and `isOwnITrackieHere` (web).
+
+## 2026-12-28: Chun carries spores
+
+- **Decided by the owner:** the Immunity trait stacks spores without limit instead of ignoring them, passes one to a human by STT or DTT, never receives one that way, can't be a Transfer target, and can use the Spore Sucker. Temporary immunity is unchanged.
+- **Asked first:** who carries, how many pass, the direction and the Spore Sucker. The direction answer (never receives, even from a Mush) differed from the recommended one.
+- **Claude's defaults:** no glory, Mush channel notice or disease reaction for a carried spore; listed in `rules-design.md`.
+- **Needed correction:** several Transfer tests used Chun as the victim and now remove the trait.

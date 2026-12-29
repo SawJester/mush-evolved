@@ -1152,7 +1152,6 @@
     "lacksNotInNexus": "Une session ne peut être démarrée que dans le Nexus.",
     "lacksBroken": "En panne : une réparation est nécessaire.",
     "lacksGermaphobe": "Germaphobe : vous ne pouvez pas caresser Schrödinger.",
-    "lacksImmune": "Immunité : le suceur de spore ne vous sert à rien.",
     "lacksFullBelly": "Vous avez le ventre plein : vous ne pouvez pas manger pour le moment.",
     "lacksDrugTaken": "Vous avez déjà pris un médicament ce cycle : un par cycle.",
     "lacksNotYourSong": "Cette chanson ne vous fait pas vibrer.",
@@ -1891,7 +1890,7 @@
     "unclaimed": "Inoccupé",
     "desc": {
       "dirty": "Certaines actions sont restreintes.\nPrendre une douche l'enlève.",
-      "immunity": "Trait : les tentatives de vous infecter ne font jamais rien.",
+      "immunity": "Trait : vous ne pouvez jamais devenir Mush. Les spores que vous recevez restent sur vous, sans limite. Le faire et Passer du temps ensemble avec un humain lui en transmettent un.",
       "pacifist": "Trait : toute action agressive dans votre salle coûte {{ap}} :ap: de plus, les vôtres comprises.",
       "hyperactive": "Trait : vous gagnez {{mp}} :mp: de plus à chaque changement de cycle, et ne gagnez pas de :ap: supplémentaire en vous allongeant.",
       "antisocial": "Trait : vous perdez {{morale}} :morale: à chaque changement de cycle passé dans une pièce avec quelqu'un d'autre.\nVous ne pouvez pas vous lier.",
@@ -1999,7 +1998,7 @@
     },
     "descOther": {
       "dirty": "Cette personne a certaines actions restreintes.\nElle peut redevenir propre en prenant une douche.",
-      "immunity": "Trait : les tentatives d'infecter cette personne ne font jamais rien.",
+      "immunity": "Trait : cette personne ne peut jamais devenir Mush. Les spores qu'elle reçoit restent sur elle, sans limite. Le faire et Passer du temps ensemble avec un humain lui en transmettent un.",
       "pacifist": "Trait : toute action agressive dans la salle de cette personne coûte {{ap}} :ap: de plus, les siennes comprises.",
       "hyperactive": "Trait : cette personne gagne {{mp}} :mp: de plus à chaque changement de cycle, et ne gagne pas de :ap: supplémentaire en s'allongeant.",
       "antisocial": "Trait : cette personne perd {{morale}} :morale: à chaque changement de cycle passé dans une pièce avec quelqu'un d'autre.\nElle ne peut pas se lier.",
