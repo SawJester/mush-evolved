@@ -86,16 +86,30 @@ export function drugEffectsSeenBy(state: Readonly<GameState>, player: Readonly<P
   return Object.fromEntries(Object.entries(state.drugs).map(([type, d]) => [type, { ...d, treats: [...d.treats] }]));
 }
 
-/** A human takes the drug: its AP, MP and morale effects, and it treats its diseases. Mutates a state the caller already cloned. */
-export function applyDrug(state: GameState, player: PlayerState, type: string): void {
+/** The private line that tells a player how a drug worked on them (#864). */
+export type DrugLine = "drugTreatsDisease" | "drugNoEffect";
+
+/**
+ * A human takes the drug: its AP, MP and morale effects, and it treats its diseases. Mutates a state the caller already
+ * cloned. Returns the line to log privately: the drug treats a disease they have, or it changed nothing at all; null
+ * when all it did was change their AP, MP or morale, or calm a disorder (which has its own line).
+ */
+export function applyDrug(state: GameState, player: PlayerState, type: string): DrugLine | null {
   const drug = state.drugs[type];
-  if (!drug) return;
+  if (!drug) return null;
+  const before = { ap: player.ap, mp: player.mp, morale: player.morale, calmed: calmedCount(player) };
   drugTaken(state, player);
   changeAP(state, player, drug.ap);
   changeMP(state, player, drug.mp);
   gainMorale(state, player, drug.morale);
   for (const disease of drug.treats) treatDisease(state, player, disease);
+  if (drug.treats.some((disease) => player.modifiers.includes(disease))) return "drugTreatsDisease";
+  const statsChanged = player.ap !== before.ap || player.mp !== before.mp || player.morale !== before.morale;
+  const disorderCalmed = calmedCount(player) !== before.calmed;
+  return statsChanged || disorderCalmed ? null : "drugNoEffect";
 }
+
+const calmedCount = (player: Readonly<PlayerState>): number => Object.keys(player.calmedDisorders ?? {}).length;
 
 /** The Drug Dispenser's list for this reset (all drug types in a random order) and whether its one drug is taken. */
 export interface DrugDispenserState {

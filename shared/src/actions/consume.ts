@@ -5,7 +5,7 @@ import { heal as healHp } from "../death.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
-import { logSecret } from "../log.ts";
+import { logPrivate, logSecret } from "../log.ts";
 import { bodyOf } from "../mind.ts";
 import { consumed, consumedByMush, mealApGain } from "../modifiers.ts";
 import { shipWideConsume } from "../consumeEffects.ts";
@@ -100,11 +100,12 @@ export class ConsumeAction extends Action<ConsumeActionData> {
       // Any consumable restarts the hunger count (steroids too, owner 2026-11-01) except a drug (owner, 2026-12-24).
       if (!ITEM_TYPES[item.type]!.drug) player.satietyZeroSince = player.satiety === 0 ? state.cycle : null;
     }
-    applyDrug(state, player, item.type);
+    const drugLine = applyDrug(state, player, item.type);
     applyFruit(state, player, item.type);
     consumed(state, player, item);
     eatSpoiled(state, player, item);
     logSecret(state, player.id, "consumed", { name: player.character, item: item.type });
+    if (drugLine) logPrivate(state, player.id, drugLine);
     // Fungal cuisine: food effects apply first, then the human is contaminated by the item's spore level (even if it converts them).
     if (player.role === "human" && item.spores) {
       const sporedBy = item.sporedBy ?? [];

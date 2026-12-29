@@ -1,6 +1,6 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { heal as healHp } from "../death.ts";
-import { removeDisease } from "../diseases.ts";
+import { logDiseaseEnded, removeDisease } from "../diseases.ts";
 import { ALIEN_OIL_ITEM } from "../itemIds.ts";
 import { isWorking, itemsIn, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
@@ -40,10 +40,12 @@ export class UltrahealAction extends Action<UltrahealActionData> {
   override apply(state: GameState, player: PlayerState, target: UltrahealActionData): void {
     removeItem(state, target.item);
     const { allDiseases, allInjuries } = state.config.diseases;
-    for (const name of player.modifiers.filter((m) => allDiseases.includes(m) || allInjuries.includes(m))) removeDisease(state, player, name);
+    const cured = player.modifiers.filter((m) => allDiseases.includes(m) || allInjuries.includes(m));
+    for (const name of cured) removeDisease(state, player, name);
     healHp(state, player, player.maxHp); // after the cures, which may raise max HP
     recordStat(state, player, "ultraheals_used");
     logPublic(state, player.room, "ultrahealed", { name: player.character });
+    for (const name of cured) logDiseaseEnded(state, player, name);
   }
 }
 

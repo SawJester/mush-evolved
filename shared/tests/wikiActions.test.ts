@@ -52,6 +52,7 @@ const DIFFERENT: Partial<Record<ActionType, readonly [lines: string, why: string
   cancel_plan: ["", NOTE],
   claim_slot: ["", NOTE],
   compute_eden: ["private public", NOTE],
+  consume: ["private secret", "The private line tells the player how a drug worked on them."],
   contact_sol: ["neron private", NOTE],
   delog: ["", NOTE],
   dismantle: ["private public", NOTE],

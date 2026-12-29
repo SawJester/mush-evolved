@@ -199,7 +199,16 @@ export function removeDisease(state: GameState, player: PlayerState, name: Statu
     removeStatus(player, name);
     removeStatus(player, treatedStatus(name));
     updateMaxValues(state, player)
-    //logPrivate(state, player.id, "diseaseCured", {name});
+}
+
+/**
+ * Tells `player` privately that their disease `name` is over (#864). Nothing for an injury, a disorder or a curse
+ * (hidden from its holder). Called where a disease wears off or is cured, not by `removeDisease`, which also runs when
+ * an injury turns into a worse one.
+ */
+export function logDiseaseEnded(state: GameState, player: PlayerState, name: StatusId): void {
+  if (!state.config.diseases.allDiseases.includes(name)) return;
+  logPrivate(state, player.id, "diseaseEnded", { status: name });
 }
 
 export function treatedStatus(name: StatusId): StatusId {
@@ -290,6 +299,7 @@ export function statusCycleChange(next: GameState): void {
         if (name === "immune" && !hasImmunityTrait(player)) logPrivate(next, player.id, "immunityLost");
         if (player.modifiers.includes(name)) {
           removeDisease(next, player, name);
+          logDiseaseEnded(next, player, name);
           if (next.config.diseases.allDiseases.includes(name)) {
             (player.diseaseImmunity ??= {})[name] = next.cycle + next.config.diseases.cureImmunityCycles;
           }
