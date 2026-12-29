@@ -112,8 +112,7 @@ function pilgredView(state: Readonly<GameState>, you: Readonly<PlayerState>): Re
     waiting: current.waiting,
     gain: contributionGain(run, config, you, PILGRED_SKILLS, left),
     ...(penalized && { penalized }),
-    // Unlike the finished stages' repairs, these go out without their penalty.
-    tokens: current.tokens.map(({ token, value }) => ({ by: token.by, value, ...madeOn(state, token) })),
+    tokens: current.tokens.map((worth) => datedTokenView(state, worth)),
     batches: done.map((work, i) => pilgredStageView(state, work, i + 1)),
   };
 }

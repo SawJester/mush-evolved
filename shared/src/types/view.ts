@@ -740,7 +740,8 @@ export interface RelayTargetView {
    * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
    * (docs/plans/archive/research-sabotage.md, #721), each with its relay `penalty` in that arrangement when it has one
    * (#722). Its verified samples are in `batches`. `day` is the day it was made (owner, 2026-12-19), missing on tokens
-   * made before that was recorded. PILGRED's are only the repairs made since its last stage; the earlier ones are in `batches`.
+   * made before that was recorded. PILGRED's are only the repairs made since its last stage, each with its `penalty` too;
+   * the earlier ones are in `batches`.
    */
   tokens: { by: PlayerId; value: number; pending?: true; penalty?: number; day?: number }[];
   /** Research only: the striped segment, what the pending samples are worth together if they all pass. */

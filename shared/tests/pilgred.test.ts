@@ -107,6 +107,10 @@ describe("PILGRED repair", () => {
     expect(viewFor(s, "p1").relay.pilgred!.penalized).toBeUndefined();
     s = repairBy(s, "p0");
     expect(viewFor(s, "p0").relay.pilgred!.waiting).toBeGreaterThan(0);
+    // The current stage's repairs show their penalty, to everyone at the terminal (owner, 2026-12-28).
+    const penalties = (viewer: string) => viewFor(s, viewer).relay.pilgred!.tokens.map((t) => t.penalty);
+    expect(penalties("p0")).toEqual([undefined, penalty]);
+    expect(penalties("p1")).toEqual([undefined, penalty]);
     // p1's repair breaks up p0's run, so it is worth at least p1's base plus the penalty it lifts from p0 (more when
     // the lifted penalty also raises the roll on p0's token).
     expect(gainOf(s, "p1").min).toBeGreaterThanOrEqual(base + penalty);
@@ -114,6 +118,7 @@ describe("PILGRED repair", () => {
     s = repairBy(s, "p1");
     expect(s.pilgred.progress).toBeGreaterThanOrEqual(before + base + penalty);
     expect(viewFor(s, "p0").relay.pilgred!.waiting).toBe(0);
+    expect(penalties("p0")).toEqual([undefined, undefined, undefined]);
     // A third p0 repair would be more than everyone else's plus one: penalized again. The pool hands its rolls to the
     // highest values, so a new token can move an earlier roll onto another value; floor the earlier rolls to measure
     // just the penalty.
