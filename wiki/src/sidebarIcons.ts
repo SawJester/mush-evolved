@@ -4,7 +4,7 @@
 // which have no small art, and the corpse) is drawn without one.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, type ItemTypeId, type TitleId } from "@mush2/shared";
-import { bustIcon, CREW_ICONS, INFO_ICON, planetTagIcon, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
+import { bustIcon, CREW_ICONS, INFO_ICON, MUSH_ICON, planetTagIcon, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
 import { character, diseasePages, itemIcon, itemPageIcon } from "./game.ts";
 
 export type SidebarEntry = StarlightRouteData["sidebar"][number];
@@ -36,8 +36,9 @@ const SECTION_ICONS: Readonly<Record<string, string | undefined>> = {
   incidents: SHIP_RESOURCE_ICONS.alerts,
 };
 
-/** The three disease groups, which share a section, by their first link (each kind's overview page). */
-const DISEASE_GROUP_ICONS: Readonly<Record<string, string | undefined>> = {
+/** The groups that share a section (the Mush skills, the three disease groups), by their first link (each one's overview page). */
+const SHARED_SECTION_ICONS: Readonly<Record<string, string | undefined>> = {
+  "skills/mush": MUSH_ICON,
   diseases: STATUS_ICON_FILES["disease"],
   "diseases/disorders": STATUS_ICON_FILES["psy_disease"],
   "diseases/injuries": STATUS_ICON_FILES["hurt"],
@@ -60,6 +61,7 @@ const PAGE_ICONS: Readonly<Record<string, string | undefined>> = {
   npcs: OVERVIEW_ICON,
   incidents: OVERVIEW_ICON,
   diseases: OVERVIEW_ICON,
+  "skills/mush": OVERVIEW_ICON,
   "diseases/disorders": OVERVIEW_ICON,
   "diseases/injuries": OVERVIEW_ICON,
 };
@@ -84,7 +86,7 @@ export function sidebarIcon(entry: SidebarEntry): SidebarIcon | undefined {
     const first = entry.entries[0];
     if (first?.type !== "link") return undefined;
     const path = pagePath(first.href);
-    return { src: DISEASE_GROUP_ICONS[path] ?? SECTION_ICONS[path.split("/")[0]!] };
+    return { src: SHARED_SECTION_ICONS[path] ?? SECTION_ICONS[path.split("/")[0]!] };
   }
   const path = pagePath(entry.href);
   if (path in PAGE_ICONS) return { src: PAGE_ICONS[path] };

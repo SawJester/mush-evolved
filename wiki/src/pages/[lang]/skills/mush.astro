@@ -1,0 +1,60 @@
+---
+// The Mush skills overview page (#901), for every language: how a Mush gets them, who can see them, then every one. The
+// rules are actions/pick_skill.ts, actions/reset_skills.ts, `cure` (infection.ts) and sight.ts, worded in
+// `wiki.mushSkill.*`, so a change to those must update the wording; the numbers and the list come from `shared`.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, INNATE_MUSH_SKILLS, isInnateMushSkill, MUSH_SKILL_SLOTS, WIKI_LANGUAGES, wikiUrl } from "@mush2/shared";
+import { skillIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import { gameText, mushSkills, skillLink, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.mushSkill.${key}` as never, { ...values, interpolation: { escapeValue: false } } as never) as string;
+const title = gameText(lang, "skills.mushToggle")!;
+const ids = [...mushSkills].sort((a, b) => skillName(lang, a).localeCompare(skillName(lang, b), lang));
+
+const how = [
+  t("slots", { slots: MUSH_SKILL_SLOTS }),
+  t("any"),
+  ...INNATE_MUSH_SKILLS.map((id) => t("innateNamed", { skill: skillLink(lang, id) })),
+  t("free"),
+  ...(mushSkills.includes("epigenetics") ? [t("reset", { skill: skillLink(lang, "epigenetics"), ap: DEFAULT_CONFIG.resetSkills.cost.ap })] : []),
+  t("cured"),
+];
+const seen = [t("seenOwn"), t("seenRoom"), t("seenCamera", { skill: skillLink(lang, "watchman") }), t("seenHumans")];
+const headings = [
+  { depth: 2, slug: "how", text: t("how") },
+  { depth: 2, slug: "seen", text: t("seen") },
+  { depth: 2, slug: "list", text: title },
+];
+---
+
+<StarlightPage frontmatter={{ title, description: pageDescription(lang, how) }} headings={headings}>
+  <h2 id="how">{t("how")}</h2>
+  <ul>{how.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+
+  <h2 id="seen">{t("seen")}</h2>
+  <ul>{seen.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+
+  <h2 id="list">{title}</h2>
+  <ul class="wiki-list">
+    {
+      ids.map((id) => (
+        <li>
+          <img src={skillIcon(id)} alt="" />
+          <a href={wikiUrl(lang, "skills", id)}>{skillName(lang, id)}</a>
+          {isInnateMushSkill(id) && <span>{t("innateMark")}</span>}
+        </li>
+      ))
+    }
+  </ul>
+
+  <Prose lang={lang} section="skills" id="mush" />
+</StarlightPage>

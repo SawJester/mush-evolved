@@ -8,7 +8,7 @@ import { bustIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
-import { actionName, character, equipmentName, factorText, gameText, itemName, npcLink, percent, roomName, skillName, titleEffect, titleName, traitName } from "../../../game.ts";
+import { actionName, character, equipmentName, factorText, gameText, itemName, npcLink, percent, roomName, skillLink, skillName, titleEffect, titleName, traitName } from "../../../game.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -47,7 +47,7 @@ const hackLines = [
   t("hackPrivate"),
   t("hackSteer", { terminal: equipment(command) }),
   t("hackCant", { mission }),
-  t("bypass", { skill: skillName(lang, "neron_access"), terminal: equipment(bios) }),
+  t("bypass", { skill: skillLink(lang, "neron_access"), terminal: equipment(bios) }),
 ];
 const keyLines = [t("key", { action: actionName(lang, "set_launch_key"), terminal: equipment(command) }), t("keyFree"), t("keyOff"), t("keyStays"), t("keyAll")];
 ---

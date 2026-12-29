@@ -7,9 +7,10 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiItemUrl, wikiUrl } from "@mush2/shared";
 import { statusIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
-import { actionName, diseaseEffects, diseaseFacts, diseaseName, diseasePages, gameText, itemIcon, itemName, percent, skillName } from "../../../game.ts";
+import { actionName, diseaseEffects, diseaseFacts, diseaseName, diseasePages, gameText, itemIcon, itemName, percent, skillLink } from "../../../game.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -41,7 +42,7 @@ const sourceText: Record<string, () => string> = {
   incident: () => t("wiki.source.incident"),
   expedition_event: () => t("wiki.source.expedition_event"),
   expedition_fight: () => t("wiki.source.expedition_fight", { percent: percent(lang, DEFAULT_CONFIG.expedition.combatDiseaseChance) }),
-  bacteriophilia: () => t("wiki.source.bacteriophilia", { action: actionName(lang, "give_disease"), skill: skillName(lang, "bacterial_contact") }),
+  bacteriophilia: () => t("wiki.source.bacteriophilia", { action: actionName(lang, "give_disease"), skill: skillLink(lang, "bacterial_contact"), interpolation: { escapeValue: false } }),
   alien_fruit: () => t("wiki.source.alien_fruit"),
   failed_surgery: () => t("wiki.source.failed_surgery", { action: actionName(lang, "surgery") }),
   spoiled_food: () => t("wiki.source.spoiled_food"),
@@ -99,7 +100,7 @@ const headings = [
         <h2 id="sources">{t("wiki.sources")}</h2>
         <ul>
           {facts.sources.map((source) => (
-            <li>{source === "alien_fruit" ? <a href={wikiUrl(lang, "items", "alien_fruit")}>{sourceText[source]!()}</a> : sourceText[source]!()}</li>
+            <li>{source === "alien_fruit" ? <a href={wikiUrl(lang, "items", "alien_fruit")}>{sourceText[source]!()}</a> : <NpcText text={sourceText[source]!()} lang={lang} />}</li>
           ))}
         </ul>
         {facts.weapons.length > 0 && (

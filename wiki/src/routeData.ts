@@ -2,8 +2,8 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_INCIDENTS, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
-import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, npcName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
+import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_INCIDENTS, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiMushSkillsUrl, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, mushSkills, npcName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
 import { sectionLabel } from "./sections.ts";
 import { sectorName } from "./sectors.ts";
 
@@ -17,8 +17,8 @@ export const onRequest = defineRouteMiddleware((context) => {
   const group = (label: string, section: WikiSection, entries: Entry[]) => ({
     type: "group" as const,
     label,
-    // The diseases section has three groups, so each opens only on one of its own pages.
-    collapsed: section === "diseases" ? !entries.some(({ id }) => path === wikiUrl(lang, section, id)) : !path.includes(`/${section}/`),
+    // The diseases section has three groups and the skills section two, so each of those opens only on one of its own pages.
+    collapsed: section === "diseases" || section === "skills" ? !entries.some(({ id }) => path === wikiUrl(lang, section, id)) : !path.includes(`/${section}/`),
     badge: undefined,
     entries: entries
       .map(({ id, label }) => {
@@ -44,6 +44,11 @@ export const onRequest = defineRouteMiddleware((context) => {
     if (path === overview) g.collapsed = false;
     return g;
   });
+  // The Mush skills (#901), in the skills section too, apart from the human ones.
+  const mush = group(gameText(lang, "skills.mushToggle")!, "skills", mushSkills.map((id) => ({ id, label: skillName(lang, id) })));
+  const mushOverview = wikiMushSkillsUrl(lang);
+  mush.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: mushOverview, isCurrent: path === mushOverview, badge: undefined, attrs: {} });
+  if (path === mushOverview) mush.collapsed = false;
   const npcs = sectionGroup("npcs", WIKI_NPC_IDS.map((id) => ({ id, label: npcName(lang, id) })));
   const npcsOverview = wikiNpcsUrl(lang);
   npcs.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: npcsOverview, isCurrent: path === npcsOverview, badge: undefined, attrs: {} });
@@ -63,6 +68,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     { type: "link", label: gameText(lang, "minimap.title")!, href: map, isCurrent: path === map, badge: undefined, attrs: {} },
     sectionGroup("characters", characters.map((c) => ({ id: c.id, label: c.name }))),
     sectionGroup("skills", skills.map((id) => ({ id, label: skillName(lang, id) }))),
+    mush,
     titles,
     research,
     sectionGroup("mechanics", [{ id: WIKI_ACTION_VISIBILITY_PAGE, label: t("wiki.visibility.title") }]),

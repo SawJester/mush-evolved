@@ -6,7 +6,6 @@
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import {
   DEFAULT_CONFIG,
-  isMushSkill,
   LIQUID_MAP_ITEM,
   WIKI_ACTION_KINDS,
   WIKI_ACTION_VISIBILITY_PAGE,
@@ -25,7 +24,7 @@ import { skillIcon, VISIBILITY_ICONS } from "../../../../../web/src/art/assets.t
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
-import { actionName, equipmentName, gameText, itemIcon, itemName, itemPageTitle, npcLink, percent, skillName, traitName } from "../../../game.ts";
+import { actionName, equipmentName, gameText, itemIcon, itemName, itemPageTitle, npcLink, percent, skillLink, skillName, traitName } from "../../../game.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -37,8 +36,7 @@ const raw = { interpolation: { escapeValue: false } };
 const wiki = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(key as never, { ...values, ...raw } as never) as string;
 const t = (key: string, values: Record<string, unknown> = {}) => wiki(`wiki.visibility.${key}`, values);
 const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
-// Mush skills have no page, so they are named without a link.
-const skill = (id: string) => (isMushSkill(id) ? skillName(lang, id) : npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)));
+const skill = (id: string) => skillLink(lang, id);
 const item = (type: string) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
 const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
 
@@ -95,7 +93,7 @@ const noteValues = {
   map: item(LIQUID_MAP_ITEM),
   torturer: skill("torturer"),
   confident: skill("confident"),
-  ninja: skillName(lang, "ninja"),
+  ninja: skill("ninja"),
   consume: actionName(lang, "consume"),
   move: actionName(lang, "move"),
 };
