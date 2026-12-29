@@ -10457,3 +10457,10 @@ A review found that when the visible range began inside a group of key moments, 
 - **Beyond the sketch:** the "had a starting spore" statement was the only one shown at most once per game, so `Statement.once` went with it.
 - **Needed correction:** the first version of the "doesn't kill" test used Open Air Brain, which kills after any action, so it proved nothing about dirt; it now uses the 90% burn.
 - **State version 132** removes `startingSpores`: this must land in a deploy of its own.
+
+## 2026-12-29: The wiki's Mush skill pages (#901)
+
+- **Built:** a page per Mush skill a player can have, an overview at `/skills/mush/`, a sidebar group, and links wherever a page names one. One list (`WIKI_MUSH_SKILLS`) decides pages, sidebar and links, so disabling a skill removes all three.
+- **Decided by the owner:** the overview also says that a Mush Watchman sees the Mush skills in the room they watch, which the issue's wording left out.
+- **Found while planning:** the item and equipment action tables already linked to Radio Piracy and Saboteur pages that didn't exist. A check of every skill link in the built site now finds none broken; a permanent test is still #681.
+- **Not on the page:** a dead Mush watching a teammate also sees what that teammate sees (#514). The French and Spanish strings are drafts.

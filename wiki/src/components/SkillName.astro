@@ -1,6 +1,6 @@
 ---
-// A skill's name after its icon, linked to its wiki page when it has one (only human skills do).
-import { isSkill, wikiUrl } from "@mush2/shared";
+// A skill's name after its icon, linked to its wiki page when it has one (a disabled Mush skill has none).
+import { hasWikiSkillPage, wikiUrl } from "@mush2/shared";
 import { skillIcon } from "../../../web/src/art/assets.ts";
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 const { id } = Astro.props;
 const { lang } = Astro.locals.starlightRoute;
-const href = isSkill(id) ? wikiUrl(lang, "skills", id) : undefined;
+const href = hasWikiSkillPage(id) ? wikiUrl(lang, "skills", id) : undefined;
 const Tag = href ? "a" : "span";
 ---
 

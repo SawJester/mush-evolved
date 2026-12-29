@@ -718,5 +718,20 @@
   "wiki.sector.leavesLost": "Quien esté perdido en el planeta muere en ambos casos.",
   "wiki.sector.leavesLaunch": "Cuando la nave sale hacia Sol o Edén, todos los ausentes mueren, incluso con ese proyecto.",
   "wiki.sector.all": "Todos los sectores",
-  "wiki.sector.oneArtifact": "artefacto al azar"
+  "wiki.sector.oneArtifact": "artefacto al azar",
+  "wiki.mushSkill.kind": "Es una [[{{href}}|habilidad Mush]]: solo un Mush puede tenerla.",
+  "wiki.mushSkill.innate": "Todos los Mush la tienen sin elegirla, y no ocupa ningún espacio de habilidad Mush.",
+  "wiki.mushSkill.innateNamed": "Todos los Mush tienen {{skill}} sin elegirla, y no ocupa ningún espacio.",
+  "wiki.mushSkill.innateMark": "(todos los Mush la tienen)",
+  "wiki.mushSkill.how": "Cómo las consigue un Mush",
+  "wiki.mushSkill.slots": "Espacios de habilidad Mush para cada Mush: {{slots}}. Son distintos de los de habilidades humanas, que un Mush también puede llenar.",
+  "wiki.mushSkill.any": "Cualquier Mush puede elegir cualquiera de ellas, sea cual sea su personaje.",
+  "wiki.mushSkill.free": "Elegir una es gratis, y dura el resto de la partida salvo en los casos siguientes.",
+  "wiki.mushSkill.reset": "Con {{skill}}, una vez por partida, un Mush puede gastar {{ap}} :ap: para abandonar todas sus demás habilidades Mush y elegir de nuevo.",
+  "wiki.mushSkill.cured": "Un Mush que se cura pierde todas sus habilidades Mush.",
+  "wiki.mushSkill.seen": "Quién puede verlas",
+  "wiki.mushSkill.seenOwn": "Ves tus propias habilidades Mush.",
+  "wiki.mushSkill.seenRoom": "Un Mush vivo ve las de los Mush vivos en la misma sala.",
+  "wiki.mushSkill.seenCamera": "Un Mush vivo con {{skill}} también ve las de los Mush vivos en la sala que observa por una cámara.",
+  "wiki.mushSkill.seenHumans": "Los humanos no las ven."
 }

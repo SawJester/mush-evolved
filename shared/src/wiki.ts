@@ -5,6 +5,7 @@
 
 import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, HYBRID_FRUIT_ITEMS } from "./itemIds.ts";
 import { LOBBY_LANGUAGES, type LobbyLanguage } from "./lobby.ts";
+import { INNATE_MUSH_SKILLS, isSkill, PICKABLE_MUSH_SKILLS, type MushSkillId } from "./skills.ts";
 
 /** Where the wiki is served, on the game's own origin. Matches `base` in `wiki/astro.config.mjs`. */
 export const WIKI_BASE = "/wiki";
@@ -105,6 +106,19 @@ export function wikiEquipmentSlug(type: string): string {
 /** An equipment type's wiki page, e.g. `/wiki/en/equipment/astro_module/`. */
 export function wikiEquipmentUrl(lang: string, type: string): string {
   return wikiUrl(lang, "equipment", wikiEquipmentSlug(type));
+}
+
+/** The Mush skills with a page (#901): every one a player can have in a game, so not the disabled ones. */
+export const WIKI_MUSH_SKILLS: readonly MushSkillId[] = [...PICKABLE_MUSH_SKILLS, ...INNATE_MUSH_SKILLS];
+
+/** Whether a skill, human or Mush, has a page. */
+export function hasWikiSkillPage(id: string): boolean {
+  return isSkill(id) || (WIKI_MUSH_SKILLS as readonly string[]).includes(id);
+}
+
+/** The Mush skills overview page (#901): every Mush skill, and how a Mush gets them. */
+export function wikiMushSkillsUrl(lang: string): string {
+  return wikiUrl(lang, "skills", "mush");
 }
 
 /** A room's page slug (#850): its id lower-cased, like an equipment type's (`SICK_BAY` → `sick_bay`). */
