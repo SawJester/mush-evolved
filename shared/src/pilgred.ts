@@ -5,7 +5,7 @@
 
 import { nextMark } from "./assay.ts";
 import { grantGlory } from "./glory.ts";
-import { makeToken, poolProgress, type PoolProgress, type RelayPool, type RelayToken } from "./relay.ts";
+import { makeToken, poolProgress, type RelayPool, type TokenWorth } from "./relay.ts";
 import { allLaunchKeysIn, hasTitleAccess } from "./titles.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
@@ -35,7 +35,7 @@ export type PilgredStage = { tokens: number; cycle: number; mark: number };
 export type PilgredState = { progress: number; pool: RelayPool; stages: PilgredStage[] };
 
 /** A finished stage's repairs, arranged among themselves alone, and what they added. */
-export type PilgredStageWork = { stage: Readonly<PilgredStage>; tokens: readonly RelayToken[]; percent: number; arranged: PoolProgress };
+export type PilgredStageWork = { stage: Readonly<PilgredStage>; tokens: TokenWorth[]; percent: number };
 
 /**
  * The repair split by stage: each reached stage's work, the repairs made since (`run`, the only ones a new repair pairs
@@ -51,7 +51,7 @@ export function pilgredStages(state: Readonly<Pick<GameState, "pilgred" | "confi
     const arranged = poolProgress({ tokens }, state.config.pilgred.progress, stage.mark - banked);
     from = stage.tokens;
     banked += arranged.progress;
-    return { stage, tokens, percent: arranged.progress, arranged };
+    return { stage, tokens: arranged.tokens, percent: arranged.progress };
   });
   const cap = nextMark(state.config.pilgred.stageMarks, progress) ?? PILGRED_COMPLETE;
   return { done, run: { tokens: pool.tokens.slice(from) }, banked, left: cap - banked };

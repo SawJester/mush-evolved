@@ -382,7 +382,12 @@ describe("assay batches (#721)", () => {
     const view = viewFor(s, "p0").relay.research.STEROIDS!;
     const verified = verifiedValues(p, config, RESEARCH_COMPLETE);
     const pending = poolProgress({ tokens: p.pending }, config, RESEARCH_COMPLETE - verified.verified);
-    expect(view.tokens).toEqual(p.pending.map((t, i) => ({ by: t.by, value: pending.values[i], pending: true, ...(pending.penalties[i]! > 0 && { penalty: pending.penalties[i] }) })));
+    // Two samples in a row by the same player: the second one takes the penalty.
+    expect(pending.tokens.map((t) => t.penalty > 0)).toEqual([false, true]);
+    expect(view.tokens).toEqual([
+      { by: "p0", value: pending.tokens[0]!.value, pending: true },
+      { by: "p0", value: pending.tokens[1]!.value, pending: true, penalty: pending.tokens[1]!.penalty },
+    ]);
     expect(view.batches!.flatMap((b) => b.tokens.map((t) => t.value))).toEqual(verified.values);
     expect(view.waiting).toBe(pending.waiting);
     expect(view.pending).toBe(pending.progress);
