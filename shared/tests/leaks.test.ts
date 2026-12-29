@@ -231,6 +231,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     ],
   };
   s.pilgred.pool.tokens.push({ by: "p3", base: 1, roll: roll("pilgredRoll") });
+  s.pilgred.stages = [{ tokens: 1, cycle: num("pilgredStageCycle", []), mark: 50 }];
   s.shipStats = { rooms_moved: num("shipStats", []) };
   s.humansLeft = { start: num("humansLeftStart", []), moments: [{ kind: "converted", cycle: num("humansLeftCycle", []), mind: str("humansLeftMind", []), character: "chun", input: num("humansLeftInput", []) }] };
   s.keyMoments = [{ kind: "converted", cycle: num("keyMomentCycle", []), knownBy: [str("keyMomentKnownBy", [])], character: "chun", input: num("keyMomentInput", []), at: num("keyMomentAt", []) }];

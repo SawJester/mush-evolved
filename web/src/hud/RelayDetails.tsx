@@ -42,7 +42,8 @@ export function openSessionShare(target: RelayTargetView | undefined): number {
  * bust that opens its details), in the order they were made. A research shows only its pending samples as chips, and
  * each verified batch as one chip that opens its details (#722). The chips stay on one line, which scrolls sideways. A NERON project (#831) shows each ended session as one chip and its open session's tokens
  * as the rest, then whether your session is paused, what the session holds back, and an older game's contributions still
- * waiting for the project's next session. Only the view's own numbers; nothing is computed here.
+ * waiting for the project's next session. PILGRED shows each finished repair stage as one chip, then the current stage's
+ * repairs. Only the view's own numbers; nothing is computed here.
  * `chipsOnly` leaves the two lines out, for a project tile's panel: its tile shows them (`RelayLines`).
  */
 export function RelayDetails({ target, view, chipsOnly = false }: { target: RelayTargetView | undefined; view: PlayerView; chipsOnly?: boolean }) {
@@ -55,16 +56,16 @@ export function RelayDetails({ target, view, chipsOnly = false }: { target: Rela
     const unknown = t(($) => $.relay.unknown);
     return { character, name: character ? names.character(character) : unknown, given: character ? names.characterGiven(character) : unknown };
   };
-  const isProject = target.sessions !== undefined;
+  const kind: BatchKind = target.sessions !== undefined ? "session" : target.pending !== undefined ? "assay" : "stage";
   const sessions = target.sessions ?? [];
   const waitingTokens = target.waitingTokens ?? [];
   const row = (
     <div className="relay-row">
       {target.batches && target.batches.length > 0 && (
-        <ul className="relay-batches" aria-label={isProject ? t(($) => $.relay.endedSessions) : t(($) => $.relay.batches)}>
+        <ul className="relay-batches" aria-label={t(($) => $.relay[BATCH_LISTS[kind]])}>
           {target.batches.map((batch) => (
             <li key={batch.number}>
-              <BatchChip batch={batch} who={who} project={isProject} />
+              <BatchChip batch={batch} who={who} kind={kind} />
             </li>
           ))}
         </ul>
@@ -130,6 +131,11 @@ function TokenList({ label, tokens, who }: { label: string; tokens: readonly Chi
   );
 }
 
+/** What a batch chip stands for: a research's assay, a NERON project's ended session or a finished PILGRED repair stage. */
+type BatchKind = "assay" | "session" | "stage";
+const BATCH_LISTS = { assay: "batches", session: "endedSessions", stage: "stages" } as const;
+const BATCH_ICONS: Record<BatchKind, string> = { assay: TAB_ICONS.research, session: NERON_ICON, stage: TAB_ICONS.pilgred };
+
 type Who = (id: string) => { character: Parameters<typeof bustIcon>[0]; name: string; given: string };
 
 /**
@@ -185,17 +191,18 @@ function TokenChip({ token, who }: { token: ChipToken; who: Who }) {
  * bust over its percent as a badge (info, or warning when any of its samples spoiled), that opens, on tap, click or from the keyboard, its assay's day and
  * cycle, its verified samples (who, value, penalty) and whose samples spoiled (never why). Batch 0, the samples verified
  * before batches existed, has no date and no spoil record. A NERON project's ended session (`project`) is the same chip
- * with NERON's icon: when it was last contributed to, and its contributions.
+ * with NERON's icon: when it was last contributed to, and its contributions. A finished PILGRED stage is too, with
+ * PILGRED's icon: when it was reached, and its repairs.
  */
-function BatchChip({ batch, who, project }: { batch: ResearchBatchView; who: Who; project: boolean }) {
+function BatchChip({ batch, who, kind }: { batch: ResearchBatchView; who: Who; kind: BatchKind }) {
   const { t } = useTranslation();
-  const label = project
-    ? t(($) => $.relay.endedSession, { number: batch.number, percent: batch.percent })
+  const label = kind !== "assay"
+    ? t(($) => (kind === "session" ? $.relay.endedSession : $.relay.stage), { number: batch.number, percent: batch.percent })
     : batch.number === 0 ? t(($) => $.relay.batchEarlier, { percent: batch.percent }) : t(($) => $.relay.batch, { number: batch.number, percent: batch.percent });
   return (
     <Popover.Root>
       <Popover.Trigger className="relay-chip verified" aria-label={label}>
-        <ArtImg src={project ? NERON_ICON : TAB_ICONS.research} fit="center" alt="" />
+        <ArtImg src={BATCH_ICONS[kind]} fit="center" alt="" />
         <span className={batch.spoiled.length > 0 ? "relay-badge warning" : "relay-badge"} aria-hidden="true">
           {t(($) => $.research.percent, { percent: batch.percent })}
         </span>
@@ -207,7 +214,7 @@ function BatchChip({ batch, who, project }: { batch: ResearchBatchView; who: Who
             {batch.at && <p>{t(($) => $.relay.batchAt, { day: batch.at.day, cycle: batch.at.cycle })}</p>}
             {batch.tokens.length > 0 && (
               <>
-                <p className="entry-list-label">{project ? t(($) => $.relay.tokens) : t(($) => $.relay.batchVerified)}</p>
+                <p className="entry-list-label">{kind === "assay" ? t(($) => $.relay.batchVerified) : t(($) => $.relay.tokens)}</p>
                 <ul className="entry-list">
                   {batch.tokens.map((token, i) => {
                     const { character, name } = who(token.by);

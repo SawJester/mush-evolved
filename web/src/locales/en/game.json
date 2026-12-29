@@ -2454,6 +2454,7 @@
     "pilgredRepaired": "You advanced the repair of PILGRED.",
     "pilgredDone": "{{name}} has just finished repairing PILGRED.",
     "pilgredDoneCrew": "PILGRED repairs completed by {{name}}. Long-range access open.",
+    "pilgredStage": "PILGRED repairs have reached {{percent}}%.",
     "scannedPlanets": "{{name}} scanned for planets.",
     "planetFound": "You ran the thermal scan and dug up a planet: {{planet}}!",
     "planetNotFound": "Your scan attempt failed.",
@@ -3167,7 +3168,9 @@
     "waitingToken": "{{name}}: {{percent}}%, waiting, not counted yet",
     "waitingTokenPenalty": "{{name}}: {{percent}}%, waiting, not counted yet, penalty {{penalty}}",
     "endedSessions": "Ended sessions",
-    "endedSession": "Session {{number}} · {{percent}}%"
+    "endedSession": "Session {{number}} · {{percent}}%",
+    "stages": "Finished stages",
+    "stage": "Stage {{number}} · {{percent}}%"
   },
   "astro": {
     "title": "Your planets",

@@ -528,7 +528,7 @@
   "wiki.visibility.note.contactSol": "En cas de réussite, NERON l'annonce à tout l'équipage et nomme la personne qui l'a fait.",
   "wiki.visibility.note.xyloph": "Si elle coupe le lien avec Sol ou termine un projet NERON, NERON l'annonce à tout l'équipage.",
   "wiki.visibility.note.inhibitors": "Quand les inhibiteurs de l'IA sont activés ou désactivés, NERON réagit dans une annonce à tout l'équipage, sans nommer personne.",
-  "wiki.visibility.note.pilgred": "La fin de la réparation est annoncée à la pièce et à tout l'équipage, avec le nom de la personne qui l'a terminée.",
+  "wiki.visibility.note.pilgred": "La fin de la réparation est annoncée à la pièce et à tout l'équipage, avec le nom de la personne qui l'a terminée. Chaque étape précédente est annoncée à tout l'équipage, sans nommer personne.",
   "wiki.visibility.note.research": "La pièce est informée du résultat de chaque analyse et de la fin d'une recherche, sans que personne soit nommé.",
   "wiki.visibility.note.project": "Quand elle termine un projet NERON, NERON l'annonce à tout l'équipage, sans nommer personne.",
   "wiki.visibility.note.ignite": "L'incendie se déclare au prochain changement de cycle. NERON annonce alors un incendie à tout l'équipage, sans nommer la pièce ni personne.",

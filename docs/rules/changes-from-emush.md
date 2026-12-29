@@ -147,6 +147,15 @@ In eMush, lab research adds progress immediately, with no sample spoilage or sab
   - It picks an uncontaminated sample from a contributor with the fewest pending samples on that research.
   - It is offered whenever someone else has a pending sample, and does nothing if all of them are already contaminated.
 
+### 🟠 PILGRED Repair Stages
+
+In eMush, PILGRED can be repaired without a pause, and only its completion is announced. In Mush: Evolved, repairs go in **stages** that end at 50, 75, 90, 99 and 100%:
+
+- **No skipping:** progress stops at the stage's percent. Anything a repair would add beyond it is lost.
+- **Announcement:** NERON tells the whole crew each time a stage is reached, naming nobody.
+- **Lockout:** nobody can repair PILGRED for the rest of that cycle and the whole next one, even with PILGRED points.
+- **Fresh run:** the relay penalty counts only repairs made in the same stage. Repairs can't spoil or be sabotaged.
+
 ### 🟠 NERON Project Relaying
 
 In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, projects are worked on in **sessions**, and contributions **pool among people in the Nexus at the same time**:

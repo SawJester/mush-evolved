@@ -44,6 +44,7 @@ import { PROJECT_IDS } from "./projects.ts";
 import type { GiveAsset, MerchantDeal, ReceiveAsset } from "./merchants.ts";
 import type { FeedEntry, MerchantData, RebelData, Signal, SignalsState } from "./signals.ts";
 import type { ProjectRelay, RelayBatch } from "./projectRelay.ts";
+import { PILGRED_COMPLETE, type PilgredStage, type PilgredState } from "./pilgred.ts";
 import type { AssayBatch, RelayPool, RelayToken, ResearchPool, Sample } from "./relay.ts";
 import type {
   Announcement,
@@ -1260,11 +1261,19 @@ export function normalizeRelay(raw: Partial<Relay>): Relay {
   return stripUndefined<Relay>({ research: mapValues(need(raw, "research", t), normalizeResearchPool), projects: mapValues(need(raw, "projects", t), normalizeProjectRelay) });
 }
 
-type Pilgred = GameCore["pilgred"];
+export function normalizePilgredStage(raw: Partial<PilgredStage>): PilgredStage {
+  const t = "PilgredStage";
+  return stripUndefined<PilgredStage>({ tokens: need(raw, "tokens", t), cycle: need(raw, "cycle", t),
+    // A stage stored before progress stopped at its mark keeps all it was worth.
+    mark: added(raw, "mark", PILGRED_COMPLETE) });
+}
 
-export function normalizePilgred(raw: Partial<Pilgred>): Pilgred {
+export function normalizePilgred(raw: Partial<PilgredState>): PilgredState {
   const t = "Pilgred";
-  return stripUndefined<Pilgred>({ progress: need(raw, "progress", t), pool: normalizeRelayPool(need(raw, "pool", t)) });
+  return stripUndefined<PilgredState>({ progress: need(raw, "progress", t), pool: normalizeRelayPool(need(raw, "pool", t)),
+    // Repair stages (owner, 2026-12-28): an older game has reached none, so its repairs are all in the current one.
+    stages: added(raw, "stages", []).map(normalizePilgredStage),
+  });
 }
 
 // Planets and expeditions.

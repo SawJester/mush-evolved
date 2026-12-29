@@ -6,17 +6,15 @@
 import { canWorkProject, canWorkResearch, cpuPriorityBonus, neronFriendAboard } from "./bios.ts";
 import { equipmentHere } from "./equipment.ts";
 import { dayOf } from "./helpers.ts";
-import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgred.ts";
+import { PILGRED_SKILLS, pilgredStages, pilgredTerminalsHere } from "./pilgred.ts";
 import { offeredProjects, retiredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
 import { contributionGain, poolProgress, repeatPenalized, TOP_ROLL, tokenWith, type RelayPool, type RelayProgressConfig, type RelayToken, type ResearchPool } from "./relay.ts";
 import { planContribution, plannedGain, sessionProject } from "./projectRelay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
-import type { SkillId } from "./skills.ts";
 import type { GameState, PlayerState, ProjectSessionView, RelayTargetView } from "./types.ts";
 
-const EMPTY: RelayPool = { tokens: [] };
 const EMPTY_RESEARCH: ResearchPool = { tokens: [], pending: [], batches: [] };
 
 /** A token's `day` field for the view: the day it was made, or nothing for a token made before that was recorded. */
@@ -57,14 +55,29 @@ function researchView(state: Readonly<GameState>, pool: Readonly<ResearchPool> |
   };
 }
 
-function targetView(state: Readonly<GameState>, pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0, flat = 0): RelayTargetView {
-  const p = pool ?? EMPTY;
-  const { waiting, values } = poolProgress(p, config, complete);
+/**
+ * PILGRED as seen from its terminal: the finished stages as `batches`, each repair at its value in its own stage. The
+ * chips, `waiting` and the gain come from the current stage's repairs alone, since only they pair with a new one.
+ */
+function pilgredView(state: Readonly<GameState>, you: Readonly<PlayerState>): RelayTargetView {
+  const config = state.config.pilgred.progress;
+  const { done, run, left } = pilgredStages(state);
+  const { waiting, values } = poolProgress(run, config, left);
   return {
     waiting,
-    gain: contributionGain(p, config, you, skills, complete, bonus, flat),
-    ...(repeatPenalized(p.tokens, config, tokenWith(0, config, you, skills, bonus, flat)) && { penalized: true as const }),
-    tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })),
+    gain: contributionGain(run, config, you, PILGRED_SKILLS, left),
+    ...(repeatPenalized(run.tokens, config, tokenWith(0, config, you, PILGRED_SKILLS)) && { penalized: true as const }),
+    tokens: run.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })),
+    batches: done.map(({ stage, tokens, percent, arranged }, i) => {
+      const at = dayOf({ cycle: stage.cycle, config: state.config });
+      return {
+        number: i + 1,
+        at: { day: at.day, cycle: at.cycleOfDay },
+        percent,
+        tokens: tokens.map((t, n) => ({ by: t.by, value: arranged.values[n]!, ...(arranged.penalties[n]! > 0 && { penalty: arranged.penalties[n]! }) })),
+        spoiled: [],
+      };
+    }),
   };
 }
 
@@ -160,7 +173,7 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     relay: {
       research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state, state.relay.research[id], researchProgressConfig(research, id), you, 0, researchFlat)])) : {},
       projects: atCore ? Object.fromEntries(offered.map((id) => [id, projectEntry(state, id, you, projectBonus, friendAboard, !onOffer.has(id))])) : {},
-      pilgred: atPilgred ? targetView(state, state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
+      pilgred: atPilgred ? pilgredView(state, you) : null,
     },
     // Your own tokens, wherever you are: your own information.
     yourTokens: { research: counts(state.relay.research), pilgred: count(state.pilgred.pool) },

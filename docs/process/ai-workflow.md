@@ -10562,3 +10562,7 @@ Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hu
 
 - **Asked by the owner:** sort the players on the end screen by glory.
 - **Decided by the assistant:** sorted on the client (`byGlory` in `EndScreen.tsx`), highest first, ties in seat order, on the live end screen, replays and the finished game page. The server still sends seat order, which Stats uses. The early page for the dead is unchanged, since glory is hidden until the end.
+
+## 2026-12-28: PILGRED repair stages
+
+The owner asked for PILGRED to use research's assay system as plain stages (50/75/90/99/100%), each with a NERON announcement and a one-cycle block on repairs. Claude asked four questions first; the owner chose: no spoiling or sabotage, a fresh relay run per stage, a block through the whole next cycle, and an announcement with the percent but no name. Built by storing only where each stage ended (`pilgred.stages`) and deriving everything else, so stored games need no upgrade step. Needed correction: the first tests seeded progress with one huge token, which picked up the pool's highest roll and jumped to 74%; they now seed with 1% tokens. Also corrected by the owner: Claude had kept progress past a mark, as assays do, without asking, and a skilled repair (up to 13%) could jump past both 90 and 99 for one lockout; progress now stops at each mark.

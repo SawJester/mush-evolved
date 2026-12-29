@@ -178,6 +178,8 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "titlePassed",
   "titleVacant",
   "pilgredDoneCrew",
+  // A PILGRED repair stage was reached (owner, 2026-12-28).
+  "pilgredStage",
   "leftOrbit",
   "shipInOrbit",
   "shipMoving",

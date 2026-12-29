@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { actionVisibility } from "../src/actions.ts";
 import { ReturnToSolAction } from "../src/actions/return_to_sol.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { normalizePilgred } from "../src/normalizeState.ts";
 import { PILGRED_COMPLETE } from "../src/pilgred.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, newCycle, viewFor } from "../src/rules.ts";
@@ -35,7 +36,7 @@ function repairBy(s: GameState, id: string): GameState {
 describe("PILGRED repair", () => {
   it("starts broken and is offered only at the PILGRED terminal", () => {
     const s = game();
-    expect(s.pilgred).toEqual({ progress: 0, pool: { tokens: [] } });
+    expect(s.pilgred).toEqual({ progress: 0, pool: { tokens: [] }, stages: [] });
     expect(offered(s, "p0")).toContainEqual(repair);
     const elsewhere = game("REFECTORY");
     expect(offered(elsewhere, "p0").some((a) => a.type === "repair_pilgred")).toBe(false);
@@ -161,6 +162,140 @@ describe("PILGRED repair", () => {
   it("parses from the wire, and rejects a missing terminal", () => {
     expect(parseGameMessage(JSON.stringify({ type: "action", action: repair }))).toEqual({ type: "action", action: repair });
     expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "repair_pilgred" } }))).toBeNull();
+  });
+});
+
+describe("PILGRED repair stages (owner, 2026-12-28)", () => {
+  const announced = (s: GameState) => s.chat.filter((m) => m.system?.key === "pilgredStage").map((m) => m.system!.params);
+  const repairOption = (s: GameState, id: string) => viewFor(s, id).actions.find((o) => o.action.type === "repair_pilgred");
+  /** Raises the current stage to `percent` in repairs worth exactly 1% each, which no roll or penalty changes. */
+  function seedTo(s: GameState, percent: number) {
+    for (; s.pilgred.progress < percent; s.pilgred.progress++) s.pilgred.pool.tokens.push({ by: "seed", base: 1, roll: 0, unpenalized: true });
+  }
+  /** 1% short of the mark, so one more repair by p0 reaches it. */
+  function almost(mark: number, skills: GameState["players"][number]["skills"] = []) {
+    const s = game();
+    s.players[0]!.skills = skills;
+    seedTo(s, mark - 1);
+    return s;
+  }
+
+  it("ends at 50, 75, 90, 99 and 100%, with one whole cycle locked", () => {
+    expect([cfg.stageMarks, cfg.lockCycles]).toEqual([[50, 75, 90, 99, 100], 1]);
+    expect(viewFor(game(), "p0").config.pilgredStageMarks).toEqual(cfg.stageMarks);
+  });
+
+  it("announces each stage once to the whole crew, naming nobody, and 100% only as the completion", () => {
+    let s = almost(cfg.stageMarks[0]!);
+    expect(announced(s)).toEqual([]);
+    for (const [i, mark] of cfg.stageMarks.entries()) {
+      seedTo(s, mark - 1);
+      s = repairBy(s, "p0");
+      expect(s.pilgred.progress).toBe(mark);
+      expect(announced(s)).toEqual(cfg.stageMarks.slice(0, i + 1).filter((m) => m < PILGRED_COMPLETE).map((percent) => ({ percent })));
+      s.cycle += cfg.lockCycles + 1;
+    }
+    expect(s.pilgred.stages).toHaveLength(cfg.stageMarks.length);
+    s = almost(cfg.stageMarks[0]!);
+    s.players[1]!.room = "REFECTORY";
+    s = repairBy(s, "p0");
+    expect(s.chat.at(-1)).toMatchObject({ channel: "announcements", from: null, system: { key: "pilgredStage" } });
+    expect(viewFor(s, "p1").pilgred).toBeNull();
+  });
+
+  it("does nothing below the mark", () => {
+    const s = game();
+    seedTo(s, cfg.stageMarks[0]! - 2);
+    const r = repairBy(s, "p0");
+    expect(r.pilgred.stages).toEqual([]);
+    expect(announced(r)).toEqual([]);
+    expect(applyAction(r, "p1", repair).ok).toBe(true);
+  });
+
+  it("blocks everyone's repairs, PILGRED points included, for the rest of the cycle and the whole next one", () => {
+    let s = repairBy(almost(cfg.stageMarks[0]!), "p0");
+    s.players[1]!.resources.pilgred = 1;
+    for (const wait of [2, 1]) {
+      for (const id of ["p0", "p1"]) {
+        player(s, id).ap = s.config.maxAp;
+        expect(repairOption(s, id)).toMatchObject({ lacks: ["cooldown"], cooldown: wait });
+        const before = JSON.stringify(s);
+        expect(applyAction(s, id, repair)).toMatchObject({ ok: false });
+        expect(JSON.stringify(s)).toBe(before);
+      }
+      s = nextCycle(s);
+    }
+    player(s, "p1").ap = s.config.maxAp;
+    expect(repairOption(s, "p1")!.lacks).toEqual([]);
+    expect(applyAction(s, "p1", repair).ok).toBe(true);
+  });
+
+  it("stops at the next mark however much a repair is worth, so no stage can be skipped", () => {
+    let s = almost(cfg.stageMarks[0]!, ["engineer", "physicist"]);
+    for (const [i, mark] of cfg.stageMarks.entries()) {
+      seedTo(s, mark - 1);
+      expect(gainOf(s, "p0")).toEqual({ min: 1, max: 1 });
+      s = repairBy(s, "p0");
+      expect(s.pilgred.progress).toBe(mark);
+      expect(s.pilgred.stages).toHaveLength(i + 1);
+      expect(viewFor(s, "p0").relay.pilgred!.batches!.reduce((n, x) => n + x.percent, 0)).toBe(mark);
+      if (mark < PILGRED_COMPLETE) expect(applyAction(s, "p1", repair).ok).toBe(false);
+      s.cycle += cfg.lockCycles + 1;
+    }
+    expect(announced(s)).toHaveLength(cfg.stageMarks.length - 1);
+  });
+
+  it("credits a skill only with what it added below the mark", () => {
+    const r = repairBy(almost(50, ["engineer"]), "p0");
+    expect(player(r, "p0").stats.pilgred_progress_added).toBe(1);
+    expect(player(r, "p0").stats.skill_engineer_pilgred_progress ?? 0).toBe(0);
+  });
+
+  it("starts a fresh relay run at each stage, and a later partner no longer changes the finished one", () => {
+    const one = base + cfg.progress.skillBoost;
+    let s = game();
+    s.players[0]!.skills = ["engineer"];
+    s.pilgred.pool.tokens.push({ by: "p0", base: 49, roll: 0 });
+    s.pilgred.progress = 49;
+    expect(viewFor(s, "p0").relay.pilgred!.penalized).toBe(true);
+    s = repairBy(s, "p0");
+    const reached = s.pilgred.progress;
+    expect(s.pilgred.stages).toHaveLength(1);
+    expect(gainOf(s, "p0").min).toBe(one);
+    expect(viewFor(s, "p0").relay.pilgred).not.toHaveProperty("penalized");
+    s.cycle += cfg.lockCycles + 1;
+    s = repairBy(s, "p1");
+    expect(s.pilgred.progress).toBe(reached + base);
+  });
+
+  it("shows finished stages as batches at the terminal, adding up with the current repairs to the progress", () => {
+    let s = repairBy(almost(50), "p0");
+    s.cycle += cfg.lockCycles + 1;
+    s = repairBy(s, "p1");
+    const target = viewFor(s, "p2").relay.pilgred!;
+    expect(target.batches).toMatchObject([{ number: 1, percent: 50, at: { day: 1 }, spoiled: [] }]);
+    expect(target.batches![0]!.tokens.map((t) => t.by)).toEqual([...Array<string>(49).fill("seed"), "p0"]);
+    expect(target.tokens.map((t) => t.by)).toEqual(["p1"]);
+    expect(50 + target.tokens[0]!.value).toBe(s.pilgred.progress);
+    expect(JSON.stringify(target)).not.toContain("roll");
+  });
+
+  it("a stage stored without its mark keeps what it was worth", () => {
+    const s = game();
+    seedTo(s, 54);
+    s.pilgred = normalizePilgred({ ...s.pilgred, stages: [{ tokens: 54, cycle: 1 } as never] });
+    s.cycle = 3;
+    expect(repairBy(s, "p0").pilgred.progress).toBe(55);
+  });
+
+  it("a game stored before stages keeps its progress and works toward the next mark", () => {
+    const s = almost(75);
+    const { stages: _, ...old } = s.pilgred;
+    s.pilgred = normalizePilgred(old);
+    expect(s.pilgred.stages).toEqual([]);
+    const r = repairBy(s, "p0");
+    expect(r.pilgred.progress).toBe(75);
+    expect(announced(r)).toEqual([{ percent: 75 }]);
   });
 });
 

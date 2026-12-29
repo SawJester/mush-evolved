@@ -220,6 +220,8 @@ export interface PublicConfig {
   researchSpoilChance: number;
   /** The percents a research is assayed at (`research.assayMarks`), where its bar is divided. */
   researchAssayMarks: number[];
+  /** The percents PILGRED's repair stages end at (`pilgred.stageMarks`), where its bar is divided. */
+  pilgredStageMarks: number[];
   /**
    * Base AP prices of the actions a bot plans to walk to (server/src/bots/goals/), before modifiers and free skill points:
    * a bot sees a real price only for actions in its own room. Never used to work out legality.
@@ -738,12 +740,12 @@ export interface RelayTargetView {
    * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
    * (docs/plans/archive/research-sabotage.md, #721), each with its relay `penalty` in that arrangement when it has one
    * (#722). Its verified samples are in `batches`. `day` is the day it was made (owner, 2026-12-19), missing on tokens
-   * made before that was recorded.
+   * made before that was recorded. PILGRED's are only the repairs made since its last stage; the earlier ones are in `batches`.
    */
   tokens: { by: PlayerId; value: number; pending?: true; penalty?: number; day?: number }[];
   /** Research only: the striped segment, what the pending samples are worth together if they all pass. */
   pending?: number;
-  /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. */
+  /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. PILGRED: its finished repair stages, nothing spoiled. */
   batches?: ResearchBatchView[];
   /** NERON projects only: the ship's open session if it is on this project (then only it can be worked on), or your own paused one (#830; at most one). `tokens` stays empty. */
   sessions?: ProjectSessionView[];

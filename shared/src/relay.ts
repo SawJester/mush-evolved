@@ -165,12 +165,6 @@ export function repeatPenalized(tokens: readonly Readonly<RelayToken>[], config:
   return sum(arrangeTokens([...tokens, token], config.relayPenalty)) > sum(arrangeTokens(tokens, config.relayPenalty));
 }
 
-/** Adds this player's token to `pool` and returns the target's new progress. */
-export function contribute(state: GameState, pool: RelayPool, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], complete = 100, bonus = 0): number {
-  pool.tokens.push(makeToken(state, config, player, skills, bonus));
-  return poolProgress(pool, config, complete).progress;
-}
-
 function sum(values: readonly number[]): number {
   return values.reduce((a, b) => a + b, 0);
 }

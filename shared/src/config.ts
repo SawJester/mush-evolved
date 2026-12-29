@@ -94,6 +94,7 @@ export function publicConfigView(state: Readonly<GameState>): PublicConfig {
     researchAssayMarks: [...state.config.research.assayMarks],
     researchAp: state.config.research.cost.ap,
     projectAp: state.config.project.cost.ap,
+    pilgredStageMarks: [...state.config.pilgred.stageMarks],
     pilgredAp: state.config.pilgred.cost.ap,
     hullRepairAp: state.config.hullRepair.cost.ap,
     turretAp: state.config.turrets.cost.ap,

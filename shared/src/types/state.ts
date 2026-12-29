@@ -16,8 +16,9 @@ import type { NpcState } from "../npcs.ts";
 import type { TurnSide } from "../navigation.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { ProjectId } from "../projects.ts";
+import type { PilgredState } from "../pilgred.ts";
 import type { ProjectRelay } from "../projectRelay.ts";
-import type { RelayPool, ResearchPool } from "../relay.ts";
+import type { ResearchPool } from "../relay.ts";
 import type { ResearchId } from "../research.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
@@ -259,9 +260,10 @@ export interface GameCore {
   relay: { research: Record<string, ResearchPool>; projects: Record<string, ProjectRelay> };
   /**
    * PILGRED's repair (pilgred.ts): percent done and its relay tokens (relay.ts). Both go only to the living in a room
-   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent.
+   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent. `stages` are the repair stages
+   * reached, sent there as day and cycle.
    */
-  pilgred: { progress: number; pool: RelayPool };
+  pilgred: PilgredState;
   /**
    * The communication center (comms.ts). `linked` goes to everyone; the rest only to the living at a Com center
    * terminal, read-only.

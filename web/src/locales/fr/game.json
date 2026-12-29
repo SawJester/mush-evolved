@@ -2587,6 +2587,7 @@
     "pilgredRepaired": "Vous avez fait progresser la réparation de PILGRED.",
     "pilgredDone": "{{name}} vient de terminer les réparations du PILGRED.",
     "pilgredDoneCrew": "Réparations PILGRED achevées par {{name}}. Accès lointains ouverts.",
+    "pilgredStage": "Les réparations du PILGRED ont atteint {{percent}} %.",
     "scannedPlanets": "{{name}} a scanné à la recherche de planètes.",
     "planetFound": "Vous avez exécuté le scan thermique et déniché une planète : {{planet}} !",
     "planetNotFound": "Votre tentative de scan a échoué.",
@@ -3321,7 +3322,9 @@
     "waitingToken": "{{name}} : {{percent}} %, en attente, pas encore comptée",
     "waitingTokenPenalty": "{{name}} : {{percent}} %, en attente, pas encore comptée, pénalité {{penalty}}",
     "endedSessions": "Sessions terminées",
-    "endedSession": "Session {{number}} · {{percent}} %"
+    "endedSession": "Session {{number}} · {{percent}} %",
+    "stages": "Étapes terminées",
+    "stage": "Étape {{number}} · {{percent}} %"
   },
   "astro": {
     "title": "Vos planètes",

@@ -3,14 +3,15 @@ import { createGame, DEFAULT_CONFIG, isNeronMessage, MUSH_CHANNEL, NERON_MESSAGE
 import { makeSeats, must, player } from "./support.ts";
 
 describe("NERON announcements (#176)", () => {
-  it("lists all 51 NERON keys (1 for NERON's Depression since 2026-12-25, 13 ship-wide events since #579, 2 inhibitor transitions since #555, 2 quarantines since #616, 2 pirate ship events since 2026-12-06) and excludes plain info keys", () => {
-    expect(NERON_MESSAGE_KEYS.size).toBe(51);
+  it("lists all 52 NERON keys (1 for PILGRED's repair stages since 2026-12-28, 1 for NERON's Depression since 2026-12-25, 13 ship-wide events since #579, 2 inhibitor transitions since #555, 2 quarantines since #616, 2 pirate ship events since 2026-12-06) and excludes plain info keys", () => {
+    expect(NERON_MESSAGE_KEYS.size).toBe(52);
     for (const key of [
       "diedHuman",
       "diedMush",
       "titlePassed",
       "titleVacant",
       "pilgredDoneCrew",
+      "pilgredStage",
       "neronProjectCompleted",
       "leftOrbit",
       "shipInOrbit",
