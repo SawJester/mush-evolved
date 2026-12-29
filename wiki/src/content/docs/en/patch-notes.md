@@ -3,6 +3,22 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.28.2
+
+### Gameplay
+
+- PILGRED repairs now stop at 50, 75, 90, 99 and 100%: NERON announces each stage, and repairs are blocked through the next cycle.
+- Your own iTrackie now also works while it is on the floor of the room you are in.
+- Chun now carries the spores she receives without ever turning Mush, and passes one to another human each time they Do the thing or Spend time together.
+
+### UI/UX
+
+- The end screen lists players by glory, highest first.
+
+### Site
+
+- The wiki now has a page for each incident with who it affects and what follows if nobody responds.
+
 ## 2026.12.28
 
 ### Gameplay
