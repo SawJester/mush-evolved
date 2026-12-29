@@ -29,6 +29,20 @@ export const SLOW_ALLOWED: Record<string, { file?: number; test?: number; why: s
   "tools/tests/shipLayout/shipLayout.test.ts": { test: 1_600, why: "regenerates ship-art.json to check it is up to date" },
 };
 
+/**
+ * Slow files `npm run verify` leaves out: long simulations and an end-to-end smoke test that ordinary changes rarely
+ * break. CI's `npm test` runs them on every push, and `npm run verify -- --full` runs them here. Times are from
+ * 2026-12-28. Don't add a file that checks hidden information or a rule nothing else in `verify` covers.
+ */
+export const DEFERRED_TO_CI: Record<string, string> = {
+  "shared/tests/replayActivity.bigGame.test.ts": "12s: stepActivity over a 16-seat game of 2,000 inputs",
+  "shared/tests/replayActivity.preselection.test.ts": "5s: stepActivity over a pre-selection game of 1,500 inputs",
+  "shared/tests/replayHistory.test.ts": "6s: rebuilds the full view at every step of a random game",
+  "shared/tests/replayChunks.test.ts": "4s: chunks and rebuilds a whole random game's history",
+  "server/tests/accountStore.d1.test.ts": "15s: starts wrangler's local D1; accountStore.test.ts covers the behavior on node:sqlite",
+  "server/tests/goals.legality.test.ts": "7s: long GoalBot runs; goals.test.ts covers the goals",
+};
+
 /** The parts of Vitest's JSON reporter output verify tools read. */
 export interface VitestReport {
   testResults: {

@@ -2,7 +2,7 @@
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
-import type { SkillId } from "./skills.ts";
+import type { MushSkillId, SkillId } from "./skills.ts";
 
 /** Per-mind gameplay statistic ids (`PlayerState.stats`), by group, in display order. */
 export const STAT_GROUPS = {
@@ -387,6 +387,33 @@ export const SKILL_STAT_IDS = [
   "skill_medic_surgeries_gained",
   "skill_engineer_repairs_gained",
   "skill_gunman_critical_hits_gained",
+  // #765: Mush skills
+  "skill_pyromane_fires_caused",
+  "skill_tough_damage_blocked",
+  "skill_fertile_free_extractions",
+  "skill_ninja_anonymous_actions",
+  "skill_ninja_anonymous_aggressive_actions",
+  "skill_sapper_sabotages_gained",
+  "skill_water_resistant_ap_saved",
+  "skill_water_resistant_hp_saved",
+  "skill_doorman_ap_spent",
+  "skill_fungus_cook_spiked_eaten",
+  "skill_fungus_cook_contaminations",
+  "skill_fungus_cook_conversions",
+  "skill_radio_piracy_spoofs_sent",
+  "skill_radio_piracy_players_hacked",
+  "skill_nightmare_extra_damage",
+  "skill_disheartening_contact_morale_removed",
+  "skill_phagocytosis_hp_gained",
+  "skill_phagocytosis_ap_gained",
+  "skill_mycellium_spirit_ring_uses",
+  "skill_massggedon_ap_drained",
+  "skill_massggedon_players_soiled",
+  "skill_nerondepress_uses",
+  "skill_defacer_lines_hidden",
+  "skill_defacer_covert_hidden",
+  "skill_defacer_secret_hidden",
+  "skill_defacer_aggressive_hidden",
 ] as const;
 
 export type SkillStatId = (typeof SKILL_STAT_IDS)[number];
@@ -489,7 +516,38 @@ export const SKILL_STATS = {
   torturer: ["interrogations", "skill_torturer_actions_revealed"],
   unconcerned: ["skill_unconcerned_successes_gained"],
   wrestler: ["skill_wrestler_damage_extra", "crew_thrown_out"],
-} as const satisfies Partial<Record<SkillId, readonly StatId[]>>;
+  // Mush skills (#765)
+  bacterial_contact: ["diseases_given"],
+  defacer: [
+    "delogs_performed",
+    "skill_defacer_lines_hidden",
+    "skill_defacer_covert_hidden",
+    "skill_defacer_secret_hidden",
+    "skill_defacer_aggressive_hidden",
+  ],
+  disheartening_contact: ["demoralizes_used", "skill_disheartening_contact_morale_removed"],
+  doorman: ["doors_sabotaged", "skill_doorman_ap_spent"],
+  epigenetics: ["skills_reset"],
+  fertile: ["skill_fertile_free_extractions"],
+  fungus_cook: [
+    "items_spiked",
+    "skill_fungus_cook_spiked_eaten",
+    "skill_fungus_cook_contaminations",
+    "skill_fungus_cook_conversions",
+  ],
+  massggedon: ["mass_moulderings", "skill_massggedon_ap_drained", "skill_massggedon_players_soiled"],
+  mycellium_spirit: ["fairy_rings_grown", "skill_mycellium_spirit_ring_uses"],
+  nerondepress: ["skill_nerondepress_uses"],
+  nightmare: ["nightmares_given", "skill_nightmare_extra_damage"],
+  ninja: ["skill_ninja_anonymous_actions", "skill_ninja_anonymous_aggressive_actions"],
+  phagocytosis: ["spores_consumed", "skill_phagocytosis_hp_gained", "skill_phagocytosis_ap_gained"],
+  pyromane: ["skill_pyromane_fires_caused"],
+  radio_piracy: ["radio_piracy_uses", "skill_radio_piracy_spoofs_sent", "skill_radio_piracy_players_hacked"],
+  sapper: ["skill_sapper_sabotages_gained", "research_spoiled_others"],
+  tough: ["skill_tough_damage_blocked"],
+  trapper: ["rooms_trapped", "traps_triggered_by_victim"],
+  water_resistant: ["showers_taken", "skill_water_resistant_ap_saved", "skill_water_resistant_hp_saved"],
+} as const satisfies Partial<Record<SkillId | MushSkillId, readonly StatId[]>>;
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
 export const MULTI_PLAYER_STAT_IDS = ["sectors_explored", "expeditions_joined", "stts_had"] as const satisfies readonly GeneralStatId[];

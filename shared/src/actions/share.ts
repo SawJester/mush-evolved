@@ -1,13 +1,13 @@
 import { Action, peopleHere, type ActionVisibility, isString } from "./action.ts";
 import { bondedBothWays, flirtedBothWays } from "./bond.ts";
 import { logPrivate } from "../log.ts";
-import { contaminate } from "../infection.ts";
+import { contaminate, passCarriedSpore } from "../infection.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { spreadByTouch } from "../diseases.ts";
 import { dayOf } from "../helpers.ts";
 import { rollFloat } from "../rng.ts";
-import { addStatus } from "../statuses.ts";
+import { addStatus, hasImmunityTrait } from "../statuses.ts";
 import { recordShipStat, recordStat } from "../stats.ts";
 import { spendSpores } from "../mushLedger.ts";
 
@@ -57,7 +57,8 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
     const [human, mush] = player.role === "human" ? [player, other] : [other, player];
     // STT contaminates like DTT (owner, 2026-12-16). It takes one of the Mush's spores; with none, the action still
     // happens but nothing is contaminated (owner, 2026-12-24).
-    const contaminating = player.role !== other.role && mush.spores >= 1;
+    // Someone with the Immunity trait never receives a spore this way, only gives them (owner, 2026-12-28).
+    const contaminating = player.role !== other.role && mush.spores >= 1 && !hasImmunityTrait(human);
     if (this.type === "stt") {
       recordStat(state, player, "stts_had");
       recordStat(state, other, "stts_had");
@@ -81,6 +82,10 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
     if (contaminating && contaminate(state, human, 1, [mush.mind])) {
       spendSpores(state, mush, 1);
       recordStat(state, mush, "spores_placed");
+    }
+    if (player.role === "human" && other.role === "human") {
+      const carrier = hasImmunityTrait(player) ? player : other;
+      passCarriedSpore(state, carrier, carrier === player ? other : player);
     }
     // Owner, 2026-11-21: on DTT, each living non-pregnant partner rolls independently for pregnancy (everyone eligible).
     if (this.type === "dtt") {

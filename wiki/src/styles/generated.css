@@ -195,6 +195,16 @@
 .wiki-actions th {
   vertical-align: middle;
 }
+/* An outcomes table: prose beside each name, so the names sit at the top of their rows. */
+.wiki-outcomes td,
+.wiki-outcomes th[scope="row"] {
+  vertical-align: top;
+}
+.wiki-outcomes th[scope="row"] {
+  text-align: start;
+  overflow-wrap: anywhere;
+  min-width: 6.5rem;
+}
 .wiki-skill-link {
   display: inline-flex;
   gap: 0.25rem;
@@ -328,7 +338,17 @@
   opacity: 1;
 }
 
-/* A room's picture (#902): one screen pixel per art pixel, smaller when the page is narrower. */
+/* A room's picture (#902), at a whole number of screen pixels per art pixel as in the game: `artPixels.ts` sets its
+   width. One that doesn't fit even at one pixel scrolls in its box. Without scripts it shrinks to the page. */
+.wiki-room-scroll {
+  overflow-x: auto;
+}
+/* Into the page's side padding, so the widest room fits on a desktop. */
+@media (min-width: 72rem) {
+  .wiki-room-scroll {
+    margin-inline: -1.5rem;
+  }
+}
 .wiki-room-picture {
   max-width: 100%;
   height: auto;

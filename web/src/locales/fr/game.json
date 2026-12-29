@@ -234,6 +234,12 @@
     "overheadNames": {
       "label": "Afficher les noms au-dessus des personnages"
     },
+    "logPopups": {
+      "label": "Lignes du journal dans la vue de la salle",
+      "off": "Désactivées",
+      "watched": "Parties observées uniquement",
+      "always": "Parties jouées et observées"
+    },
     "damageFlash": {
       "label": "Flash de dégâts"
     },
@@ -750,7 +756,7 @@
     "summon": "Appelle dans cette pièce tous ceux qui sont en attente dans votre plan : chacun s'y rend aussitôt, en payant le coût de déplacement habituel."
   },
   "itemDescriptions": {
-    "super_talky": "L'iTrackie est ce qui se fait de mieux en matière de gadget numérique : canal général, canaux privés et partages avec l'équipage. Il ne fonctionne que pour son propriétaire.",
+    "super_talky": "L'iTrackie est ce qui se fait de mieux en matière de gadget numérique : canal général, canaux privés et partages avec l'équipage. Il ne fonctionne que pour son propriétaire, s'il le porte ou se trouve dans la même pièce.",
     "wrench": "La meilleure amie du technicien. Tant que vous la portez, vos réparations, démontages, renforts, colmatages de coque et rénovations réussissent plus souvent.",
     "extinguisher": "Le meilleur ami de la personne prisonnière des flammes. Éteint l'incendie de la pièce, sans être consommé.",
     "knife": "Une arme, certes un peu datée, mais qui a toujours ses amateurs. S'utilise au corps à corps et peut vous salir.",
@@ -1146,7 +1152,6 @@
     "lacksNotInNexus": "Une session ne peut être démarrée que dans le Nexus.",
     "lacksBroken": "En panne : une réparation est nécessaire.",
     "lacksGermaphobe": "Germaphobe : vous ne pouvez pas caresser Schrödinger.",
-    "lacksImmune": "Immunité : le suceur de spore ne vous sert à rien.",
     "lacksFullBelly": "Vous avez le ventre plein : vous ne pouvez pas manger pour le moment.",
     "lacksDrugTaken": "Vous avez déjà pris un médicament ce cycle : un par cycle.",
     "lacksNotYourSong": "Cette chanson ne vous fait pas vibrer.",
@@ -1563,7 +1568,7 @@
     "unreadTabMention_one": "{{name}}, {{count}} non lu, contient une mention",
     "unreadTabMention_other": "{{name}}, {{count}} non lus, contient une mention",
     "unreadTabMention_many": "{{name}}, {{count}} non lus, contient une mention",
-    "needITrackieRead": "Il vous faut votre iTrackie dans votre inventaire pour lire ceci.",
+    "needITrackieRead": "Il vous faut votre iTrackie dans votre inventaire ou votre pièce pour lire ceci.",
     "noMessages": "Aucun message pour l'instant.",
     "markRead": "Tout lu",
     "markReadIn": "Tout marquer comme lu dans {{name}}",
@@ -1682,7 +1687,7 @@
       "messagePlaceholder": "Écrire dans {{name}}…",
       "startingFrom": "Nouveau fil à partir de ce message :",
       "cancel": "Annuler",
-      "needITrackie": "Il vous faut votre iTrackie dans votre inventaire pour lire les fils.",
+      "needITrackie": "Il vous faut votre iTrackie dans votre inventaire ou votre pièce pour lire les fils.",
       "firstLabel": "Premier message",
       "firstPlaceholder": "Premier message (facultatif)…"
     },
@@ -1885,7 +1890,7 @@
     "unclaimed": "Inoccupé",
     "desc": {
       "dirty": "Certaines actions sont restreintes.\nPrendre une douche l'enlève.",
-      "immunity": "Trait : les tentatives de vous infecter ne font jamais rien.",
+      "immunity": "Trait : vous ne pouvez jamais devenir Mush. Les spores que vous recevez restent sur vous, sans limite. Le faire et Passer du temps ensemble avec un humain lui en transmettent un.",
       "pacifist": "Trait : toute action agressive dans votre salle coûte {{ap}} :ap: de plus, les vôtres comprises.",
       "hyperactive": "Trait : vous gagnez {{mp}} :mp: de plus à chaque changement de cycle, et ne gagnez pas de :ap: supplémentaire en vous allongeant.",
       "antisocial": "Trait : vous perdez {{morale}} :morale: à chaque changement de cycle passé dans une pièce avec quelqu'un d'autre.\nVous ne pouvez pas vous lier.",
@@ -1993,7 +1998,7 @@
     },
     "descOther": {
       "dirty": "Cette personne a certaines actions restreintes.\nElle peut redevenir propre en prenant une douche.",
-      "immunity": "Trait : les tentatives d'infecter cette personne ne font jamais rien.",
+      "immunity": "Trait : cette personne ne peut jamais devenir Mush. Les spores qu'elle reçoit restent sur elle, sans limite. Le faire et Passer du temps ensemble avec un humain lui en transmettent un.",
       "pacifist": "Trait : toute action agressive dans la salle de cette personne coûte {{ap}} :ap: de plus, les siennes comprises.",
       "hyperactive": "Trait : cette personne gagne {{mp}} :mp: de plus à chaque changement de cycle, et ne gagne pas de :ap: supplémentaire en s'allongeant.",
       "antisocial": "Trait : cette personne perd {{morale}} :morale: à chaque changement de cycle passé dans une pièce avec quelqu'un d'autre.\nElle ne peut pas se lier.",
@@ -2543,6 +2548,7 @@
     "becamePregnant": "Vous attendez un heureux évènement !",
     "partnerBecamePregnant": "{{name}} attend un heureux évènement !",
     "sporeExtracted": "{{name}} s'extirpe un spore. C'est vraiment répugnant. Et l'odeur...",
+    "sporeExtractedClean": "{{name}} s'extirpe un spore.",
     "mushTrapSpore": "Profitant de la confusion de l'attaque dans le champ de cristalite, {{name}} a récupéré un spore.",
     "ignited": "Tiens... ça va se réchauffer par ici... {{name}} a aspergé un mur de microspores...",
     "sabotaged": "Étrange, {{name}} s'affaire sur l'équipement « {{equipment}} », qui émet une petite fumée...",
@@ -2580,6 +2586,7 @@
     "pilgredRepaired": "Vous avez fait progresser la réparation de PILGRED.",
     "pilgredDone": "{{name}} vient de terminer les réparations du PILGRED.",
     "pilgredDoneCrew": "Réparations PILGRED achevées par {{name}}. Accès lointains ouverts.",
+    "pilgredStage": "Les réparations du PILGRED ont atteint {{percent}} %.",
     "scannedPlanets": "{{name}} a scanné à la recherche de planètes.",
     "planetFound": "Vous avez exécuté le scan thermique et déniché une planète : {{planet}} !",
     "planetNotFound": "Votre tentative de scan a échoué.",
@@ -3314,7 +3321,9 @@
     "waitingToken": "{{name}} : {{percent}} %, en attente, pas encore comptée",
     "waitingTokenPenalty": "{{name}} : {{percent}} %, en attente, pas encore comptée, pénalité {{penalty}}",
     "endedSessions": "Sessions terminées",
-    "endedSession": "Session {{number}} · {{percent}} %"
+    "endedSession": "Session {{number}} · {{percent}} %",
+    "stages": "Étapes terminées",
+    "stage": "Étape {{number}} · {{percent}} %"
   },
   "astro": {
     "title": "Vos planètes",

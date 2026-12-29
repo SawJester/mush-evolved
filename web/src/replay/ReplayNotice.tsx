@@ -1,64 +1,69 @@
 // What the replay page shows while a replay loads or when it can't be shown (#369), and the badge on a frame recorded
-// by another build. The page (#370) places them; they read only `useReplay`'s status.
+// by another build. They read only `useReplay`'s status.
 
+import type { FinishedGame } from "@mush2/shared";
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { INFO_ICON } from "../art/assets.ts";
 import { GameCard } from "../games/GamesPage.tsx";
+import { SystemPanel } from "../SystemPanel.tsx";
 import type { Replay } from "./useReplay.ts";
 import "./replay.css";
 
-/** The notice for `replay.status`, or nothing once it is ready (apart from a pending `429` retry). */
-export function ReplayNotice({ replay }: { replay: Pick<Replay, "status" | "rateLimited" | "summary" | "retry"> }) {
+/**
+ * The page while there is no replay to show, in the system panel, with the way back to `home` once loading has failed.
+ * `ready` still counts as loading: the index is in, the first chunk isn't.
+ */
+export function ReplayNotice({ replay, home }: { replay: Pick<Replay, "status" | "rateLimited" | "summary" | "retry">; home: "/" | "/games" }) {
   const { t } = useTranslation();
   const { status, rateLimited, summary, retry } = replay;
-  if (rateLimited)
+  if (rateLimited || status === "loading" || status === "preparing" || status === "ready")
     return (
-      <p className="replay-notice loading" role="status">
-        {t(($) => $.replay.rateLimited)}
-      </p>
+      <SystemPanel>
+        <p className="loading" role="status">
+          {t(($) => (rateLimited ? $.replay.rateLimited : status === "preparing" ? $.replay.preparing : $.replay.loading))}
+        </p>
+      </SystemPanel>
     );
-  switch (status) {
-    case "ready":
-      return null;
-    case "loading":
-    case "preparing":
-      return (
-        <p className="replay-notice loading" role="status">
-          {t(($) => (status === "loading" ? $.replay.loading : $.replay.preparing))}
-        </p>
-      );
-    case "notReady":
-    case "failed":
-      return (
-        <p className="replay-notice" role="alert">
-          {t(($) => (status === "notReady" ? $.replay.notReady : $.replay.failed))}{" "}
-          <button type="button" onClick={retry}>
-            {t(($) => $.replay.retry)}
-          </button>
-        </p>
-      );
-    case "notFound":
-      return (
-        <p className="replay-notice" role="alert">
-          {t(($) => $.replay.notFound)}
-        </p>
-      );
-    case "tooOld":
-      return (
-        <div className="replay-too-old">
-          <p className="replay-notice" role="alert">
-            {t(($) => $.replay.tooOld)}
-          </p>
-          {summary && (
-            <ol className="games-list">
-              <GameCard game={summary} />
-            </ol>
-          )}
-        </div>
-      );
-  }
+  return (
+    <SystemPanel>
+      <p role="alert">{t(($) => $.replay[status])}</p>
+      {(status === "notReady" || status === "failed") && (
+        <button type="button" onClick={retry}>
+          {t(($) => $.replay.retry)}
+        </button>
+      )}
+      {status === "tooOld" && summary && <SummaryPopover game={summary} />}
+      <p>
+        <Link to={home}>{t(($) => (home === "/" ? $.replay.backLobby : $.replay.back))}</Link>
+      </p>
+    </SystemPanel>
+  );
 }
+
+/** How a game whose replay is too old ended: a button opening its card in a popover, in the middle of the window like the panel. */
+function SummaryPopover({ game }: { game: FinishedGame }) {
+  const { t } = useTranslation();
+  return (
+    <Popover.Root>
+      <Popover.Trigger>{t(($) => $.gameOver.results)}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="replay-summary-positioner" anchor={windowMiddle} positionMethod="fixed" sideOffset={({ positioner }) => -positioner.height / 2} collisionAvoidance={{ side: "none", align: "none" }}>
+          <Popover.Popup className="replay-summary" aria-label={t(($) => $.gameOver.results)}>
+            <ol className="games-list">
+              <GameCard game={game} />
+            </ol>
+            <Popover.Close>{t(($) => $.terminal.close)}</Popover.Close>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/** A point in the middle of the window, for the popover to sit on. */
+const windowMiddle = { getBoundingClientRect: () => new DOMRect(document.documentElement.clientWidth / 2, window.innerHeight / 2, 0, 0) };
 
 /** An info icon saying "Recorded on an older version": the frame on screen was recorded by another build, so it may be shown wrong. */
 export function OlderBuildBadge() {

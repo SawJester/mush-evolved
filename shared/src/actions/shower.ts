@@ -1,4 +1,4 @@
-import { Action, type ActionVisibility, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { changeMP, gainMorale } from "../adjustStats.ts";
 import { damage, heal } from "../death.ts";
 import { EQUIPMENT_TYPES } from "../equipment.ts";
@@ -6,10 +6,10 @@ import { removeContamination } from "../infection.ts";
 import { itemsIn, isWorking } from "../items.ts";
 import { SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { logPrivate } from "../log.ts";
-import { oneShowerADay, showered } from "../modifiers.ts";
+import { hpLoss, oneShowerADay, showered } from "../modifiers.ts";
 import { projectActive } from "../projects.ts";
 import { rollFloat } from "../rng.ts";
-import { hasSkill } from "../skills.ts";
+import { hasSkill, withoutSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -43,10 +43,15 @@ export class ShowerAction extends Action<ShowerActionData> {
     return state.config.shower.injuryChance;
   }
 
-  override apply(state: GameState, player: PlayerState, target: ShowerActionData): void {
+  override apply(state: GameState, player: PlayerState, target: ShowerActionData, cost: ActionCost = this.cost(state, player, target)): void {
     removeStatus(player, "dirty");
     player.showeredToday = true;
     recordStat(state, player, "showers_taken");
+    if (hasSkill(player, "water_resistant")) {
+      const withoutCost = this.cost(state, withoutSkill(player, "water_resistant"), target).ap;
+      recordStat(state, player, "skill_water_resistant_ap_saved", withoutCost - cost.ap);
+      recordStat(state, player, "skill_water_resistant_hp_saved", hpLoss(state, player, state.config.shower.effect.mushDamage));
+    }
     const burns = player.role === "mush" && !hasSkill(player, "water_resistant");
     logPrivate(state, player.id, burns ? "showeredMush" : "showered");
     showered(state, player);

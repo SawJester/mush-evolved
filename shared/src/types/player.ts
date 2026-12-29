@@ -117,6 +117,16 @@ export interface FloorSpot {
   y: number;
 }
 
+/** What an unknown death (`PlayerState.deathUnknown`) keeps from the crew until it is known (owner, 2026-12-06 and 2026-12-28, #466). */
+export interface DeathHolds {
+  /** Titles the crew still sees them hold, while `GameState.titles` has nobody (titles.ts `shownHolder`). */
+  titles?: TitleId[];
+  /** They died lost on the planet the ship still orbits: the crew still sees them in `PlayerView.lost`. */
+  lost?: true;
+  /** The patrol ship lost on a planet with them, which NERON hasn't announced yet. */
+  ship?: RoomId;
+}
+
 export interface PlayerState extends Seat {
   /**
    * The seat (the player: account, seat token, bot) playing this body, by the id of the body it started in. Equal to
@@ -279,6 +289,8 @@ export interface PlayerState extends Seat {
    * hacker's death. Moves with the mind. Never sent, not even to its owner: the view carries `radioHack` instead.
    */
   radioHack?: RadioHack;
+  /** Owners whose iTrackies this mind has hacked (#765), for Radio Piracy's stats. Moves with the mind; never sent. */
+  radioHackedOwners?: PlayerId[];
   /**
    * The room this Watchman watches through a camera (watching.ts, #713): `from` is the room they watch from, and `seen`
    * how many log lines of `room` they have seen arrive. May be out of date within an input: read it with `watchedRoom`.
@@ -292,6 +304,8 @@ export interface PlayerState extends Seat {
    * alive (sight.ts). Absent on the living, on a known death, and on every death from before the field. Never sent.
    */
   deathUnknown?: true;
+  /** What the crew still believes because this death is unknown (#466); gone with `deathUnknown`. Never sent as such. */
+  deathHolds?: DeathHolds;
   /** Glory sealed because of this Mush's unknown death, released by `unsealDeathGlory` (glory.ts). Never sent. */
   pendingDeathGlory?: PendingDeathGlory[];
   /** True once this hacker has placed a Radio Piracy hack today; cleared at day start; moves with the mind. Sent to the owner only. */
@@ -343,6 +357,8 @@ export interface PlayerState extends Seat {
   statuses: string[];
   /** Remaining cycles on every timed status effect (buffs, coma, timed injuries, diseases, curses). Decremented each cycle change and removed at 0 (#732). Never sent raw; `viewFor` projects fixed-duration counts into `statusCounts`. */
   statusCycles: Partial<Record<StatusId, number>>;
+  /** Mind (`PlayerState.mind`) that last cursed this body with `bad_luck_curse` (#765), for Nightmarish's stats. Stays with the body; cleared when the curse is removed; never sent. */
+  badLuckBy?: PlayerId;
   /**
    * Stacks of each stacking status, which shows while above 0 (statuses.ts `stacksOf`, `addStack`): `cold_blooded`
    * (modifiers/skills/cold_blood.ts), `independent` (modifiers/skills/unconcerned.ts), `terrible_visions`

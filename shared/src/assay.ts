@@ -8,7 +8,7 @@
 // is the sum of the batches. So it never falls, and a run of one player's samples never carries across a batch.
 // Samples verified before batches existed are batch 0. Pure; rolls come from the seeded RNG.
 
-import { poolProgress, type AssayBatch, type RelayProgressConfig, type RelayToken, type ResearchPool, type Sample } from "./relay.ts";
+import { poolProgress, type AssayBatch, type RelayProgressConfig, type ResearchPool, type Sample, type TokenWorth } from "./relay.ts";
 import { rollFloat, rollInt } from "./rng.ts";
 import type { GameState, PlayerId } from "./types.ts";
 
@@ -24,7 +24,7 @@ export function batchIndices(pool: Readonly<ResearchPool>): Map<number, number[]
   return batches;
 }
 
-/** One verified batch (#722): its samples' indices into `pool.tokens` with their values and relay penalties in the batch. */
+/** One verified batch (#722): its samples with their indices into `pool.tokens` and their worth in the batch. */
 export type ResearchBatch = {
   /** 0 for the samples verified before batches existed (no record), else n for `pool.batches[n - 1]`. */
   number: number;
@@ -32,7 +32,7 @@ export type ResearchBatch = {
   record?: Readonly<AssayBatch>;
   /** What it adds to the research, capped so the batches never add up past `complete`. */
   percent: number;
-  samples: { index: number; value: number; penalty: number }[];
+  samples: (TokenWorth<Sample> & { index: number })[];
 };
 
 /**
@@ -45,11 +45,11 @@ export function researchBatches(pool: Readonly<ResearchPool>, config: Readonly<R
   let total = 0;
   return numbers.map((number) => {
     const indices = groups.get(number) ?? [];
-    const tokens: RelayToken[] = indices.map((i) => pool.tokens[i]!);
+    const tokens = indices.map((i) => pool.tokens[i]!);
     const arranged = poolProgress({ tokens }, config, complete);
     const percent = Math.min(arranged.progress, complete - total);
     total += percent;
-    const samples = indices.map((index, n) => ({ index, value: arranged.values[n]!, penalty: arranged.penalties[n]! }));
+    const samples = arranged.tokens.map((worth, n) => ({ ...worth, index: indices[n]! }));
     return { number, ...(number > 0 && { record: pool.batches[number - 1]! }), percent, samples };
   });
 }

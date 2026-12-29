@@ -281,6 +281,7 @@ describe("GameRoom post-game commentary and upvotes (#630)", () => {
     const [mush, victim] = [game.players[0]!, game.players[1]!];
     mush.mushSkills.push("transfert");
     mush.room = victim.room = "LABORATORY";
+    victim.modifiers = []; // Chun's Immunity stops a Transfer
     game.contamination[victim.id] = 1;
     game.players[2]!.alive = false;
     game.players[3]!.alive = false;

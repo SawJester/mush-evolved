@@ -8,10 +8,11 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, setCheat } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { clone, must, offered, player, testConfig } from "./support.ts";
+import { clone, must, noCharacterModifiers, offered, player, testConfig } from "./support.ts";
 import { makeSeats } from "./support.ts";
 
-const base = testConfig();
+// No character traits: seat p1 is Chun, whom Transfer can't take.
+const base = noCharacterModifiers(testConfig());
 const transfer = (target: string): Action => ({ type: "body_transfer", target });
 
 /**
@@ -51,6 +52,14 @@ describe("Transfer (Mush skill)", () => {
     expect(applyAction(s, "p0", transfer("p1")).ok).toBe(true);
   });
 
+  it("is not offered on someone with the Immunity trait, however many spores they carry (owner, 2026-12-28)", () => {
+    const s = ship();
+    player(s, "p1").modifiers.push("immunity");
+    s.contamination.p1 = 5;
+    expect(offered(s, "p0").some((a) => a.type === "body_transfer")).toBe(false);
+    expect(applyAction(s, "p0", transfer("p1"))).toMatchObject({ ok: false });
+  });
+
   it("moves the mind and everything Mush; the body keeps the rest", () => {
     const s = ship();
     const [mush, human] = [player(s, "p0"), player(s, "p1")];
@@ -60,7 +69,8 @@ describe("Transfer (Mush skill)", () => {
     s.items.push({ id: "wrench-1", type: "wrench", at: { kind: "player", id: "p1" } });
     human.ap = 7;
     human.hp = 9;
-    human.satiety = 3;
+    Object.assign(human, { satiety: 3, satietyZeroSince: null });
+    Object.assign(player(s, "p0"), { satiety: 0, satietyZeroSince: -5 });
     human.skills = ["medic"];
     const r = swapped(s);
     const [oldBody, newBody] = [player(r, "p0"), player(r, "p1")];
@@ -75,8 +85,8 @@ describe("Transfer (Mush skill)", () => {
     // The body kept its own.
     expect([newBody.ap, newBody.hp, newBody.satiety, newBody.skills, newBody.satietyZeroSince]).toEqual([7, 9, 3, ["medic"], null]);
     expect(r.items.find((i) => i.id === "wrench-1")?.at).toEqual({ kind: "player", id: "p1" });
-    // The old Mush body is now a human at satiety 0, counting toward hunger from now.
-    expect([oldBody.satiety, oldBody.satietyZeroSince]).toEqual([0, r.cycle]);
+    // The old Mush body is now a human and keeps its empty-stomach count.
+    expect([oldBody.satiety, oldBody.satietyZeroSince]).toEqual([0, -5]);
   });
 
   it("can be used again at once from the new body with the unlimitedAbilities cheat", () => {

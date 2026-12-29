@@ -41,8 +41,11 @@ export class ConsumeSporeAction extends Action<ConsumeSporeActionData> {
   override apply(state: GameState, player: PlayerState): void {
     spendSpores(state, player, 1);
     recordStat(state, player, "spores_consumed");
+    const hpBefore = player.hp;
     heal(state, player, state.config.consumeSpore.effect.hp);
-    changeAP(state, player, state.config.consumeSpore.effect.ap);
+    recordStat(state, player, "skill_phagocytosis_hp_gained", player.hp - hpBefore);
+    const apGained = changeAP(state, player, state.config.consumeSpore.effect.ap);
+    recordStat(state, player, "skill_phagocytosis_ap_gained", apGained);
     logSecret(state, player.id, "consumed", { name: player.character });
   }
 }

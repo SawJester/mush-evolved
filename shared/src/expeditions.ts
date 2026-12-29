@@ -638,6 +638,8 @@ function endExpedition(state: GameState, away: Readonly<ActiveExpedition>): void
  */
 function abandonLost(state: GameState): void {
   for (const p of lostPlayers(state)) killPlayer(state, p, "abandoned");
+  // Everyone knows the lost die now, so nobody shows as lost any more, known death or not (owner, 2026-12-28, #466).
+  for (const p of state.players) delete p.deathHolds?.lost;
   state.items = state.items.filter((i) => !(i.at.kind === "room" && isLostPlace(i.at.id)));
 }
 

@@ -190,6 +190,7 @@ export function removeDisease(state: GameState, player: PlayerState, name: Statu
     }
     player.modifiers.splice(player.modifiers.indexOf(name), 1);
     delete state.diseaseBy[player.id]?.[name];
+    if (name === "bad_luck_curse") delete player.badLuckBy;
     delete player.statusCycles[name];
     if (player.calmedDisorders) {
       delete player.calmedDisorders[name];

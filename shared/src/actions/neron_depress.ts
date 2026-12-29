@@ -3,6 +3,7 @@ import { biosFreezeCooldown } from "../bios.ts";
 import { neronAnnounce } from "../chat.ts";
 import { logCovert } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type NeronDepressActionData = { type: "neron_depress" };
@@ -45,6 +46,7 @@ export class NeronDepressAction extends Action<NeronDepressActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.biosFrozenOn = state.cycle;
+    recordStat(state, player, "skill_nerondepress_uses");
     logCovert(state, player.id, "neronDepressed", { name: player.character });
     neronAnnounce(state, "neronIntrusion");
   }

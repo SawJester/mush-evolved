@@ -11,7 +11,7 @@ import { damage } from "../../death.ts";
 import { addDisease } from "../../diseases.ts";
 import { contaminate } from "../../infection.ts";
 import { logPublic } from "../../log.ts";
-import { combatDamage } from "../../modifiers.ts";
+import { absorbHit } from "../../modifiers.ts";
 import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
 import { rollFloat } from "../../rng.ts";
 import type { DeepReadonly, GameState, VerminStats } from "../../types.ts";
@@ -52,7 +52,7 @@ class BiteAction extends HostileAction<BiteHostileData> {
     const cfg = verminStats(state, self).bite;
     const victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
     const harmless = self.mush === true && victim.role === "mush";
-    const dealt = harmless ? 0 : combatDamage(state, victim, cfg.damage, "hit");
+    const dealt = harmless ? 0 : absorbHit(state, victim, cfg.damage, false);
     // A Mush's 0 is the plain line, so the line doesn't tell who is Mush.
     logPublic(state, self.room, !harmless && dealt === 0 ? "hostileBiteArmor" : "hostileBit", { ...hostileWho(self), target: victim.character });
     damage(state, victim, dealt, "assassinated");

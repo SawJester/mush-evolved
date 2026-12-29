@@ -87,7 +87,7 @@ describe("roomModel: things", () => {
     ] as unknown as PlayerView["roomItems"];
     const view = mine({ roomItems });
     const { room } = model(view);
-    expect(room.corpses).toEqual([{ id: "body", character: view.players.find((p) => p.id === "p2")!.character, cell: { x: 1, y: 2 } }]);
+    expect(room.corpses).toEqual([{ id: "body", character: view.players.find((p) => p.id === "p2")!.character, of: "p2", cell: { x: 1, y: 2 } }]);
     expect(room.drones).toEqual([{ id: "drone" }]);
   });
 

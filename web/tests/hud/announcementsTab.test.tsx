@@ -69,6 +69,10 @@ describe("announceSourceOf (#581)", () => {
     expect(announceSourceOf(both, { ...trackie, owner: "p1" })).toBeNull();
     expect(announceSourceOf(both, mega)).toBe("megaphone");
 
+    // The iTrackie on your room's floor works too; the Megaphone there doesn't (below).
+    expect(announceSourceOf({ ...both, inventory: [], roomItems: [trackie, mega] }, trackie)).toBe("itrackie");
+    expect(announceSourceOf({ ...both, inventory: [], roomItems: [trackie, mega] }, mega)).toBeNull();
+
     // Mush carrying a Megaphone with no iTrackie.
     const state = giveItems(sampleState({ role: "mush" }), [MEGAPHONE_ITEM]);
     state.items = state.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));

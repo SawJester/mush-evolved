@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createChannel } from "../src/chat.ts";
 import { killPlayer } from "../src/death.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { carriesITrackie } from "../src/items.ts";
+import { hasITrackie } from "../src/items.ts";
 import { upgrade } from "../src/normalizeState.ts";
 import { PATROL_SHIPS } from "../src/patrol.ts";
 import { renameItem } from "../src/rename.ts";
@@ -81,7 +81,7 @@ describe("the iTrackie is a public item named after its owner", () => {
     expect(viewFor(taken, "p2").chatChannels).toEqual(viewFor(s, "p2").chatChannels);
     expect(viewFor(taken, "p2").readChannels).toEqual(viewFor(s, "p2").readChannels);
     expect(viewFor(taken, "p2").readChannels).not.toContain(secret);
-    expect(carriesITrackie(taken, player(taken, "p2"))).toBe(false);
+    expect(hasITrackie(taken, player(taken, "p2"))).toBe(false);
     expect(viewFor(taken, "p2").players).toEqual(viewFor(s, "p2").players);
     expect(viewFor(taken, "p0").chatChannels).not.toContain("global");
   });

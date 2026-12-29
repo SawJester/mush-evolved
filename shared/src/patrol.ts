@@ -51,6 +51,13 @@ export const isLostPlace = (room: RoomId): boolean => room.startsWith(LOST_PREFI
 const LOST_PREFIX = "LOST:";
 
 /**
+ * Who a viewer takes for lost on the planet, in seat order: the living there, and whoever died there without the viewer
+ * knowing (`knowsDeath`), until the ship leaves (owner, 2026-12-28, #466).
+ */
+export const lostSeen = (state: Readonly<Pick<GameState, "players">>, knowsDeath: (p: Readonly<PlayerState>) => boolean): PlayerState[] =>
+  state.players.filter((p) => (p.alive ? isLostPlace(p.room) : p.deathHolds?.lost === true && !knowsDeath(p)));
+
+/**
  * Where a Mush who ejected from a flying patrol ship or the Pasiphae is (owner, 2026-12-18, #390): out in space in their
  * suit, in a place of their own (`SPACE:<playerId>`), off the map, with no doors or equipment, like a lost place. Not in
  * `config.rooms`. There is no way back aboard, and a jump kills everyone there (`abandonSpace` in hunters.ts).
@@ -122,7 +129,7 @@ export const shipsInFlight = (state: Readonly<GameState>): PatrolShip[] =>
 /**
  * Whether `ship` may collect scrap at all: the Pasiphae always, a patrol ship only once the Pasiphae is destroyed (owner,
  * 2026-11-11). Its pilot sees the debris count only then. The Pasiphae's destruction is public (announced, or shown in its bay),
- * except that a pilot in flight can infer a loss on a planet with death announcements off (see the leak-check, 2026-11-11).
+ * except that a pilot in flight can infer a loss on a planet while its pilot's death is unknown (accepted leak; owner, 2026-12-28, #466).
  */
 export const canScavenge = (state: Readonly<GameState>, ship: Readonly<PatrolShip>): boolean =>
   ship.kind === "pasiphae" || PATROL_SHIPS.every((s) => s.kind !== "pasiphae" || state.patrolShips[s.id]!.destroyed);

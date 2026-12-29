@@ -1,9 +1,9 @@
-import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, COOLDOWN, isString } from "./action.ts";
 import { neronAnnounce } from "../chat.ts";
 import { recordPublicMoment } from "../moments.ts";
 import { logPrivate, logPublic } from "../log.ts";
-import { contribute, poolProgress, tokenBase } from "../relay.ts";
-import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere } from "../pilgred.ts";
+import { poolProgress, tokenBase } from "../relay.ts";
+import { addPilgredRepair, endPilgredStage, isPilgredRepaired, PILGRED_SKILLS, pilgredGlory, pilgredLockLeft, pilgredStages, pilgredTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 import { hasSkill, withoutSkill } from "../skills.ts";
@@ -16,7 +16,8 @@ export type RepairPilgredActionData = { type: "repair_pilgred"; equipment: strin
  * Take part in repairing PILGRED at its terminal in the engine room (owner, 2026-10-21): 2 AP (free with a PILGRED point,
  * which is spent), 25% chance to get dirty, open to anyone alive, Mush and the dirty included. The gain follows the
  * original's slow formula (pilgred.ts). Repairs are private (owner, 2026-10-21): only the repairer gets a log line, and
- * roommates see no busy bar. Completion is public: a room line plus a crew-wide system message.
+ * roommates see no busy bar. Completion is public: a room line plus a crew-wide system message. Each stage reached before it
+ * (owner, 2026-12-28) is announced by NERON, naming nobody, and blocks every repair through the whole next cycle.
  */
 export class RepairPilgredAction extends Action<RepairPilgredActionData> {
   override terminal = true;
@@ -49,19 +50,25 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     if (rubellaBlocks(player)) return "cant_repair";
     if (!pilgredTerminalsHere(state, player).some((terminal) => terminal.id === target.equipment)) return "cant_repair_pilgred";
     if (isPilgredRepaired(state)) return "pilgred_repaired";
+    if (pilgredLockLeft(state) > 0) return COOLDOWN;
     return null;
+  }
+
+  override cooldownLeft(state: Readonly<GameState>): number {
+    return pilgredLockLeft(state);
   }
 
   override apply(state: GameState, player: PlayerState, _target: RepairPilgredActionData, cost?: ActionCost): void {
     if (cost) recordStat(state, player, "pilgred_ap_contributed", cost.ap);
-    // PILGRED is never boosted by BIOS CPU priority (bonus = 0).
     const before = state.pilgred.progress;
-    state.pilgred.progress = contribute(state, state.pilgred.pool, state.config.pilgred.progress, player, PILGRED_SKILLS, PILGRED_COMPLETE, 0);
+    addPilgredRepair(state, player);
     if (state.pilgred.progress > before) recordStat(state, player, "pilgred_progress_added", state.pilgred.progress - before);
-    recordPilgredSkillStats(state, player);
+    recordPilgredSkillStats(state, player, before);
     pilgredGlory(state, before);
+    const mark = endPilgredStage(state, before);
     if (!isPilgredRepaired(state)) {
       logPrivate(state, player.id, "pilgredRepaired");
+      if (mark !== null) neronAnnounce(state, "pilgredStage", { percent: mark });
       return;
     }
     recordStat(state, player, "pilgred_repaired");
@@ -78,18 +85,18 @@ const PILGRED_SKILL_STATS: Readonly<Record<(typeof PILGRED_SKILLS)[number], Skil
 };
 
 /**
- * What the token just added took from each of `player`'s PILGRED skills (#761): the pool's progress less what it would
- * be with that token, same roll, made without the skill.
+ * What the token just added took from each of `player`'s PILGRED skills (#761): the stage's progress less what it would
+ * be with that token, same roll, made without the skill, from progress `before`.
  */
-function recordPilgredSkillStats(state: GameState, player: PlayerState): void {
-  const { pool } = state.pilgred;
+function recordPilgredSkillStats(state: GameState, player: PlayerState, before: number): void {
+  const { run, left } = pilgredStages(state, before);
   const config = state.config.pilgred.progress;
-  const last = pool.tokens.at(-1)!;
-  const withSkills = poolProgress(pool, config, PILGRED_COMPLETE).progress;
+  const last = run.tokens.at(-1)!;
+  const withSkills = poolProgress(run, config, left).progress;
   for (const skill of PILGRED_SKILLS) {
     if (!hasSkill(player, skill)) continue;
     const base = tokenBase(config, withoutSkill(player, skill), PILGRED_SKILLS, 0);
-    const without = poolProgress({ tokens: [...pool.tokens.slice(0, -1), { ...last, base }] }, config, PILGRED_COMPLETE).progress;
+    const without = poolProgress({ tokens: [...run.tokens.slice(0, -1), { ...last, base }] }, config, left).progress;
     recordStat(state, player, PILGRED_SKILL_STATS[skill], withSkills - without);
   }
 }

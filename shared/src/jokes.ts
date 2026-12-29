@@ -5,7 +5,9 @@
 
 import { gainMorale, updateMaxValues } from "./adjustStats.ts";
 import { logPrivate } from "./log.ts";
+import { bodyOf } from "./mind.ts";
 import { roll } from "./rng.ts";
+import { recordStat } from "./stats.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
 
 /** Longest joke, in characters and lines: the same as a chat message (moderation enforces it). */
@@ -17,6 +19,8 @@ export interface Joke {
   /** `d<day>.<n>`: unique for the whole game, so a queued retell from yesterday never names a joke told today. */
   id: string;
   text: string;
+  /** The mind (`PlayerState.mind`) of the Optimist who first told it, credited for every retell through a Transfer. */
+  tellerMind: PlayerId;
   /** Everyone who has heard it, the Optimist who told it included. Nobody hears the same joke twice. */
   heard: PlayerId[];
   /** Who may still retell it: each listener once, until the day ends. */
@@ -44,9 +48,10 @@ export function newJokeId(state: Readonly<GameState>): string {
  * `listener` hears `joke` from `teller` (owner, 2026-11-28): the text reaches them as a private log line; their active
  * disorders are all calmed for `tellJoke.disorderPauseCycles` (2-4, one roll for all), then they gain
  * `tellJoke.morale` (1-3) morale, after the calm so it counts against the raised cap (as Comfort does). They may then
- * retell it once. Returns the morale they actually gained. Mutates a state the caller already cloned.
+ * retell it once. The morale they actually gained is credited to the joke's first teller, whoever told it this time.
+ * Mutates a state the caller already cloned.
  */
-export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listener: PlayerState, joke: Joke): number {
+export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listener: PlayerState, joke: Joke): void {
   joke.heard.push(listener.id);
   joke.retellers.push(listener.id);
   logPrivate(state, listener.id, "heardJoke", { name: teller.character, text: joke.text });
@@ -61,5 +66,11 @@ export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listen
     }
     updateMaxValues(state, listener);
   }
-  return gainMorale(state, listener, roll(state, [morale.min, morale.max]));
+  recordJokeStat(state, joke, "skill_optimistic_morale_generated", gainMorale(state, listener, roll(state, [morale.min, morale.max])));
+}
+
+/** Records a stat for whoever first told `joke`, in the body they play now, dead or alive. */
+export function recordJokeStat(state: GameState, joke: Readonly<Joke>, stat: "jokes_retold" | "skill_optimistic_morale_generated", n = 1): void {
+  const teller = state.players.find((p) => p.id === bodyOf(state, joke.tellerMind));
+  if (teller) recordStat(state, teller, stat, n);
 }

@@ -41,6 +41,8 @@ export interface Occupant {
 export interface Corpse {
   id: ItemId;
   character: CharacterId | undefined;
+  /** Whose body it is. */
+  of?: string;
   /** Its cell here, from the view (#800); none in a game from before it had one. */
   cell?: { x: number; y: number };
 }

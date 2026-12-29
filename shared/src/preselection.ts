@@ -250,9 +250,7 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
   for (const p of drawMush(state, eligible, Math.max(0, wanted - already), doubled)) {
     p.role = "mush";
     p.alpha = true;
-    // Hunger is human-only; the empty-stomach count restarts from now, for the satiety card.
-    p.satiety = 0;
-    p.satietyZeroSince = state.cycle;
+    // Satiety and the empty-stomach count carry on as they were (owner, 2026-12-28).
     updateMaxValues(state, p); // the folds now skip their diseases (#267)
     p.convertedNotice = true; // the pop-up with their goal (web hud/ConvertedDialog.tsx)
     logPrivate(state, p.id, "chosenMush");

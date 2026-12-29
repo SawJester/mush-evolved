@@ -12,6 +12,7 @@ import Prose from "../../../components/Prose.astro";
 import SectorEvents from "../../../components/SectorEvents.astro";
 import { factorText } from "../../../game.ts";
 import { expedition, sectorDescription, sectorName, sectorWords } from "../../../sectors.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => WIKI_SECTORS.map((tag) => ({ params: { lang, id: tag.toLowerCase() } })));
@@ -40,7 +41,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: sectorName(lang, tag) }} headings={headings}>
+<StarlightPage frontmatter={{ title: sectorName(lang, tag), description: pageDescription(lang, [sectorDescription(lang, tag), ...compared]) }} headings={headings}>
   <div class="wiki-card">
     <img class="wiki-skill-icon" src={planetTagIcon(tag)} alt="" />
     <p>{sectorDescription(lang, tag)}</p>

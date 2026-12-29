@@ -235,13 +235,14 @@ export function hasSkill(player: Readonly<SkillHolder>, skill: string): boolean 
 }
 
 /**
- * A shallow copy of `player` without `skill` (from `skills` or `bookSkill`), for measuring what a single skill added or
- * saved (#760). Mush skills (`mushSkills`, innate ones) are kept, so a skill held only that way measures as 0.
+ * A shallow copy of `player` without `skill` (from `skills`, `bookSkill`, or `mushSkills`), for measuring what a single
+ * skill added or saved (#760, #765). Innate Mush skills are kept, so a skill held only that way measures as 0.
  */
 export function withoutSkill(player: Readonly<PlayerState>, skill: string): PlayerState {
   return {
     ...player,
     skills: player.skills.filter((s) => s !== skill),
+    mushSkills: player.mushSkills.filter((s) => s !== skill),
     ...(player.bookSkill === skill ? { bookSkill: undefined } : {}),
   };
 }

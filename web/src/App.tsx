@@ -7,6 +7,7 @@ import { LOBBY_LANGUAGES, type MatchmakerServerMessage } from "@mush2/shared";
 import { loadTicket, matchmakerSocket, saveTicket, type SeatTicket } from "./net.ts";
 import { leaveBackEntry } from "./hud/backButton.ts";
 import { loadGameScreen, prefetchGameScreen } from "./preload.ts";
+import { ConnectingPanel } from "./SystemPanel.tsx";
 
 // Loaded only for /play (or prefetched from the lobby: on hover, and with the rest of the game on the character step,
 // preload.ts) so `/` doesn't pull in the game UI.
@@ -17,7 +18,6 @@ const GameScreen = lazy(loadGameScreen);
 // `/play` without a ticket (a pasted address, a new tab, or after leaving) asks the matchmaker to resume the account's
 // ship (#320) and goes aboard if it is on one; otherwise it replaces itself with `/`.
 export function App() {
-  const { t } = useTranslation();
   const [ticket, setTicket] = useState<SeatTicket | null>(loadTicket);
   const navigate = useNavigate();
   // Stable callbacks: they are effect dependencies that own sockets.
@@ -61,7 +61,7 @@ export function App() {
         element={
           ticket ? (
             <>
-              <Suspense fallback={<main className="connecting loading">{t(($) => $.common.connecting)}</main>}>
+              <Suspense fallback={<ConnectingPanel />}>
                 <GameScreen ticket={ticket} onLeave={leave} waking={waking} />
               </Suspense>
               {intro && <WakeUp kind={intro} onDone={woke} />}
@@ -81,7 +81,7 @@ export function App() {
  * refusal (signed out, not aboard, banned, a warning to acknowledge) goes to the lobby, which shows why.
  */
 function ResumeOrLobby({ onResumed }: { onResumed: (ticket: SeatTicket) => void }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [refused, setRefused] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the UI language is read once to pick a matchmaker; changing it must not resend.
   useEffect(() => {
@@ -95,5 +95,5 @@ function ResumeOrLobby({ onResumed }: { onResumed: (ticket: SeatTicket) => void 
     });
     return () => socket.close();
   }, [onResumed]);
-  return refused ? <Navigate to="/" replace /> : <main className="connecting loading">{t(($) => $.common.connecting)}</main>;
+  return refused ? <Navigate to="/" replace /> : <ConnectingPanel />;
 }

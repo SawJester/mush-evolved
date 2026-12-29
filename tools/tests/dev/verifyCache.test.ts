@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { VitestReport } from "../../src/dev/slowTests.ts";
+import { DEFERRED_TO_CI, type VitestReport } from "../../src/dev/slowTests.ts";
 import {
   CACHE_VERSION,
   classifyFile,
@@ -71,6 +71,13 @@ describe("verifyCache: classifyFile", () => {
     expect(classifyFile("server/tests/goals.test.ts")).toEqual({ kind: "test", workspace: "server" });
     expect(classifyFile("tools/tests/dev/slowTests.test.ts")).toEqual({ kind: "test", workspace: "tools" });
     expect(classifyFile("tools/tests/browser/smoke.test.ts")).toEqual({ kind: "ignored" });
+  });
+
+  it("ignores the slow files left to CI, each of which exists", () => {
+    for (const path of Object.keys(DEFERRED_TO_CI)) {
+      expect(classifyFile(path), path).toEqual({ kind: "ignored" });
+      expect(existsSync(resolve(REPO_ROOT, path)), path).toBe(true);
+    }
   });
 
   it("treats non-test helpers, source files, configs, and derived assets as source", () => {

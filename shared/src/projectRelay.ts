@@ -84,14 +84,17 @@ export function plannedGain(plan: Readonly<ContributionPlan>, config: Readonly<R
  * Adds up to `gain`; near 100%, the waiting tokens, made first, are credited first.
  */
 export function gainShares(plan: Readonly<ContributionPlan>, config: Readonly<RelayProgressConfig>, token: Readonly<RelayToken>, gain: number): Map<PlayerId, number> {
-  const { values } = poolProgress({ tokens: [...plan.batch.tokens, ...plan.absorbed, token] }, config, Number.POSITIVE_INFINITY);
+  const session = { tokens: [...plan.batch.tokens, ...plan.absorbed, token] };
+  const { tokens } = poolProgress(session, config, Number.POSITIVE_INFINITY);
+  const firstAbsorbed = plan.batch.tokens.length;
+  const absorbed = tokens.slice(firstAbsorbed, firstAbsorbed + plan.absorbed.length);
   const shares = new Map<PlayerId, number>();
   let left = gain;
   const credit = (by: PlayerId, n: number) => {
     shares.set(by, (shares.get(by) ?? 0) + n);
     left -= n;
   };
-  for (const [i, t] of plan.absorbed.entries()) credit(t.by, Math.min(left, values[plan.batch.tokens.length + i]!));
+  for (const worth of absorbed) credit(worth.token.by, Math.min(left, worth.value));
   credit(token.by, left);
   return shares;
 }

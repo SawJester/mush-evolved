@@ -111,16 +111,23 @@ export function arrangeTokens(tokens: readonly Readonly<RelayToken>[], relayPena
   return penalties;
 }
 
+/** What one token is worth in its pool's best ordering. */
+export type TokenWorth<T extends RelayToken = RelayToken> = {
+  token: Readonly<T>;
+  /** What it adds, after its roll and relay penalty. */
+  value: number;
+  /** Its relay penalty (`arrangeTokens`), 0 when it has none. */
+  penalty: number;
+};
+
 /** What a pool adds up to, capped at `complete`. */
-export type PoolProgress = {
+export type PoolProgress<T extends RelayToken = RelayToken> = {
   /** The best ordering's total. */
   progress: number;
   /** How much more the pool would be worth with every penalty waived: held back only for lack of other contributors. */
   waiting: number;
-  /** Each token's value in the best ordering, by index into `pool.tokens`. */
-  values: number[];
-  /** Each token's relay penalty in the best ordering (`arrangeTokens`), by index into `pool.tokens`. */
-  penalties: number[];
+  /** The pool's tokens, in the pool's order, each with its worth. */
+  tokens: TokenWorth<T>[];
 };
 
 /**
@@ -128,12 +135,17 @@ export type PoolProgress = {
  * values before the roll, highest first (ties by token order). Owner, 2026-10-31: a token keeping its own roll could make
  * progress fall when one player's tokens have different bases; this pairing never does (tests/relay.test.ts).
  */
-export function poolProgress(pool: Readonly<RelayPool>, config: Readonly<RelayProgressConfig>, complete = 100): PoolProgress {
+export function poolProgress<T extends RelayToken>(
+  pool: { readonly tokens: readonly T[] },
+  config: Readonly<RelayProgressConfig>,
+  complete = 100,
+): PoolProgress<T> {
   const penalties = arrangeTokens(pool.tokens, config.relayPenalty);
   const values = withRolls(pool.tokens, pool.tokens.map((t, i) => Math.max(0, t.base - penalties[i]!)));
   const progress = Math.min(complete, sum(values));
   const full = Math.min(complete, sum(withRolls(pool.tokens, pool.tokens.map((t) => t.base))));
-  return { progress, waiting: Math.max(0, full - progress), values, penalties };
+  const tokens = pool.tokens.map((token, i) => ({ token, value: values[i]!, penalty: penalties[i]! }));
+  return { progress, waiting: Math.max(0, full - progress), tokens };
 }
 
 /** Rolls each of `gs` (by token index) with the pool's rolls, the highest roll to the highest value, then adds each token's `flat`. */
@@ -163,12 +175,6 @@ export function contributionGain(pool: Readonly<RelayPool>, config: Readonly<Rel
 /** Whether adding `token` beside `tokens` costs its maker a relay penalty: the best ordering then holds more penalty than before. */
 export function repeatPenalized(tokens: readonly Readonly<RelayToken>[], config: Readonly<RelayProgressConfig>, token: Readonly<RelayToken>): boolean {
   return sum(arrangeTokens([...tokens, token], config.relayPenalty)) > sum(arrangeTokens(tokens, config.relayPenalty));
-}
-
-/** Adds this player's token to `pool` and returns the target's new progress. */
-export function contribute(state: GameState, pool: RelayPool, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], complete = 100, bonus = 0): number {
-  pool.tokens.push(makeToken(state, config, player, skills, bonus));
-  return poolProgress(pool, config, complete).progress;
 }
 
 function sum(values: readonly number[]): number {

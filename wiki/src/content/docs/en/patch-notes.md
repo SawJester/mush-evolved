@@ -3,6 +3,51 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.28.2
+
+### Gameplay
+
+- PILGRED repairs now stop at 50, 75, 90, 99 and 100%: NERON announces each stage, and repairs are blocked through the next cycle.
+- Your own iTrackie now also works while it is on the floor of the room you are in.
+- Chun now carries the spores she receives without ever turning Mush, and passes one to another human each time they Do the thing or Spend time together.
+
+### UI/UX
+
+- The end screen lists players by glory, highest first.
+
+### Site
+
+- The wiki now has a page for each incident with who it affects and what follows if nobody responds.
+
+## 2026.12.28
+
+### Gameplay
+
+- The Comms Officer can schedule a minigame for the next day, Hangman or Ship naming, which the crew plays from an iTrackie for glory.
+- Converting the last living human now ends the game at once, with the same ending as all humans dying.
+- iTrackies are now public items named after their owner that anyone can take, they drop when their carrier dies and only work for their owner, and Radio Piracy now hacks the iTrackie itself, including one on the floor or in your inventory.
+- Robotics Experts can fit support drones with a Pilot upgrade, which lets a drone take off in a patrol ship, shoot hunters and land by itself.
+- A death NERON doesn't announce is now hidden from living humans, who see the player as alive, and its crew-wide morale and sanity losses wait until announcements are turned back on; trades are always announced.
+- You can now report a body in your room or inventory when its death hasn't been announced, which makes NERON announce it to the whole crew.
+- Nobody starts contaminated any more; instead the starting Mush share up to 2 Clean extraction stacks that each let them extract a spore without getting dirty.
+- Becoming Mush, being cured by the serum and Transfer no longer reset hunger: each body keeps its satiety and its countdown to Hungry.
+
+### UI/UX
+
+- The end screen now shows a graph of how many humans were left, and each point opens the replay at that moment.
+- The replay's timeline now marks the whole game's key moments, and the Previous and Next moment buttons go between them.
+- The Mush's spore card now shows how many spores the Mush can still extract today, out of the day's limit.
+- In the room view, the selected thing now has a still gold outline instead of a pulsing glow, and people behind walls no longer show a blue outline.
+- Death markers on the replay timeline now show the cause of death.
+- New room log lines, except routine cycle and daily gains and losses, can pop up in the room view over who or what caused them, in replays by default.
+- Added 26 skill stats to the post-game Stats tab showing what each Mush skill did.
+
+### Site
+
+- The wiki has new pages on the ship's titles and on what the Commander can do.
+- The wiki has a new Action visibility page that lists who can see every action, and private actions are now marked with the same icon as private lines in the room log.
+- The wiki has a page for each research, and an overview of how research works and how the Mush can sabotage it.
+
 ## 2026.12.26
 
 ### Gameplay

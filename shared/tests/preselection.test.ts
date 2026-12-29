@@ -109,10 +109,20 @@ describe("Mush selection", () => {
     expect(s.preselection).toBe(false);
     expect(mush(s)).toHaveLength(1);
     const m = player(s, mush(s)[0]!);
-    expect([m.alpha, m.satietyZeroSince]).toEqual([true, s.cycle]);
+    expect(m.alpha).toBe(true);
     expect(Object.values(s.titles).some((t) => t !== null)).toBe(true);
     expect(s.signals.list.some((sig) => sig.kind === "rebel")).toBe(true);
     expect(joinShip(s, makeSeats(5)[4]!)).toEqual({ ok: false, error: "ship_closed" });
+  });
+
+  it("leaves the new Mush's satiety and empty-stomach count as they were", () => {
+    for (const stomach of [{ satiety: 0, satietyZeroSince: -5 }, { satiety: 4, satietyZeroSince: null }]) {
+      const s3 = ship(3);
+      for (const p of s3.players) Object.assign(p, stomach);
+      const s = must(joinShip(s3, makeSeats(4)[3]!));
+      expect(mush(s)[0]).not.toBe("p3"); // someone aboard before, not the fresh joiner (seed 7)
+      expect(player(s, mush(s)[0]!)).toMatchObject(stomach);
+    }
   });
 
   it("tells the Mush privately and the crew only that the Mush were chosen", () => {

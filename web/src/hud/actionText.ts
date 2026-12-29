@@ -52,7 +52,6 @@ const STATIC_LACK_KEYS = {
   sharedToday: "lacksSharedToday",
   notAlone: "lacksNotAlone",
   germaphobe: "lacksGermaphobe",
-  immune: "lacksImmune",
   fullBelly: "lacksFullBelly",
   drugTaken: "lacksDrugTaken",
   notYourSong: "lacksNotYourSong",

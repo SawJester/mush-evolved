@@ -27,7 +27,7 @@ This document summarizes the implemented gameplay, mechanical, and UI difference
 >
 > 1. **Eden is always a human win**, even if Mush are alive aboard. Passive Mush lose by default, and crews have a real reason to push Eden instead of stalling.
 > 2. **No solo Commander launches.** Returning to Sol or jumping to Eden requires all three title holders' Launch Keys inserted at the Command terminal. The launch resolves at the next cycle change.
-> 3. **No mechanical humanity tests.** Mush track real morale instead of being locked at 14. They also catch, carry, and spread diseases with symptom logs (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
+> 3. **No mechanical humanity tests.** Mush track real morale instead of being locked at 14. They also catch, carry, and spread diseases, and with the Mush skill Bacteriophilia they show the symptoms too (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
 > 4. **Research can spoil and be sabotaged.** Lab progress sits in pending samples tested by assays at 25/50/75/100%, and Mush can covertly contaminate samples. On the bright side, relaying is pooled automatically.
 > 5. **Actions take 2 seconds.** Movement and almost all actions have a real-time cast bar, and you can queue up to 3. Public actions show a progress bar overhead.
 > 6. **Hidden tells are gone.** Body Transfer keeps the victim's human skills, so no skill reset gives it away. THE List can name converted Mush or Chun, so it no longer guarantees a starting Mush. Retro-Fungal Serum puts any target, human or Mush, into a 2-cycle blind coma, so the coma doesn't show who was Mush.
@@ -61,7 +61,7 @@ In eMush, the Commander alone can send the ship to Sol or Eden, so a Mush Comman
 In eMush, Mush morale is locked at 14 and unaffected by food, traits, or penalties, so asking "what's your morale?" works as a test. In Mush: Evolved, **Mush track real morale**, and it naturally mirrors a human's:
 
 - **On conversion:** Mush keep their current morale.
-- **Events:** daily morale loss, incidents, speeches, Comfort, and Demoralizer all affect them. A crew death costs 1 morale, or 2 for Chun, plus 2 more if the victim was Pregnant.
+- **Events:** daily morale loss, incidents, speeches, Comfort, and Demoralizer all affect them. A crew death costs 1 morale, or 2 for Chun, plus 2 more if the victim was Pregnant, once the death is known.
 - **Traits:** innate character traits apply, such as Raluca's Antisocial and Finola's Germaphobe.
 - **Consumables:** food, alien fruits, and drugs change their morale and add satiety. Mush still gain no AP, HP, MP or buffs from them.
 - **At 0 morale:** Mush receive the private Hopeless status just like humans, but never die from it.
@@ -93,12 +93,22 @@ In eMush, completing the Pheromodem research lets any human carrying a Tracker r
 - **Social play:** using it leaves a public room log, so a Mush who burns the day's query and lies about the result can be caught.
 - **Item rules:** it can be carried, hidden, broken, and repaired, but not dismantled. It counts as a critical item on takeoff.
 
+### 🟠 Unannounced Deaths Stay Secret
+
+In both games, NERON doesn't announce a death if death announcements are off in the BIOS or the room is defaced. In eMush, the death still shows at once: the crew loses morale, the dead player leaves their private channels, and their titles pass on. In Mush: Evolved, **living humans see the dead player as alive until the death is known**:
+
+- **What waits:** the crew's morale loss, leaving private channels, passing on titles and Launch Keys, and the end of bonds and statuses tied to the dead player.
+- **Who knows anyway:** the Mush and the dead always see who is really dead. Anyone in the room still sees the death's log line and the body.
+- **Reporting a body:** any living player, Mush included, can report a body in their room or inventory for 0 AP. The room sees who reported it, and NERON announces the death to everyone, even from a defaced room.
+- **Turning announcements back on:** NERON announces every death the crew doesn't know about yet, in the order they happened.
+
 ### Other Mush Changes
 
 | Impact | Mechanic | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |
-| 🔴 | **Mush as Disease Carriers** | Mush are immune to diseases and silently cure existing ones at cycle change. | Mush **catch, carry, and spread diseases** with the same odds and delays as humans. They produce symptom logs such as vomiting and sneezing, but suffer no stat penalties (see [How Diseases Work](#how-diseases-work)). |
+| 🔴 | **Mush as Disease Carriers** | Mush are immune to diseases and silently cure existing ones at cycle change. | Mush **catch, carry, and spread diseases** with the same odds and delays as humans. They suffer no stat penalties and normally show no symptoms. **Only a Mush with the Bacteriophilia skill shows symptoms**, such as vomiting and sneezing, and so fully passes for a sick human (see [How Diseases Work](#how-diseases-work)). |
 | 🔴 | **Body Transfer** | Deletes the victim's human skills, leaving a visible reset trace. Can target inactive players. | Costs 0 AP and **preserves the victim's human skills**, with no reset trace. Cannot target inactive players. In both games, private logs and private channels stay with the body. |
+| 🟠 | **Chun's Immunity** | Spores never stay on Chun. The Spore Sucker is unusable for her. | Chun still never turns Mush, but **she carries the spores she receives**, with no limit. Each Do the Thing or Spend Time Together with another human passes one of them on, whoever starts it. She never receives spores that way. The Spore Sucker works on her, and Body Transfer can't target her. |
 | 🟠 | **Finola's Lost Analysis** | Always marks Chun negative. | **Chun is rolled like any other non-Mush character.** At Mush selection, the analysis marks some non-Mush characters negative: 2.5 per starting Mush, rounded down in total. |
 | 🟡 | **Clean Extraction** | Extracting a spore always makes the Mush dirty. | The starting Mush share up to 2 **Clean extraction** stacks, by the number of humans per Mush when the Mush are chosen: none under 5.5, 1 from 5.5, 2 from 7 (a full ship of 16 with 2 Mush: 1 each). Each extraction uses a stack automatically and then doesn't make the Mush dirty. Only the holder sees them. Mush converted later get none. |
 
@@ -138,6 +148,15 @@ In eMush, lab research adds progress immediately, with no sample spoilage or sab
   - It picks an uncontaminated sample from a contributor with the fewest pending samples on that research.
   - It is offered whenever someone else has a pending sample, and does nothing if all of them are already contaminated.
 
+### 🟠 PILGRED Repair Stages
+
+In eMush, PILGRED can be repaired without a pause, and only its completion is announced. In Mush: Evolved, repairs go in **stages** that end at 50, 75, 90, 99 and 100%:
+
+- **No skipping:** progress stops at the stage's percent. Anything a repair would add beyond it is lost.
+- **Announcement:** NERON tells the whole crew each time a stage is reached, naming nobody.
+- **Lockout:** nobody can repair PILGRED for the rest of that cycle and the whole next one, even with PILGRED points.
+- **Fresh run:** the relay penalty counts only repairs made in the same stage. Repairs can't spoil or be sabotaged.
+
 ### 🟠 NERON Project Relaying
 
 In eMush, a strict turn-order penalty takes 2% off each consecutive action by the same player. In Mush: Evolved, projects are worked on in **sessions**, and contributions **pool among people in the Nexus at the same time**:
@@ -154,7 +173,7 @@ In eMush, a strict turn-order penalty takes 2% off each consecutive action by th
 | :--- | :--- | :--- | :--- |
 | 🟠 | **Research & PILGRED Relaying** | Strict turn-order relay penalty: −2% per consecutive action by the same player. | Contributions are **arranged automatically** for the lowest possible repeat penalty. There is no need to wait for a partner between actions. You are only penalized for doing much more than everyone else combined: if the others made 3 contributions, you can make 4 before any penalty. |
 | 🟠 | **ACTOPI (BIOS Toggle & Research)** | Off at game start. Seeing who is in each room requires the ACTOPI Protocol NERON project or carrying an iTrackie 2. | Also off at game start, but ACTOPI Protocol is now an **early-game lab research** with no requirements. Completing it turns ACTOPI on and lets the NERON Admin switch it off and on in the BIOS. |
-| 🟠 | **Public iTrackies** | Only its owner sees an iTrackie, and picking it up or dropping it is private. | Everyone in the room sees a dropped iTrackie, named after its owner ("Chun's iTrackie"), and **anyone can take it**, with public log lines. It only works for its owner: carrying someone else's gives you no channels and no tracking. When someone dies, the iTrackies they carried drop to the floor. |
+| 🟠 | **Public iTrackies** | Only its owner sees an iTrackie, and picking it up or dropping it is private. It only works while carried. | Everyone in the room sees a dropped iTrackie, named after its owner ("Chun's iTrackie"), and **anyone can take it**, with public log lines. It only works for its owner and also **works from the floor** of the room they are in. Carrying someone else's gives you no channels and no tracking. When someone dies, the iTrackies they carried drop to the floor. |
 | 🟠 | **Minimap follows the iTrackie** | The minimap shows where each living crew member really is. | Outside your own room, the minimap shows where each person's **iTrackie** is, even if they dropped it and walked away or someone else carries it. A marker gets a red X badge if you can see it is wrong: they are in your room but their iTrackie isn't, or the reverse. With ACTOPI off, an iTrackie left elsewhere by someone in your room keeps its normal marker. |
 
 ---
@@ -170,11 +189,11 @@ Demoralizer works the same as eMush's Disheartening Contact, with only its Engli
 In eMush, Radio Piracy costs 3 AP, breaks the target's iTrackie, and lets the Mush write in their place until the target speaks again. In Mush: Evolved, **nothing breaks and nobody is told**:
 
 - **Cost and limit:** once per day, private. It costs 3 AP at the Communication Center on any other living player anywhere, Mush included, or 2 AP on a living roommate or on an iTrackie on the floor or in the Mush's own inventory. It never rings Myco-alarms.
-- **On the iTrackie:** the hack sits on one iTrackie and always acts as its owner. It makes no difference whether they carry it, it was stolen or dropped, or the Mush holds it. It still works while the owner is in a coma. After they die, it works in global chat and threads only.
+- **On the iTrackie:** the hack sits on one iTrackie and always acts as its owner. It makes no difference whether they carry it, it was stolen or dropped, or the Mush holds it. It still works while the owner is in a coma. Once their death is known, it works in global chat and threads only.
 - **Reading:** the Mush reads every channel the iTrackie's owner reads. For private channels, that means new messages only, never history.
 - **Posting:** the Mush can post as the owner anywhere the owner can post. Spoofed messages reach everyone except the owner.
 - **How it ends:** the hack lasts until one of these happens:
-  - Whoever carries that iTrackie runs Factory reset on it (1 AP). It never says whether a hack existed, but the Mush is notified the hack was lost.
+  - Someone runs Factory reset on that iTrackie (1 AP): whoever carries it, or its owner while it is on the floor of their room. It never says whether a hack existed, but the Mush is notified the hack was lost.
   - The iTrackie is destroyed.
   - The Mush hacks someone else, or dies.
 
@@ -382,7 +401,7 @@ Injuries are separate and last until surgery. Disorders are separate too, and la
 - **Other sources:**
   - Viscous Oozing (eMush's Rejuvenation, renamed in English only) and a Third-Degree Burn give a 3% chance per cycle to catch an incident disease.
   - A failed surgery gives Sepsis.
-  - The Mush skill Bacteriophilia (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus.
+  - The Mush skill Bacteriophilia (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus. It also makes the Mush show symptoms (see **Mush** below).
 
 **Resisting and immunity:**
 
@@ -399,7 +418,7 @@ Injuries are separate and last until surgery. Disorders are separate too, and la
 - **Ultraheal (Jar of Alien Oil):** 0 AP, on yourself. It removes every disease and injury at once, but not disorders. It restores full HP and always makes you dirty.
 - **Heal:** 2 AP on others or 3 AP on yourself. It restores HP only and does not touch diseases.
 
-**Mush:** Mush catch, carry and spread every disease with the same odds as humans. They show the same vomiting and sneezing logs, but suffer no stat penalties (see [Section 2](#2-mush-identity-deduction--anti-testing)).
+**Mush:** Mush catch, carry and spread every disease with the same odds as humans. They suffer no stat penalties, and without the Mush skill Bacteriophilia they show no symptoms. With it, they show the same symptoms as a human: the vomiting and sneezing logs, getting dirty, and Space Rabies' weapon attacks. They can switch these off and on for 0 AP, and nobody else can tell (see [Section 2](#2-mush-identity-deduction--anti-testing)).
 
 ### New Disorders
 

@@ -1,0 +1,54 @@
+---
+// A sidebar entry's icon (sidebarIcons.ts) in a 20px slot; nothing for an entry without one. Images are lazy, so a
+// closed group's aren't downloaded.
+import type { SidebarIcon } from "../sidebarIcons.ts";
+
+interface Props {
+  icon: SidebarIcon | undefined;
+}
+const { icon } = Astro.props;
+---
+
+{
+  icon?.hostile ? (
+    <span class="slot" aria-hidden="true">
+      <span class={`wiki-npc-${icon.hostile} wiki-npc-nav`} />
+    </span>
+  ) : icon?.src && icon.card ? (
+    <span class="slot">
+      <span class="card">
+        <img src={icon.src} alt="" loading="lazy" />
+      </span>
+    </span>
+  ) : (
+    icon?.src && <img class="slot" src={icon.src} alt="" width="20" height="20" loading="lazy" />
+  )
+}
+
+<style>
+  .slot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    /* 16px art at its own size, larger art scaled down to fit. */
+    object-fit: scale-down;
+  }
+  /* The picture on a 50x75 research or project card, less its bands and frame: the same 46x43 window as the game's
+     project tiles (.project-card-art, web/src/hud/projectTiles.css). */
+  .card {
+    --px: calc(20px / 46);
+    width: 20px;
+    height: calc(43 * var(--px));
+    overflow: hidden;
+  }
+  .card > img {
+    display: block;
+    width: calc(50 * var(--px));
+    max-width: none;
+    height: calc(75 * var(--px));
+    margin: calc(-15 * var(--px)) 0 0 calc(-2 * var(--px));
+  }
+</style>

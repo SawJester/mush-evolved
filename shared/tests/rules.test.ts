@@ -13,7 +13,7 @@ import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, newCycle, viewFor } from "../src/rules.ts";
 import { installCameraIn } from "./cameras.ts";
 import { CHAT_CHANNELS, type Action, type ChatChannel, type GameState, type MovementRules, type PlayerId } from "../src/types.ts";
-import { makeSeats, player, mustApply, noCharacterModifiers, offered, testConfig } from "./support.ts";
+import { makeSeats, player, mustApply, noCharacterModifiers, offered, testConfig, leaveITrackie } from "./support.ts";
 
 const seats = makeSeats(8, "others");
 // End cycle (`ready`) on, so these tests can also pass a cycle the testing way.
@@ -376,11 +376,11 @@ describe("iTrackie and feature threads", () => {
     }
   });
 
-  it("closes global chat and every thread, reading and posting, once you drop your iTrackie", () => {
+  it("closes global chat and every thread, reading and posting, once your iTrackie is in another room", () => {
     let state = mustChat(newGame(), "p1", "global", "hello");
     player(state, "p0").role = "human";
     state = mustChat(state, "p1", "botany", "plants");
-    state = mustApply(state, "p0", { type: "drop", item: myITrackie(state, "p0") });
+    state = leaveITrackie(state, "p0");
 
     const view = viewFor(state, "p0");
     expect(view.chatChannels).toEqual([`room-${view.you.room}`]);
@@ -390,13 +390,24 @@ describe("iTrackie and feature threads", () => {
     expect(JSON.stringify(view)).not.toContain("hello");
   });
 
-  it("opens the full history again when you pick your iTrackie back up", () => {
+  it("works from your room's floor for you alone: closed when you leave it, the full history when you're back (owner, 2026-12-28)", () => {
     let state = mustChat(newGame(), "p1", "research", "old news");
     const dropped = myITrackie(state, "p2");
+    const read = () => viewFor(state, "p2").chat.map((m) => m.text);
     state = mustApply(state, "p2", { type: "drop", item: dropped });
-    expect(viewFor(state, "p2").chat).toEqual([]);
-    state = mustApply(state, "p2", { type: "take", item: dropped });
-    expect(viewFor(state, "p2").chat.map((m) => m.text)).toEqual(["old news"]);
+    expect(read()).toEqual(["old news"]);
+    expect(sendChat(state, "p2", "global", "hi").ok).toBe(true);
+    const home = player(state, "p2").room;
+    player(state, "p2").room = "REFECTORY";
+    expect(read()).toEqual([]);
+    player(state, "p2").room = home;
+    expect(read()).toEqual(["old news"]);
+    // Broken, it opens nothing; taken by someone else in the room, neither.
+    const broken = structuredClone(state);
+    broken.items.find((i) => i.id === dropped)!.broken = true;
+    expect(viewFor(broken, "p2").chatChannels).not.toContain("global");
+    state = mustApply(state, "p1", { type: "take", item: dropped });
+    expect(read()).toEqual([]);
   });
 
   it("parses every channel and rejects unknown ones", () => {

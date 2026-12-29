@@ -8,7 +8,6 @@ import { NOT_ALONE, NOT_BONDED, SHARED_TODAY } from "./actions/share.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
 import { DRUG_TAKEN, FULL_BELLY } from "./actions/consume.ts";
 import { NOT_IN_NEXUS } from "./actions/start_project_session.ts";
-import { IMMUNE } from "./actions/remove_spore.ts";
 import { FEW_FRAGMENTS } from "./actions/compute_eden.ts";
 import { LIST_PRINTED, MUSH_NOT_SELECTED } from "./actions/print_list.ts";
 import { LISTENED_TODAY, NOT_YOUR_SONG } from "./actions/listen_jukebox.ts";
@@ -71,7 +70,6 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "listen_jukebox" && (refused === NOT_YOUR_SONG || refused === LISTENED_TODAY)) ||
     (action.type === "caress" && refused === GERMAPHOBE) ||
     (action.type === "consume" && (refused === FULL_BELLY || refused === DRUG_TAKEN)) ||
-    (action.type === "remove_spore" && refused === IMMUNE) ||
     (action.type === "compute_eden" && refused === FEW_FRAGMENTS) ||
     (ICARUS_ACTIONS.has(action.type) && (refused === EXPLORED || refused === ICARUS_LOST)) ||
     // Take off shows disabled under the crew lock, the patrol one while the ship travels, the Icarus one without a spacesuit (owner, 2026-12-05).
@@ -140,7 +138,6 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === GERMAPHOBE ? (["germaphobe"] as const) : []),
     ...(refused === FULL_BELLY ? (["fullBelly"] as const) : []),
     ...(refused === DRUG_TAKEN ? (["drugTaken"] as const) : []),
-    ...(refused === IMMUNE ? (["immune"] as const) : []),
     ...(refused === NOT_YOUR_SONG ? (["notYourSong"] as const) : []),
     ...(refused === LISTENED_TODAY ? (["listenedToday"] as const) : []),
     ...(refused === FEW_FRAGMENTS ? (["fragments"] as const) : []),

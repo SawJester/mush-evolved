@@ -4,12 +4,13 @@
 // by weight among those the pool can afford that have a valid target, until none is left. Unspent points carry over.
 // Pre-selection earns and spends nothing (owner, 2026-11-21: incident points start accumulating only after Mush
 // selection). Incidents hit humans and Mush alike.
+// The wiki words what each one leads to by hand (`wiki.incident.*` in wiki/src/content/i18n/, #949): change it there too.
 
 import { noGravity } from "./gravity.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { breakEquipment, breakItem, workingBreakable } from "./breakage.ts";
 import { sickenablePlants, sickenPlants } from "./botany.ts";
-import { damage } from "./death.ts";
+import { damage, type DeathCause } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { addDisease } from "./diseases.ts";
 import { allDoors, breakDoor } from "./doors.ts";
@@ -17,6 +18,7 @@ import { neronAnnounce } from "./chat.ts";
 import { daedalusRooms, isOnFire, startFire } from "./fire.ts";
 import { spawnHostile } from "./hostiles.ts";
 import { VERMIN } from "./hostiles/vermin.ts";
+import { recordBadLuckDamage } from "./injury.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { isWorking, itemsIn } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
@@ -116,6 +118,16 @@ export function incidentDamage(state: GameState, p: Readonly<PlayerState>, range
   return takesWorstDamage(p) ? range[1] : roll(state, range);
 }
 
+/**
+ * Deals `incidentDamage` to `victim` and credits Nightmarish's `skill_nightmare_extra_damage` (#765) for damage over
+ * the middle of `range` when `bad_luck_curse` skipped the roll.
+ */
+function applyIncidentDamage(state: GameState, victim: PlayerState, range: readonly [number, number], cause: DeathCause): void {
+  const dealt = incidentDamage(state, victim, range);
+  if (takesWorstDamage(victim)) recordBadLuckDamage(state, victim, dealt, Math.floor((range[0] + range[1]) / 2));
+  damage(state, victim, dealt, cause);
+}
+
 const INCIDENTS: Record<IncidentId, Incident> = {
   // One room with crew; everyone there loses their own 1-3 HP roll (owner, 2026-11-01).
   tremor: {
@@ -124,7 +136,7 @@ const INCIDENTS: Record<IncidentId, Incident> = {
       const room = pick(state, occupiedRooms(state));
       // Without gravity (broken or restarting), objects fly instead of the crew falling (owner, 2026-11-22).
       logPublic(state, room, noGravity(state) ? "tremorNoGravity" : "tremor");
-      for (const p of state.players.filter((o) => o.alive && o.room === room)) damage(state, p, incidentDamage(state, p, state.config.incidents.tremor.damage), "injury");
+      for (const p of state.players.filter((o) => o.alive && o.room === room)) applyIncidentDamage(state, p, state.config.incidents.tremor.damage, "injury");
     },
   },
   // One working door aboard breaks silently (owner, 2026-11-14, #330).
@@ -177,7 +189,7 @@ const INCIDENTS: Record<IncidentId, Incident> = {
       const victim = pick(state, aboard(state).filter((p) => !plated.has(p.id)));
       plated.add(victim.id);
       logPublic(state, victim.room, "metalPlate", { name: victim.character });
-      damage(state, victim, incidentDamage(state, victim, state.config.incidents.metalPlate.damage), "metal_plate");
+      applyIncidentDamage(state, victim, state.config.incidents.metalPlate.damage, "metal_plate");
     },
   },
   // Owner, 2026-11-14: one person aboard, Mush included, once per cycle each, catches a random disease from

@@ -44,6 +44,7 @@ import { PROJECT_IDS } from "./projects.ts";
 import type { GiveAsset, MerchantDeal, ReceiveAsset } from "./merchants.ts";
 import type { FeedEntry, MerchantData, RebelData, Signal, SignalsState } from "./signals.ts";
 import type { ProjectRelay, RelayBatch } from "./projectRelay.ts";
+import { PILGRED_COMPLETE, type PilgredStage, type PilgredState } from "./pilgred.ts";
 import type { AssayBatch, RelayPool, RelayToken, ResearchPool, Sample } from "./relay.ts";
 import type {
   Announcement,
@@ -51,6 +52,7 @@ import type {
   GloryTally,
   PlayerGlory,
   DeathCutoff,
+  DeathHolds,
   PendingDeathGlory,
   RadioHack,
   MushActions,
@@ -494,6 +496,10 @@ export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
   });
 }
 
+export function normalizeDeathHolds(raw: Partial<DeathHolds>): DeathHolds {
+  return stripUndefined<DeathHolds>({ titles: opt(raw.titles, copy), lost: raw.lost, ship: raw.ship });
+}
+
 export function normalizePendingDeathGlory(raw: Partial<PendingDeathGlory>): PendingDeathGlory {
   const t = "PendingDeathGlory";
   return stripUndefined<PendingDeathGlory>({ mind: need(raw, "mind", t), cause: need(raw, "cause", t), points: need(raw, "points", t), real: need(raw, "real", t) });
@@ -591,10 +597,13 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     chatMentions: opt(raw.chatMentions, dict),
     everyoneCycle: raw.everyoneCycle,
     radioHack: opt(raw.radioHack, normalizeRadioHack),
+    radioHackedOwners: opt(raw.radioHackedOwners, copy),
     watching: opt(raw.watching, normalizeWatching),
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     // #464 (2026-12-27): absent means known, right for anyone who died before the field: their death was already paid for.
     deathUnknown: raw.deathUnknown,
+    // #466 (2026-12-28): absent on a death from before the field, whose titles, lost place and ship were already settled.
+    deathHolds: opt(raw.deathHolds, normalizeDeathHolds),
     pendingDeathGlory: opt(raw.pendingDeathGlory, (list) => list.map(normalizePendingDeathGlory)),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),
@@ -614,6 +623,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     satietyZeroSince: need(raw, "satietyZeroSince", t),
     statuses: copy(need(raw, "statuses", t)),
     statusCycles: dict(need(raw, "statusCycles", t)),
+    badLuckBy: raw.badLuckBy,
     statusStacks: dict(need(raw, "statusStacks", t)),
     calmedDisorders: opt(raw.calmedDisorders, dict),
     missedLogs: opt(raw.missedLogs, clone),
@@ -669,6 +679,7 @@ export function normalizeLogEntry(raw: Partial<LogEntry>): LogEntry {
     leaked: raw.leaked,
     maskedActor: raw.maskedActor,
     defaced: raw.defaced,
+    aggressive: raw.aggressive,
   });
 }
 
@@ -1045,7 +1056,10 @@ export function normalizeDoor(raw: Partial<DoorState>): DoorState {
 
 export function normalizeJoke(raw: Partial<Joke>): Joke {
   const t = "Joke";
-  return stripUndefined<Joke>({ id: need(raw, "id", t), text: need(raw, "text", t), heard: copy(need(raw, "heard", t)), retellers: copy(need(raw, "retellers", t)) });
+  const heard = copy(need(raw, "heard", t));
+  // Added 2026-12-28. The first to have heard a joke is whoever told it.
+  const tellerMind = added(raw, "tellerMind", heard[0]!);
+  return stripUndefined<Joke>({ id: need(raw, "id", t), text: need(raw, "text", t), tellerMind, heard, retellers: copy(need(raw, "retellers", t)) });
 }
 
 export function normalizeFairyRing(raw: Partial<FairyRing>): FairyRing {
@@ -1247,11 +1261,19 @@ export function normalizeRelay(raw: Partial<Relay>): Relay {
   return stripUndefined<Relay>({ research: mapValues(need(raw, "research", t), normalizeResearchPool), projects: mapValues(need(raw, "projects", t), normalizeProjectRelay) });
 }
 
-type Pilgred = GameCore["pilgred"];
+export function normalizePilgredStage(raw: Partial<PilgredStage>): PilgredStage {
+  const t = "PilgredStage";
+  return stripUndefined<PilgredStage>({ tokens: need(raw, "tokens", t), cycle: need(raw, "cycle", t),
+    // A stage stored before progress stopped at its mark keeps all it was worth.
+    mark: added(raw, "mark", PILGRED_COMPLETE) });
+}
 
-export function normalizePilgred(raw: Partial<Pilgred>): Pilgred {
+export function normalizePilgred(raw: Partial<PilgredState>): PilgredState {
   const t = "Pilgred";
-  return stripUndefined<Pilgred>({ progress: need(raw, "progress", t), pool: normalizeRelayPool(need(raw, "pool", t)) });
+  return stripUndefined<PilgredState>({ progress: need(raw, "progress", t), pool: normalizeRelayPool(need(raw, "pool", t)),
+    // Repair stages (owner, 2026-12-28): an older game has reached none, so its repairs are all in the current one.
+    stages: added(raw, "stages", []).map(normalizePilgredStage),
+  });
 }
 
 // Planets and expeditions.
@@ -1570,6 +1592,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     fairyRings: added(raw, "fairyRings", []).map(normalizeFairyRing),
     // Defacer (owner, 2026-11-22): no room defaced in a game stored before it.
     deloggedRooms: copy(added(raw, "deloggedRooms", [])),
+    deloggedBy: dict(added(raw, "deloggedBy", {})),
     // Gravity restart (owner, 2026-11-22): a game stored before it restored gravity at once, so nothing is restarting.
     gravityRestarting: added(raw, "gravityRestarting", false),
     // Eden (#478): nothing could compute it in a game stored before it.

@@ -15,7 +15,7 @@ import type { RebelBaseId } from "./comms.ts";
 import { type DealBlock, dealBlock, dealProjectCount, type MerchantDeal, type MerchantKind } from "./merchants.ts";
 import { tradableProjects } from "./projectEffects.ts";
 import type { ProjectId } from "./projects.ts";
-import { hasTitleAccess } from "./titles.ts";
+import { hasTitleAccess, shownHolder } from "./titles.ts";
 import type { GameState, LogParams, PlayerState } from "./types.ts";
 
 /** The kinds of signal built so far. Distress calls and information ships come later. */
@@ -173,10 +173,9 @@ export function officerSays(state: Readonly<GameState>, signal: Signal, actor: R
   say(state, signal, { from: "officer", officer: signingOfficer(state, actor).character, key, ...(params && { params }) });
 }
 
-/** Who an officer line from `actor` is signed by: the Comms Officer if there is one, else `actor`. */
+/** Who an officer line from `actor` is signed by: the Comms Officer if the crew sees one (`shownHolder`), else `actor`. */
 export function signingOfficer(state: Readonly<GameState>, actor: Readonly<PlayerState>): Readonly<PlayerState> {
-  const holder = state.titles.comms_officer;
-  return (holder !== null && state.players.find((p) => p.id === holder)) || actor;
+  return shownHolder(state, "comms_officer") ?? actor;
 }
 
 /** Ends an active signal with `status`; `closing` is the message that closes it. Mutates a state the caller already cloned. */

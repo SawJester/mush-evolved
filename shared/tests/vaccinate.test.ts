@@ -46,11 +46,11 @@ describe("anti-mush serum", () => {
     expect(serums(after)).toHaveLength(0);
   });
 
-  it("turns a Mush human: spores and Mush skills go, satiety restarts, and cured is seen on wake", () => {
+  it("turns a Mush human: spores and Mush skills go, the empty-stomach count stays, and cured is seen on wake", () => {
     const s = ship();
-    Object.assign(player(s, "p1"), { spores: 3, mushSkills: ["spiker"], satiety: 0 });
+    Object.assign(player(s, "p1"), { spores: 3, mushSkills: ["spiker"], satiety: 0, satietyZeroSince: -5 });
     const after = mustApply(s, "p0", vaccinate("p1"));
-    expect(player(after, "p1")).toMatchObject({ role: "human", alpha: false, spores: 0, mushSkills: [], satietyZeroSince: after.cycle });
+    expect(player(after, "p1")).toMatchObject({ role: "human", alpha: false, spores: 0, mushSkills: [], satiety: 0, satietyZeroSince: -5 });
     expect(viewFor(after, "p1").log).toEqual([]);
     expect(logKeys(after, "p0")).toContain("vaccineWorked");
     const woke = nextCycle(nextCycle(after));

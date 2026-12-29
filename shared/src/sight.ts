@@ -12,6 +12,7 @@ import { fairyRingIn } from "./fairyRings.ts";
 import { isOnFire } from "./fire.ts";
 import { CORPSE_ITEM } from "./itemIds.ts";
 import { iTrackieRoom, itemsIn } from "./items.ts";
+import { seemsAlive } from "./helpers.ts";
 import { projectItem, type ItemSight } from "./itemView.ts";
 import { activitySeen, isDefaced, moveLineFor } from "./log.ts";
 import { isLostPlace, isSpacePlace } from "./patrol.ts";
@@ -80,11 +81,11 @@ export interface Placement {
 }
 
 /**
- * Places `people` (`seemingAlive`: never someone the viewer knows is dead) for a viewer who sees into `inSight` (owner, 2026-12-22, #802). People in the viewer's own
- * room are where they are; anyone else is where their iTrackie is, and only for a `tracking` viewer (one carrying an
- * iTrackie). A mismatch shows only when the viewer's own room proves it, so nothing here may depend on the real room of
- * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch. `inSight` is every room the
- * viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
+ * Places `people` (`seemingAlive`: never someone the viewer knows is dead) for a viewer who sees into `inSight` (owner, 2026-12-22,
+ * #802). People in the viewer's own room are where they are; anyone else is where their iTrackie is, and only for a
+ * `tracking` viewer (`hasITrackie`). A mismatch shows only when the viewer's own room proves it, so nothing here may
+ * depend on the real room of someone outside it. `allSeeing` (a replay) gets every real room and every mismatch.
+ * `inSight` is every room the viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
  *
  * Someone whose death the viewer doesn't know of is placed by their iTrackie like anyone else (owner, 2026-12-27, #464).
  * They are never seen in person, so their marker is wrong in a room the viewer sees into, or, with ACTOPI on, elsewhere
@@ -130,9 +131,9 @@ export function placePeople(
   return { rooms, unidentified, invalidMarkers };
 }
 
-/** Who `id` is currently protecting (Bodyguard), if anyone living. */
+/** Who `id` is currently protecting (Bodyguard), if anyone not known to be dead (#465). */
 export function protectingOf(state: Readonly<GameState>, id: PlayerId): PlayerId | undefined {
-  return state.players.find((p) => p.alive && p.protectedBy === id)?.id;
+  return state.players.find((p) => seemsAlive(p) && p.protectedBy === id)?.id;
 }
 
 /** One crewmate as seen through `sight`. Lists fields explicitly; never spreads `PlayerState`. */
@@ -164,7 +165,7 @@ export function otherPlayerView(state: Readonly<GameState>, o: Readonly<PlayerSt
     // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
     ...(o.unclaimed ? { unclaimed: true as const } : {}),
     // Who has no free channel slot is public to everyone, never how many channels (#515, owner 2026-11-27).
-    ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
+    ...(alive && channelsFull(state, o) ? { channelsFull: true as const } : {}),
     ready,
     // Public statuses are what you can see on someone standing in your room; nobody else's.
     // A Mush also sees their curses there (owner, 2026-11-22).
@@ -251,7 +252,7 @@ export function roomContentsView(state: Readonly<GameState>, room: RoomId, sight
  * Pass `null` for a plain public observer (no Tracker skill, no private lines, never `own`).
  */
 export function publicLogLine(e: Readonly<LogEntry>, reader: Readonly<PlayerState> | null, tracked = false): LogEntry {
-  const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
+  const { maskedActor: _maskedActor, defaced: _defaced, aggressive: _aggressive, actor, privateSeq, ...visible } = e;
   if (!reader) return moveLineFor(visible, null);
   const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[reader.id] ?? 0);
   const own = actor === reader.id ? { own: true as const } : {};

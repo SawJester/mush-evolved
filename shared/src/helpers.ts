@@ -38,6 +38,15 @@ export function findPlayer(state: GameState, id: PlayerId): PlayerState | undefi
   return state.players.find((p) => p.id === id);
 }
 
+/**
+ * Alive as far as the crew knows: living, or dead with nobody told yet (`deathUnknown`, #464). What anyone may do to or
+ * see of a player from afar must ask this, not `alive`, or a refusal gives the death away (#465).
+ */
+export const seemsAlive = (p: Readonly<PlayerState> | undefined): boolean => p !== undefined && (p.alive || p.deathUnknown === true);
+
+/** Whether living `viewer` takes `o` for living: the Mush always know who is dead (#464), a human only the known deaths. */
+export const takesForLiving = (viewer: Readonly<PlayerState>, o: Readonly<PlayerState>): boolean => (viewer.role === "mush" ? o.alive : seemsAlive(o));
+
 /** Day and cycle-within-day (both 1-based) for a global cycle counter. */
 export function dayOf(state: { cycle: number; config: Pick<GameConfig, "cyclesPerDay"> }): { day: number; cycleOfDay: number } {
   const n = state.config.cyclesPerDay;

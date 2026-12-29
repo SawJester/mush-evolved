@@ -13,7 +13,7 @@ import { recordRoleMoment } from "./moments.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
-import { clearStacks, hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
+import { clearStacks, hasImmunityTrait, hasTimedStatus, removeStatus } from "./statuses.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { endGame, noHumansLeft } from "./victory.ts";
 import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
@@ -24,13 +24,21 @@ import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from ".
  * glory, and the giver of the spore that converts is the converter, who gets `NEW_MUSH`'s leftover (owner,
  * 2026-11-30 and 2026-12-02, #541, #543). Converting the last living human ends the game at once, as their death would
  * (owner, 2026-12-27). Returns whether the contamination landed (false when immune or resisted).
+ * Someone with the Immunity trait carries the spores instead, without limit (owner, 2026-12-28): they never convert, and
+ * nothing else a contamination causes (glory, the Mush channel's notice, `onContaminate`) happens.
  * Mutates a state that the caller already cloned.
  */
-export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): boolean {
+export function contaminate(
+  state: GameState,
+  human: PlayerState,
+  amount = 1,
+  givers: readonly (PlayerId | undefined)[] = [],
+  opts: { spikedFood?: boolean } = {},
+): boolean {
   if (human.role !== "human" || !human.alive) return false;
-  if (isImmune(human)) {
+  if (hasTimedStatus(human, "immune")) {
     // #761: a shower's immunity is Antique Perfume's (a fruit's resistance gives the same status, so it counts too).
-    if (!hasImmunityTrait(human) && hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
+    if (hasSkill(human, "antic_perfume")) recordStat(state, human, "skill_antic_perfume_spores_blocked", amount);
     return false;
   }
   if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) {
@@ -39,10 +47,22 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
   }
   const before = state.contamination[human.id] ?? 0;
   const level = before + amount;
+  if (hasImmunityTrait(human)) {
+    state.contamination[human.id] = level;
+    return true;
+  }
   const capacity = contaminationCapacity(state, human);
   for (let i = 0; i < amount; i++) {
     const giver = giverBody(state, givers[i]);
     if (giver) grantGlory(state, "INFECT", giver.id);
+  }
+  if (opts.spikedFood) {
+    const landed = Math.min(amount, Math.max(0, capacity - before));
+    for (let i = 0; i < landed; i++) {
+      const spikerMind = givers[i];
+      const spiker = spikerMind === undefined ? undefined : state.players.find((p) => p.id === bodyOf(state, spikerMind));
+      if (spiker) recordStat(state, spiker, "skill_fungus_cook_contaminations");
+    }
   }
   if (level >= capacity) {
     // Split among the Mush who were Mush before this conversion, so before `convert`.
@@ -50,7 +70,10 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
     const converter = giverBody(state, converterMind);
     grantGlorySplit(state, "NEW_MUSH", state.players.filter((p) => p.role === "mush"), converter);
     const converterStatBody = converterMind === undefined ? undefined : state.players.find((p) => p.id === bodyOf(state, converterMind));
-    if (converterStatBody) recordStat(state, converterStatBody, "conversions");
+    if (converterStatBody) {
+      recordStat(state, converterStatBody, "conversions");
+      if (opts.spikedFood) recordStat(state, converterStatBody, "skill_fungus_cook_conversions");
+    }
     convert(state, human);
     tellMush(state, "mushConverted", { name: human.character });
   } else {
@@ -61,6 +84,19 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
   // Last, so the conversion's own glory, lines and stats are in before the game ends.
   if (noHumansLeft(state)) endGame(state, "mush", "humans_dead");
   return true;
+}
+
+/**
+ * STT or DTT between a human with the Immunity trait and another human (owner, 2026-12-28): one spore the first carries
+ * moves to the second. The carrier keeps it if the partner is immune or resists. Silent, and no Mush gets the credit.
+ */
+export function passCarriedSpore(state: GameState, carrier: PlayerState, partner: PlayerState): void {
+  const carried = state.contamination[carrier.id] ?? 0;
+  const canPass = carrier.role === "human" && hasImmunityTrait(carrier) && carried > 0;
+  if (!canPass || hasImmunityTrait(partner)) return;
+  if (!contaminate(state, partner)) return;
+  if (carried === 1) delete state.contamination[carrier.id];
+  else state.contamination[carrier.id] = carried - 1;
 }
 
 /** The living Mush body a giver mind plays now, if any: a giver cured or dead since earns nothing. */
@@ -105,8 +141,8 @@ export function contaminationSeenBy(state: Readonly<GameState>, viewer: Readonly
 }
 
 /**
- * Turns a human into a (beta) Mush. Skills, HP, and morale stay; satiety and hunger
- * are human-only, so they go. Spore extraction is ready at once (no cooldown entry). The caps are recomputed, since
+ * Turns a human into a (beta) Mush. Skills, HP, morale, satiety and the empty-stomach count stay (the last two:
+ * owner, 2026-12-28; Mush never get hungry). Spore extraction is ready at once (no cooldown entry). The caps are recomputed, since
  * the folds skip a Mush's diseases (owner, 2026-11-22, #267).
  * Only the convert is told, privately; nobody learns who caused it.
  */
@@ -118,8 +154,6 @@ export function convert(state: GameState, player: PlayerState): void {
     recordHumansMoment(state, player, "converted");
     recordRoleMoment(state, player, "converted");
   }
-  player.satiety = 0;
-  player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
   updateMaxValues(state, player);
   player.convertedNotice = true; // the pop-up with their new goal (web hud/ConvertedDialog.tsx)
@@ -127,8 +161,8 @@ export function convert(state: GameState, player: PlayerState): void {
 }
 
 /**
- * The anti-Mush serum's effect (owner, 2026-10-25). A Mush becomes human again: spores and Mush skills go, and human
- * satiety restarts at 0 from now. A human with some contamination loses it. Returns whether anything was cured; a
+ * The anti-Mush serum's effect (owner, 2026-10-25). A Mush becomes human again: spores and Mush skills go.
+ * Satiety and the empty-stomach count stay, so they can be hungry at once (owner, 2026-12-28). A human with some contamination loses it. Returns whether anything was cured; a
  * healthy human is untouched. `by` gave it, and learns that it worked. Mutates a state that the caller already cloned. Choosing human skills again is not built.
  */
 export function cure(state: GameState, player: PlayerState, by?: Readonly<PlayerState>): boolean {
@@ -143,8 +177,6 @@ export function cure(state: GameState, player: PlayerState, by?: Readonly<Player
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds
-    player.satiety = 0;
-    player.satietyZeroSince = state.cycle;
     delete state.spikedOn[player.id];
     delete state.spikeCount[player.id];
     removeStatus(player, "nimble");

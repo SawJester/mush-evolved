@@ -893,6 +893,8 @@ export interface GameConfig {
     // The original's slow formula (Solver.calcPilgredProgres, owner 2026-10-21): base = floor(rate * mod / 10), + skillBoost per
     // Engineer/Physicist skill, - relayPenalty per repair in a row by the same player.
     progress: { rate: number; mod: number; skillBoost: number; relayPenalty: number };
+    stageMarks: number[]; // The percents a repair stage ends at (owner, 2026-12-28): ascending, the last PILGRED_COMPLETE.
+    lockCycles: number; // Whole cycles without repairs after the one a stage is reached in (owner, 2026-12-28).
     capPoints: number; // Most PILGRED points (`resources.pilgred`) a player can hold (owner, 2026-10-21; the Physicist's IncrMaxPA(PILGRED, 2)).
     pointsPerDay: number; // PILGRED points the `physicist` skill grants at the start of each day (owner, 2026-10-21; the original +1).
     edenCost: { ap: number }; // AP spent to travel to Eden at the Command terminal once Eden is computed (owner, 2026-10-29: 2, as for Sol; actions/travel_to_eden.ts).

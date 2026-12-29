@@ -11,7 +11,7 @@ export type ProtectActionData = { type: "protect"; target: string };
  * player in your room who is not already protected. Sets `victim.protectedBy` = you (clearing any previous VIP you
  * protected). While both are alive in the same room, every `aggressive` action targeting the VIP costs
  * `bodyguard.aggressiveApSurcharge` (2) extra AP, including by the Bodyguard themselves. Persists across movement;
- * ends when either dies or you protect someone else. Both get public statuses in the room (`protecting` /
+ * ends when either's death becomes known (#465) or you protect someone else. Both get public statuses in the room (`protecting` /
  * `protected`), and activation logs publicly to the room.
  */
 export class ProtectAction extends Action<ProtectActionData> {

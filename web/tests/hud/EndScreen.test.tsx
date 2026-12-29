@@ -198,22 +198,26 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
       </MemoryRouter>,
     );
     const rows = screen.getAllByRole("listitem").filter((li) => li.classList.contains("end-row"));
+    // Highest glory first: the scores rise with the seat number.
+    expect(rows.map((row) => row.querySelector(".end-crew-player")?.textContent)).toEqual(["Player5", "Player4", "Player3", "Player2", "Player1", "Player0"]);
+    const mushRow = rows[4]!;
+    const titledRow = rows[5]!;
     // Only the Mush seat (p1) has the toggle; it swaps the human skills for the Mush ones.
     expect(screen.getAllByRole("button", { name: "Mush skills" })).toHaveLength(1);
-    expect(within(rows[0]!).queryByRole("button", { name: "Mush skills" })).toBeNull();
-    const toggle = within(rows[1]!).getByRole("button", { name: "Mush skills" });
-    expect(rows[1]!.querySelectorAll(".skill-slots li")).toHaveLength(1);
+    expect(within(titledRow).queryByRole("button", { name: "Mush skills" })).toBeNull();
+    const toggle = within(mushRow).getByRole("button", { name: "Mush skills" });
+    expect(mushRow.querySelectorAll(".skill-slots li")).toHaveLength(1);
     await user.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
-    expect(rows[1]!.querySelector(".skill-slots-mush")).toBeTruthy();
-    const titles = within(rows[0]!).getByRole("list", { name: "Titles" });
+    expect(mushRow.querySelector(".skill-slots-mush")).toBeTruthy();
+    const titles = within(titledRow).getByRole("list", { name: "Titles" });
     const commander = within(titles).getByRole("button", { name: "Commander" });
     const neronAdmin = within(titles).getByRole("button", { name: "NERON Admin" });
     await user.click(commander);
     expect(screen.getByText("Held from Day 1, Cycle 1 to Day 2, Cycle 3")).toBeTruthy();
     await user.click(neronAdmin);
     expect(screen.getByText("Held from Day 1, Cycle 1")).toBeTruthy();
-    expect(within(rows[1]!).queryByRole("list", { name: "Titles" })).toBeNull();
+    expect(within(mushRow).queryByRole("list", { name: "Titles" })).toBeNull();
   });
 
   it("single player and replay omit commentary, upvotes and submission controls", () => {
@@ -271,7 +275,7 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     );
     expect((screen.getByLabelText(/Final commentary/i) as HTMLTextAreaElement).value).toBe("Well played!");
     expect(screen.getByText("0 upvotes left")).toBeTruthy();
-    expect(loadPostGameDraft(draftKey)).toEqual({ commentary: "Well played!", upvotes: ["p1", "p2", "p3", "p4"] });
+    expect(loadPostGameDraft(draftKey)).toEqual({ commentary: "Well played!", upvotes: ["p5", "p4", "p3", "p2"] });
   });
 
   it("confirms when upvotes remain unused, keeps draft on refusal, and clears draft on success", async () => {
@@ -331,7 +335,7 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     const toggles = screen.getAllByRole("button", { name: /^Upvote /i });
     for (let i = 0; i < 4; i++) await user.click(toggles[i]!);
     await user.click(screen.getByRole("button", { name: "Leave ship" }));
-    expect(onSubmit).toHaveBeenCalledWith("", ["p1", "p2", "p3", "p4"]);
+    expect(onSubmit).toHaveBeenCalledWith("", ["p5", "p4", "p3", "p2"]);
   });
 
   it("Settings dead-leave opens post-game in multiplayer, and keeps inline confirm in single player", async () => {

@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { VitestReport } from "./slowTests.ts";
+import { DEFERRED_TO_CI, type VitestReport } from "./slowTests.ts";
 
 export const CACHE_VERSION = 2;
 export const DOC_PATHS_TEST = "tools/tests/docs/docPaths.test.ts";
@@ -72,6 +72,8 @@ const DOC_RE = [
 /** Classify a repo-relative path into how it affects `npm run verify`'s test step. */
 export function classifyFile(relPath: string): FileKind {
   for (const re of IGNORED_RE) if (re.test(relPath)) return { kind: "ignored" };
+  // Left to CI, so never planned or cached here.
+  if (relPath in DEFERRED_TO_CI) return { kind: "ignored" };
 
   if (relPath.startsWith("Mush/")) {
     if (relPath.endsWith(".md")) return { kind: "doc" };

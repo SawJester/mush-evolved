@@ -29,7 +29,7 @@ export function PopPanel({ open, onOpenChange, heading, message, buttons, above,
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Backdrop className="modal-backdrop confirm-backdrop" />
-        <Dialog.Popup className="confirm-popup">
+        <Dialog.Popup className="pop-box confirm-popup">
           <Dialog.Title className="confirm-heading">{heading}</Dialog.Title>
           {above}
           {message !== undefined && <Dialog.Description className="confirm-message">{message}</Dialog.Description>}

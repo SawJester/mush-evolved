@@ -89,14 +89,11 @@ describe("spore sucker", () => {
     expect(offered(s, "p0")).toContainEqual(use);
   });
 
-  it("is shown disabled, with the reason, to a player with the Immunity trait, and refused", () => {
+  it("removes a spore carried by a player with the Immunity trait (owner, 2026-12-28)", () => {
     const s = ship();
     player(s, "p0").modifiers.push("immunity");
-    expect(offered(s, "p0")).not.toContainEqual(use);
-    expect(option(s, "p0", use)?.lacks).toEqual(["immune"]);
-    const before = JSON.stringify(s);
-    expect(applyAction(s, "p0", use).ok).toBe(false);
-    expect(JSON.stringify(s)).toBe(before);
+    s.contamination.p0 = 5;
+    expect(mustApply(s, "p0", use).contamination.p0).toBe(4);
   });
 
   it("is not offered without a reachable sucker", () => {

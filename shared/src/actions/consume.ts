@@ -6,6 +6,7 @@ import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
 import { logSecret } from "../log.ts";
+import { bodyOf } from "../mind.ts";
 import { consumed, consumedByMush, mealApGain } from "../modifiers.ts";
 import { shipWideConsume } from "../consumeEffects.ts";
 import { applyDrug } from "../drugs.ts";
@@ -106,7 +107,12 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     logSecret(state, player.id, "consumed", { name: player.character, item: item.type });
     // Fungal cuisine: food effects apply first, then the human is contaminated by the item's spore level (even if it converts them).
     if (player.role === "human" && item.spores) {
-      contaminate(state, player, item.spores, item.sporedBy ?? []);
+      const sporedBy = item.sporedBy ?? [];
+      for (const mind of new Set(sporedBy)) {
+        const spiker = state.players.find((p) => p.id === bodyOf(state, mind));
+        if (spiker) recordStat(state, spiker, "skill_fungus_cook_spiked_eaten");
+      }
+      contaminate(state, player, item.spores, sporedBy, { spikedFood: true });
     }
   }
 }

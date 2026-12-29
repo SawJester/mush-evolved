@@ -1,0 +1,72 @@
+/* The original site's pop-up box (design/poptop, popbg, popbottom: 519px wide), stretched to any size with border-image:
+   the 30px ends with the corner marks stay put and the plain middle stretches. The body is inset 15px top and bottom so
+   it doesn't double up under the top and bottom pieces. The user sets its position (it must have one, for the pieces),
+   size and padding: PopPanel's modal (.confirm-popup in hud/settings.css) and .system-panel below. */
+.pop-box {
+  isolation: isolate;
+  color: #fff;
+  border: 0 solid;
+  border-image: url("../../../Mush/www/img/design/popbg.png") 0 30 fill / 15px 30px stretch;
+}
+.pop-box::before,
+.pop-box::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  height: 15px;
+  border: 0 solid;
+}
+.pop-box::before {
+  top: 0;
+  border-image: url("../../../Mush/www/img/design/poptop.png") 0 30 fill / 0 30px stretch;
+}
+.pop-box::after {
+  bottom: 0;
+  border-image: url("../../../Mush/www/img/design/popbottom.png") 0 30 fill / 0 30px stretch;
+}
+
+/* SystemPanel.tsx: a page's state in the middle of the window. One size for anything that fits, so going from one state to
+   the next never moves or resizes it; longer text makes it taller, up to the window, and then its body scrolls (not the
+   box, whose top and bottom pieces would scroll along). The height fits every message in en/fr/es at 360px wide. */
+.system-panel {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(24rem, calc(100vw - 1rem));
+  height: fit-content;
+  min-height: 13.5rem;
+  max-height: calc(100dvh - 1rem);
+  margin: auto;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* Its padding keeps focus outlines inside the scroll area. */
+.system-panel-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.system-panel-body > * {
+  flex: none;
+  max-width: 100%;
+}
+.system-panel p {
+  margin: 0;
+}
+.system-panel .loading::before {
+  margin-inline: auto;
+}
+.system-panel button {
+  margin: 0;
+  font-size: var(--chat-font-size);
+}

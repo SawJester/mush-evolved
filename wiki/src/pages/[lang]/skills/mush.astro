@@ -9,6 +9,7 @@ import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import { gameText, mushSkills, skillLink, skillName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
@@ -35,7 +36,7 @@ const headings = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title }} headings={headings}>
+<StarlightPage frontmatter={{ title, description: pageDescription(lang, how) }} headings={headings}>
   <h2 id="how">{t("how")}</h2>
   <ul>{how.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
 

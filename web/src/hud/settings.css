@@ -1146,10 +1146,8 @@ li.signal-next {
   image-rendering: pixelated;
 }
 
-/* See ConfirmPanel.tsx. The original site's pop-up box (design/poptop, popbg, popbottom: 519px wide), stretched to any
-   width with border-image: the 30px ends with the corner marks stay put and the plain middle stretches. The body is
-   inset 15px top and bottom so it doesn't double up under the top and bottom pieces. Only as tall as its content,
-   centred on the screen, and above other modals, since it can open from one (the skill picker). */
+/* See ConfirmPanel.tsx. A modal in the original site's pop-up box (.pop-box in styles/pop-box.css). Only as tall as its
+   content, centred on the screen, and above other modals, since it can open from one (the skill picker). */
 .confirm-backdrop {
   z-index: 22;
 }
@@ -1159,7 +1157,6 @@ li.signal-next {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  isolation: isolate;
   box-sizing: border-box;
   width: min(519px, calc(100vw - 1rem));
   max-height: calc(100dvh - 2rem);
@@ -1169,28 +1166,7 @@ li.signal-next {
   align-items: center;
   gap: 0.75rem;
   padding: 1.5rem 1.75rem;
-  color: #fff;
   text-align: center;
-  border: 0 solid;
-  border-image: url("../../../Mush/www/img/design/popbg.png") 0 30 fill / 15px 30px stretch;
-}
-.confirm-popup::before,
-.confirm-popup::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  right: 0;
-  height: 15px;
-  border: 0 solid;
-}
-.confirm-popup::before {
-  top: 0;
-  border-image: url("../../../Mush/www/img/design/poptop.png") 0 30 fill / 0 30px stretch;
-}
-.confirm-popup::after {
-  bottom: 0;
-  border-image: url("../../../Mush/www/img/design/popbottom.png") 0 30 fill / 0 30px stretch;
 }
 /* PopPanel's title: a few words in the display font (Days One). A Dialog.Title (an h2), so it also undoes the
    small-caps section heading in base.css. The conversion notice puts an icon either side. */

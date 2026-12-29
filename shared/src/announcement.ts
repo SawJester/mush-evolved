@@ -1,8 +1,9 @@
 // ---- General announcements (#393, #581; owner, 2026-11-28, 2026-12-02) ----------------------------------------------
 // The Comms Officer's "Annonce Générale": one free-text announcement for the whole ship at a time. Two sources grant
 // it (0 AP, from any room, no cap; a mute player can't):
-// - iTrackie: your own working iTrackie in your inventory plus Comms Officer access (`hasTitleAccess`: the holder, a hack of
-//   the Com center they stand at, the freeHacking cheat). Luyten-Ceti's brain probes don't stand in for it here.
+// - iTrackie: your own working iTrackie, carried or on your room's floor, plus Comms Officer access
+//   (`hasTitleAccess`: the holder, a hack of the Com center they stand at, the freeHacking cheat). Luyten-Ceti's brain
+//   probes don't stand in for it here.
 // - Megaphone: a carried Megaphone (no iTrackie needed; Mush included; reusable).
 // A Comms Officer carrying a Megaphone gets both buttons; they do the same thing. A new announcement replaces the last
 // and outlives its author and their title. It goes into the announcements channel (`ChatMessage.announcement`) and
@@ -12,7 +13,7 @@
 
 import { MAX_CHAT_LENGTH, pushChat } from "./chat.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
-import { carriesWorkingITrackie, itemsIn } from "./items.ts";
+import { hasITrackie, itemsIn } from "./items.ts";
 import { isMute, spokenText } from "./modifiers.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
@@ -29,7 +30,7 @@ export function carriesMegaphone(state: Readonly<GameState>, player: Readonly<Pl
 
 /**
  * Which sources `player` may post a general announcement from now (`PlayerView.announceFrom`):
- * - `itrackie`: carrying their own working iTrackie and holding Comms Officer access;
+ * - `itrackie`: having their own working iTrackie (`hasITrackie`) and holding Comms Officer access;
  * - `megaphone`: carrying a Megaphone (no iTrackie needed, Mush included).
  * Both require the player to be alive, awake, in play, and not mute.
  */
@@ -38,7 +39,7 @@ export function announceFrom(state: Readonly<GameState>, player: Readonly<Player
     return { itrackie: false, megaphone: false };
   }
   return {
-    itrackie: carriesWorkingITrackie(state, player) && hasTitleAccess(state, player, "comms_officer"),
+    itrackie: hasITrackie(state, player) && hasTitleAccess(state, player, "comms_officer"),
     megaphone: carriesMegaphone(state, player),
   };
 }

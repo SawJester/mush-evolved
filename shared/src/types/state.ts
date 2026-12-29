@@ -16,8 +16,9 @@ import type { NpcState } from "../npcs.ts";
 import type { TurnSide } from "../navigation.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { ProjectId } from "../projects.ts";
+import type { PilgredState } from "../pilgred.ts";
 import type { ProjectRelay } from "../projectRelay.ts";
-import type { RelayPool, ResearchPool } from "../relay.ts";
+import type { ResearchPool } from "../relay.ts";
 import type { ResearchId } from "../research.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
@@ -259,9 +260,10 @@ export interface GameCore {
   relay: { research: Record<string, ResearchPool>; projects: Record<string, ProjectRelay> };
   /**
    * PILGRED's repair (pilgred.ts): percent done and its relay tokens (relay.ts). Both go only to the living in a room
-   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent.
+   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent. `stages` are the repair stages
+   * reached, sent there as day and cycle.
    */
-  pilgred: { progress: number; pool: RelayPool };
+  pilgred: PilgredState;
   /**
    * The communication center (comms.ts). `linked` goes to everyone; the rest only to the living at a Com center
    * terminal, read-only.
@@ -397,6 +399,8 @@ export interface GameCore {
   fairyRings: FairyRing[];
   /** Rooms a Defacer cleared this cycle (log.ts `deface`): nothing is written there until the cycle ends. Never sent as a list: those in the room get its `delogged` notice and `PlayerView.roomDefaced`. */
   deloggedRooms: RoomId[];
+  /** Mind (`PlayerState.mind`) that cleared each defaced room this cycle (#765), for Defacer's stats. Never sent. */
+  deloggedBy: Partial<Record<RoomId, PlayerId>>;
   /** A Gravity Simulator was repaired this cycle and gravity comes back at the next cycle change (owner, 2026-11-22, `gravity.ts`). Public: the alert bar shows it. */
   gravityRestarting: boolean;
   /** Progress toward Eden (eden.ts, #478). An object so the star map tree can extend it. Public: Compute's success is logged and the Command terminal shows it. */

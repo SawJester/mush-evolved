@@ -33,7 +33,7 @@ const rooms = plan.rooms.map(({ id, runs }) => {
 });
 ---
 
-<nav class="wiki-map not-content" aria-label={gameText(lang, "minimap.title")}>
+<nav class="wiki-map not-content" data-pagefind-ignore aria-label={gameText(lang, "minimap.title")}>
   <svg viewBox={`0 0 ${plan.width} ${plan.height}`}>
     <path class="wiki-map-walls" d={runsPath(plan.walls)}></path>
     {rooms.map((r) => <path class:list={["wiki-map-floor", { here: r.id === here }]} d={r.fill} />)}

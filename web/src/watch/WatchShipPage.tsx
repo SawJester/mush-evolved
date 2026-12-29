@@ -12,6 +12,7 @@ import { GameView } from "../GameView.tsx";
 import { GameTransportProvider } from "../gameTransportContext.tsx";
 import { leaveBackEntry } from "../hud/backButton.ts";
 import { ReconnectingPill } from "../ReconnectingPill.tsx";
+import { ConnectingPanel, SystemPanel } from "../SystemPanel.tsx";
 import { useSpectator, type WatchRefusal } from "./useSpectator.ts";
 import "./watch.css";
 
@@ -38,7 +39,7 @@ export default function WatchShipPage() {
   const leave = useCallback(() => leaveBackEntry(() => void navigate("/watch")), [navigate]);
   const delay = useDelay("delayMs" in state ? state.delayMs : 0);
 
-  if (state.status === "connecting") return <main className="connecting loading">{t(($) => $.common.connecting)}</main>;
+  if (state.status === "connecting") return <ConnectingPanel />;
   if (state.status === "refused") {
     return (
       <Notice>
@@ -79,12 +80,12 @@ export default function WatchShipPage() {
 function Notice({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <main className="watch-notice">
+    <SystemPanel>
       {children}
       <p>
         <Link to="/watch">{t(($) => $.spectate.back)}</Link>
       </p>
-    </main>
+    </SystemPanel>
   );
 }
 

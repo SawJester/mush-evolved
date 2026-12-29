@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, bustIcon, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
-import { useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import { isIntegerDpr } from "../hudPixels.ts";
 import { useMobile } from "../useMobile.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";

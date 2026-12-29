@@ -159,7 +159,7 @@ export interface OtherPlayerView {
   /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
   unclaimed?: true;
   /**
-   * Living, with no free private-channel slot (their own limit, after modifiers), so they can't be invited (#515).
+   * Living (as far as you know, #465), with no free private-channel slot (their own limit, after modifiers), so they can't be invited (#515).
    * Public to everyone, wherever they are; never how many channels they are in or which.
    */
   channelsFull?: true;
@@ -220,6 +220,8 @@ export interface PublicConfig {
   researchSpoilChance: number;
   /** The percents a research is assayed at (`research.assayMarks`), where its bar is divided. */
   researchAssayMarks: number[];
+  /** The percents PILGRED's repair stages end at (`pilgred.stageMarks`), where its bar is divided. */
+  pilgredStageMarks: number[];
   /**
    * Base AP prices of the actions a bot plans to walk to (server/src/bots/goals/), before modifiers and free skill points:
    * a bot sees a real price only for actions in its own room. Never used to work out legality.
@@ -279,6 +281,7 @@ export type YouView = Omit<
   | "inactivity"
   | "pendingDiseases"
   | "diseaseImmunity"
+  | "badLuckBy"
   | "statusCycles"
   | "statusStacks"
   | "calmedDisorders"
@@ -287,9 +290,11 @@ export type YouView = Omit<
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
+  | "radioHackedOwners"
   | "watching"
   | "deathCutoff"
   | "deathUnknown"
+  | "deathHolds"
   | "pendingDeathGlory"
   | "chatMentions"
   | "glory"
@@ -662,7 +667,7 @@ export interface PlayerView {
   icarusSeats: number;
   /**
    * Who is lost on a planet, and its name, public to everyone (owner, 2026-11-08, #357): a crew-wide alert while they
-   * are alive and lost. Seat order. You are in it yourself while lost.
+   * are alive and lost, or died there without the viewer knowing, until the ship leaves (`lostSeen`, #466). Seat order. You are in it yourself while lost.
    */
   lost: { name: CharacterId; planet: string }[];
   /** Your own planets (private, owner 2026-10-19). Unknown sectors are null: their tags are never sent. */
@@ -735,12 +740,13 @@ export interface RelayTargetView {
    * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
    * (docs/plans/archive/research-sabotage.md, #721), each with its relay `penalty` in that arrangement when it has one
    * (#722). Its verified samples are in `batches`. `day` is the day it was made (owner, 2026-12-19), missing on tokens
-   * made before that was recorded.
+   * made before that was recorded. PILGRED's are only the repairs made since its last stage, each with its `penalty` too;
+   * the earlier ones are in `batches`.
    */
   tokens: { by: PlayerId; value: number; pending?: true; penalty?: number; day?: number }[];
   /** Research only: the striped segment, what the pending samples are worth together if they all pass. */
   pending?: number;
-  /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. */
+  /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. PILGRED: its finished repair stages, nothing spoiled. */
   batches?: ResearchBatchView[];
   /** NERON projects only: the ship's open session if it is on this project (then only it can be worked on), or your own paused one (#830; at most one). `tokens` stays empty. */
   sessions?: ProjectSessionView[];
@@ -791,7 +797,7 @@ export interface ActionOption {
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
    * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Consume on a drug, "drugTaken" (one drug per cycle), or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today), or for Watch, "broken" (the camera here), "cameraBroken" (the one in that room) or "noOtherCamera" (none in any other room). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "immune" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "notInNexus" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "notBonded" | "sharedToday" | "notAlone" | "germaphobe" | "fullBelly" | "drugTaken" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "notInNexus" | "sporesFull" | "ringTapped" | "noOutputTube" | "ceasefire" | "cameraBroken" | "noOtherCamera")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
   /** On an action a skill point pays for (`cost.paidBy`): the AP it costs you once you have no skill points left. */

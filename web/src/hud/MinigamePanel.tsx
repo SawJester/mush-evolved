@@ -1,5 +1,5 @@
-// The iTrackie minigame panel (#742, #745): while a minigame is running, a living player carrying a working iTrackie
-// gets a free action on it (in InspectPanel and PeekBar) that opens this terminal panel.
+// The iTrackie minigame panel (#742, #745): while a minigame is running, a living player with their own working
+// iTrackie, carried or in their room, gets a free action on it (in InspectPanel and PeekBar) that opens this terminal panel.
 
 import { Dialog } from "@base-ui/react/dialog";
 import {
@@ -7,7 +7,6 @@ import {
   characterName,
   DEFAULT_CONFIG,
   HANGMAN_LETTERS,
-  ITRACKIE_ITEM,
   MAX_HANGMAN_WORD_LENGTH,
   MAX_SHIP_NAME_LENGTH,
   SHIP_NAMING_RANK_POINTS,
@@ -28,6 +27,7 @@ import { CrewAvatar, FeedEntry } from "./FeedEntry.tsx";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { PipBar } from "./PipBar.tsx";
 import { SubmitError } from "./SubmitError.tsx";
+import { isOwnITrackieHere } from "./targets.ts";
 import { UnknownFigure } from "./UnknownFigure.tsx";
 
 export interface MinigameHandlers {
@@ -37,11 +37,14 @@ export interface MinigameHandlers {
   onVoteShipName?: ((picks: ShipNamingPicks) => Submitted) | undefined;
 }
 
-/** Whether `item` is your own carried, working iTrackie, which can open the running minigame panel right now. */
-export function canOpenMinigameOn(view: Pick<PlayerView, "minigame" | "inventory" | "you">, item: ItemView | undefined): boolean {
-  if (!item || item.type !== ITRACKIE_ITEM || item.owner !== view.you.id || item.broken) return false;
+/** Whether `item` is your own working iTrackie, carried or on your room's floor, which can open the running minigame panel right now. */
+export function canOpenMinigameOn(
+  view: Pick<PlayerView, "minigame" | "inventory" | "roomItems" | "you">,
+  item: ItemView | undefined,
+): boolean {
   if (!view.minigame.canOpen || !view.minigame.running) return false;
-  return view.inventory.some((i) => i.id === item.id);
+  if (!item || item.broken) return false;
+  return isOwnITrackieHere(view, item);
 }
 
 /** Splits `masked` into word groups on `" "` so multi-word phrases wrap cleanly between words on narrow screens. */
@@ -407,7 +410,7 @@ function ShipNamingBody({ shipNaming, handlers }: { shipNaming: ShipNamingView; 
   );
 }
 
-/** Free action button on your carried working iTrackie while a minigame is running; opens the minigame panel. */
+/** Free action button on your working iTrackie while a minigame is running; opens the minigame panel. */
 export function MinigameButton({ view, handlers }: { view: PlayerView; handlers?: MinigameHandlers | undefined }) {
   const { t } = useTranslation();
   const names = useNames();

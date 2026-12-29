@@ -4,7 +4,7 @@
 // table rolled with nobody throwing, then a fire in the room.
 
 import { addDisease } from "./diseases.ts";
-import { combatDamage } from "./modifiers.ts";
+import { absorbHit } from "./modifiers.ts";
 import { breakRandomThings } from "./breakage.ts";
 import { damage } from "./death.ts";
 import { daedalusRooms, startFire } from "./fire.ts";
@@ -39,8 +39,7 @@ export function shellExplodes(state: GameState, shell: Readonly<ItemState>): voi
   const range: [number, number] = [min, Math.max(min, stats.damage[1] + (effects?.damageDelta ?? 0) + (effects?.maxDamageDelta ?? 0))];
   const victims = state.players.filter((p) => p.alive && p.room === room);
   for (const v of victims) {
-    const hit = roll(state, range);
-    damage(state, v, outcome.critical ? hit : combatDamage(state, v, hit, "hit"), "injury");
+    damage(state, v, absorbHit(state, v, roll(state, range), !!outcome.critical), "injury");
   }
   for (const h of state.hostiles.filter((x) => x.room === room)) damageHostile(state, h, roll(state, range));
 

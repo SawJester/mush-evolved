@@ -4,8 +4,8 @@
 // on one lying there or in their own inventory (radio_piracy_item.ts). It sits on that item and always acts as the
 // item's owner, wherever it is and whoever carries it, the hacker included, and after the owner's death too (owner,
 // 2026-12-27, #916). The hacker reads the owner's channels, private ones included, from the hack on, and can post as
-// them in each. A dead owner has left their private channels, so only global chat and the threads remain, until #465
-// keeps them in. A spoof reaches everyone in the channel but the owner: it goes into their `unheard` like a message a
+// them in each. An owner whose death is known has left their private channels, so only global chat and the threads remain
+// (#465). A spoof reaches everyone in the channel but the owner: it goes into their `unheard` like a message a
 // deaf player missed, so their view never carries it and it is never unread. Nobody is told. Broken or adrift in space,
 // the iTrackie gives nothing, but the hack lasts. It ends on that iTrackie's factory reset (actions/factory_reset.ts) or
 // destruction, the hacker's next hack, or the hacker's death.
@@ -103,8 +103,16 @@ export function tappedChannels(state: Readonly<GameState>, player: Readonly<Play
  * the owner, 2026-12-27). Mutates a state that the caller already cloned.
  */
 export function placeHack(state: GameState, hacker: PlayerState, item: Readonly<ItemState> | undefined): void {
-  if (item) hacker.radioHack = { item: item.id, chatSeq: { ...state.chatSeq } };
-  else delete hacker.radioHack;
+  if (item) {
+    hacker.radioHack = { item: item.id, chatSeq: { ...state.chatSeq } };
+    if (item.owner !== undefined) {
+      const hacked = (hacker.radioHackedOwners ??= []);
+      if (!hacked.includes(item.owner)) {
+        hacked.push(item.owner);
+        recordStat(state, hacker, "skill_radio_piracy_players_hacked");
+      }
+    }
+  } else delete hacker.radioHack;
   hacker.radioHackToday = true;
   recordStat(state, hacker, "radio_piracy_uses");
 }
@@ -144,12 +152,14 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   const next = cloneState(state);
   const target = next.players.find((p) => p.id === hack.target.id)!;
   const seq = next.chatSeq[channel] ?? 0;
+  const nextHacker = next.players.find((p) => p.id === hackerId)!;
   pushChat(next, channel, { from: target.id, isBot: target.isBot, text: body });
-  recordChatStats(next, next.players.find((p) => p.id === hackerId)!, channel, body);
+  recordChatStats(next, nextHacker, channel, body);
+  recordStat(next, nextHacker, "skill_radio_piracy_spoofs_sent");
   const unheard = (target.unheard ??= {});
   if (!inRanges(unheard[channel], seq)) unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   // The hacker reads the channel through the hack, but their own post never mentions them (`@everyone`, #639).
-  const own = next.players.find((p) => p.id === hackerId)!.chatMentions;
+  const own = nextHacker.chatMentions;
   if (own?.[channel]?.at(-1) === seq) own[channel] = own[channel].slice(0, -1);
   return { ok: true, state: next };
 }

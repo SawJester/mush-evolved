@@ -4,9 +4,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { ChunkEntry, GameServerMessage, PlayerView, ReplayIndex } from "@mush2/shared";
+import type { ChunkEntry, FinishedGame, GameServerMessage, PlayerView, ReplayIndex } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
+import { FAILED_REPLAY_ID, OLD_REPLAY_ID, REFUSED_SHIP_ID } from "./screens.ts";
 
 const WEB = resolve(import.meta.dirname, "../../../web");
 
@@ -49,6 +50,35 @@ export async function startBuiltWeb(): Promise<Web> {
     throw e;
   }
 }
+
+/** `SPECTATE_CLOSE` in shared, which plain Node can't import. */
+const SPECTATE_CLOSE: typeof import("@mush2/shared").SPECTATE_CLOSE = 4004;
+
+/** The summary of the game whose replay is too old to read. */
+const OLD_GAME: FinishedGame = {
+  id: OLD_REPLAY_ID,
+  language: "en",
+  startedAt: Date.UTC(2025, 5, 1),
+  endedAt: Date.UTC(2025, 5, 8),
+  cycles: 56,
+  cyclesPerDay: 8,
+  winner: "mush",
+  ending: "humans_dead",
+  crew: (["andie", "chao", "chun", "derek", "eleesha", "finola", "frieda", "gioele", "hua", "ian", "janice", "jinsu", "kuanti", "paola", "raluca", "roland"] as const).map((character, i) => ({
+    seat: `p${i}`,
+    name: `Filler player ${i}`,
+    isBot: false,
+    startCharacter: character,
+    endCharacter: character,
+    startRole: i > 1 ? "human" : "mush",
+    endRole: i > 4 ? "human" : "mush",
+    alive: i < 5,
+    commentary: null,
+    upvotes: 0,
+    glory: 12,
+  })),
+  singlePlayer: false,
+};
 
 /** A finished game's replay as its routes answer. */
 export interface FakeReplay {
@@ -94,9 +124,13 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
     ),
   );
   await context.route("**/api/games*", (route) => route.fulfill(json({ games: [], next: null })));
+  await context.route(`**/api/games/${FAILED_REPLAY_ID}/replay`, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+  await context.route(`**/api/games/${OLD_REPLAY_ID}`, (route) => route.fulfill(json(OLD_GAME)));
   if (replay) {
     const base = `**/api/games/${replay.index.roomId}/replay`;
     await context.route(base, (route) => route.fulfill(json(replay.index)));
+    // The same in a history format this client can't read.
+    await context.route(`**/api/games/${OLD_REPLAY_ID}/replay`, (route) => route.fulfill(json({ ...replay.index, v: 0 })));
     await context.route(`${base}/*`, (route) => {
       const chunk = replay.chunks[Number(new URL(route.request().url()).pathname.split("/").at(-1))];
       return chunk ? route.fulfill(json(chunk)) : route.fallback();
@@ -117,6 +151,7 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
   await context.routeWebSocket(/\/parties\/game-room\//, (ws) => {
     const msg: GameServerMessage = { type: "view", seq: 1, view, cheatsAllowed: false, botSpawning: false, now, nextCycleAt, botsPaused: null };
     ws.onMessage(() => {});
+    if (ws.url().includes(`/${REFUSED_SHIP_ID}`)) return void ws.close({ code: SPECTATE_CLOSE, reason: "sign_in_required" });
     if (new URL(ws.url()).searchParams.has("spectate")) {
       const status: GameServerMessage = { type: "spectator", status: "watching", delayMs: 24 * 60 * 60_000 };
       ws.send(JSON.stringify(status));

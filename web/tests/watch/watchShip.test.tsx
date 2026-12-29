@@ -91,7 +91,7 @@ const says = (socket: FakeSocket, ...msgs: GameServerMessage[]) => act(() => msg
 describe("watching a ship", () => {
   it("shows the view read-only, always with how late it is", () => {
     const { container, socket } = open();
-    expect(container.querySelector(".connecting")).not.toBeNull();
+    expect(container.querySelector(".system-panel .loading")).not.toBeNull();
     act(() => socket.open());
     says(socket, status("watching"), full());
     expect(container.querySelector("main.game")).not.toBeNull();
@@ -118,7 +118,10 @@ describe("watching a ship", () => {
     const { container, socket } = open();
     act(() => socket.open());
     says(socket, status("too_young"));
-    expect(container.textContent).toContain("once it is 8 cycles old (24 hours)");
+    const panel = container.querySelector(".system-panel")!;
+    expect(panel.textContent).toContain("once it is 8 cycles old (24 hours)");
+    expect(panel.querySelector('[role="status"]')).not.toBeNull();
+    expect(panel.querySelector("a")?.getAttribute("href")).toBe("/watch");
   });
 
   it("keeps the view when the connection is lost, and says it is reconnecting", () => {
@@ -148,8 +151,9 @@ describe("watching a ship", () => {
   });
 
   it("asks a signed-out visitor to sign in", () => {
-    const { socket } = open();
+    const { container, socket } = open();
     act(() => socket.drop(SPECTATE_CLOSE, "sign_in_required"));
+    expect(container.querySelector(".system-panel")!.contains(screen.getByRole("alert"))).toBe(true);
     expect(screen.getByRole("alert").textContent).toBe("Sign in to watch this ship.");
     expect(screen.getAllByRole("button").length).toBe(2);
   });
@@ -165,7 +169,7 @@ describe("watching a ship", () => {
     const before = sockets.length;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(sockets.length).toBe(before + 1);
-    expect(container.querySelector(".connecting")).not.toBeNull();
+    expect(container.querySelector(".system-panel .loading")).not.toBeNull();
   });
 });
 

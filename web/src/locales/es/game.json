@@ -234,6 +234,12 @@
     "overheadNames": {
       "label": "Mostrar los nombres sobre los personajes"
     },
+    "logPopups": {
+      "label": "Líneas del registro en la vista de la sala",
+      "off": "Desactivadas",
+      "watched": "Solo partidas observadas",
+      "always": "Partidas jugadas y observadas"
+    },
     "damageFlash": {
       "label": "Destello de daño"
     },
@@ -750,7 +756,7 @@
     "summon": "Llama a esta sala a todos los que están en espera en tu plan: cada uno camina hasta aquí al instante, pagando el coste de movimiento habitual."
   },
   "itemDescriptions": {
-    "super_talky": "Lo mejor en aparatos digitales: canal general, canales privados y compartir con la tripulación. Solo funciona para su propietario.",
+    "super_talky": "Lo mejor en aparatos digitales: canal general, canales privados y compartir con la tripulación. Solo funciona para su propietario, si lo lleva o está en la misma sala.",
     "wrench": "La mejor amiga del técnico. Mientras la llevas, tus reparaciones, desmontajes, refuerzos, parches del casco y renovaciones salen bien más a menudo.",
     "extinguisher": "El mejor amigo de quien está atrapado entre las llamas. Apaga el incendio de la sala y no se gasta.",
     "knife": "Un arma algo anticuada, pero que todavía tiene sus aficionados. Se usa cuerpo a cuerpo y puede ensuciarte.",
@@ -1146,7 +1152,6 @@
     "lacksNotInNexus": "Las sesiones solo se pueden iniciar en el Nexus.",
     "lacksBroken": "Averiado: hace falta una reparación.",
     "lacksGermaphobe": "Germáfoba: no puedes acariciar a Schrödinger.",
-    "lacksImmune": "Inmunidad: el succionador de esporas no te sirve de nada.",
     "lacksFullBelly": "Tienes la barriga llena: no puedes comer ahora mismo.",
     "lacksDrugTaken": "Ya has tomado un medicamento este ciclo: uno por ciclo.",
     "lacksNotYourSong": "Esta canción no va contigo.",
@@ -1565,7 +1570,7 @@
     "unreadTabMention_one": "{{name}}, {{count}} sin leer, incluye una mención",
     "unreadTabMention_other": "{{name}}, {{count}} sin leer, incluye una mención",
     "unreadTabMention_many": "{{name}}, {{count}} sin leer, incluye una mención",
-    "needITrackieRead": "Necesitas tu iTrackie en tu inventario para leer esto.",
+    "needITrackieRead": "Necesitas tu iTrackie en tu inventario o en tu sala para leer esto.",
     "noMessages": "Aún no hay mensajes.",
     "markRead": "Marcar leído",
     "markReadIn": "Marcar todo como leído en {{name}}",
@@ -1684,7 +1689,7 @@
       "messagePlaceholder": "Mensaje en {{name}}…",
       "startingFrom": "Nuevo hilo a partir de este mensaje:",
       "cancel": "Cancelar",
-      "needITrackie": "Necesitas tu iTrackie en tu inventario para leer los hilos.",
+      "needITrackie": "Necesitas tu iTrackie en tu inventario o en tu sala para leer los hilos.",
       "firstLabel": "Primer mensaje",
       "firstPlaceholder": "Primer mensaje (opcional)…"
     },
@@ -1887,7 +1892,7 @@
     "unclaimed": "Desocupado",
     "desc": {
       "dirty": "Algunas acciones están restringidas.\nDarte una ducha lo elimina.",
-      "immunity": "Rasgo: los intentos de infectarte nunca hacen nada.",
+      "immunity": "Rasgo: nunca puedes volverte Mush. Las esporas que recibes se quedan en ti, sin límite. Hacerlo y Pasar tiempo en compañía con un humano le transmiten una.",
       "pacifist": "Rasgo: toda acción agresiva en tu sala cuesta {{ap}} :ap: más, incluidas las tuyas.",
       "hyperactive": "Rasgo: ganas {{mp}} :mp: más en cada cambio de ciclo y no ganas :ap: extra por tumbarte.",
       "antisocial": "Rasgo: pierdes {{morale}} :morale: en cada cambio de ciclo que pasas en una sala con alguien más.\nNo puedes vincularte.",
@@ -1995,7 +2000,7 @@
     },
     "descOther": {
       "dirty": "Esta persona tiene algunas acciones restringidas.\nPuede volver a estar limpia dándose una ducha.",
-      "immunity": "Rasgo: los intentos de infectar a esta persona nunca hacen nada.",
+      "immunity": "Rasgo: esta persona nunca puede volverse Mush. Las esporas que recibe se quedan en ella, sin límite. Hacerlo y Pasar tiempo en compañía con un humano le transmiten una.",
       "pacifist": "Rasgo: toda acción agresiva en la sala de esta persona cuesta {{ap}} :ap: más, incluidas las suyas.",
       "hyperactive": "Rasgo: esta persona gana {{mp}} :mp: más en cada cambio de ciclo y no gana :ap: extra por tumbarse.",
       "antisocial": "Rasgo: esta persona pierde {{morale}} :morale: en cada cambio de ciclo que pasa en una sala con alguien más.\nNo puede vincularse.",
@@ -2498,6 +2503,7 @@
     "becamePregnant": "¡Esperas un feliz acontecimiento!",
     "partnerBecamePregnant": "¡{{name}} espera un feliz acontecimiento!",
     "sporeExtracted": "{{name}} se extrae una espora. Es realmente repugnante. Y el olor...",
+    "sporeExtractedClean": "{{name}} se extrae una espora.",
     "mushTrapSpore": "Aprovechando la confusión del ataque en el campo de cristalita, {{name}} ha recogido una espora.",
     "ignited": "Vaya... la cosa se va a calentar por aquí... {{name}} ha rociado una pared con microesporas...",
     "sabotaged": "Qué extraño, {{name}} anda trasteando con el equipo «{{equipment}}», que suelta un hilillo de humo...",
@@ -2533,6 +2539,7 @@
     "pilgredRepaired": "Hiciste avanzar la reparación de PILGRED.",
     "pilgredDone": "{{name}} acaba de terminar las reparaciones del PILGRED.",
     "pilgredDoneCrew": "Reparaciones de PILGRED completadas por {{name}}. Acceso de largo alcance abierto.",
+    "pilgredStage": "Las reparaciones de PILGRED han alcanzado el {{percent}} %.",
     "scannedPlanets": "{{name}} buscó planetas con el escáner.",
     "planetFound": "¡Has ejecutado el escaneo térmico y has descubierto un planeta: {{planet}}!",
     "planetNotFound": "Tu intento de escaneo ha fallado.",
@@ -3263,7 +3270,9 @@
     "waitingToken": "{{name}}: {{percent}} %, en espera, aún no cuenta",
     "waitingTokenPenalty": "{{name}}: {{percent}} %, en espera, aún no cuenta, penalización {{penalty}}",
     "endedSessions": "Sesiones terminadas",
-    "endedSession": "Sesión {{number}} · {{percent}} %"
+    "endedSession": "Sesión {{number}} · {{percent}} %",
+    "stages": "Etapas terminadas",
+    "stage": "Etapa {{number}} · {{percent}} %"
   },
   "astro": {
     "title": "Tus planetas",

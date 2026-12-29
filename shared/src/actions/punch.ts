@@ -4,7 +4,7 @@ import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
-import { combatDamage, punchDamage } from "../modifiers.ts";
+import { absorbHit, combatDamage, punchDamage } from "../modifiers.ts";
 import { maybeBreakNose, rollPunch, rollPunchFumble } from "../punchRoll.ts";
 import { hasSkill, withoutSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
@@ -79,7 +79,7 @@ export class PunchAction extends Action<PunchActionData> {
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
-    const dealt = critical ? hit : combatDamage(state, victim, hit, "hit"); // neither Plastenite Armor nor Hard-boiled stops a crit
+    const dealt = absorbHit(state, victim, hit, critical); // neither Plastenite Armor nor Hard-boiled stops a crit
     const key = kind === "crit" ? "punchCrit" : kind === "nose" ? "punchNose" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
     logPublic(state, player.room, key, { name: player.character, target: victim.character });
     recordPunchSkillStats(state, player, amount, (h) => Math.min(victim.hp, Math.max(0, critical ? h : combatDamage(state, victim, h, "hit"))));

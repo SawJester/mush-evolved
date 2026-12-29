@@ -19,7 +19,7 @@
 import { type ChannelId, type PlayerId, type PlayerView, type ReplayIndex, type ReportTargetBy, roomChannel, type RoomId } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { leaveBackEntry } from "../hud/backButton.ts";
 import { api, useMe } from "../account/api.ts";
 import { ChatPagesProvider } from "../chatPages.tsx";
@@ -128,22 +128,6 @@ export default function ReplayPage() {
     );
   }, [status, position, followed, followedRoom, allSeeing, only, channel, setSearch]);
 
-  // Walks: decided once per frame shown (the derived-state pattern), so other renders don't snap a walk under way.
-  const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; room: RoomId | null; snap: boolean }>({
-    step: null,
-    seat: null,
-    room: null,
-    snap: true,
-  });
-  if (walk.step !== step || walk.seat !== followed || walk.room !== followedRoom) {
-    setWalk({
-      step,
-      seat: followed,
-      room: followedRoom,
-      snap: snaps(walk.step && { seq: walk.step.seq, seat: walk.seat, room: walk.room }, step, followed, followedRoom),
-    });
-  }
-
   // Reports (#74): offered only to a signed-in account that played this multiplayer game, against the other seats.
   // Bodies map to the seat playing them at this frame, as a Transfer can move a seat into another body.
   const { me } = useMe();
@@ -214,6 +198,22 @@ export default function ReplayPage() {
     if (followedRoom !== null && !allSeeing && !publicFollowableChannel(channel)) return { channel, unreachable: true };
     return seen ? { channel, seen } : { channel };
   }, [only, followedRoom, roomPublic, followed, channel, allSeeing, seen]);
+  // Walks: decided once per frame shown (the derived-state pattern), so other renders don't snap a walk under way.
+  // `landedAt`: this frame is the next stop after the last one, past steps the skip or filter left out (not a jump).
+  const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; room: RoomId | null; snap: boolean; landedAt?: number | undefined }>({
+    step: null,
+    seat: null,
+    room: null,
+    snap: true,
+  });
+  if (walk.step !== step || walk.seat !== followed || walk.room !== followedRoom) {
+    const from = walk.step?.seq;
+    const snap = snaps(walk.step && { seq: walk.step.seq, seat: walk.seat, room: walk.room }, step, followed, followedRoom);
+    const same = walk.seat === followed && walk.room === followedRoom;
+    const next = snap && same && index && step && from !== undefined && step.seq > from ? (filter !== null ? nextFiltered(index, activity, from, filter) : nextStop(index, marks, from, skip ? "skip" : "raw")) : null;
+    setWalk({ step, seat: followed, room: followedRoom, snap, landedAt: next !== null && next === step?.seq ? step.at : undefined });
+  }
+
   // The key moments shown (#913): they follow All-seeing and whoever is followed.
   const moments = useMemo(
     () => (index ? momentStops(index, { allSeeing, seat: followed, room: followedRoom }, start) : []),
@@ -423,16 +423,7 @@ export default function ReplayPage() {
   );
 
   if (status !== "ready" || !index || !step || replay.cyclesPerDay === null) {
-    return (
-      <main className="replay-page">
-        <ReplayNotice replay={replay} />
-        {status !== "loading" && status !== "preparing" && status !== "ready" && (
-          <p className="replay-back">
-            <Link to={home}>{t(($) => (home === "/" ? $.replay.backLobby : $.replay.back))}</Link>
-          </p>
-        )}
-      </main>
-    );
+    return <ReplayNotice replay={replay} home={home} />;
   }
 
   const transport = (
@@ -466,9 +457,9 @@ export default function ReplayPage() {
   if (!replay.view) {
     // Nobody aboard yet (an empty ship's launch state): the transport alone, to move on.
     return (
-      <main className="replay-page replay-empty">
+      <main className="replay-empty">
         <div className="game-transport">{transport}</div>
-        <p className="replay-notice">{t(($) => $.replay.nobodyAboard)}</p>
+        <p>{t(($) => $.replay.nobodyAboard)}</p>
       </main>
     );
   }
@@ -491,6 +482,7 @@ export default function ReplayPage() {
             nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
             transport={transport}
             snapWalks={walk.snap}
+            landedAt={walk.landedAt}
             replayHud={replayHud}
             startEndClosed={initial.endClosed}
             observer={followedRoom !== null}

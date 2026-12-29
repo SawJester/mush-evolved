@@ -10,6 +10,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import i18n from "i18next";
 import { clientLooksStale } from "./buildCheck.ts";
+import { SystemPanel } from "./SystemPanel.tsx";
 
 /** Where the time of the last automatic reload is kept, so a page that crashes again right away doesn't loop. */
 const RELOAD_KEY = "mush2.crashReloadAt";
@@ -73,12 +74,12 @@ export class CrashBoundary extends Component<{ children: ReactNode }, { error: u
   override render() {
     if (this.state.error === null) return this.props.children;
     return (
-      <main className="connecting">
-        <p>{i18n.t(($) => $.update.crashed)}</p>
+      <SystemPanel>
+        <p role="alert">{i18n.t(($) => $.update.crashed)}</p>
         <button type="button" onClick={() => location.reload()}>
           {i18n.t(($) => $.update.reload)}
         </button>
-      </main>
+      </SystemPanel>
     );
   }
 }

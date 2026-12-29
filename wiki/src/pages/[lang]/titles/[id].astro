@@ -9,6 +9,7 @@ import CommanderTitle from "../../../components/CommanderTitle.astro";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import { gameText, npcLink, titleEffect, titleName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => WIKI_TITLE_PAGES.map((id) => ({ params: { lang, id } })));
@@ -20,7 +21,7 @@ const overview = npcLink(wikiTitlesUrl(lang), gameText(lang, "titles.label")!);
 const seeOverview = Astro.locals.t("wiki.title.seeOverview" as never, { page: overview, interpolation: { escapeValue: false } } as never) as string;
 ---
 
-<StarlightPage frontmatter={{ title: titleName(lang, id), tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: titleName(lang, id), description: pageDescription(lang, [titleEffect(lang, id)]), tableOfContents: false }}>
   <p>{titleEffect(lang, id)}</p>
   <p><NpcText text={seeOverview} lang={lang} /></p>
   <Sections lang={lang} />

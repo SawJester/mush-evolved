@@ -49,13 +49,20 @@ export class MassMoulderingAction extends Action<MassMoulderingActionData> {
     grantGlory(state, "MASS_MUSHIFICATION", player.id);
     recordStat(state, player, "mass_moulderings");
     logSecret(state, player.id, "massMouldering", { name: player.character });
+    let apDrained = 0;
+    let soiled = 0;
     for (const p of state.players) {
       if (!p.alive) continue;
-      if (p.role === "human") changeAP(state, p, -state.config.massMouldering.apDrain);
+      if (p.role === "human") apDrained += -changeAP(state, p, -state.config.massMouldering.apDrain);
       const wasDirty = p.statuses.includes("dirty");
       addStatus(p, "dirty");
       if (p.id !== player.id) logPrivate(state, p.id, "soiledByMassMouldering");
-      if (!wasDirty) becameDirty(state, p);
+      if (!wasDirty) {
+        soiled += 1;
+        becameDirty(state, p);
+      }
     }
+    recordStat(state, player, "skill_massggedon_ap_drained", apDrained);
+    recordStat(state, player, "skill_massggedon_players_soiled", soiled);
   }
 }

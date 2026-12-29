@@ -49,13 +49,17 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: ExtractSporeActionData): void {
-    if (freeExtraction(player)) player.fertileToday = true;
+    if (freeExtraction(player)) {
+      player.fertileToday = true;
+      recordStat(state, player, "skill_fertile_free_extractions");
+    }
     pullSpores(state, player, state.config.spores.effect.spores);
     recordStat(state, player, "spores_extracted", state.config.spores.effect.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
-    logSecret(state, player.id, "sporeExtracted", { name: player.character });
     // A Clean extraction stack is used whenever there is one, even by a Mush who is already dirty (owner, 2026-12-27, #917).
-    if (stacksOf(player, CLEAN_EXTRACTION) > 0) {
+    const clean = stacksOf(player, CLEAN_EXTRACTION) > 0;
+    logSecret(state, player.id, clean ? "sporeExtractedClean" : "sporeExtracted", { name: player.character });
+    if (clean) {
       removeStack(player, CLEAN_EXTRACTION);
       return;
     }

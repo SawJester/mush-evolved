@@ -63,6 +63,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.history = [str(`history-${p.id}`, [])];
     // A hack's iTrackie and counts are never sent, not even to the hacker (the view carries only `radioHack`).
     p.radioHack = { item: str(`radioHackItem-${p.id}`, []), chatSeq: { global: num(`radioHack-${p.id}`, []) } };
+    p.radioHackedOwners = [str(`radioHackedOwners-${p.id}`, [])];
+    p.badLuckBy = str(`badLuckBy-${p.id}`, []);
     // Watching through a camera (#713) is in no view as such; without a camera it isn't even going on.
     p.watching = { from: p.room, room: str(`watching-${p.id}`, []), seen: num(`watchingSeen-${p.id}`, []) };
     // A dead player's frozen death-room cutoff is never sent, not even to the owner (#605).
@@ -132,6 +134,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     s.failureStreaks[p.id] = { scan_planet: num(`failureStreaks-${p.id}`, []) };
     s.pendingFires = [str("pendingFires", [])];
     s.trappedRooms = [str("trappedRooms", [])];
+    s.deloggedBy[HERE] = str("deloggedBy", []);
     s.trapSetBy[HERE] = str("trapSetBy", []);
     // Who started a fire or disease chain, for their glory (#545), goes to nobody, the Mush included.
     s.fireBy[HERE] = str("fireBy", []);
@@ -151,7 +154,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
         ],
       },
     ];
-    s.log.push({ id: 10_000 + s.log.length, cycle: s.cycle, key: "test", params: { x: str(`privateLog-${p.id}`, own) }, room: p.room, visibleTo: [p.id] });
+    s.log.push({ id: 10_000 + s.log.length, cycle: s.cycle, key: "test", params: { x: str(`privateLog-${p.id}`, own) }, room: p.room, visibleTo: [p.id], aggressive: true });
   }
 
   // Contamination is hidden from its owner; only a living Mush in their room sees it (p1 here, not p3 elsewhere).
@@ -228,6 +231,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     ],
   };
   s.pilgred.pool.tokens.push({ by: "p3", base: 1, roll: roll("pilgredRoll") });
+  s.pilgred.stages = [{ tokens: 1, cycle: num("pilgredStageCycle", []), mark: 50 }];
   s.shipStats = { rooms_moved: num("shipStats", []) };
   s.humansLeft = { start: num("humansLeftStart", []), moments: [{ kind: "converted", cycle: num("humansLeftCycle", []), mind: str("humansLeftMind", []), character: "chun", input: num("humansLeftInput", []) }] };
   s.keyMoments = [{ kind: "converted", cycle: num("keyMomentCycle", []), knownBy: [str("keyMomentKnownBy", [])], character: "chun", input: num("keyMomentInput", []), at: num("keyMomentAt", []) }];
@@ -265,8 +269,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   // A plan goes to its channel's members only (plans.ts).
   s.plans.push({ id: "plan-1", channel: "pc-1", author: "p1", room: str("planRoom", ["p1", "p3"]), purpose: "meal", slots: [{ kind: "onCall", holder: "p3" }], status: "open", postedDay: 1 });
   s.nextPlanId = num("nextPlanId", []);
-  // A joke's text reaches only those who may still retell it (p2 here); who heard it, and its id's day, nobody (jokes.ts).
-  s.jokes.push({ id: str("jokeId", ["p2"]), text: str("jokeText", ["p2"]), heard: ["p0", str("jokeHeard", []) as PlayerId], retellers: ["p2"] });
+  // A joke's text reaches only those who may still retell it (p2 here); who told it first, who heard it, and its id's day, nobody (jokes.ts).
+  s.jokes.push({ id: str("jokeId", ["p2"]), text: str("jokeText", ["p2"]), tellerMind: str("jokeTellerMind", []) as PlayerId, heard: ["p0", str("jokeHeard", []) as PlayerId], retellers: ["p2"] });
   s.players.find((p) => p.id === "p0")!.jokeToldToday = true;
   // A scheduled minigame reaches only Comms Officer access at the Com center (nobody here is there); a running Hangman
   // word reaches only Comms Officer access until the game ends (#742, #745).
@@ -340,6 +344,7 @@ describe("hidden information in a public spectator's view (#844)", () => {
   it("names no role and carries no log or chat ids", () => {
     expect(json).not.toMatch(/"mush"|"role":"mush"|"alpha":true/);
     expect([...view.log, ...view.chat].filter((e) => "id" in e)).toEqual([]);
+    expect(view.log.filter((e) => "aggressive" in e)).toEqual([]);
   });
 });
 

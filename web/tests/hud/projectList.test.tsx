@@ -129,6 +129,19 @@ describe("PILGRED's repair", () => {
       cleanup();
     }
   });
+
+  it("divides its bar at the stage marks and shows each finished stage as a chip that is not called an assay", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "PILGRED")!;
+    const batches = [{ number: 1, at: { day: 2, cycle: 3 }, percent: 52, tokens: [{ by: view.you.id, value: 52 }], spoiled: [] }];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <TerminalBody terminal={terminal} view={{ ...view, relay: { ...view.relay, pilgred: { ...view.relay.pilgred!, batches } } }} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("progressbar").children).toHaveLength(view.config.pilgredStageMarks.length);
+    expect(within(screen.getByRole("list", { name: "Finished stages" })).getByRole("button", { name: "Stage 1 · 52%" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/assay|sample/i);
+  });
 });
 
 describe("the Cheat tab", () => {

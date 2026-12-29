@@ -7,7 +7,7 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import type { GameState, PrivateChannelId } from "../src/types.ts";
-import { clone, makeSeats, must, player } from "./support.ts";
+import { clone, makeSeats, must, player, leaveITrackie } from "./support.ts";
 
 const seats = makeSeats(8, "others");
 
@@ -140,21 +140,19 @@ describe("private channels", () => {
   it("needs an iTrackie to read or post, but keeps the membership", () => {
     let { state, id } = withChannel();
     state = must(sendChat(state, "p0", id, "hello"));
-    const mine = viewFor(state, "p1").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    state = must(applyAction(state, "p1", { type: "drop", item: mine }));
+    const kept = state;
+    state = leaveITrackie(state, "p1");
     const view = viewFor(state, "p1");
     expect(view.chat).toEqual([]);
     expect(view.chatChannels).toEqual([`room-${view.you.room}`]);
     expect(view.privateChannels).toHaveLength(1);
     expect(sendChat(state, "p1", id, "hi").ok).toBe(false);
-    state = must(applyAction(state, "p1", { type: "take", item: mine }));
-    expect(viewFor(state, "p1").chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["hello"]);
+    expect(viewFor(kept, "p1").chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["hello"]);
   });
 
   it("needs a working iTrackie to open a channel, but not to be invited to one", () => {
     let state = createGame(seats, DEFAULT_CONFIG, 42);
-    const mine = viewFor(state, "p1").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    state = must(applyAction(state, "p1", { type: "drop", item: mine }));
+    state = leaveITrackie(state, "p1");
     expect(createChannel(state, "p1", "x")).toEqual({ ok: false, error: "channel_needs_itrackie" });
     state = must(createChannel(state, "p0", "x", ["p1"]));
     expect(state.channels[0]!.members).toEqual(["p0", "p1"]);

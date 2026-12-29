@@ -23,7 +23,7 @@ import { becameDirty, enterRoom, enteredRoom } from "./modifiers.ts";
 import { neronAnnounce } from "./chat.ts";
 import { PLANET_TAG_IDS, type PlanetTag } from "./planets.ts";
 import { inCraft } from "./patrol.ts";
-import { addStatus, isImmune, type StatusId } from "./statuses.ts";
+import { addStatus, hasTimedStatus, type StatusId } from "./statuses.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
 import type { DeepReadonly, DoorId, GameConfig, GameState, PlayerId, PlayerState, RoomId } from "./types.ts";
 
@@ -107,12 +107,12 @@ export const KUBE_OPS = {
       return null;
     },
   },
-  // One more contamination, as a spike gives: at capacity the human converts. Refused for a Mush or the immune.
+  // One more contamination, as a spike gives: at capacity the human converts. Refused for a Mush or a temporary immunity.
   contaminate: {
     group: "health",
     arg: "none",
     apply: (state, me) => {
-      if (me.role !== "human" || isImmune(me)) return "cannot_contaminate";
+      if (me.role !== "human" || hasTimedStatus(me, "immune")) return "cannot_contaminate";
       contaminate(state, me);
       return null;
     },

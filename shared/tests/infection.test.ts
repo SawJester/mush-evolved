@@ -76,11 +76,14 @@ describe("conversion", () => {
     for (const id of ["p0", "p2", "p3"]) expect(viewFor(s, id).log.some((e) => e.key === "converted")).toBe(false);
   });
 
-  it("keeps skills, HP, and morale, and empties the stomach from now", () => {
+  it("keeps skills, HP, morale, satiety and the empty-stomach count", () => {
     const s0 = ship();
-    Object.assign(player(s0, "p1"), { skills: ["creative"], hp: 9, morale: 5, satiety: 4, satietyZeroSince: null });
-    const s = spikes(s0, 3);
-    expect(player(s, "p1")).toMatchObject({ skills: ["creative"], hp: 9, morale: 5, satiety: 0, satietyZeroSince: s.cycle });
+    for (const stomach of [{ satiety: 4, satietyZeroSince: null }, { satiety: 0, satietyZeroSince: -5 }]) {
+      const kept = { skills: ["creative" as const], hp: 9, morale: 5, ...stomach };
+      Object.assign(player(s0, "p1"), kept);
+      const s = spikes(s0, 3);
+      expect(player(s, "p1")).toMatchObject({ role: "mush", ...kept });
+    }
   });
 
   it("gives Mush actions at once: spore extraction with no cooldown, and skill picks", () => {

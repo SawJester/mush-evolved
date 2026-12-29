@@ -10464,3 +10464,148 @@ A review found that when the visible range began inside a group of key moments, 
 - **Decided by the owner:** the overview also says that a Mush Watchman sees the Mush skills in the room they watch, which the issue's wording left out.
 - **Found while planning:** the item and equipment action tables already linked to Radio Piracy and Saboteur pages that didn't exist. A check of every skill link in the built site now finds none broken; a permanent test is still #681.
 - **Not on the page:** a dead Mush watching a teammate also sees what that teammate sees (#514). The French and Spanish strings are drafts.
+## 2026-12-28: Icons in the wiki's sidebar
+
+- **What was placed:** each entry shows the art its page already uses (characters, skills, items, sectors, diseases, titles, friendly NPCs), and groups take the icon the game uses for the same subject. The unclear ones were put to the owner in two short rounds of questions.
+- **Decided by the owner:** equipment is the computer, rooms the room log marker, NPCs the cat, mechanics the gears, the ship map the map page; about, changes and patch notes are info, the new marker and the calendar; every Overview link is the small info icon; pirate and vermin sprites are shrunk; research uses the picture cropped out of its card, as the active project tiles do.
+- **Skipped:** equipment sprites (the owner didn't pick them), single rooms and the corpse, which have no small art.
+- **Needed correction:** the vermin fills so little of its frame that shrinking the whole frame made it invisible; only a screenshot showed it. It is now cropped to the animal.
+
+## 2026-12-28: Log lines pop up in the room view (#927)
+
+- **What was built:** new lines of the room on screen show for 5 seconds over whoever or whatever they came from, with a per-device setting (off, replays only, live games and replays). The skip list holds only the two decided entries; the issue's "to decide" ones pop up until the owner chooses.
+- **Design choice:** the lines are in a layer over the panel, not in the zoomed world the speech bubbles are in. That keeps the text one readable size at ½x and 2x, and lets one pure function place the stacks inside the panel, clear of names, badges, bars, bubbles and the HUD's cards.
+- **Known limits:** entering a room, a public line written in that same moment can't be told from the room's history, so it doesn't pop up (private ones do). A line about one of two identical machines goes to the fixed spot.
+- **What worked:** driving the layout check's made-up game and replay from a throwaway script, in Chromium and Firefox, measured overlaps instead of judging them by eye.
+- **Needed correction:** the first replay script ran four pages at once; on software WebGL the key presses merged into jumps, which rightly pop up nothing, and looked like a bug in the seat view.
+
+## 2026-12-28: Log pop-ups follow-up, and chat bubbles in replays (#927)
+
+- **Owner's decisions:** falling asleep and waking up join the skip list; drones, the cat, hostiles and wheelchair pushes keep popping up. Spectating a running ship counts as watching, so the setting is now off, watched games only (default), or live and watched games. The room-entry limit is accepted, with no follow-up story.
+- **What was wrong:** the bubble hook kept the furthest message it had ever seen, so after a step back or a jump, room and global chat never popped again in a replay. The log pop-ups had a fault of their own: with "skip" on (the default), a stop that passed over an empty step counted as a jump and popped nothing.
+- **Design choice:** the replay page now says when a move is just its next stop (`landedAt`), and only what that step wrote pops up. Real jumps still clear everything.
+- **Needed correction:** #927 was first checked with steps that each wrote something, so the default skip mode was never really tested. A made-up replay with empty steps in one chunk shows it.
+
+## 2026-12-28: Wiki page descriptions and better search (#930, #933, #934)
+
+- **What changed:** every wiki page has a description for link previews and search engines, the search box filters by type of page, and a page's own name counts more the shorter it is. Ten more stories came from the same look at what Starlight offers (up to #942).
+- **What worked:** a throwaway script searched every page's own title in the built wiki and counted the pages beaten by another one. It took seconds, and turned "add some weights" into something to check: 18 to 12 of 360 in English, 16 to 11 in French, 17 to 12 in Spanish.
+- **Needed correction:** the plan was to raise descriptions too and hide repeated tables. Raising descriptions put the Customized Blaster above the Blaster, and hiding tables or changing Pagefind's ranking settings did nothing, so all three were dropped. A flat top weight on titles did nothing either; it had to depend on the title's length.
+- **2026-12-28 (Mush skill stats, #765):** Added 26 new `skill_*` stats and widened `SKILL_STATS` and `withoutSkill` to cover all 19 active Mush skills (excluding disabled skills). Stored attribution fields (`GameState.deloggedBy`, `PlayerState.radioHackedOwners`, `PlayerState.badLuckBy`, `LogEntry.aggressive`) were added as additive optional/dict fields so no `STATE_VERSION` bump was required; `leaks.test.ts` caught `youView` destructuring needing explicit strips for `radioHackedOwners` and `badLuckBy`, confirming the leak test suite's value.
+  - **Needed correction (owner review):** Hard-boiled's stat was recorded by a separate call at all eight hit sites, so a new attack could forget it. One function, `absorbHit`, now returns the damage of a real hit and counts the stat. Cheat checks were dropped from the stats (a cheated game's stats may be wrong), and the injury roll moved from `rules.ts` to `injury.ts`.
+
+## 2026-12-28: One panel for connecting and crashes
+
+- **What changed:** "Connecting…" and "Something went wrong on this page." share `SystemPanel`: one fixed size, centred in the window, in the pop-up box's art. The art moved from `.confirm-popup` to `.pop-box`, which `PopPanel` uses too.
+- **What worked:** measuring both states in Chromium and Firefox from a throwaway script. It showed the button's default margin putting the error 2px off centre.
+- **Needed correction:** the script first caught the crash page during its one automatic reload, so it had to mark that reload as already done.
+
+## 2026-12-28: Slow tests left out of `verify`
+
+- **What changed:** six slow test files (about 50s of test time, spread over the workers) run only in CI and `npm run verify -- --full`. The list is `DEFERRED_TO_CI` in `tools/src/dev/slowTests.ts`.
+- **What worked:** Vitest's own `results.json` and earlier sessions' transcripts gave every file's time, so nothing had to be rerun to find them.
+- **Watch out:** `web` is about half of the test step, spread over 196 files, so moving single files doesn't help it.
+
+## 2026-12-28: Shorter log line for a clean spore extraction
+
+- **What changed:** extracting with a Clean extraction stack logs `sporeExtractedClean`, only the first sentence of the usual line, in en/fr/es.
+- **Watch out:** a witness reads the same line, so they can tell a stack was used.
+
+## 2026-12-28: Routine cycle lines don't pop up in the room view (#927)
+
+The owner asked for the per-cycle and daily AP, MP, HP, morale, glory and skill-point lines to join the pop-up skip list. Their log keys are shared with one-off gains (`gainAp` is also a coffee), so skipping by key alone would have hidden those too. `popStep` skips them only when the cycle changed since the last view; survival glory is told apart by its cause. Known limits: a morale loss from a death during a cycle change is skipped too, and when a replay's filter passes over the cycle change, the next stop's gains are skipped with it.
+
+## 2026-12-28: Mush selection keeps the hunger count
+
+The owner reported that alpha Mush's hunger countdown jumped back to 24 at Mush selection. `selectMush` reset satiety and `satietyZeroSince` on purpose, a leftover from when satiety was human-only. Selection now leaves both alone. Conversion, Transfer and the serum still reset them; put to the owner as a question.
+
+## 2026-12-28: `verify` shares modules between `web`'s test files (#944)
+
+- **What changed:** `verify` runs `web` with `web/vitest.verify.config.ts`: 171 of 196 files share their worker's modules, 58s to about 33s with 8 workers. Files that use `vi.mock` and the like stay isolated, found by a text search. `npm test` and CI isolate everything, as before.
+- **What worked:** shuffled file orders showed the leaks a single passing run hid, and a temporary setup file that opened a menu before each test file named the culprit at once. It was a spy on a fake `setInterval`, restored after the real timers were back, which stopped Testing Library's polling in every later file.
+- **What needed correction:** two guesses (Base UI's frame scheduler, then machine load) were wrong. Timings taken beside another session's `verify` were useless, so later ones took the verify lock. Mixing jsdom and node files made Vitest restart shared workers; separate projects fixed that.
+
+## 2026-12-28: Hunger stays with the body everywhere
+
+Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hunger with the body everywhere, so conversion, Transfer and the serum no longer reset it either. This replaces the 2026-10-24 Transfer decision that the old Mush body is not immediately hungry. The dev-only `makeHuman` cheat still resets.
+
+## 2026-12-28: A dead player's ties wait until the death is known (#465)
+
+- **Decided by the owner:** bonds, the Outcast's curse and Bodyguard statuses last until the death is known, and Issue mission on an unknown-dead crewmate is wasted. Channels, plans and the rule for remote actions were decided on 2026-12-06. Claude's readings: Premonition works on them too, and a Mush, who knows, isn't offered them.
+- **What worked:** moving every tie into one function (`endTies`) that runs when the death becomes known, so an announced death behaves as before and no existing test changed.
+- **Worth noting:** keeping the dead as channel members opened new leaks in the other direction. The view listed channels by membership alone, and the replay's "seen by" did too, so both now ask whether the member is alive.
+- **After review (owner, same day):** both of Claude's readings above are confirmed. A Bodyguard's extra AP cost must end at the true death, or people would leave bodies unreported; it already did, and a test now pins it, with another for summoning an unknown-dead holder.
+
+## 2026-12-28: Titles and ship-wide signals wait until the death is known (#466)
+
+- **Decided by the owner:** the lost stay in the alert until the ship leaves; NERON's line for a patrol ship lost on a planet comes with the death announcement; the expedition panel keeps everyone's name, and its early end when all die is an accepted leak; a title passes to an unknown-dead next in line as if they lived; a dead holder's launch key stays in until the title passes. Titles in general and the human tank were decided on 2026-12-06, the famine alert, jukebox and THE List on 2026-12-27.
+- **What worked:** one small struct on the dead player (`deathHolds`) for everything the crew still believes, dropped when the death becomes known.
+- **What needed correction:** the issue listed three open questions, but reading the code turned up two more (succession onto an unknown death, and the launch key), so the owner was asked twice.
+- **Worth noting:** hiding NERON's line about the patrol ship wasn't enough, since its bay also showed the ship as destroyed.
+- **After review (owner, same day):** the review found that Collect scrap still gives away the Pasiphae's loss (accepted by the owner), that an all-seeing replay following a human showed a lost patrol ship as merely out (fixed), and that an unknown-dead player could still become hungry and set off the famine alert (fixed: nobody gets hungry after they die).
+
+### 2026-12-28: Watch and replay messages in the system panel (#943)
+
+- **What:** every message shown in place of a watched ship or a replay now uses `SystemPanel`, with its buttons and the way back. The panel went from a fixed height to a minimum one, with the scroll on an inner body so the frame's top and bottom pieces stay put. `ReplayNotice` now draws the whole page, back link included.
+- **Decided by the assistant:** a too-old replay's summary card sits under the panel (`below`), and the page scrolls; the panel keeps its place when the card arrives. While a replay's first chunk loads, the page keeps saying "Loading" where it used to be blank. "Nobody aboard" stays as it was, since it shows with the transport bar and the issue left it open.
+- **Checked:** the panel's box was measured for seven states in en/fr/es at four window sizes with a throwaway script; `layout-check` gained `watch-refused`, `replay-failed` and `replay-too-old`.
+- **Needed correction:** the first made-up "too old" index lacked fields every real index has, so that screen never opened; it now reuses the fake replay's index with another format version.
+
+### 2026-12-28: System panel follow-up (#943)
+
+- **Decided by the owner:** the panel is taller, so every message fits in French and Spanish too without it growing; a too-old replay's summary card is a popover instead of sitting under the panel.
+- **Decided by the assistant:** a Results button in the panel (the existing translated label) opens the popover in the middle of the window, with a Close button; `SystemPanel`'s `below` is gone again. The panel's minimum height is 13.5rem.
+- **Checked:** 14 states in en/fr/es at three window sizes all give the same box. `layout-check` gained `replay-summary`.
+- **Needed correction:** with a full crew of 16 the card was clipped on phones instead of scrolling; the first made-up game had only four players and hid it.
+
+### 2026-12-28: Retold jokes credit their first teller
+
+- **Asked by the owner:** a retold joke counts for the Optimist who first told it. `jokes_retold` used to count for the reteller, and the morale from retells counted for nobody.
+- **Built:** `Joke.tellerMind` (server-only) records the first teller's mind. `hearJoke` and `recordJokeStat` credit that mind through a Transfer and after death. A joke stored before this falls back to the first player who heard it, which is its teller.
+- **Decided by the assistant:** the reteller no longer gets `jokes_retold`, so the ship total still counts each retell once.
+
+### 2026-12-28: End screen crew sorted by glory
+
+- **Asked by the owner:** sort the players on the end screen by glory.
+- **Decided by the assistant:** sorted on the client (`byGlory` in `EndScreen.tsx`), highest first, ties in seat order, on the live end screen, replays and the finished game page. The server still sends seat order, which Stats uses. The early page for the dead is unchanged, since glory is hidden until the end.
+
+## 2026-12-28: PILGRED repair stages
+
+The owner asked for PILGRED to use research's assay system as plain stages (50/75/90/99/100%), each with a NERON announcement and a one-cycle block on repairs. Claude asked four questions first; the owner chose: no spoiling or sabotage, a fresh relay run per stage, a block through the whole next cycle, and an announcement with the percent but no name. Built by storing only where each stage ended (`pilgred.stages`) and deriving everything else, so stored games need no upgrade step. Needed correction: the first tests seeded progress with one huge token, which picked up the pool's highest roll and jumped to 74%; they now seed with 1% tokens. Also corrected by the owner: Claude had kept progress past a mark, as assays do, without asking, and a skilled repair (up to 13%) could jump past both 90 and 99 for one lockout; progress now stops at each mark.
+
+## 2026-12-28: Wiki room pictures at the game's pixel scale
+
+The owner asked for the wiki's room and equipment pictures to use the game's one-pixel-per-dot scaling. They were sized in CSS pixels and shrunk to the page, so dots came out uneven at 125% or 150% and on phones. A small client script (`wiki/src/artPixels.ts`) now uses the game's own `pixelBase`; the React hook moved out of `devicePixels.ts` so the wiki doesn't bundle React. Decided by the assistant: a picture too wide for the page drops to fewer whole device pixels per dot, then scrolls, starting at the picked-out equipment. Measured in Chromium and Firefox at 100% to 300%. Needed correction: a broad `sed` on a breakpoint also changed three unrelated rules, caught in the diff.
+
+## 2026-12-28: Your iTrackie works from the floor of your room
+
+The owner asked for your own iTrackie to work while it lies in your room, not only in your inventory. The rule sat in two helpers (`hasITrackie` and `hasWorkingITrackie` in `items.ts`, renamed from `carries...`), so chat, tracking, minigames and announcements followed from one change; the web's Announce and minigame buttons had their own inventory check and needed the same. Decided by the assistant and told to the owner: it gives nothing in a roommate's hands, a room watched through a camera doesn't count, and factory reset also works on your own from the floor. Checked first that an iTrackie left in the Icarus bay doesn't reach its owner on a planet (the crew is in a separate craft room). Eighteen tests had used "drop it" to mean "be without it" and now leave it in another room.
+
+## 2026-12-28: relayView.ts made readable, and a check on dense lines
+
+The owner found `shared/src/relayView.ts` hard to read and asked how to prevent it. The main cause was `poolProgress` returning `values` and `penalties` as arrays matched to `tokens` by index, so every caller zipped them back together inline. It now returns each token with its worth (`TokenWorth`), and the view is split into small named functions. No behavior change: a throwaway script compared the old and new views on 96,000 randomized cases. Tried on this file first, Biome's cognitive complexity and function length rules found nothing in it, so the prevention is a line length check instead: `.claude/hooks/lint-edited.sh` rejects added or changed source lines over 140 characters (comments, imports and quoted text don't count), and `CLAUDE.md` has a "Write code to be read" rule. The hook only sees Edit and Write, not files changed from the shell. Left as it was, for the owner to decide: PILGRED's current repairs are sent without their relay penalty, while its finished stages show it.
+
+Follow-up the same day: the assistant pointed out that a broken iTrackie kept tracking the ship; the owner said it shouldn't. `hasITrackie` now requires a working one and replaces both helpers. Others still see the owner's marker through a broken iTrackie (#802, unchanged).
+
+Follow-up to the `relayView.ts` entry of 2026-12-28: the owner decided PILGRED's current repairs show their relay penalty too, like its finished stages. Only the server's view changed; the shared token chip already drew it.
+
+Also corrected: the owner found `hasITrackie` hard to read. Checked against the new "Write code to be read" rule: the lists are now named, and the repeated tests became `isOwnITrackie` (shared) and `isOwnITrackieHere` (web).
+
+## 2026-12-28: Chun carries spores
+
+- **Decided by the owner:** the Immunity trait stacks spores without limit instead of ignoring them, passes one to a human by STT or DTT, never receives one that way, can't be a Transfer target, and can use the Spore Sucker. Temporary immunity is unchanged.
+- **Asked first:** who carries, how many pass, the direction and the Spore Sucker. The direction answer (never receives, even from a Mush) differed from the recommended one.
+- **Claude's defaults:** no glory, Mush channel notice or disease reaction for a carried spore; listed in `rules-design.md`.
+- **Needed correction:** several Transfer tests used Chun as the victim and now remove the trait.
+
+## 2026-12-28: Wiki incident pages, first half (#949)
+
+- **Built:** an incidents overview and one page per incident in en/fr/es, with short-term and long-term outcomes, responses and what helps, plus an outcome for every piece of equipment that can break.
+- **Split where the issue says to:** crew roles, "who responds", urgency levels and the character page links are not built. The role list (#820) and the urgency levels are the owner's to set, and the issue says not to guess them.
+- **Checked against the rules code, not the docs:** a fire and an oxygen leak already act at the cycle change they start; a broken fuel tank loses no fuel; a human brought to 0 morale by an incident dies at the next cycle change, not at once.
+- **Names:** the French incident names follow eMushpedia; the Spanish ones mostly do ("Sobrecarga eléctrica" follows the game's own line). Both languages are drafts.
+- **Corrected by the owner the same day:** "How to respond" and "What helps" made every page too long and repeated the same healing and repair lines, so both were removed. That material goes on one page per mechanic: healing (#950), breakage and repair (#951), fire (#952) and combat (#953). Botany (#907), space combat (#909, #910), morale (#895) and disease treatment (the live overview pages) were already covered.
+
+Follow-up the same day: the owner found the overview's descriptions too thin ("The :hp: are lost at once") and split in two. Each incident is now one paragraph of up to three sentences that names the target, what happens to them and what follows; the separate "Who is affected" line is gone from the overview.
+
+Also corrected by the owner: the overview paragraphs no longer restate general rules (dying at 0 :hp: or :morale:, what sick plants cost the crew); an incident's text says only what is particular to it.

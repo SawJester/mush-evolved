@@ -11,7 +11,7 @@ import { type Contribution, gainBadge } from "./RelayDetails.tsx";
 import "./settings.css";
 
 /**
- * Each segment's share of a bar split at `marks` (research's assay marks): how much of it is filled (`--value`) and how
+ * Each segment's share of a bar split at `marks` (research's assay marks, PILGRED's stages): how much of it is filled (`--value`) and how
  * much of it is pending samples (`--pending`, drawn right after the fill), each 0 to 1 of that segment. Each is as wide
  * as the span it covers (`flexGrow`), so the marks needn't be evenly spaced.
  */
@@ -29,7 +29,7 @@ function segmentStyles(marks: readonly number[], percent: number, pending: numbe
 /**
  * A research or project's progress bar. With a striped part (samples pending their assay, or a project's open session),
  * the bar is the trigger for a tooltip saying how much it is (hover, focus or tap), so the percent on it stays short. With `segments` it is a row
- * of separate bars with a hairline gap between them (research: one per assay mark), still one progressbar to assistive tech.
+ * of separate bars with a hairline gap between them (one per mark), still one progressbar to assistive tech.
  */
 function ProgressBar({
   label,
@@ -84,7 +84,7 @@ function ProgressBar({
 
 /**
  * A bar twice the usual height with its percent as a badge at its right end (`.research-progress.tall`): `solid` filled,
- * then `stripes`, which `pending` explains, divided at `marks` (research's assays) if given.
+ * then `stripes`, which `pending` explains, divided at `marks` (research's assays, PILGRED's stages) if given.
  */
 export function TallProgressBar({ label, percent, complete, solid = percent, stripes = 0, pending, marks }: { label: string; percent: number; complete: number; solid?: number; stripes?: number; pending?: string | undefined; marks?: readonly number[] | undefined }) {
   const { t } = useTranslation();
@@ -133,10 +133,10 @@ export function ProgressButton({ view, option, onAction, target, text, hideText 
 }
 
 /** One thing's bar over its button (a big `ProgressButton`), each across the whole row: PILGRED and NERON's update. */
-export function ProgressWork({ label, percent, complete, children }: { label: string; percent: number; complete: number; children?: ReactNode }) {
+export function ProgressWork({ label, percent, complete, marks, children }: { label: string; percent: number; complete: number; marks?: readonly number[] | undefined; children?: ReactNode }) {
   return (
     <div className="progress-work">
-      <TallProgressBar label={label} percent={percent} complete={complete} />
+      <TallProgressBar label={label} percent={percent} complete={complete} marks={marks} />
       {children}
     </div>
   );

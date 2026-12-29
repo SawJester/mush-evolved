@@ -232,12 +232,12 @@ describe("chat mentions hidden-information and leak checks", () => {
     expect(viewFor(s, "p0").you.mentions[ch]).toBeUndefined();
   });
 
-  it("hides mentions for a channel the player loses access to (dropped iTrackie)", () => {
+  it("hides mentions for a channel the player loses access to (iTrackie left in another room)", () => {
     let s = ship();
     s = must(sendChat(s, "p0", "global", `ping ${tag(s, "p1")}`));
     expect(viewFor(s, "p1").you.mentions.global).toEqual([0]);
     const trackie = s.items.find((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p1")!;
-    trackie.at = { kind: "room", id: "BRIDGE" };
+    trackie.at = { kind: "room", id: "LABORATORY" };
     expect(viewFor(s, "p1").you.mentions).toEqual({});
     trackie.at = { kind: "player", id: "p1" };
     expect(viewFor(s, "p1").you.mentions.global).toEqual([0]);

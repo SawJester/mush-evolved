@@ -18,7 +18,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   `GameView` passes the groups inline, so they are new objects every render: `IsoRoom` unpacks them first, and a memo or effect
   depends on the values, never on a group. A new prop goes in a group; one in `room` is frozen during a walk out unless it is in `RoomView`'s `LivePart`.
 - What comes from the `PlayerView` is worked out in `roomModel` (`roomModel.ts`, pure and unit tested: the `room` and `ship` groups),
-  not in `GameView`, which adds only what plays once (bubbles, door moves, gas, flashes). `useRoomModel` keeps every part an update
+  not in `GameView`, which adds only what plays once (bubbles, door moves, gas, flashes, log pop-ups). `useRoomModel` keeps every part an update
   didn't change (`shareUnchanged`), so the scene isn't rebuilt for it: put plain data and sets in the model, never a `Map` or a function.
 - The renderer is swappable. `IsoRoom.tsx` is the controller: placement, walking, the camera, input
   and hit-testing. It turns the placed sprites into a `Scene` with `describeScene` (`scene.ts`,
@@ -72,6 +72,9 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   with you), on the way in (`visit.came.with`) and as others see it; the follower waits while the leader waits for the door (`Motion.behind`).
 - Who heads where is `walkGoals.ts` (pure): `standingClaims` (each person's claim to a cell), `walkGoals` (their goals, with the ways in and
   out through doors) and `doorWays`. `IsoRoom` only gives them the view's people, your clicks and who just came or went.
+- Log lines popping up (#927) are in `LogPopLayer.tsx`, over the panel and outside the zoom layer, so their text keeps one size. `IsoRoom` finds each
+  line's sprite (`spriteOf`; the lines and their sources come from `scene/logPops.ts`), and `placeStacks` (`popLayout.ts`) places the stacks on every frame.
+  A card or button added over the room view for good goes in `HUD` there, so lines keep off it.
 - The overlay's badges and bars keep a fixed DOM order (by key), with the paint order as `z-index`: moving a node restarts its CSS animation.
 - Acting walks you there (`useActingOn.ts`): when an action on equipment, a person, or a body on the
   floor begins, you walk to the equipment's standing spot or the cell before the person or body; a

@@ -7,7 +7,7 @@ import type { RebelBaseId } from "../src/comms.ts";
 import { addSignal, type Signal } from "../src/signals.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
 import { DRUG_ITEMS, ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { carriesITrackie, produceItem } from "../src/items.ts";
+import { hasITrackie, produceItem } from "../src/items.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { ANY_CONSUMABLE, RESEARCH_REQUIRES, type ResearchId } from "../src/research.ts";
 import { PROJECT_COMPLETE, type ProjectId } from "../src/projects.ts";
@@ -87,12 +87,20 @@ export const iTrackieOf = (s: GameState, id: PlayerId): ItemState | undefined =>
   return all.find((i) => i.owner === id) ?? all.find((i) => i.at.kind === "player" && i.at.id === id);
 };
 
+/** A copy of `s` with `id`'s own iTrackie lying in a room they aren't in, so they are without it. */
+export function leaveITrackie(s: GameState, id: PlayerId): GameState {
+  const next = structuredClone(s) as GameState;
+  const room = player(next, id).room === "LABORATORY" ? "REFECTORY" : "LABORATORY";
+  iTrackieOf(next, id)!.at = { kind: "room", id: room };
+  return next;
+}
+
 /**
  * Puts an iTrackie in every living player's inventory who has none (QUIET_CONFIG starts without), so their view tracks
  * the ship beyond their own room (viewFor, owner 2026-12-08). Mutates and returns `s`.
  */
 export function giveITrackies(s: GameState): GameState {
-  for (const p of s.players) if (p.alive && !carriesITrackie(s, p)) produceItem(s, p, ITRACKIE_ITEM);
+  for (const p of s.players) if (p.alive && !hasITrackie(s, p)) produceItem(s, p, ITRACKIE_ITEM);
   return s;
 }
 

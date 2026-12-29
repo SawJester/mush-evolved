@@ -10,7 +10,7 @@ import { equipmentSightFor } from "./equipmentView.ts";
 import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
 import { trackerListSize } from "./theList.ts";
 import { relayView } from "./relayView.ts";
-import { carriesITrackie, itemsIn, seesItem } from "./items.ts";
+import { hasITrackie, itemsIn, seesItem } from "./items.ts";
 import { capBreakdown, channelLimit, inventorySlots, movementRules, sporesLeftToday, sporesPerDay, withItemsFrozen } from "./modifiers.ts";
 import { contaminationSeenBy } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, showsStatusCountdown, stacksOf, statusesOf, type StatusId } from "./statuses.ts";
@@ -43,8 +43,8 @@ import { playerMinigameView } from "./minigames.ts";
 import { itemSightFor, itemView } from "./itemView.ts";
 import { shipView } from "./ship.ts";
 import { huntersView, turretsHere } from "./hunters.ts";
-import { expeditionReturnAt, lostPlayers, maxCrew, nextSectorFor, withCrew } from "./expeditions.ts";
-import { canScavenge, shipAboard } from "./patrol.ts";
+import { expeditionReturnAt, maxCrew, nextSectorFor, withCrew } from "./expeditions.ts";
+import { canScavenge, lostSeen, shipAboard } from "./patrol.ts";
 import { titlesView } from "./titles.ts";
 import { crewRevealView } from "./victory.ts";
 import type {
@@ -224,6 +224,7 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     enteredRoomAt: _enteredRoomAt,
     pendingDiseases: _pendingDiseases,
     diseaseImmunity: _diseaseImmunity,
+    badLuckBy: _badLuckBy,
     statusCycles: _statusCycles,
     statusStacks: _statusStacks,
     calmedDisorders: _calmedDisorders,
@@ -235,7 +236,9 @@ function youView(state: GameState, you: PlayerState, { blind, readable, listSize
     chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
     watching: _watching, // the view's own `watching` has the room, checked (`watchedRoom`)
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
+    radioHackedOwners: _radioHackedOwners, // server-only set of hacked iTrackie owners for Radio Piracy stats (#765)
     deathUnknown: _deathUnknown,
+    deathHolds: _deathHolds,
     pendingDeathGlory: _pendingDeathGlory,
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
@@ -392,9 +395,9 @@ type SensedView = Pick<SeatView, keyof ReturnType<typeof blindView>>;
 function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<ChannelId, ReadableBounds>): SensedView {
   const others = state.players.filter((p) => p.id !== you.id);
   const readsAstrophysics = readable.has("astrophysics");
-  // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
-  // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
-  const tracking = you.alive && carriesITrackie(state, you);
+  // Beyond your own room you track the ship only through your own iTrackie (`hasITrackie`; owner, 2026-12-08, 2026-12-28):
+  // other people's places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
+  const tracking = you.alive && hasITrackie(state, you);
   // The dead see nothing that depends on a room (decided 2026-10-16, #45): no room log, items, equipment, or anyone's
   // location or room-only details.
   const perceived = you.alive ? perceivedRooms(state, you) : [];
@@ -457,9 +460,10 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
       const viaCamera = camera !== undefined && e.room === camera.room && e.visibleTo === "all";
       return seesLine(state, e, you) && inReaderWindow(state, e, viaCamera ? state.config.logWindow.tracker : logWindow) ? [publicLogLine(e, you, viaCamera || (tracksHere && e.room === you.room))] : [];
     }),
-    // A channel read through a hack is listed too, marked `tapped` (its plans stay its members').
+    // A channel read through a hack is listed too, marked `tapped` (its plans stay its members'). The dead see none, though
+    // they stay a member until their death is known (#465).
     privateChannels: state.channels
-      .filter((c) => c.members.includes(you.id) || readable.has(c.id))
+      .filter((c) => (you.alive && c.members.includes(you.id)) || readable.has(c.id))
       .map((c) => ({ ...c, members: [...c.members], ...(!c.members.includes(you.id) && { tapped: true as const }) })),
     bonds: {
       to: [...(state.bonds[you.id] ?? [])],
@@ -478,8 +482,8 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     minigame: playerMinigameView(state, you),
     expedition: expeditionView(state, you, readsAstrophysics),
     icarusSeats: maxCrew(state),
-    // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it).
-    lost: lostPlayers(state).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
+    // Who is lost, and where: a public alert (owner, 2026-11-08, #357; phase 2 accepted it); an unknown death there stays listed until the ship leaves (#466).
+    lost: lostSeen(state, knowsDeath).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
     // Your own planets only, and only the tags an analysis revealed (owner, 2026-10-19).
     planets: planetsOf(state, you.id).map((p) => ({
       id: p.id,
@@ -491,7 +495,7 @@ function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<Ch
     })),
     patrolShip: patrolShipView(state, you),
     navigation: navigationView(state, { seesHeading: you.alive && commandTerminalsHere(state, you).length > 0, readsAstrophysics }),
-    titles: titlesView(state),
+    titles: titlesView(state, knowsDeath),
     launched: state.launched ? { ...state.launched } : null,
   };
 }
@@ -516,7 +520,7 @@ function noLivingView() {
 /** The fields only the living see: all of `noLivingView`'s. */
 type LivingView = Pick<SeatView, keyof ReturnType<typeof noLivingView>>;
 
-/** What only the living see: `you` is alive and not `blind` (`buildSeatView`). `tracking`: they carry an iTrackie. */
+/** What only the living see: `you` is alive and not `blind` (`buildSeatView`). `tracking`: they have an iTrackie (`hasITrackie`). */
 function livingView(state: GameState, you: PlayerState, { sight, tracking, watching }: { sight: Sight; tracking: boolean; watching: SeatView["watching"] }): LivingView {
   const alerts = alertsFor(state);
   return {

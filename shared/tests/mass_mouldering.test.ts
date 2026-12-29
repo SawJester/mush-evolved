@@ -109,6 +109,7 @@ describe("Mass Mushification", () => {
     player(witnessed, "p1").room = "BRIDGE";
     player(witnessed, "p2").room = "LABORATORY";
     player(witnessed, "p0").mushSkills.push("transfert");
+    player(witnessed, "p1").modifiers = []; // Chun's Immunity stops a Transfer
     witnessed.contamination["p1"] = 1;
     const afterWitnessed = mustApply(witnessed, "p0", { type: "mass_mouldering" });
     expect(viewFor(afterWitnessed, "p0").log.some((e) => e.key === "massMouldering")).toBe(true);

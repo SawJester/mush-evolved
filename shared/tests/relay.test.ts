@@ -102,9 +102,9 @@ describe("relay tokens", () => {
     const tokens = [tok("A", 5, 0.74), tok("A", 5, 0.63), tok("A", 5, 0.07), tok("A", 6, 0.115)];
     expect(progress(tokens.slice(0, 3))).toBe(12);
     expect(progress(tokens)).toBeGreaterThanOrEqual(12);
-    const { values } = poolProgress({ tokens }, CFG, Number.POSITIVE_INFINITY);
+    const worths = poolProgress({ tokens }, CFG, Number.POSITIVE_INFINITY).tokens;
     // The base-6 token takes no penalty and the 0.74 roll: 6 + floor(0.74 * 4).
-    expect(values[3]).toBe(6 + 2);
+    expect(worths[3]!.value).toBe(6 + 2);
   });
 
   it("shows waiting work only when one player holds more than everyone else plus one", () => {

@@ -81,6 +81,11 @@ export interface LogEntry {
    * perspective sees it; only all-seeing replay mode (`revealFor`) shows it, marked as defaced.
    */
   defaced?: true;
+  /**
+   * Server-only mark that the line came from an aggressive action (#765), for Defacer's stats. Stripped by
+   * `publicLogLine`, so it never reaches any view.
+   */
+  aggressive?: true;
 }
 
 /** Severity level on a log entry (`warning` in amber, `danger` in red). */
@@ -89,8 +94,8 @@ export type LogLevel = "warning" | "danger";
 /** A log line's kind besides public; the same names as `ActionVisibility`'s. */
 export type LogKind = "private" | "secret" | "covert";
 
-/** A log line as a live view sends it: no `id`, `actor`, or `privateSeq` (`PlayerView.log` says why); `own` is true only for your own actions. */
-export type LogLine = Omit<LogEntry, "id" | "actor" | "privateSeq"> & { own?: true };
+/** A log line as a live view sends it: no `id`, `actor`, `privateSeq`, or `aggressive` (`PlayerView.log` says why); `own` is true only for your own actions. */
+export type LogLine = Omit<LogEntry, "id" | "actor" | "privateSeq" | "aggressive"> & { own?: true };
 
 /** Values a log message can interpolate. */
 export type LogParams = Record<string, string | number>;

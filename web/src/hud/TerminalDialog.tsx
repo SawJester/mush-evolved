@@ -575,7 +575,7 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
 
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
-      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE}>
+      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} marks={view.config.pilgredStageMarks}>
         {option && (
           <ProgressButton
             big
@@ -618,13 +618,13 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
  * instead. Read-only.
  */
 export function SharedPilgredScreen({ view }: { view: PlayerView }) {
-  return view.finalTrackers ? <FinalPilgredScreen percent={view.finalTrackers.pilgred} you={view.you} /> : <LiveSharedPilgredScreen view={view} />;
+  return view.finalTrackers ? <FinalPilgredScreen percent={view.finalTrackers.pilgred} you={view.you} marks={view.config.pilgredStageMarks} /> : <LiveSharedPilgredScreen view={view} />;
 }
 
 /** The PILGRED tracker once the game has ended (#767): the real repair percent. Also the finished game page's (#792). */
-export function FinalPilgredScreen({ percent, you }: { percent: number; you?: PlayerView["you"] }) {
+export function FinalPilgredScreen({ percent, you, marks = DEFAULT_CONFIG.pilgred.stageMarks }: { percent: number; you?: PlayerView["you"]; marks?: readonly number[] }) {
   const { t } = useTranslation();
-  return <PilgredScreenFrame byLine={t(($) => $.trackers.finalReport)} percent={percent} you={you} />;
+  return <PilgredScreenFrame byLine={t(($) => $.trackers.finalReport)} percent={percent} you={you} marks={marks} />;
 }
 
 function LiveSharedPilgredScreen({ view }: { view: PlayerView }) {
@@ -632,15 +632,15 @@ function LiveSharedPilgredScreen({ view }: { view: PlayerView }) {
   const shared = view.sharedPilgred;
   const byLine = useSharedBy(shared, view);
   if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
-  return <PilgredScreenFrame byLine={byLine} percent={shared.percent} note={shared.text} you={view.you} />;
+  return <PilgredScreenFrame byLine={byLine} percent={shared.percent} note={shared.text} you={view.you} marks={view.config.pilgredStageMarks} />;
 }
 
-function PilgredScreenFrame({ byLine, percent, note, you }: { byLine: string; percent: number; note?: string | undefined; you: PlayerView["you"] | undefined }) {
+function PilgredScreenFrame({ byLine, percent, note, you, marks }: { byLine: string; percent: number; marks: readonly number[]; note?: string | undefined; you: PlayerView["you"] | undefined }) {
   const { t } = useTranslation();
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
       <p className="sub shared-by">{byLine}</p>
-      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} />
+      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} marks={marks} />
       <PilgredCard you={you} />
       {note && <p className="shared-note">{note}</p>}
     </div>
