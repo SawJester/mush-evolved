@@ -112,6 +112,61 @@ describe("GameRoom single player", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("the test deployment's hosted model (#954)", () => {
+    const CAP = "8000";
+    const usage = { prompt_tokens: 1000, completion_tokens: 10 };
+    const answer = (_model: string, inputs: { messages: { content: string }[] }) => {
+      const [system, user] = inputs.messages.map((m) => m.content);
+      if (system!.startsWith("You route chat")) return { response: wakeAll(user!), usage };
+      return { response: user!.includes("anyone there?") ? "SAY: global: I am here" : "GOAL: 1", usage };
+    };
+    const hostedEnv = (run: unknown, cap = CAP) => ({ DEPLOYMENT: "test", ALLOW_CHEATS: "true", HOSTED_MODEL_DAILY_NEURONS: cap, AI: { run } }) as never;
+
+    it("chooses the bots' goals with no key, and after a restart", async () => {
+      const run = vi.fn(async (model: string, inputs: never) => answer(model, inputs));
+      const env = hostedEnv(run);
+      const { storage } = await soloRoom(env);
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(run).toHaveBeenCalled();
+      const before = run.mock.calls.length;
+      const restarted = asRoom(storage, env);
+      await restarted.onStart();
+      await playOut(restarted, storage);
+      expect(run.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it("answers the player in chat", async () => {
+      const run = vi.fn(async (model: string, inputs: never) => answer(model, inputs));
+      const { room, storage, token } = await soloRoom(hostedEnv(run));
+      const c = connect(room, token);
+      await send(room, c, { type: "chat", channel: "global", text: "anyone there?" });
+      await playOut(room, storage);
+      const replies = gameOf(room).chat.filter((m) => m.from !== "p0" && m.text === "I am here");
+      expect(replies.length).toBeGreaterThan(0);
+      expect(replies.every((m) => m.isBot)).toBe(true);
+    });
+
+    it("plays on scripted, unpaused, once the daily cap is spent", async () => {
+      const run = vi.fn(async (model: string, inputs: never) => answer(model, inputs));
+      const { room, storage, token } = await soloRoom(hostedEnv(run, "1"));
+      const c = connect(room, token);
+      await send(room, c, { type: "action", action: { type: "ready" } });
+      for (let i = 0; i < 20 && lastView(c).cycleOfDay === 5; i++) await playOut(room, storage);
+      expect(run).not.toHaveBeenCalled();
+      expect(lastView(c).cycleOfDay).toBe(6);
+      expect(lastViewMsg(c)).toMatchObject({ botsPaused: null });
+    });
+
+    it("is never asked on staging or production", async () => {
+      const run = vi.fn(async (model: string, inputs: never) => answer(model, inputs));
+      for (const DEPLOYMENT of ["staging", "production"]) {
+        await soloRoom({ ...(hostedEnv(run) as Record<string, string>), DEPLOYMENT });
+        await vi.advanceTimersByTimeAsync(1600);
+      }
+      expect(run).not.toHaveBeenCalled();
+    });
+  });
+
   describe("the player's own model key (BYOK, #216)", () => {
     const KEY = "sk-or-v1-secret-player-key";
     const setModel = { type: "setModel", provider: "openrouter", model: "some/model", apiKey: KEY };

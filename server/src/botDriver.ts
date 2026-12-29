@@ -22,7 +22,7 @@ import { buildRouterPrompt, parseRouterReply, routerInput } from "./router.ts";
 import { BOT_CHAT_CHAIN_DEPTH, LogParrotBot, ModelBot, WanderBot, type Bot } from "./bots.ts";
 import { botMemoryKey } from "./bots/memoryStore.ts";
 import type { BotMessage } from "./prompt.ts";
-import { ModelGate, type ModelCredentials } from "./model.ts";
+import { ModelGate, type HostedModel, type ModelCredentials } from "./model.ts";
 import { Backoff } from "./backoff.ts";
 import { failureName, logWarn } from "./log.ts";
 
@@ -52,6 +52,8 @@ export interface BotHost {
   language(): LobbyLanguage | null;
   /** The credentials the game has with no player key: the dev key on a dev server, otherwise none. */
   defaultCredentials(): ModelCredentials | null;
+  /** The deployment's own model, asked while there are no credentials: the test deployment only (hostedModel.ts). */
+  hostedModel(): HostedModel | null;
   /** The body a seat plays now (a Transfer moves it). */
   body(seat: PlayerId): PlayerId | undefined;
   /** What that body's player sees: the only thing a bot is given. */
@@ -139,13 +141,14 @@ export class BotDriver {
     }
   }
 
-  /** The game's one model gate. No credentials (a deployment has none of its own) and model bots play scripted. */
+  /** The game's one model gate. With neither credentials nor a hosted model, model bots play scripted. */
   private gate(): ModelGate {
     this.modelGate ??= new ModelGate(this.host.defaultCredentials(), {
       budget: MODEL_CALL_BUDGET,
       maxInFlight: MODEL_MAX_IN_FLIGHT,
       timeoutMs: MODEL_TIMEOUT_MS,
       used: this.restoredCalls,
+      hosted: this.host.hostedModel(),
     });
     return this.modelGate;
   }
@@ -197,7 +200,7 @@ export class BotDriver {
    * A chat message was posted: the listening bots that read its channel, except its author, are candidates for a turn
    * to reply (bot-goals.md, "Waking"), unless the message is at the chain depth limit. A private channel wakes its
    * members outright; anywhere else the chat router (`router.ts`, #341) asks the model which of them, if any, it is
-   * meant for. Only bots that listen (a model with a key) are candidates.
+   * meant for. Only bots that listen (those with a model to ask, `ModelGate.active`) are candidates.
    */
   wakeBots(author: PlayerId, channel: ChannelId, depth: number): void {
     const game = this.game;

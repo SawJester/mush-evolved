@@ -15,6 +15,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { STANDARD_KNOBS } from "@mush2/shared";
 import { AccountStore } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
+import { HostedUsageStore } from "../src/hostedModel.ts";
 import { NotificationStore } from "../src/notificationStore.ts";
 import { SetupStore } from "../src/setupStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
@@ -184,4 +185,16 @@ it("runs every notification store statement on D1", async () => {
   const bad = proxy.env.DB.prepare("INSERT INTO notifications (account_id, kind, params, created_at) VALUES (?, ?, ?, ?)").bind("missing", "test", "{}", 1);
   await expect(proxy.env.DB.batch([notifications.insertStatement(id, { kind: "test", params: {} }, 4000), bad])).rejects.toThrow();
   expect(await notifications.list(id)).toHaveLength(1);
+});
+
+it("counts the hosted model's use on D1 (#954)", async () => {
+  const usage = new HostedUsageStore(proxy.env.DB);
+  const day = "2026-12-29";
+  expect(await usage.reserve(day, 60, 100)).toBe(true);
+  expect(await usage.reserve(day, 60, 100)).toBe(false);
+  await usage.settle(day, 60, 10);
+  expect(await usage.reserve(day, 60, 100)).toBe(true);
+  await usage.markSpent(day);
+  expect(await usage.reserve(day, 1, 100)).toBe(false);
+  expect(await usage.reserve("2026-12-30", 60, 100)).toBe(true);
 });

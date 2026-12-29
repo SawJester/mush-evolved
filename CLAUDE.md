@@ -43,8 +43,9 @@ These are non-negotiable unless I say otherwise.
 5. **Bots sit behind one interface**, `Bot` in `server/src/bots.ts` (details in the `bot` skill):
    - A bot only ever receives the view its own seat would legitimately have.
    - Bots are clearly labeled as AI to players. Deliberate response delay is fine and is a pacing choice.
-   - Model calls happen server-side only. Credentials come from env/config (a dev key only; there is no hosted default), or in single player from the player's own key (BYOK, #216): sent over the game socket, held only in memory while that player is connected, never in game state, the record, a view or a log, and only for a provider on the server's allowlist (no client-supplied URLs). Start with a hosted, token-billed API (not Claude, since this is just the in-game AI); keep the interface compatible so I can later swap to a self-hosted model on NVIDIA Triton for learning.
+   - Model calls happen server-side only. Credentials come from env/config (a dev key only; there is no hosted default, except on the test deployment, below), or in single player from the player's own key (BYOK, #216): sent over the game socket, held only in memory while that player is connected, never in game state, the record, a view or a log, and only for a provider on the server's allowlist (no client-supplied URLs). Start with a hosted, token-billed API (not Claude, since this is just the in-game AI); keep the interface compatible so I can later swap to a self-hosted model on NVIDIA Triton for learning.
    - Add rate limits and a hard spend cap.
+   - The one hosted model (owner, 2026-12-28, [#954](https://github.com/nearbear/mush-evolved/issues/954)): on the **test deployment only**, single player's bots use Llama 3.3 on Cloudflare Workers AI with no key, under one daily cap for all games that stays inside the free allocation. Past it they play scripted. Never on staging or production.
    - Treat player chat as untrusted input to the model (prompt injection is expected).
 6. **Public-internet basics:** basic abuse limits and chat moderation from the start.
 7. **Mobile is first-class.** Every UI change must work in the tabbed phone layout (below 1024px) and on desktop. Details in `web/CLAUDE.md`.
@@ -115,6 +116,6 @@ Open work lives in **GitHub issues** in the [mush2 project](https://github.com/u
 Not rules, but still open:
 
 - Which stage single player (the only mode with bots) belongs in.
-- Single-player model bots: no hosted default for now (decided 2026-10-23, the owner won't pay for unlimited use); players bring their own key. The server side is built (#216: `setModel`/`clearModel`, single player only); the allowlist will be OpenRouter, Google Gemini and OpenAI (owner, 2026-10-24; only OpenRouter is built, the rest and each provider's request body are #217). The settings panel with an opt-in "remember the key" (#218) and key status (#220) are not built, so no client sends a key yet.
+- Single-player model bots: no hosted default for now (decided 2026-10-23, the owner won't pay for unlimited use), except the capped one on the test deployment (2026-12-28, #954); players bring their own key. The server side is built (#216: `setModel`/`clearModel`, single player only); the allowlist will be OpenRouter, Google Gemini and OpenAI (owner, 2026-10-24; only OpenRouter is built, the rest and each provider's request body are #217). The settings panel with an opt-in "remember the key" (#218) and key status (#220) are not built, so no client sends a key yet.
 - Hosting and deployment details beyond the current setup (one Worker on `workers.dev`, the client as static assets; a custom domain for the name below is not set up yet).
 - Internationalization (en/fr/es): the seam is in, the comprehensive pass is not.

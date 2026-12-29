@@ -8,6 +8,8 @@ Every variable the server reads. Secrets never go in the repo. Locally they live
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Secret | Same | Discord sign-in. |
 | `MODEL_API_KEY` | Secret | `.dev.vars` only, **never a deployment** | Dev key for model-backed bots with `DEV_SERVER`. Players bring their own key in single player (#216). |
 | `MODEL_BASE_URL`, `MODEL_NAME`, `MODEL_BOTS` | Dev setting | `.dev.vars` only | OpenAI-compatible base URL, model name, and how many bots are model bots. |
+| `AI` | Binding (`ai`) | `wrangler.jsonc`: **test only**, never staging or production | Workers AI, for single player's hosted model (#954, `server/src/hostedModel.ts`). No key. |
+| `HOSTED_MODEL_DAILY_NEURONS` | Var | `wrangler.jsonc`: **test only** | Turns the hosted model on and caps it: the most Neurons all games together may use per UTC day. Must be under Workers AI's free 10,000 a day, or the hosted model stays off. A game day costs roughly 3,200 to 4,500 (measured 2026-12-29), about 1,800 of it in the first cycle, so 9,000 is two to three. Used so far: the day's row in D1's `hosted_model_usage`. |
 | `DEV_SERVER` | Dev flag | Passed by `npm run dev`; never a deployment | Spawning bots from the Superkube during pre-selection, looser rate limits, the dev model key. |
 | `ALLOW_CHEATS` | Var | `wrangler.jsonc`: test and local dev only | Cheats, End cycle, `/api/docs`, single player (the lobby hides it otherwise, via `/api/me`). |
 | `SPECTATE_WITHOUT_LOGIN` | Var | `wrangler.jsonc`: local dev, test and staging, **never production** | Lets signed-out visitors watch a running ship (#845). Missing: watching needs a signed-in account. |

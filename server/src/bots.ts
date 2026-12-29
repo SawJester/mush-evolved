@@ -34,7 +34,7 @@ export interface Bot {
   refused?(action: Action | BotSocial, error: string): void;
   /**
    * Optional: a chat message someone else wrote reached a channel this bot reads (bot-goals.md, "Waking"). Returns
-   * whether it listens (a model bot with a key); one that does gets a turn to reply, act, or do nothing, even mid-goal.
+   * whether it listens (a model bot with a key, or with the hosted model on); one that does gets a turn to reply, act, or do nothing, even mid-goal.
    */
   wake?(): boolean;
   /** Optional: whether `wake` would take a wake now, without waking it (the chat router's candidates, #341). */
@@ -542,13 +542,13 @@ export class ModelBot extends GoalBot {
     return this.shipLanguage;
   }
 
-  /** A bot whose model can't be asked (no key) goes by priority, so it plays with the scripted thresholds. */
+  /** A bot without a model (no key, or the hosted one is off) goes by priority, so it plays with the scripted thresholds. */
   protected override get scripted(): boolean {
-    return this.gate.credentials === null;
+    return !this.gate.active;
   }
 
   override get listens(): boolean {
-    return this.gate.credentials !== null;
+    return this.gate.active;
   }
 
   takeMessage(): BotMessage | null {
@@ -571,7 +571,7 @@ export class ModelBot extends GoalBot {
     }
     const fallback = (): Goal => current ?? this.byPriority(options);
     if (
-      this.gate.credentials === null ||
+      !this.gate.active ||
       (!woken && (this.choices >= MODEL_CHOICES_PER_CYCLE || this.consecutiveMalformed >= MODEL_CONSECUTIVE_MALFORMED_LIMIT))
     ) return fallback();
     const offered = options.filter((o) => o.goal.key !== current?.key);
@@ -587,7 +587,8 @@ export class ModelBot extends GoalBot {
       shrinks: this.memory.shrinks,
     });
     const reply = await this.gate.ask(prompt);
-    if (reply === null) return null;
+    // No reply: wait for the model, unless this call is what turned it off (the hosted model's daily cap).
+    if (reply === null) return this.gate.active ? null : fallback();
     if (!woken) this.choices++;
     const parsed = parseReply(reply, view, { goals: goals.length, keep: current !== null, tasks, ended: this.memory.ended, language: this.language });
     if (parsed === null) {

@@ -95,6 +95,7 @@ import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
 import { sanctionStoreFor } from "./sanctionStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
+import { hostedModelFor } from "./hostedModel.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
 import { clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
@@ -451,6 +452,7 @@ export class GameRoom extends Server<Env> {
     inputs: () => this.inputs,
     language: () => this.language,
     defaultCredentials: () => devModelCredentials(this.env),
+    hostedModel: () => hostedModelFor(this.env),
     body: (seat) => this.body(seat),
     viewFor: (body) => viewFor(this.game!, body),
     act: (input) => this.act(input),

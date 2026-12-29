@@ -1,7 +1,8 @@
 // Calls to a hosted model for model-backed bots (ModelBot in bots.ts). OpenAI-compatible chat completions, so the
 // same client reaches OpenRouter, OpenAI, Gemini's compatible endpoint, or a self-hosted Triton later.
 // There is no hosted default (owner, 2026-10-23): the only credentials are a development key in server/.dev.vars,
-// and the player's own key in single player (bring your own key, #216).
+// and the player's own key in single player (bring your own key, #216). The one exception is the test deployment,
+// whose bots use a hosted model without a key, under a daily cap (hostedModel.ts, owner, 2026-12-28, #954).
 
 import type { BotPause, ModelProvider } from "@mush2/shared";
 import { failureName, logWarn } from "./log.ts";
@@ -41,10 +42,26 @@ export class ModelError extends Error {
   }
 }
 
+/** A model the deployment itself provides, asked without a key (hostedModel.ts). */
+export interface HostedModel {
+  /** The reply's text. Throws `HostedModelOff` when it can't be used for now, `ModelError` on a passing failure. */
+  complete(turns: ChatTurn[], signal: AbortSignal): Promise<string>;
+}
+
+/** The hosted model can't be used until `until`: its daily cap is spent, its use can't be counted, or it refuses us. */
+export class HostedModelOff extends Error {
+  constructor(
+    readonly until: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** Replies longer than this are refused unread: a bot's answer is one line. */
 const MAX_RESPONSE_BYTES = 64 * 1024;
 /** Room for a short reasoning preamble before the answer line. */
-const MAX_TOKENS = 400;
+export const MAX_TOKENS = 400;
 
 export const completeOpenAi: Complete = async (credentials, turns, signal) => {
   let res: Response;
@@ -89,7 +106,7 @@ export function playerModelCredentials(provider: ModelProvider, model: string, a
   return { baseUrl: PROVIDER_BASE_URLS[provider], model, apiKey };
 }
 
-/** The development key, only on a local dev server (`DEV_SERVER`). A deployment has no model credentials of its own. */
+/** The development key, only on a local dev server (`DEV_SERVER`). A deployment has no credentials of its own (the test deployment's hosted model needs none). */
 /** MODEL_API_KEY (development only, never committed) is not declared on Env: `wrangler types` generates it from .dev.vars when present. */
 export function devModelCredentials(env: Pick<Env, "DEV_SERVER" | "MODEL_BASE_URL" | "MODEL_NAME"> & { MODEL_API_KEY?: string }): ModelCredentials | null {
   if (env.DEV_SERVER !== "true" || !env.MODEL_BASE_URL || !env.MODEL_NAME || !env.MODEL_API_KEY) return null;
@@ -105,6 +122,8 @@ export interface ModelGateOptions {
   /** Calls already made (restored from storage). */
   used?: number;
   complete?: Complete;
+  /** Asked while there are no credentials. Only the test deployment has one. */
+  hosted?: HostedModel | null;
 }
 
 /**
@@ -116,8 +135,8 @@ const KEY_FAILURES = new Set([400, 401, 402, 403, 404]);
 
 /**
  * Every model call in one game goes through its gate: the credentials, the call budget, the in-flight limit and the
- * timeout. `ask` never throws; null means no reply (no key, over budget, or the call failed), and `pause` says
- * whether that pauses the bots.
+ * timeout. `ask` never throws; null means no reply (no model, over budget, or the call failed), and `pause` says
+ * whether that pauses the bots. Credentials come before the hosted model: with a key set, the hosted one isn't asked.
  */
 export class ModelGate {
   used: number;
@@ -128,6 +147,11 @@ export class ModelGate {
   private inFlight = 0;
   private waiting: (() => void)[] = [];
   private complete: Complete;
+  private hosted: HostedModel | null;
+  /** When the hosted model may be asked again (`HostedModelOff`). Until then the bots play scripted. */
+  private hostedOffUntil = 0;
+  /** The one call trying the hosted model again while it fails (`ask`). */
+  private hostedRetry: Promise<string | null> | null = null;
 
   constructor(
     public credentials: ModelCredentials | null,
@@ -135,6 +159,7 @@ export class ModelGate {
   ) {
     this.used = options.used ?? 0;
     this.complete = options.complete ?? completeOpenAi;
+    this.hosted = options.hosted ?? null;
   }
 
   /**
@@ -147,38 +172,85 @@ export class ModelGate {
     this.failing = false;
   }
 
+  /**
+   * Whether the bots play with a model: there is a key (even a failing one, which pauses them), or the hosted model can
+   * be asked. If not, they play scripted. The hosted model never pauses a game for good, so a spent call budget also
+   * makes its bots scripted: there is no key the player could change.
+   */
+  get active(): boolean {
+    if (this.credentials !== null) return true;
+    return this.hosted !== null && this.used < this.options.budget && Date.now() >= this.hostedOffUntil;
+  }
+
   /** Whether a call could be made now (before waiting for a slot). */
   get usable(): boolean {
-    return this.credentials !== null && this.keyFailure === null && this.used < this.options.budget;
+    return this.active && this.keyFailure === null && this.used < this.options.budget;
   }
 
   /**
-   * Why bots with this gate are waiting instead of playing (owner, 2026-10-24, #114), or null. Without credentials
-   * there is no pause: those bots play scripted.
+   * Why bots with this gate are waiting instead of playing (owner, 2026-10-24, #114), or null. Without a model
+   * (`active`) there is no pause: those bots play scripted.
    */
   get pause(): BotPause | null {
-    if (this.credentials === null) return null;
+    if (!this.active) return null;
     if (this.keyFailure !== null) return "key";
     if (this.used >= this.options.budget) return "budget";
     return this.failing ? "unavailable" : null;
   }
 
+  /** Whether the hosted model's last call failed in passing. */
+  private get hostedFailing(): boolean {
+    return this.credentials === null && this.failing;
+  }
+
+  /**
+   * One call, or null (see the class). While the hosted model is failing, one call at a time tries it again and the
+   * others wait for how that goes: a failed call keeps its worst-case cost in the daily count all games share, so
+   * every paused bot retrying would soon spend the day.
+   */
   async ask(turns: ChatTurn[]): Promise<string | null> {
     if (!this.usable) return null;
+    if (!this.hostedFailing) return this.call(turns, false);
+    if (this.hostedRetry !== null) {
+      await this.hostedRetry;
+      return this.hostedFailing ? null : this.call(turns, false);
+    }
+    this.hostedRetry = this.call(turns, true);
+    try {
+      return await this.hostedRetry;
+    } finally {
+      this.hostedRetry = null;
+    }
+  }
+
+  /** `retry`: this call is the one trying a failing hosted model again. */
+  private async call(turns: ChatTurn[], retry: boolean): Promise<string | null> {
     let credentials: ModelCredentials | null = null;
     await this.acquire();
     try {
       // Checked again: the budget or the key may have run out while this call waited.
       if (!this.usable) return null;
+      // The hosted model began failing while this call waited.
+      if (this.hostedFailing && !retry) return null;
       this.used++;
-      credentials = this.credentials!;
-      const reply = await this.complete(credentials, turns, AbortSignal.timeout(this.options.timeoutMs));
+      credentials = this.credentials;
+      const signal = AbortSignal.timeout(this.options.timeoutMs);
+      const reply = credentials === null ? await this.hosted!.complete(turns, signal) : await this.complete(credentials, turns, signal);
       if (credentials === this.credentials) this.failing = false;
       return reply;
     } catch (e) {
+      if (e instanceof HostedModelOff) {
+        this.hostedOffUntil = Math.max(this.hostedOffUntil, e.until);
+        // Normally off now, so not failing. If `until` has already passed (the day turned during the call), it counts as
+        // a passing failure, so the bots are asked again.
+        if (this.credentials === null) this.failing = this.active;
+        logWarn("hosted_model_off", { message: e.message });
+        return null;
+      }
       const status = e instanceof ModelError ? e.status : null;
-      // A call made with a key since replaced says nothing about the new one.
-      if (credentials === this.credentials) {
+      // A call made with a key since replaced says nothing about the new one, nor one the hosted model was still
+      // answering when it was turned off.
+      if (credentials === this.credentials && this.active) {
         if (status !== null && KEY_FAILURES.has(status)) this.keyFailure = status;
         else this.failing = true;
       }

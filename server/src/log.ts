@@ -57,6 +57,8 @@ export const LOG_EVENTS = [
   "drop_vote_failed",
   "site_ban_check_failed",
   "model_call_failed",
+  "hosted_model_off",
+  "hosted_usage_failed",
   "seat_revoke_failed",
   "sweep_ask_failed",
   "retire_failed",

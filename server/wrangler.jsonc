@@ -42,6 +42,7 @@
   // Test is staging with cheats and End cycle on (ALLOW_CHEATS), public since
   // 2026-11-08 (docs/ops/deploy.md). Never DEV_SERVER or MODEL_API_KEY on any deployment: no bot spawning,
   // normal rate limits, no dev model key.
+  // Test alone has a hosted model for single player's bots (`ai`, owner, 2026-12-28, #954).
   "env": {
     "production": {
       "name": "mush2-server",
@@ -143,7 +144,10 @@
       ],
       // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-test" }],
-      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "test", "ALLOW_CHEATS": "true", "SPECTATE_WITHOUT_LOGIN": "true" },
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "test", "ALLOW_CHEATS": "true", "SPECTATE_WITHOUT_LOGIN": "true", "HOSTED_MODEL_DAILY_NEURONS": "9000" },
+      // The hosted model for single player's bots (#954, src/hostedModel.ts): this environment only, never staging or
+      // production. HOSTED_MODEL_DAILY_NEURONS caps all games together, below the 10,000 a day Workers AI gives free.
+      "ai": { "binding": "AI" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
       "tail_consumers": [{ "service": "mush2-tail-test" }],

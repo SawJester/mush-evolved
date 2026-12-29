@@ -10,6 +10,10 @@
 // The key comes from MODEL_API_KEY in server/.dev.vars (never printed). OpenRouter only: it reports each call's cost.
 // `--ledger <file>` keeps a running total across runs and `--cap <usd>` refuses to start or go on past it.
 // `--fake` answers at random without the network, to check the harness for free.
+//
+// `--hosted` measures the test deployment's hosted model instead (#954, src/hostedModel.ts): the real Workers AI binding,
+// through your `wrangler login`. It needs no key, spends the account's free Neurons, and stops at `--neurons` a run
+// (default 3000). Single player's crew is 9: pass `--crew 9` for its cost per game day.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -18,8 +22,11 @@ import { applyInput, CHARACTERS, createGame, DEFAULT_CONFIG, nextDue, legalActio
 import { BOT_CHAT_CHAIN_DEPTH, ModelBot, type Ranked } from "../src/bots.ts";
 import type { BotMessage } from "../src/prompt.ts";
 import type { Goal } from "../src/bots/goals/index.ts";
-import { completeOpenAi, ModelGate, type Complete } from "../src/model.ts";
+import { getPlatformProxy } from "wrangler";
+import { HOSTED_MODEL, HostedUsageStore, neuronsFor, WorkersAiModel, type AiRunner } from "../src/hostedModel.ts";
+import { completeOpenAi, ModelGate, type ChatTurn, type Complete, type HostedModel } from "../src/model.ts";
 import { buildRouterPrompt, parseRouterReply, routerInput } from "../src/router.ts";
+import { migratedDatabase } from "../tests/sqliteD1.ts";
 
 const { values: args } = parseArgs({
   args: JSON.parse(process.env.TRIAL_ARGS ?? "[]") as string[],
@@ -32,6 +39,16 @@ const { values: args } = parseArgs({
     cap: { type: "string", default: "3" },
     seed: { type: "string", default: "1" },
     fake: { type: "boolean", default: false },
+    /** The test deployment's hosted model on Workers AI, instead of OpenRouter. */
+    hosted: { type: "boolean", default: false },
+    /** With --hosted: the most Neurons this run may use. */
+    neurons: { type: "string", default: "3000" },
+    /** A message the human posts once the first cycle starts, to see whether the bots answer. */
+    ask: { type: "string" },
+    /** The channel for --ask: "global", or a room's ("room-LABORATORY", where everyone starts). */
+    "ask-in": { type: "string", default: "global" },
+    /** Stops after this many seconds and reports on what was played. Unset is no limit. */
+    seconds: { type: "string" },
     /** With --fake: always pick the first goal (the registry order is roughly the priority order). */
     "fake-ready": { type: "boolean", default: false },
     /** Rounds the human waits after every bot has ended its cycle before ending theirs (a real player takes a while). */
@@ -58,7 +75,7 @@ function devVar(name: string): string | undefined {
   if (!existsSync(path)) return undefined;
   return readFileSync(path, "utf8").match(new RegExp(`^${name}\\s*=\\s*"?([^"\\n]*)"?\\s*$`, "m"))?.[1]?.trim();
 }
-const apiKey = args.fake ? "fake" : devVar("MODEL_API_KEY");
+const apiKey = args.fake || args.hosted ? "none" : devVar("MODEL_API_KEY");
 if (!apiKey) throw new Error("No MODEL_API_KEY in server/.dev.vars");
 
 // ---- Measuring: a fetch wrapper adds the body overrides and reads each reply's usage --------------------------------
@@ -77,7 +94,7 @@ let spent = 0;
 const overrides = { ...(args.extra ? JSON.parse(args.extra) : {}), ...(args["max-tokens"] && { max_tokens: Number(args["max-tokens"]) }), usage: { include: true } };
 
 const realFetch = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
+if (!args.hosted) globalThis.fetch = async (input, init) => {
   const body = { ...JSON.parse(String(init?.body)), ...overrides };
   const start = performance.now();
   const res = await realFetch(input, { ...init, body: JSON.stringify(body) });
@@ -103,6 +120,33 @@ globalThis.fetch = async (input, init) => {
   return new Response(text, { status: res.status, headers: res.headers });
 };
 
+/** The real `AI` binding of the test environment, noting each call's time and usage. */
+function measured(ai: AiRunner): AiRunner {
+  return {
+    async run(model, inputs, options) {
+      const start = performance.now();
+      const call: Call = { ms: 0, prompt: 0, completion: 0, reasoning: 0, cost: 0, finish: "none" };
+      calls.push(call);
+      try {
+        // The platform proxy can't carry an AbortSignal (the deployed binding can), so the timeout is applied here.
+        const timedOut = new Promise<never>((_resolve, reject) => {
+          options.signal.addEventListener("abort", () => reject(new Error("timeout")));
+        });
+        const reply = (await Promise.race([ai.run(model, inputs, {} as typeof options), timedOut])) as { usage?: { prompt_tokens?: number; completion_tokens?: number } };
+        call.prompt = reply.usage?.prompt_tokens ?? 0;
+        call.completion = reply.usage?.completion_tokens ?? 0;
+        if (call.completion >= inputs.max_tokens) call.finish = "length";
+        return reply;
+      } catch (e) {
+        call.error = e instanceof Error ? e.message.slice(0, 80) : "failed";
+        throw e;
+      } finally {
+        call.ms = performance.now() - start;
+      }
+    },
+  };
+}
+
 let fakeRng = Number(args.seed);
 const fakeComplete: Complete = async (_c, turns) => {
   if (turns[0]!.content.startsWith("You route chat")) {
@@ -125,15 +169,35 @@ test("model trial", { timeout: 3_600_000 }, async () => {
 
 const replies: { reply: string; options: number }[] = [];
 const complete: Complete = async (credentials, turns, signal) => {
-  if (args["dump-prompt"] && replies.length === 0) writeFileSync(args["dump-prompt"], turns.map((t) => `### ${t.role}\n${t.content}`).join("\n\n"));
+  dumpFirst(turns);
   const reply = await (args.fake ? fakeComplete : completeOpenAi)(credentials, turns, signal);
-  // The router's replies are counted apart (routed).
+  return noted(turns, reply);
+};
+function dumpFirst(turns: ChatTurn[]): void {
+  if (args["dump-prompt"] && replies.length === 0) writeFileSync(args["dump-prompt"], turns.map((t) => `### ${t.role}\n${t.content}`).join("\n\n"));
+}
+/** Keeps a bot's reply for the report. The router's are counted apart (routed). */
+function noted(turns: ChatTurn[], reply: string): string {
   if (turns[0]!.content.startsWith("You route chat")) return reply;
   replies.push({ reply, options: turns[1]!.content.split("\n").filter((l) => /^\d+\. /.test(l)).length });
   return reply;
+}
+
+const proxy = args.hosted
+  ? await getPlatformProxy<{ AI: AiRunner }>({ configPath: new URL("../wrangler.jsonc", import.meta.url).pathname, environment: "test", persist: false, envFiles: [] })
+  : null;
+const neuronCap = Number(args.neurons);
+/** The adapter the test deployment runs, with this run's own cap in a throwaway database. */
+const workersAi = proxy && new WorkersAiModel(measured(proxy.env.AI), new HostedUsageStore(migratedDatabase()), neuronCap);
+const hosted: HostedModel | null = workersAi && {
+  async complete(turns, signal) {
+    dumpFirst(turns);
+    return noted(turns, await workersAi.complete(turns, signal));
+  },
 };
 // Matches BotDriver's gate, apart from the budget (the cap here is in dollars).
-const gate = new ModelGate({ baseUrl: "https://openrouter.ai/api/v1", model: args.model, apiKey }, { budget: 100_000, maxInFlight: 2, timeoutMs: 20_000, complete });
+const credentials = args.hosted ? null : { baseUrl: "https://openrouter.ai/api/v1", model: args.model, apiKey };
+const gate = new ModelGate(credentials, { budget: 100_000, maxInFlight: 2, timeoutMs: 20_000, complete, hosted });
 
 const seed = Number(args.seed);
 const setup = singlePlayerGame("Trial", "kuanti", seed, DEFAULT_CONFIG);
@@ -198,8 +262,8 @@ async function say(id: PlayerId, message: BotMessage, depth: number): void {
   }
   const moderated = moderateChat(message.text);
   if (!moderated.ok || apply({ type: "chat", channel: channel!, text: moderated.text, by: id })) return;
-  messages++;
-  if (depth === 0) unprompted++;
+  if (id !== SINGLE_PLAYER_HUMAN) messages++;
+  if (id !== SINGLE_PLAYER_HUMAN && depth === 0) unprompted++;
   console.log(`  ${id} (${game.players.find((p) => p.id === id)!.character}) [${channel}${"to" in message ? ` to ${message.to}` : ""}] depth ${depth}: ${moderated.text}`);
   if (depth >= BOT_CHAT_CHAIN_DEPTH) return;
   const candidates = [...bots].filter(([other, bot]) => {
@@ -249,6 +313,9 @@ const callsPerCycleLimit = args["calls-per-cycle"] ? Number(args["calls-per-cycl
 const stats = { illegal: 0, nulls: 0 };
 const chosen: Record<string, number> = {};
 const started = performance.now();
+const secondsLimit = args.seconds ? Number(args.seconds) : Number.POSITIVE_INFINITY;
+
+if (args.ask) await say(SINGLE_PLAYER_HUMAN, { channel: args["ask-in"] as ChannelId, text: args.ask }, 0);
 
 for (let c = 0; c < cycles && game.phase === "playing" && spent + spentBefore < cap; c++) {
   const cycle = game.cycle;
@@ -264,6 +331,14 @@ for (let c = 0; c < cycles && game.phase === "playing" && spent + spentBefore < 
       break;
     }
     if (spent + spentBefore >= cap) break;
+    if (performance.now() - started > secondsLimit * 1000) {
+      console.log(`  cycle ${cycle}: stopped after ${secondsLimit}s`);
+      break;
+    }
+    if (!gate.active) {
+      console.log(`  cycle ${cycle}: the hosted model is off (this run's Neurons are spent, or see the warning above)`);
+      break;
+    }
     const ready = [...bots.keys()].filter(idle);
     const allBotsReady = [...bots.keys()].every((id) => game.players.find((p) => p.id === id)!.ready || !game.players.find((p) => p.id === id)!.alive);
     // The human (a passive Mush here) ends their cycle once every bot has.
@@ -285,10 +360,16 @@ for (let c = 0; c < cycles && game.phase === "playing" && spent + spentBefore < 
         const depth = wakes.get(id);
         wakes.delete(id);
         const action = await bots.get(id)!.decideAction(viewFor(game, id));
-        return { id, action, wasReady, depth, message: bots.get(id)!.takeMessage() };
+        return { id, action, wasReady, depth, message: bots.get(id)!.takeMessage(), social: bots.get(id)!.takeSocial() };
       }),
     );
-    for (const { id, action, wasReady, depth, message } of decided) {
+    let shared = 0;
+    for (const { id, action, wasReady, depth, message, social } of decided) {
+      // A goal's message that isn't an action (sharing a planet, reporting a fire), as BotDriver.turn sends it.
+      if (social) {
+        if (apply({ ...social, by: id } as Input)) bots.get(id)!.refused();
+        else shared++;
+      }
       if (message) await say(id, message, depth === undefined ? 0 : depth + 1);
       row.perBot[id] = (row.perBot[id] ?? 0) + 1;
       if (!action) {
@@ -299,7 +380,7 @@ for (let c = 0; c < cycles && game.phase === "playing" && spent + spentBefore < 
       chosen[action.type] = (chosen[action.type] ?? 0) + 1;
       if (apply({ type: "action", action, by: id, at: now })) stats.illegal++;
     }
-    if (calls.length === before && decided.every((d) => d.action === null)) {
+    if (calls.length === before && shared === 0 && decided.every((d) => d.action === null)) {
       // Bots hold off on ready while a living human is unready; once every bot is waiting and no wake or timer is pending, the passive human readies.
       if (idle(SINGLE_PLAYER_HUMAN) && wakes.size === 0 && gate.pause === null && (lingered++ >= Number(args.linger) || nextDue(game) === null)) {
         apply({ type: "action", action: { type: "ready" }, by: SINGLE_PLAYER_HUMAN, at: now });
@@ -363,7 +444,7 @@ const unparsed = replies.filter((r) => odd(r.reply)).length;
 const lengths = calls.filter((c) => c.finish === "length").length;
 const cyclesDone = perCycle.length;
 
-console.log(`\nmodel ${args.model}${args.extra ? ` extra ${args.extra}` : ""}${args["max-tokens"] ? ` max_tokens ${args["max-tokens"]}` : ""}; crew ${crew}${args["no-incidents"] ? ", no incidents" : ""}`);
+console.log(`\nmodel ${args.hosted ? HOSTED_MODEL : args.model}${args.extra ? ` extra ${args.extra}` : ""}${args["max-tokens"] ? ` max_tokens ${args["max-tokens"]}` : ""}; crew ${crew}${args["no-incidents"] ? ", no incidents" : ""}`);
 console.log(`cycles ${cyclesDone}, calls ${calls.length} (${(calls.length / Math.max(1, cyclesDone) / bots.size).toFixed(1)} per bot per cycle), errors ${calls.length - ok.length}, wall ${((performance.now() - started) / 1000).toFixed(0)}s`);
 console.log(`tokens per call: prompt ${avg(ok.map((c) => c.prompt)).toFixed(0)}, completion ${avg(ok.map((c) => c.completion)).toFixed(0)} (reasoning ${avg(ok.map((c) => c.reasoning)).toFixed(0)}, max ${Math.max(0, ...ok.map((c) => c.completion))})`);
 console.log(`latency ms: p50 ${pct(ok.map((c) => c.ms), 0.5).toFixed(0)}, p90 ${pct(ok.map((c) => c.ms), 0.9).toFixed(0)}, max ${Math.max(0, ...ok.map((c) => c.ms)).toFixed(0)}`);
@@ -373,6 +454,13 @@ console.log(`replies: ${replies.length}, with a line that is no reply line ${unp
   console.log(`router (counted apart, not in the calls above): ${r.length} calls (woke someone ${routed.woke}, nobody ${routed.nobody}), prompt ${avg(r.map((c) => c.prompt)).toFixed(0)} tokens, p50 ${pct(r.map((c) => c.ms), 0.5).toFixed(0)}ms, $${sum(r.map((c) => c.cost)).toFixed(4)}`);
 }
 console.log(`cost: $${spent.toFixed(4)} this run, $${(spent / Math.max(1, calls.length)).toFixed(6)} per call, $${((spent / Math.max(1, cyclesDone)) * 8).toFixed(4)} per game day`);
+if (args.hosted) {
+  const neurons = (list: Call[]): number => sum(list.map((c) => neuronsFor(c.prompt, c.completion)));
+  const bot = neurons(calls);
+  const router = neurons(routed.calls);
+  const total = bot + router;
+  console.log(`neurons: ${total} this run (bots ${bot}, router ${router}), ${((total / Math.max(1, cyclesDone)) * 8).toFixed(0)} per game day (cycles cut short count as whole)`);
+}
 console.log(`goals (model calls and choices by priority): ${Object.entries(goalsChosen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}`);
 console.log(`actions: ${Object.entries(chosen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(", ")}`);
 for (const e of new Set(calls.filter((c) => c.error).map((c) => c.error))) console.log(`  error: ${e}`);
@@ -380,4 +468,5 @@ const sample = replies.filter((r) => odd(r.reply)).slice(0, 3);
 for (const r of sample) console.log(`  odd reply: ${JSON.stringify(r.reply.slice(0, 200))}`);
 
 if (ledgerPath) writeFileSync(ledgerPath, String(spentBefore + spent));
+await proxy?.dispose();
 });

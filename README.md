@@ -24,6 +24,15 @@ Pick a ship (one per language), then a crew member. You are boarded onto that la
 
 Run the halves separately with `npm run dev -w server` and `npm run dev -w web`. The client always talks to its own origin: Vite proxies `/parties`, `/auth` and `/api` to wrangler (`MUSH2_SERVER_PORT`, default 8787), as the Worker serves both in production. To point the client at another server, copy `web/.env.example` to `web/.env` and set `VITE_PARTY_HOST`.
 
+### Single player, and talking to a bot
+
+In the lobby, choose **Single player** and a crew member. You are the only Mush, against 8 AI crew (labeled "(AI)"), and the cycle ends when you and every bot have ended yours. The lobby offers it only where `ALLOW_CHEATS` is set: `npm run dev` and the test deployment.
+
+- **On the test deployment** the bots use a hosted model, with no key or setup, until the day's shared allowance runs out; then they play scripted until 00:00 UTC.
+- **Locally** they play scripted, unless `server/.dev.vars` has `MODEL_BASE_URL`, `MODEL_NAME` and `MODEL_API_KEY` for an OpenAI-compatible API (`docs/ops/config.md`).
+
+To talk to a bot, ask it something by name in a chat channel it can read, such as the chat of the room you are both in, or open a private channel with it. Only a bot with a model answers; a scripted one ignores chat.
+
 ### Browser for tests and screenshots
 
 `npm install` does not download a browser. The lobby test (`tools/tests/browser`, run by `npm run test:browser`) and `npm run screenshot` drive headless Chromium through Playwright, so install it once:
@@ -66,6 +75,14 @@ npm workspaces:
 ## Architecture rules
 
 Please read the architecture rules in [`CLAUDE.md`](CLAUDE.md) before changing code (server-authoritative state, pure rules, a thin view layer, mobile as first-class); pull requests that break them will need rework.
+
+## How the AI players work
+
+- **Model.** A bot asks a model only to choose its next goal from a numbered list, and optionally to write one chat line ([`prompt.ts`](server/src/prompt.ts)); code then carries the goal out through legal actions ([`bots.ts`](server/src/bots.ts)). An answer that doesn't parse is replaced by the highest-priority goal. On the test deployment the model is Llama 3.3 70B on Cloudflare Workers AI ([`hostedModel.ts`](server/src/hostedModel.ts)). Staging and production have no hosted model.
+- **Limits.** Every call in a game goes through one [`ModelGate`](server/src/model.ts): a call budget, two calls at a time, a timeout. Hosted calls also reserve their worst-case cost in a daily count that all games share, in D1. When it is used up, bots play scripted and the game goes on.
+- **Coordination.** Each game is one Durable Object, [`GameRoom`](server/src/GameRoom.ts), which holds the real state and applies one input at a time. Its [`BotDriver`](server/src/botDriver.ts) gives each idle bot a turn. A bot gets only what a player in its seat would see, and its choice goes through the same checks as a player's.
+- **Chat input.** A message in a private channel wakes its members. Elsewhere, one extra model call ([`router.ts`](server/src/router.ts)) decides which bots it is meant for. Chat reaches the model as quoted, untrusted text, and a bot's reply goes through the same rate limit and moderation as a player's.
+- **Stored state and memory.** The room saves the game in its Durable Object storage after each input, with each bot's memory (its goal and what it has seen, [`memoryStore.ts`](server/src/bots/memoryStore.ts)) in the same write, so both survive a restart. Prompts, replies and keys are never stored or logged.
 
 ## Contributing
 
