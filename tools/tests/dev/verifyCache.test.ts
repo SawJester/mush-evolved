@@ -92,7 +92,7 @@ describe("verifyCache: classifyFile", () => {
     expect(classifyFile("docs/rules/implemented-rules.md")).toEqual({ kind: "doc" });
     expect(classifyFile("CLAUDE.md")).toEqual({ kind: "doc" });
     expect(classifyFile("Mush/README.md")).toEqual({ kind: "doc" });
-    expect(classifyFile("docs/process/ai-workflow.md")).toEqual({ kind: "ignored" });
+    expect(classifyFile("docs/process/ai-workflow/2026-10.md")).toEqual({ kind: "ignored" });
     expect(classifyFile("docs/scratchpad/notes.txt")).toEqual({ kind: "ignored" });
     expect(classifyFile("Mush/img/foo.png")).toEqual({ kind: "ignored" });
     expect(classifyFile("reference/emush/foo.php")).toEqual({ kind: "ignored" });

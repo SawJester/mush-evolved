@@ -102,7 +102,7 @@
   - Add `bonus = 0` (or pass `state.config.bios.cpuPriorityBonus` when `state.bios.cpu_priority` matches `"projects"` or `"research"`) into `tokenBase` / `makeToken` / `relayGainRange` / `contributionGain`.
   - PILGRED (`repair_pilgred.ts`) passes `0`.
 - **Docs**:
-  - Update `docs/rules/rules-design.md` (including the 2026-10-27 note on line 127), `docs/rules/implemented-rules.md`, `docs/README.md`, and append an entry to `docs/process/ai-workflow.md`.
+  - Update `docs/rules/rules-design.md` (including the 2026-10-27 note on line 127), `docs/rules/implemented-rules.md`, `docs/README.md`, and append an entry to `docs/process/ai-workflow/`.
 - **Tests**:
   - `analyze_planet` reveals `+1` sector under `"astronavigation"` priority and stacks with Astrophysicist, Quantum Sensors, and deep analysis.
   - Project and research contributions gain `+1` on `tokenBase` (and updated `min`/`max` range in `relayView`) when `cpu_priority` matches, and PILGRED is unaffected.

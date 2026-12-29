@@ -125,4 +125,4 @@ Status: **done, closed 2026-11-17.** Built (rules in `docs/rules/implemented-rul
 - **`tools/i18n` & `npm run verify` & `npm run build`**:
   - Run `npm test -w tools -- i18n`, `npm run verify`, and `npm run build`.
 - **Docs**:
-  - Record decision in `docs/rules/rules-design.md`, implementation bullet in `docs/rules/implemented-rules.md`, new file in `docs/code-map/shared.md`, and append one entry to `docs/process/ai-workflow.md`.
+  - Record decision in `docs/rules/rules-design.md`, implementation bullet in `docs/rules/implemented-rules.md`, new file in `docs/code-map/shared.md`, and append one entry to `docs/process/ai-workflow/`.

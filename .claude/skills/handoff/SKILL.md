@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Hand off or resume unfinished work
 
-A handoff note lets a fresh session (or another tool, like agy) continue a task that isn't done. It is not `wrap-up`: don't run `verify`, don't commit, don't update `ai-workflow.md` or close issues. Those happen once, when the task is finished.
+A handoff note lets a fresh session (or another tool, like agy) continue a task that isn't done. It is not `wrap-up`: don't run `verify`, don't commit, don't add a diary entry (`docs/process/ai-workflow/`) or close issues. Those happen once, when the task is finished.
 
 One note per issue: `docs/scratchpad/handoff-<issue>.md` (no issue: `handoff-<short-slug>.md`). Overwrite it on each handoff; delete it when the issue lands. This file is the exception to ignoring `docs/scratchpad/`.
 

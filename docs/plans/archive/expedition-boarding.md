@@ -248,7 +248,7 @@ The original notes:
 - `docs/code-map/shared.md`: the two new action files.
 - `leak-check` skill (the view changed), then `npm run verify` and `npm run build`. If `verify` fails in the
   ceasefire files, that's the other session's work; report it and don't touch it.
-- Append one entry to `docs/process/ai-workflow.md` with `cat >>`.
+- Append one entry to `docs/process/ai-workflow/` with `cat >>`.
 - Commit when the owner asks. Suggested split if feasible: (a) instant landing + one-sector Sabotage + `next` in the
   view; (b) boarding + bots + client stopgap. Note in the commit message that `STATE_VERSION` 121 needs a deploy of its
   own.

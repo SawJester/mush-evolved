@@ -96,4 +96,4 @@ One bullet under "Reaching Eden" in `docs/plans/bot-goals.md`, in the existing s
 
 The saved runs are the one exception to ignoring `docs/scratchpad/`.
 
-Then the usual finish from the `bot` skill: `leak-check` if a goal reads something new from the view or posts chat, the code map, one `docs/process/ai-workflow.md` entry (append with `cat >>`), `npm run verify`.
+Then the usual finish from the `bot` skill: `leak-check` if a goal reads something new from the view or posts chat, the code map, one `docs/process/ai-workflow/<YYYY-MM>.md` entry (append with `cat >>`), `npm run verify`.

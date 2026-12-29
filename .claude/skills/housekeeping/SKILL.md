@@ -82,7 +82,7 @@ Verdicts: **real** (worth an item) or **noise** (drop it, and add it to the nois
 - Never read `reference/**` (denied); use `npm run emush`.
 - Never read `ship-art.json` or `ship-map.json`; use `npm run layout-query`.
 - Don't open `Mush/` art.
-- Never read `docs/process/ai-workflow.md` whole; `grep` it if you must.
+- Never read a month of the AI diary (`docs/process/ai-workflow/<YYYY-MM>.md`) whole; `grep` the folder if you must.
 - Ignore `docs/scratchpad/` except the last report below.
 
 ## 4. Report

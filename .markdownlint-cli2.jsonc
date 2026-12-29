@@ -21,8 +21,8 @@
     "wiki/src/content/docs/en/changes-from-emush.mdx",
     // Notes and drafts, not maintained.
     "docs/scratchpad/**",
-    // Append-only log: old entries are never rewritten.
-    "docs/process/ai-workflow.md",
+    // Append-only diary, one file per month: old entries are never rewritten.
+    "docs/process/ai-workflow/20*.md",
     // Third-party skills, vendored as published.
     ".claude/skills/pixijs*/**",
     ".claude/skills/durable-objects/**",

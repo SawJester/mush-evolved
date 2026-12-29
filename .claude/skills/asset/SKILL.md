@@ -45,7 +45,7 @@ Sheets land in `.screenshots/contact/`. **Look at them** through the `visual-che
 
 - Attribution: the in-game credits footer (`Credits` in `web/src/GameScreen.tsx`) and `Mush/ATTRIBUTION.md` must still cover what's used; add a line if you changed the art (e.g. "sprite backgrounds made transparent").
 - `docs/assets/mush-assets.md`: update if you learned something about a folder (format quirks, what a file actually is).
-- `docs/process/ai-workflow.md`: a dated entry listing what was placed, what was skipped and why. Only ever append with cat >> as a cost optimization; do not rewrite existing entries.
+- `docs/process/ai-workflow/<YYYY-MM>.md` (this month's file): a dated entry listing what was placed, what was skipped and why. Only ever append with cat >> as a cost optimization; do not rewrite existing entries.
 
 ## Tooling commands
 

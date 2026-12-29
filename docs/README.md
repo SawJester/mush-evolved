@@ -50,7 +50,7 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 
 ## Process
 
-- `process/ai-workflow.md`: append-only log of decisions made with AI assistance (append with `cat >>`; old entries keep the paths they had at the time).
+- `process/ai-workflow/`: append-only diary of decisions made with AI assistance, one file per month (append to the current month with `cat >>`; old entries keep the paths they had at the time).
 - `process/commands.md`: every npm script and dev command, in detail (CLAUDE.md lists only the everyday ones).
 - `process/testing.md`: what to test and why, with coverage status.
 - `process/github-project.md`: how the GitHub project is organized.

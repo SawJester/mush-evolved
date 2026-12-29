@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Finish a change in this project - verify it (typecheck, tests, build, screenshots), update the docs that track decisions (CLAUDE.md, docs/rules/rules-design.md, docs/process/ai-workflow.md), update the GitHub issues it touches, and propose a small focused commit that references and closes them. Use when a task is done, before saying something is finished, or when asked to wrap up, finish, or commit.
+description: Finish a change in this project - verify it (typecheck, tests, build, screenshots), update the docs that track decisions (CLAUDE.md, docs/rules/rules-design.md, the diary in docs/process/ai-workflow/), update the GitHub issues it touches, and propose a small focused commit that references and closes them. Use when a task is done, before saying something is finished, or when asked to wrap up, finish, or commit.
 disable-model-invocation: true
 ---
 
@@ -33,7 +33,7 @@ Only where something actually changed:
 - **`docs/code-map/<package>.md`**: one line per new, moved, or removed file. **`docs/rules/implemented-rules.md`**: the bullet for any rule that changed.
 - **`CLAUDE.md`**: commands (new npm scripts), the skills list, and "Open decisions" (remove anything settled). Keep it a summary.
 - **`docs/rules/rules-design.md`**: record each answered rule decision in "Decisions received", with the date. The issue is where the question was asked; this file is the record of the answer.
-- **`docs/process/ai-workflow.md`**: one dated `###` entry for the whole task (skip it if this conversation already appended one and nothing notable happened since). What was decided and **who decided it** (the user, or the assistant with approval), what worked, and anything that needed correction. Be honest about mistakes; the user is writing this up. Only ever append with `cat >>`, and never read the file first (it is large); do not rewrite existing entries.
+- **`docs/process/ai-workflow/<YYYY-MM>.md`** (this month's file; `cat >>` creates it): one dated `###` entry for the whole task (skip it if this conversation already appended one and nothing notable happened since). What was decided and **who decided it** (the user, or the assistant with approval), what worked, and anything that needed correction. Be honest about mistakes; the user is writing this up. Only ever append with `cat >>`, and never read the file first (it is large); do not rewrite existing entries.
 - **`docs/assets/mush-assets.md`**: if new facts about the archive came up.
 
 ## 3. Update the GitHub issues

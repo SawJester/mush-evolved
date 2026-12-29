@@ -1,6 +1,8 @@
 // Pure parts of `npm run housekeeping` (housekeeping.ts does the git, file and knip I/O). Everything here takes plain
 // data and returns plain data, so it can be tested without a repo.
 
+import { isDiaryMonth } from "../docs/diary.ts";
+
 /** Source files that count for hotspots and TODOs: hand-written code under a package's `src/`, not tests or types. */
 export function isSourceFile(path: string): boolean {
   if (!/^(shared|server|web|tools|wiki)\/src\//.test(path)) return false;
@@ -10,13 +12,14 @@ export function isSourceFile(path: string): boolean {
 }
 
 /**
- * Docs whose code references should stay current. Skipped: notes (`docs/scratchpad/`), the append-only AI log and
+ * Docs whose code references should stay current. Skipped: notes (`docs/scratchpad/`), the append-only AI diary and
  * archived plans (both keep the names they had at the time), and skills vendored from other projects (`vendored`,
  * from `skills-lock.json`).
  */
 export function isCheckedDoc(path: string, vendored: ReadonlySet<string>): boolean {
   if (!path.endsWith(".md")) return false;
-  if (/^docs\/scratchpad\//.test(path) || path === "docs/process/ai-workflow.md" || /\/archive\//.test(path)) return false;
+  if (/^docs\/scratchpad\//.test(path) || /\/archive\//.test(path)) return false;
+  if (isDiaryMonth(path)) return false;
   const skill = /^\.claude\/skills\/([^/]+)\//.exec(path);
   if (skill) return !vendored.has(skill[1] ?? "");
   return /^docs\//.test(path) || /(^|\/)(CLAUDE|AGENTS)\.md$/.test(path) || /^\.claude\/agents\//.test(path);

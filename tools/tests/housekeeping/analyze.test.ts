@@ -33,7 +33,7 @@ describe("isCheckedDoc", () => {
     expect(isCheckedDoc(".claude/skills/rule/SKILL.md", vendored)).toBe(true);
     expect(isCheckedDoc(".claude/skills/pixijs/SKILL.md", vendored)).toBe(false);
     expect(isCheckedDoc(notes, vendored)).toBe(false);
-    expect(isCheckedDoc("docs/process/ai-workflow.md", vendored)).toBe(false);
+    expect(isCheckedDoc("docs/process/ai-workflow/2026-10.md", vendored)).toBe(false);
     expect(isCheckedDoc(archived, vendored)).toBe(false);
     expect(isCheckedDoc("Mush/README.md", vendored)).toBe(false);
   });

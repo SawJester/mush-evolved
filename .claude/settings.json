@@ -9,7 +9,7 @@
             "Read(./node_modules/**)",
             "Read(./Mush/www/**)",
             "Read(./Mush/clients/**)",
-            "Read(./docs/process/ai-workflow.md)",
+            "Read(./docs/process/ai-workflow/20*.md)",
             "Read(./Mush/derived/ship-art.json)",
             "Read(./Mush/derived/ship-map.json)"
         ],

@@ -28,4 +28,4 @@ Read the report files (not the issues). Apply only `obvious` `close-done` and `c
 
 ## 4. Report
 
-List what was closed (number, title, evidence) so the user can reopen any, then the proposals needing approval. Append a short note to `docs/process/ai-workflow.md` with `cat >>` only if something notable was learned.
+List what was closed (number, title, evidence) so the user can reopen any, then the proposals needing approval. Append a short note to `docs/process/ai-workflow/<YYYY-MM>.md` (this month's file) with `cat >>` only if something notable was learned.

@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { isDiaryMonth } from "../docs/diary.ts";
 import { DEFERRED_TO_CI, type VitestReport } from "./slowTests.ts";
 
 export const CACHE_VERSION = 2;
@@ -57,7 +58,6 @@ export type WorkspacePlan =
 const TEST_RE = /^(shared|tools|web|server)\/.*\.test\.tsx?$/;
 const IGNORED_RE = [
   /^docs\/scratchpad\//,
-  /^docs\/process\/ai-workflow\.md$/,
   /^\.screenshots\//,
   /^reference\//,
   /^tools\/tests\/browser\//,
@@ -72,6 +72,7 @@ const DOC_RE = [
 /** Classify a repo-relative path into how it affects `npm run verify`'s test step. */
 export function classifyFile(relPath: string): FileKind {
   for (const re of IGNORED_RE) if (re.test(relPath)) return { kind: "ignored" };
+  if (isDiaryMonth(relPath)) return { kind: "ignored" };
   // Left to CI, so never planned or cached here.
   if (relPath in DEFERRED_TO_CI) return { kind: "ignored" };
 

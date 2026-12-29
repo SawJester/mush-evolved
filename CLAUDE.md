@@ -25,7 +25,7 @@ Decided:
 - Monorepo with `web`, `server`, `shared` and `wiki` packages. Vite for the client; Vitest for tests.
 - **Astro Starlight** for the wiki (`wiki/`, decided 2026-12-10, #678): a static site built into `web/dist/wiki/` and served by the same Worker under `/wiki/`. Map in `docs/code-map/wiki.md`.
 
-Rejected (see `docs/process/ai-workflow.md`):
+Rejected (see `docs/process/ai-workflow/2026-09.md`):
 
 - **Yjs for game state.** It is a CRDT that syncs shared documents to every client, so anything in it is visible to everyone. Never put hidden information (roles, secret actions) in a Yjs document.
 - **boardgame.io.** Requires a Node server rather than Cloudflare, and handling hidden information securely there adds complexity.
@@ -71,8 +71,8 @@ These are non-negotiable unless I say otherwise.
 - Ask before adding dependencies.
 - Prefer the simplest thing that works, and flag scope creep.
 - **Write code to be read.** One step per line: name intermediate values instead of nesting maps, spreads and conditions. No parallel arrays matched by index; return objects. If a pattern appears twice, extract a named helper. A hook rejects new code lines over 140 characters (`.claude/hooks/lint-edited.sh`).
-- Keep a short log in `docs/process/ai-workflow.md` of significant decisions made with AI assistance, including what worked and what needed correction. I plan to write this up. Only ever append to it with `cat >>`; never read or rewrite the whole file (it is large).
-- **Checks and the log happen once, at the very end of a task.** While iterating, run only the tests you need (`npm test -w shared -- rules.test.ts -t "name"`), not the full suite, typecheck or lint after each step. When the whole task is done, run `npm run verify` once (plus `npm run build` if `web` changed) — or `npm run verify:web` for a `web`-only UI change — and append one `docs/process/ai-workflow.md` entry for the whole task, not one per sub-step. Rerun `verify` only if you edit code after it passed.
+- Keep a short log in `docs/process/ai-workflow/`, one file per month (`docs/process/ai-workflow/<YYYY-MM>.md`, by the entry's date), of significant decisions made with AI assistance, including what worked and what needed correction. I plan to write this up. Only ever append with `cat >>` to the current month's file (`cat >>` creates it when a month starts; nothing else to set up); never read or rewrite a whole month (they are large).
+- **Checks and the log happen once, at the very end of a task.** While iterating, run only the tests you need (`npm test -w shared -- rules.test.ts -t "name"`), not the full suite, typecheck or lint after each step. When the whole task is done, run `npm run verify` once (plus `npm run build` if `web` changed) — or `npm run verify:web` for a `web`-only UI change — and append one `docs/process/ai-workflow/<YYYY-MM>.md` entry for the whole task, not one per sub-step. Rerun `verify` only if you edit code after it passed.
 - **Other sessions may be editing this checkout.** If `verify` fails in a file this task didn't touch, don't investigate. Name the failing test in one line, say it looks like someone else's work, and stop.
 - Explain tradeoffs when there is a real choice; I want to understand the code, not just receive it.
 - **Every GitHub issue** (story or epic) has an **Invariants** section first, with acceptance criteria stated as behavior. Code-level detail (function names, exact checks) is welcome but goes under an "Implementation sketch" heading saying it was the plan at time of writing, not a requirement. Keep each story small enough to implement in one session's context; split it if not.

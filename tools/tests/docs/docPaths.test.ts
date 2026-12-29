@@ -7,11 +7,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isDiaryMonth } from "../../src/docs/diary.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 
-/** Not maintained: notes and drafts, and an append-only log whose old entries keep the paths they had at the time. */
-const SKIPPED = [/^docs\/scratchpad\//, /^docs\/process\/ai-workflow\.md$/];
+/** Not maintained: notes and drafts, and an append-only diary whose old entries keep the paths they had at the time. */
+const isSkipped = (path: string) => /^docs\/scratchpad\//.test(path) || isDiaryMonth(path);
 const TEXT = /\.(md|ts|tsx|js|mjs|cjs|json|jsonc|css|html|toml|ya?ml|txt|sql)$/;
 
 /** Tracked text files to scan. Under `Mush/` only Markdown: the rest is game data that never names a doc. */
@@ -21,7 +22,7 @@ function scannedFiles(): string[] {
     .split("\n")
     .filter((f) => f !== "" && TEXT.test(f))
     .filter((f) => !f.startsWith("Mush/") || f.endsWith(".md"))
-    .filter((f) => !SKIPPED.some((re) => re.test(f)))
+    .filter((f) => !isSkipped(f))
     .filter((f) => existsSync(resolve(ROOT, f)));
 }
 
