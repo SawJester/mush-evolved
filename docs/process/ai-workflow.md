@@ -10557,3 +10557,8 @@ Follow-up to "Mush selection keeps the hunger count": the owner chose to keep hu
 - **Asked by the owner:** a retold joke counts for the Optimist who first told it. `jokes_retold` used to count for the reteller, and the morale from retells counted for nobody.
 - **Built:** `Joke.tellerMind` (server-only) records the first teller's mind. `hearJoke` and `recordJokeStat` credit that mind through a Transfer and after death. A joke stored before this falls back to the first player who heard it, which is its teller.
 - **Decided by the assistant:** the reteller no longer gets `jokes_retold`, so the ship total still counts each retell once.
+
+### 2026-12-28: End screen crew sorted by glory
+
+- **Asked by the owner:** sort the players on the end screen by glory.
+- **Decided by the assistant:** sorted on the client (`byGlory` in `EndScreen.tsx`), highest first, ties in seat order, on the live end screen, replays and the finished game page. The server still sends seat order, which Stats uses. The early page for the dead is unchanged, since glory is hidden until the end.

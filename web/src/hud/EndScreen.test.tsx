@@ -10,7 +10,7 @@ vi.hoisted(() => {
 });
 import i18n, { loadGameLocale } from "../i18n/index.ts";
 import { genderContext } from "../i18n/logContext.ts";
-import { formatTitleSpan, PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
+import { byGlory, formatTitleSpan, PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
 
 await loadGameLocale();
 
@@ -18,6 +18,14 @@ const base: CrewReveal = { id: "p1", name: "someone", isBot: false, character: "
 const fmt = new Intl.NumberFormat("en");
 const render = (member: CrewReveal) =>
   renderToStaticMarkup(<PostGameRow character={member.character} you={false} member={member} faction={member.role} commentary={null} fmt={fmt} upvote={null} />);
+
+describe("byGlory", () => {
+  it("puts the highest glory first, keeps seat order on ties, and leaves the crew as it was", () => {
+    const crew = [3, 12, -2, 12].map((score, i): CrewReveal => ({ ...base, id: `p${i}`, glory: { score, byCause: {} } }));
+    expect(byGlory(crew).map((m) => m.id)).toEqual(["p1", "p3", "p0", "p2"]);
+    expect(crew.map((m) => m.id)).toEqual(["p0", "p1", "p2", "p3"]);
+  });
+});
 
 describe("PostGameRow (#749)", () => {
   const early = (props: { faction?: "mush" | null; upvote?: UpvoteSpot | null; commentary?: string | null } = {}) =>

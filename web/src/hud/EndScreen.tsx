@@ -177,7 +177,7 @@ export function EndScreen({
       {ended && view.humansLeft && <HumansGraph humansLeft={view.humansLeft} endCycle={view.cycle} cyclesPerDay={view.config.cyclesPerDay} replayId={replayId} />}
       {early && <p className="end-still-running">{t(($) => $.postGame.stillRunning)}</p>}
       <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
-        {(ended ? crew : postGame!.entries).map((seat) => {
+        {(ended ? byGlory(crew) : postGame!.entries).map((seat) => {
           const member = ended ? (seat as CrewReveal) : undefined;
           const entry = entryById.get(seat.id);
           const you = seat.id === view.you.id;
@@ -409,7 +409,7 @@ export function FinishedEndScreen({ end, replayId, links, facts }: { end: Finish
             />
             {end.humansLeft && <HumansGraph humansLeft={end.humansLeft} endCycle={end.cycle} cyclesPerDay={end.cyclesPerDay} replayId={replayId} />}
             <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
-              {end.crew.map((member) => {
+              {byGlory(end.crew).map((member) => {
                 const entry = end.postGame?.[member.id];
                 return (
                   <PostGameRow
@@ -436,6 +436,11 @@ export function FinishedEndScreen({ end, replayId, links, facts }: { end: Finish
       </EndTabs>
     </section>
   );
+}
+
+/** The ended page's rows: highest glory first, ties in seat order. A copy, as Stats keeps the seat order. */
+export function byGlory(crew: readonly CrewReveal[]): CrewReveal[] {
+  return [...crew].sort((a, b) => b.glory.score - a.glory.score);
 }
 
 /** What sits in a row's upper-left upvote spot (#749). */
