@@ -206,9 +206,13 @@ describe("Comms Officer minigames (#742)", () => {
     broken.items.find((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p2")!.broken = true;
     expect(viewFor(broken, "p2").minigame.canOpen).toBe(false);
 
-    // Dropped iTrackie: hidden.
+    // On the floor of their room it still opens (owner, 2026-12-28); in another room, hidden.
     const dropped = clone(s);
-    dropped.items.find((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p2")!.at = { kind: "room", id: "LABORATORY" };
+    const own = dropped.items.find((i) => i.type === ITRACKIE_ITEM && i.owner === "p2")!;
+    own.at = { kind: "room", id: player(dropped, "p2").room };
+    expect(viewFor(dropped, "p2").minigame.canOpen).toBe(true);
+    own.at = { kind: "room", id: "REFECTORY" };
+    expect(player(dropped, "p2").room).not.toBe("REFECTORY");
     expect(viewFor(dropped, "p2").minigame.canOpen).toBe(false);
 
     // Only someone else's iTrackie: hidden (owner, 2026-12-27, #916).

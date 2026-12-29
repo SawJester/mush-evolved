@@ -334,6 +334,16 @@ describe("radio piracy", () => {
     expect(right.log.find((e) => e.key === "radioHackLost")).toMatchObject({ visibleTo: ["p0"], params: { target: player(s, "p1").character } });
   });
 
+  it("a factory reset works on your own iTrackie on your room's floor, not on someone else's there (owner, 2026-12-28)", () => {
+    const s = hack(ship());
+    s.items.find((i) => i.id === "it-p1")!.at = { kind: "room", id: player(s, "p1").room };
+    const resetIt: Action = { type: "factory_reset", item: "it-p1" };
+    const after = mustApply(s, "p1", resetIt);
+    expect(player(after, "p0").radioHack).toBeUndefined();
+    player(s, "p2").room = player(s, "p1").room;
+    expect(applyAction(s, "p2", resetIt)).toMatchObject({ ok: false, error: "illegal_action" });
+  });
+
   it("parses `as` on a chat message", () => {
     expect(parseGameMessage(JSON.stringify({ type: "chat", channel: "global", text: "hi", as: "p1" }))).toEqual({ type: "chat", channel: "global", text: "hi", as: "p1" });
     expect(parseGameMessage(JSON.stringify({ type: "chat", channel: "global", text: "hi", as: 3 }))).toBeNull();

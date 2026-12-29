@@ -32,24 +32,30 @@ export function itemsIn(state: Readonly<GameState>, container: Container): ItemS
   return state.items.filter((i) => sameContainer(i.at, container));
 }
 
-/**
- * Whether a player carries their own iTrackie (owner, 2026-12-08): what lets them track the ship beyond their own room
- * (`viewFor`). Someone else's gives its carrier nothing (owner, 2026-12-27, #916). Nothing stands in for it here, not
- * the Rebel Blaster nor Luyten-Ceti's brain probes, unlike in chat.
- */
-export const carriesITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
-  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && i.owner === player.id);
+/** Whether `item` is `player`'s own iTrackie. */
+export const isOwnITrackie = (item: Readonly<ItemState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
+  item.type === ITRACKIE_ITEM && item.owner === player.id;
 
-/** Whether a player carries their own iTrackie and it works: what chat, minigames and announcements need. */
-export const carriesWorkingITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
-  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && i.owner === player.id && isWorking(i));
+/**
+ * Whether a player can use their own iTrackie: it works, and they carry it or it lies in their room (owner, 2026-12-28).
+ * Chat, minigames, announcements and tracking the ship beyond their own room (`viewFor`) need it.
+ *
+ * Someone else's gives nothing (owner, 2026-12-27, #916). Chat also accepts stand-ins, such as the Rebel Blaster
+ * (`chatChannels`); this doesn't.
+ */
+export function hasITrackie(state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id" | "room">>): boolean {
+  const carried = itemsIn(state, { kind: "player", id: player.id });
+  const onFloor = itemsIn(state, { kind: "room", id: player.room });
+  const withinReach = [...carried, ...onFloor];
+  return withinReach.some((item) => isOwnITrackie(item, player) && isWorking(item));
+}
 
 /**
  * Where a player's own iTrackie (`owner`) is, for the minimap (owner, 2026-12-22, #802): the room it lies in, or that of
  * whoever carries it, a hostile included (#916). Undefined when it no longer exists. Broken ones count: they still transmit. A carried one wins over a dropped one.
  */
 export function iTrackieRoom(state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): RoomId | undefined {
-  const own = state.items.filter((i) => i.type === ITRACKIE_ITEM && i.owner === player.id);
+  const own = state.items.filter((i) => isOwnITrackie(i, player));
   const at = (own.find((i) => i.at.kind === "player") ?? own[0])?.at;
   if (!at) return undefined;
   if (at.kind === "room") return at.id;

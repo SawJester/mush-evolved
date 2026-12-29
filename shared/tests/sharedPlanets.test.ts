@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { sendChat } from "../src/chat.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { dayOf } from "../src/helpers.ts";
-import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { moderateChat } from "../src/moderation.ts";
 import { normalizeSharedPlanet } from "../src/normalizeState.ts";
 import { parseGameMessage } from "../src/protocol.ts";
@@ -10,7 +9,7 @@ import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import { MAX_SHARED_PLANET_LENGTH, MAX_SHARED_PLANET_LINES, sharePlanet } from "../src/sharedPlanets.ts";
 import type { Action, GameState, Planet } from "../src/types.ts";
-import { clone, makeSeats, must, nextCycle, player } from "./support.ts";
+import { clone, makeSeats, must, nextCycle, player, leaveITrackie } from "./support.ts";
 
 const seats = makeSeats(4, "others");
 const COMMAND = "COMMAND_CENTER:PILOT_MODULE";
@@ -92,8 +91,7 @@ describe("sharing planets", () => {
     expect(viewFor(dead, "p3").readChannels).toContain("sp-1");
     expect(sendChat(dead, "p3", "sp-1", "boo").ok).toBe(false);
     // No iTrackie: no entries, no threads.
-    const mine = viewFor(s, "p0").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    s = must(applyAction(s, "p0", { type: "drop", item: mine }));
+    s = leaveITrackie(s, "p0");
     expect(viewFor(s, "p0").sharedPlanets).toEqual([]);
     expect(JSON.stringify(viewFor(s, "p0"))).not.toContain("Worth a look");
     expect(sendChat(s, "p0", "sp-1", "hi").ok).toBe(false);
@@ -127,8 +125,7 @@ describe("sharing planets", () => {
     const dead = clone(s);
     player(dead, "p1").alive = false;
     expect(error(sharePlanet(dead, "p1", "planet-a", SLOTS, "x"))).toBe("share_forbidden");
-    const mine = viewFor(s, "p1").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    const bare = must(applyAction(s, "p1", { type: "drop", item: mine }));
+    const bare = leaveITrackie(s, "p1");
     expect(error(sharePlanet(bare, "p1", "planet-a", SLOTS, "x"))).toBe("share_forbidden");
     // The view says so, so the client offers Share only when it would work.
     expect([s, away, dead, bare].map((state) => viewFor(state, "p1").canSharePlanets)).toEqual([true, false, false, false]);
@@ -153,8 +150,7 @@ describe("sharing planets", () => {
     expect(viewFor(s, "p3").navigation.orbitShared).toBeUndefined();
     s.navigation.orbit = "planet-a";
     expect(viewFor(s, "p3").navigation.orbitShared).toBe("sp-1");
-    const mine = viewFor(s, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    const bare = must(applyAction(s, "p3", { type: "drop", item: mine }));
+    const bare = leaveITrackie(s, "p3");
     expect(viewFor(bare, "p3").navigation.orbitShared).toBeUndefined();
     s.navigation.orbit = "planet-c";
     expect(viewFor(s, "p3").navigation.orbitShared).toBeUndefined();
@@ -165,8 +161,7 @@ describe("sharing planets", () => {
     s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null, found: { oxygen: 0, fuel: 0 } };
     s.expeditions.push({ id: "r1", members: ["p0"], crew: [player(s, "p0").character], planet: "Name-planet-b", events: [] });
     expect(viewFor(s, "p3").expedition?.shared).toBe("sp-2");
-    const mine = viewFor(s, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    const bare = must(applyAction(s, "p3", { type: "drop", item: mine }));
+    const bare = leaveITrackie(s, "p3");
     expect(viewFor(bare, "p3").expedition).not.toHaveProperty("shared");
     s.expedition!.planet = "planet-c";
     expect(viewFor(s, "p3").expedition).not.toHaveProperty("shared");
@@ -201,8 +196,7 @@ describe("sharing planets", () => {
     expect(viewFor(orbiting, "p3").sharedPlanets).toEqual([{ id: "sp-1", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false, reports: [] }]);
     expect(JSON.stringify(viewFor(orbiting, "p3").sharedPlanets)).not.toMatch(/"planet-b"|FOREST|OXYGEN|"p2"/);
     expect(viewFor(orbiting, "p3").navigation.orbitShared).toBe("sp-1");
-    const mine = viewFor(orbiting, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    expect(viewFor(must(applyAction(orbiting, "p3", { type: "drop", item: mine })), "p3").sharedPlanets).toEqual([]);
+    expect(viewFor(leaveITrackie(orbiting, "p3"), "p3").sharedPlanets).toEqual([]);
     // Later cycles in orbit add nothing.
     const later = nextCycle(orbiting);
     expect(later.sharedPlanets).toHaveLength(1);

@@ -756,7 +756,7 @@
     "summon": "Appelle dans cette pièce tous ceux qui sont en attente dans votre plan : chacun s'y rend aussitôt, en payant le coût de déplacement habituel."
   },
   "itemDescriptions": {
-    "super_talky": "L'iTrackie est ce qui se fait de mieux en matière de gadget numérique : canal général, canaux privés et partages avec l'équipage. Il ne fonctionne que pour son propriétaire.",
+    "super_talky": "L'iTrackie est ce qui se fait de mieux en matière de gadget numérique : canal général, canaux privés et partages avec l'équipage. Il ne fonctionne que pour son propriétaire, s'il le porte ou se trouve dans la même pièce.",
     "wrench": "La meilleure amie du technicien. Tant que vous la portez, vos réparations, démontages, renforts, colmatages de coque et rénovations réussissent plus souvent.",
     "extinguisher": "Le meilleur ami de la personne prisonnière des flammes. Éteint l'incendie de la pièce, sans être consommé.",
     "knife": "Une arme, certes un peu datée, mais qui a toujours ses amateurs. S'utilise au corps à corps et peut vous salir.",
@@ -1569,7 +1569,7 @@
     "unreadTabMention_one": "{{name}}, {{count}} non lu, contient une mention",
     "unreadTabMention_other": "{{name}}, {{count}} non lus, contient une mention",
     "unreadTabMention_many": "{{name}}, {{count}} non lus, contient une mention",
-    "needITrackieRead": "Il vous faut votre iTrackie dans votre inventaire pour lire ceci.",
+    "needITrackieRead": "Il vous faut votre iTrackie dans votre inventaire ou votre pièce pour lire ceci.",
     "noMessages": "Aucun message pour l'instant.",
     "markRead": "Tout lu",
     "markReadIn": "Tout marquer comme lu dans {{name}}",
@@ -1688,7 +1688,7 @@
       "messagePlaceholder": "Écrire dans {{name}}…",
       "startingFrom": "Nouveau fil à partir de ce message :",
       "cancel": "Annuler",
-      "needITrackie": "Il vous faut votre iTrackie dans votre inventaire pour lire les fils.",
+      "needITrackie": "Il vous faut votre iTrackie dans votre inventaire ou votre pièce pour lire les fils.",
       "firstLabel": "Premier message",
       "firstPlaceholder": "Premier message (facultatif)…"
     },

@@ -756,7 +756,7 @@
     "summon": "Llama a esta sala a todos los que están en espera en tu plan: cada uno camina hasta aquí al instante, pagando el coste de movimiento habitual."
   },
   "itemDescriptions": {
-    "super_talky": "Lo mejor en aparatos digitales: canal general, canales privados y compartir con la tripulación. Solo funciona para su propietario.",
+    "super_talky": "Lo mejor en aparatos digitales: canal general, canales privados y compartir con la tripulación. Solo funciona para su propietario, si lo lleva o está en la misma sala.",
     "wrench": "La mejor amiga del técnico. Mientras la llevas, tus reparaciones, desmontajes, refuerzos, parches del casco y renovaciones salen bien más a menudo.",
     "extinguisher": "El mejor amigo de quien está atrapado entre las llamas. Apaga el incendio de la sala y no se gasta.",
     "knife": "Un arma algo anticuada, pero que todavía tiene sus aficionados. Se usa cuerpo a cuerpo y puede ensuciarte.",
@@ -1571,7 +1571,7 @@
     "unreadTabMention_one": "{{name}}, {{count}} sin leer, incluye una mención",
     "unreadTabMention_other": "{{name}}, {{count}} sin leer, incluye una mención",
     "unreadTabMention_many": "{{name}}, {{count}} sin leer, incluye una mención",
-    "needITrackieRead": "Necesitas tu iTrackie en tu inventario para leer esto.",
+    "needITrackieRead": "Necesitas tu iTrackie en tu inventario o en tu sala para leer esto.",
     "noMessages": "Aún no hay mensajes.",
     "markRead": "Marcar leído",
     "markReadIn": "Marcar todo como leído en {{name}}",
@@ -1690,7 +1690,7 @@
       "messagePlaceholder": "Mensaje en {{name}}…",
       "startingFrom": "Nuevo hilo a partir de este mensaje:",
       "cancel": "Cancelar",
-      "needITrackie": "Necesitas tu iTrackie en tu inventario para leer los hilos.",
+      "needITrackie": "Necesitas tu iTrackie en tu inventario o en tu sala para leer los hilos.",
       "firstLabel": "Primer mensaje",
       "firstPlaceholder": "Primer mensaje (opcional)…"
     },

@@ -739,7 +739,7 @@
     "summon": "Calls everyone on call in your plan to this room: each one walks here at once, paying the usual movement cost."
   },
   "itemDescriptions": {
-    "super_talky": "The finest digital gadget money can buy: global chat, private channels and sharing with the crew. It only works for its owner.",
+    "super_talky": "The finest digital gadget money can buy: global chat, private channels and sharing with the crew. It only works for its owner, while they carry it or are in the same room.",
     "wrench": "The technician's best friend. While you carry it, your repairs, dismantling, reinforcing, hull patches and renovations succeed more often.",
     "extinguisher": "The best friend of anyone trapped in the flames. Puts out the fire in the room, and isn't used up.",
     "knife": "A weapon, a bit dated, but it still has its fans. Used at close quarters, and it can get you dirty.",
@@ -1530,7 +1530,7 @@
     "unreadTab_other": "{{name}}, {{count}} unread",
     "unreadTabMention_one": "{{name}}, {{count}} unread, includes mention",
     "unreadTabMention_other": "{{name}}, {{count}} unread, includes mention",
-    "needITrackieRead": "You need your iTrackie in your inventory to read this.",
+    "needITrackieRead": "You need your iTrackie in your inventory or your room to read this.",
     "noMessages": "No messages yet.",
     "markRead": "Mark read",
     "markReadIn": "Mark all read in {{name}}",
@@ -1647,7 +1647,7 @@
       "messagePlaceholder": "Message {{name}}…",
       "startingFrom": "Starting a thread from this message:",
       "cancel": "Cancel",
-      "needITrackie": "You need your iTrackie in your inventory to read threads.",
+      "needITrackie": "You need your iTrackie in your inventory or your room to read threads.",
       "firstLabel": "First message",
       "firstPlaceholder": "First message (optional)…"
     },

@@ -10,7 +10,7 @@ import { equipmentSightFor } from "./equipmentView.ts";
 import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
 import { trackerListSize } from "./theList.ts";
 import { relayView } from "./relayView.ts";
-import { carriesITrackie, itemsIn, seesItem } from "./items.ts";
+import { hasITrackie, itemsIn, seesItem } from "./items.ts";
 import { capBreakdown, channelLimit, inventorySlots, movementRules, sporesLeftToday, sporesPerDay, withItemsFrozen } from "./modifiers.ts";
 import { contaminationSeenBy } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, showsStatusCountdown, stacksOf, statusesOf, type StatusId } from "./statuses.ts";
@@ -395,9 +395,9 @@ type SensedView = Pick<SeatView, keyof ReturnType<typeof blindView>>;
 function sensedView(state: GameState, you: PlayerState, readable: ReadonlyMap<ChannelId, ReadableBounds>): SensedView {
   const others = state.players.filter((p) => p.id !== you.id);
   const readsAstrophysics = readable.has("astrophysics");
-  // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
-  // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
-  const tracking = you.alive && carriesITrackie(state, you);
+  // Beyond your own room you track the ship only through your own iTrackie (`hasITrackie`; owner, 2026-12-08, 2026-12-28):
+  // other people's places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
+  const tracking = you.alive && hasITrackie(state, you);
   // The dead see nothing that depends on a room (decided 2026-10-16, #45): no room log, items, equipment, or anyone's
   // location or room-only details.
   const perceived = you.alive ? perceivedRooms(state, you) : [];
@@ -520,7 +520,7 @@ function noLivingView() {
 /** The fields only the living see: all of `noLivingView`'s. */
 type LivingView = Pick<SeatView, keyof ReturnType<typeof noLivingView>>;
 
-/** What only the living see: `you` is alive and not `blind` (`buildSeatView`). `tracking`: they carry an iTrackie. */
+/** What only the living see: `you` is alive and not `blind` (`buildSeatView`). `tracking`: they have an iTrackie (`hasITrackie`). */
 function livingView(state: GameState, you: PlayerState, { sight, tracking, watching }: { sight: Sight; tracking: boolean; watching: SeatView["watching"] }): LivingView {
   const alerts = alertsFor(state);
   return {

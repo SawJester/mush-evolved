@@ -6,7 +6,7 @@
 
 import { nameFits } from "./emoteTokens.ts";
 import { REBEL_BLASTER_ITEM } from "./itemIds.ts";
-import { carriesWorkingITrackie, itemsIn, isWorking } from "./items.ts";
+import { hasITrackie, itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
 import { shipsInFlight } from "./patrol.ts";
@@ -320,9 +320,9 @@ const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId)[] =>
 
 /**
  * Channels a player may post to (and so read). The dead post only in the graveyard. Global chat and every feature thread
- * need your own iTrackie (or a working Rebel Blaster) in your inventory (confirmed 2026-10-13), or a ship you're flying
- * in space; drop it and you lose them, pick it up and you see the whole history. Someone else's iTrackie gives nothing
- * (owner, 2026-12-27, #916).
+ * need your own iTrackie, in your inventory or on your room's floor (owner, 2026-12-28), a working Rebel Blaster in your
+ * inventory, or a ship you're flying in space. Walk away from it and you lose them; get it back and you see the whole
+ * history. Someone else's iTrackie gives nothing (owner, 2026-12-27, #916).
  */
 export function chatChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
   if (state.phase !== "playing" || isComatose(player)) return [];
@@ -333,12 +333,14 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   // Room chat is verbal communication in your current room: no iTrackie needed, living only (owner, 2026-11-28).
   const rooms = roomChannelsOf(state, player);
   // A working Rebel Blaster carried stands in for it too, whoever carries it (owner, 2026-12-07).
-  const hasITrackie = carriesWorkingITrackie(state, player) || itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === REBEL_BLASTER_ITEM && isWorking(i));
+  const carried = itemsIn(state, { kind: "player", id: player.id });
+  const hasRebelBlaster = carried.some((i) => i.type === REBEL_BLASTER_ITEM && isWorking(i));
   // Being aboard a patrol ship or the Pasiphae while it flies in space stands in too, for chat only: not on a planet, and
-  // not for tracking the Daedalus (`carriesITrackie` in `viewFor`) (owner, 2026-12-18).
+  // not for tracking the Daedalus (`hasITrackie` in `viewFor`) (owner, 2026-12-18).
   const flying = shipsInFlight(state).some((s) => s.id === player.room);
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
-  if (!hasITrackie && !flying && !noITrackieNeeded(state)) return [...rooms, ...mush];
+  const reachesEveryone = hasITrackie(state, player) || hasRebelBlaster || flying || noITrackieNeeded(state);
+  if (!reachesEveryone) return [...rooms, ...mush];
   return withITrackie(state, player);
 }
 

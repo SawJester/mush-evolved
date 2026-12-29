@@ -9,7 +9,7 @@ import { applyInput } from "../src/replay.ts";
 import { createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import { refreshTitles } from "../src/titles.ts";
 import type { GameState } from "../src/types.ts";
-import { clone, makeSeats, must, player, testConfig } from "./support.ts";
+import { iTrackieOf, clone, makeSeats, must, player, testConfig } from "./support.ts";
 
 const COM_CENTER = "COMMAND_CENTER:COM_CENTER";
 
@@ -108,6 +108,10 @@ describe("general announcements (#393, #581)", () => {
     // Comms Officer without an iTrackie cannot announce from iTrackie.
     expect(announceFrom(without, player(without, "p0"))).toEqual({ itrackie: false, megaphone: false });
     expect(error(postAnnouncement(without, "p0", "hello", "itrackie"))).toBe("cant_announce");
+    // Their own on the floor of their room works (owner, 2026-12-28).
+    const floor = clone(s);
+    iTrackieOf(floor, "p0")!.at = { kind: "room", id: player(floor, "p0").room };
+    must(postAnnouncement(floor, "p0", "hello", "itrackie"));
     // Nor from someone else's (owner, 2026-12-27, #916).
     const stolen = clone(s);
     for (const i of stolen.items) if (i.type === ITRACKIE_ITEM) i.at = { kind: "player", id: i.owner === "p2" ? "p0" : "p2" };

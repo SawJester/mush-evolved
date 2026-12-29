@@ -372,7 +372,7 @@ describe("GameRoom chat", () => {
     }
   });
 
-  it("sends a channel's read count again when it becomes readable again (an iTrackie picked up)", async () => {
+  it("sends a channel's read count again when it becomes readable again (an iTrackie back within reach)", async () => {
     vi.useFakeTimers({ now: 1_000_000 });
     try {
       const { room, storage } = await newRoom();
@@ -389,17 +389,18 @@ describe("GameRoom chat", () => {
       await send(room, a, { type: "chatRead", read: { global: count } });
       const iTrackie = gameOf(room).items.find((i) => i.type === "super_talky" && i.owner === "p0")!;
       await act(a, { type: "drop", item: iTrackie.id });
-      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at.kind).toBe("room");
-      // A client that starts while the iTrackie is down (a reload, another device) is sent no count for global.
+      await act(b, { type: "take", item: iTrackie.id });
+      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at).toEqual({ kind: "player", id: "p1" });
+      // A client that starts while someone else has the iTrackie (a reload, another device) is sent no count for global.
       const c = await connected(room, "tok0", "c-tok0-2");
       const reads = () => c.messages<GameServerMessage>().filter((m) => m.type === "chatRead");
       expect(reads()).toEqual([{ type: "chatRead", read: {} }]);
       // Other views send nothing more.
       await send(room, b, { type: "chat", channel: "global", text: "still there?" });
       expect(reads()).toHaveLength(1);
-      // Picked up: global's count goes out with the view that makes it readable.
-      await act(c, { type: "take", item: iTrackie.id });
-      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at).toEqual({ kind: "player", id: "p0" });
+      // Back on the floor of their room: global's count goes out with the view that makes it readable.
+      await act(b, { type: "drop", item: iTrackie.id });
+      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at.kind).toBe("room");
       expect(reads()).toEqual([
         { type: "chatRead", read: {} },
         { type: "chatRead", read: expect.objectContaining({ global: count }) },

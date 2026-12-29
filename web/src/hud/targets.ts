@@ -2,7 +2,7 @@
 // No rules here: a target is shown only if the view contains it, and actions
 // come from view.actions.
 
-import { actionInTerminal, doorId, doorTo, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView, wikiEquipmentPage, wikiItemPage, wikiUrl } from "@mush2/shared";
+import { actionInTerminal, doorId, doorTo, itemViewKey, ITRACKIE_ITEM, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView, wikiEquipmentPage, wikiItemPage, wikiUrl } from "@mush2/shared";
 
 export type Resolved =
   | { kind: "player"; person: YouView | OtherPlayerView }
@@ -122,6 +122,13 @@ function aimedAt(view: PlayerView, a: Action, target: Target): boolean {
   // Expo Plan names a skill and sectors, and Watch a room: each has a picker on your own panel too.
   if (OWN_PANEL_ACTIONS.has(a.type) || Object.keys(a).length === 1) return target.kind === "player" && target.id === view.you.id;
   return sameTarget(namedTarget(a), target);
+}
+
+/** Whether `item` is your own iTrackie, carried or on your room's floor. */
+export function isOwnITrackieHere(view: Pick<PlayerView, "inventory" | "roomItems" | "you">, item: ItemView): boolean {
+  const isOwn = item.type === ITRACKIE_ITEM && item.owner === view.you.id;
+  const itemsHere = [...view.inventory, ...view.roomItems];
+  return isOwn && itemsHere.some((i) => i.id === item.id);
 }
 
 /** The held fruit a graft uses (#438), for its button text ("Graft (Creepnut)") on the plant's panel. */

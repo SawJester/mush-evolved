@@ -5,8 +5,8 @@
 // and can cancel it before it starts; nobody else ever sees it. At cycle 1 of that day the scheduled minigame starts,
 // counts as one use of its type, and posts a ship-wide system announcement in the Announcements channel (not a General
 // Announcement). It runs until the end of the day's last cycle (`cyclesPerDay`), surviving the scheduler dying or
-// losing the title. While running, any living, awake player carrying a working iTrackie gets a free action on it to
-// open the minigame panel.
+// losing the title. While running, any living, awake player with their own working iTrackie (carried or on
+// their room's floor) gets a free action on it to open the minigame panel.
 
 import type { CharacterId } from "./characters.ts";
 import { pushChat } from "./chat.ts";
@@ -14,7 +14,7 @@ import { comTerminalsHere } from "./comms.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { grantGlory } from "./glory.ts";
 import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
-import { carriesWorkingITrackie } from "./items.ts";
+import { hasITrackie } from "./items.ts";
 import { INVISIBLE } from "./moderation.ts";
 import { isMute } from "./modifiers.ts";
 import { rollInt } from "./rng.ts";
@@ -258,7 +258,7 @@ export interface RunningMinigameView {
 /** What every player's `PlayerView.minigame` carries. */
 export interface PlayerMinigameView {
   running: RunningMinigameView | null;
-  /** Whether the viewer can open the minigame panel now (alive, awake, in play, running, carrying a working iTrackie). */
+  /** Whether the viewer can open the minigame panel now (alive, awake, in play, running, with a working iTrackie). */
   canOpen: boolean;
 }
 
@@ -311,11 +311,11 @@ export function canManageMinigame(state: Readonly<GameState>, player: Readonly<P
   return hasTitleAccess(state, player, "comms_officer");
 }
 
-/** Whether `player` can open the minigame panel now: alive, awake, in play, a minigame is running, and carrying their own working iTrackie. */
+/** Whether `player` can open the minigame panel now: alive, awake, in play, a minigame is running, and has their own working iTrackie. */
 export function canOpenMinigame(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {
   if (state.phase !== "playing" || state.preselection || !player.alive || isComatose(player)) return false;
   if (state.minigame.running === null) return false;
-  return carriesWorkingITrackie(state, player);
+  return hasITrackie(state, player);
 }
 
 /** Whether `playerId` is ineligible to guess the whole word or win Hangman (scheduler or Comms Officer while running). */
@@ -627,7 +627,7 @@ export function guessHangmanWord(state: GameState, playerId: PlayerId, rawWord: 
 
 /**
  * Submits a ship name during the Ship naming submission phase (cycles 1..4, #743). Each living, awake, non-mute
- * player carrying a working iTrackie (including the officer) may submit up to 2 unique names (case- and
+ * player with a working iTrackie (including the officer) may submit up to 2 unique names (case- and
  * surrounding-space-insensitive). Entries stay anonymous in all views and logs until voting ends (#744).
  */
 export function submitShipName(state: GameState, playerId: PlayerId, rawName: string): ActionResult {

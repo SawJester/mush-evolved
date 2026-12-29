@@ -9,7 +9,7 @@
 // The announcement's entry in the Announcements tab is drawn by `MessageEntry` (Thread.tsx), from `ChatLine.announcement`.
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ITRACKIE_ITEM, MAX_CHAT_LENGTH, MEGAPHONE_ITEM, type AnnounceSource, type Announcement, type ItemView, type PlayerView } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, MEGAPHONE_ITEM, type AnnounceSource, type Announcement, type ItemView, type PlayerView } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
@@ -18,6 +18,7 @@ import { FramedDialog } from "./FramedDialog.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { SubmitError } from "./SubmitError.tsx";
+import { isOwnITrackieHere } from "./targets.ts";
 
 /**
  * The pop-up of an announcement you haven't seen. Absent in a read-only view (a replay). `dismissed`: closed here, though
@@ -52,11 +53,18 @@ function AnnouncementFrame({ announcement: a }: { announcement: Announcement }) 
   );
 }
 
-/** The announce source for `item`, if it is in your inventory and you may announce from it now; else null. */
-export function announceSourceOf(view: Pick<PlayerView, "announceFrom" | "inventory" | "you">, item: ItemView | undefined): AnnounceSource | null {
-  if (!item || !view.inventory.some((i) => i.id === item.id)) return null;
-  if (item.type === ITRACKIE_ITEM && item.owner === view.you.id && view.announceFrom.itrackie) return "itrackie";
-  if (item.type === MEGAPHONE_ITEM && view.announceFrom.megaphone) return "megaphone";
+/**
+ * The announce source for `item`, or null if you can't announce from it now: your iTrackie, carried or on your room's
+ * floor, or a carried Megaphone.
+ */
+export function announceSourceOf(
+  view: Pick<PlayerView, "announceFrom" | "inventory" | "roomItems" | "you">,
+  item: ItemView | undefined,
+): AnnounceSource | null {
+  if (!item) return null;
+  const carried = view.inventory.some((i) => i.id === item.id);
+  if (isOwnITrackieHere(view, item) && view.announceFrom.itrackie) return "itrackie";
+  if (carried && item.type === MEGAPHONE_ITEM && view.announceFrom.megaphone) return "megaphone";
   return null;
 }
 

@@ -8,7 +8,7 @@ import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import { settleSpots } from "../src/spot.ts";
 import type { GameState, ThreadId } from "../src/types.ts";
-import { clone, makeSeats, must, player } from "./support.ts";
+import { clone, makeSeats, must, player, leaveITrackie } from "./support.ts";
 
 const seats = makeSeats(4, "others");
 
@@ -81,8 +81,7 @@ describe("threads", () => {
   it("need an iTrackie, like global chat: without one you see no threads and can't start or post in one", () => {
     let { state, id } = withThread();
     state = must(sendChat(state, "p0", id, "secret-ish"));
-    const mine = viewFor(state, "p2").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-    state = must(applyAction(state, "p2", { type: "drop", item: mine }));
+    state = leaveITrackie(state, "p2");
     const view = viewFor(state, "p2");
     expect(view.threads).toEqual([]);
     const json = JSON.stringify(view);

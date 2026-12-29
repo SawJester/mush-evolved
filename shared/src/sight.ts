@@ -81,11 +81,11 @@ export interface Placement {
 }
 
 /**
- * Places `people` (`seemingAlive`: never someone the viewer knows is dead) for a viewer who sees into `inSight` (owner, 2026-12-22, #802). People in the viewer's own
- * room are where they are; anyone else is where their iTrackie is, and only for a `tracking` viewer (one carrying an
- * iTrackie). A mismatch shows only when the viewer's own room proves it, so nothing here may depend on the real room of
- * someone outside it. `allSeeing` (a replay) gets every real room and every mismatch. `inSight` is every room the
- * viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
+ * Places `people` (`seemingAlive`: never someone the viewer knows is dead) for a viewer who sees into `inSight` (owner, 2026-12-22,
+ * #802). People in the viewer's own room are where they are; anyone else is where their iTrackie is, and only for a
+ * `tracking` viewer (`hasITrackie`). A mismatch shows only when the viewer's own room proves it, so nothing here may
+ * depend on the real room of someone outside it. `allSeeing` (a replay) gets every real room and every mismatch.
+ * `inSight` is every room the viewer sees into (`perceivedRooms`): one watched through a camera counts as their own.
  *
  * Someone whose death the viewer doesn't know of is placed by their iTrackie like anyone else (owner, 2026-12-27, #464).
  * They are never seen in person, so their marker is wrong in a room the viewer sees into, or, with ACTOPI on, elsewhere

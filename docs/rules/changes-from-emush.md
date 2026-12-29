@@ -172,7 +172,7 @@ In eMush, a strict turn-order penalty takes 2% off each consecutive action by th
 | :--- | :--- | :--- | :--- |
 | 🟠 | **Research & PILGRED Relaying** | Strict turn-order relay penalty: −2% per consecutive action by the same player. | Contributions are **arranged automatically** for the lowest possible repeat penalty. There is no need to wait for a partner between actions. You are only penalized for doing much more than everyone else combined: if the others made 3 contributions, you can make 4 before any penalty. |
 | 🟠 | **ACTOPI (BIOS Toggle & Research)** | Off at game start. Seeing who is in each room requires the ACTOPI Protocol NERON project or carrying an iTrackie 2. | Also off at game start, but ACTOPI Protocol is now an **early-game lab research** with no requirements. Completing it turns ACTOPI on and lets the NERON Admin switch it off and on in the BIOS. |
-| 🟠 | **Public iTrackies** | Only its owner sees an iTrackie, and picking it up or dropping it is private. | Everyone in the room sees a dropped iTrackie, named after its owner ("Chun's iTrackie"), and **anyone can take it**, with public log lines. It only works for its owner: carrying someone else's gives you no channels and no tracking. When someone dies, the iTrackies they carried drop to the floor. |
+| 🟠 | **Public iTrackies** | Only its owner sees an iTrackie, and picking it up or dropping it is private. It only works while carried. | Everyone in the room sees a dropped iTrackie, named after its owner ("Chun's iTrackie"), and **anyone can take it**, with public log lines. It only works for its owner and also **works from the floor** of the room they are in. Carrying someone else's gives you no channels and no tracking. When someone dies, the iTrackies they carried drop to the floor. |
 | 🟠 | **Minimap follows the iTrackie** | The minimap shows where each living crew member really is. | Outside your own room, the minimap shows where each person's **iTrackie** is, even if they dropped it and walked away or someone else carries it. A marker gets a red X badge if you can see it is wrong: they are in your room but their iTrackie isn't, or the reverse. With ACTOPI off, an iTrackie left elsewhere by someone in your room keeps its normal marker. |
 
 ---
@@ -192,7 +192,7 @@ In eMush, Radio Piracy costs 3 AP, breaks the target's iTrackie, and lets the Mu
 - **Reading:** the Mush reads every channel the iTrackie's owner reads. For private channels, that means new messages only, never history.
 - **Posting:** the Mush can post as the owner anywhere the owner can post. Spoofed messages reach everyone except the owner.
 - **How it ends:** the hack lasts until one of these happens:
-  - Whoever carries that iTrackie runs Factory reset on it (1 AP). It never says whether a hack existed, but the Mush is notified the hack was lost.
+  - Someone runs Factory reset on that iTrackie (1 AP): whoever carries it, or its owner while it is on the floor of their room. It never says whether a hack existed, but the Mush is notified the hack was lost.
   - The iTrackie is destroyed.
   - The Mush hacks someone else, or dies.
 

@@ -8,7 +8,7 @@ import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { bodyOf, swapMinds } from "../src/mind.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type GameState, type PlayerId } from "../src/types.ts";
-import { clone, makeSeats, must, player } from "./support.ts";
+import { clone, makeSeats, must, player, leaveITrackie } from "./support.ts";
 
 const seats = makeSeats(4, "others");
 /** Default config without the opening hunter wave, so global chat starts empty. */
@@ -30,11 +30,6 @@ function game() {
 }
 
 const merge = (state: GameState, seat: PlayerId, stored: ChatRead, incoming: ChatRead) => mergeChatRead(state, player(state, seat), stored, incoming);
-
-const dropITrackie = (state: GameState, id: PlayerId): GameState => {
-  const item = viewFor(state, id).inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
-  return must(applyAction(state, id, { type: "drop", item }));
-};
 
 describe("mergeChatRead", () => {
   it("only raises counts, and says which went up", () => {
@@ -62,7 +57,7 @@ describe("mergeChatRead", () => {
     state = post(state, mush, pc, 2);
     expect(merge(state, human, {}, { [pc]: 2 })).toEqual({ read: {}, raised: {} });
     // Without an iTrackie, global chat is refused, but its count stays: picking one up again doesn't make it unread.
-    state = dropITrackie(state, human);
+    state = leaveITrackie(state, human);
     expect(merge(state, human, { global: 2 }, { global: 4 })).toEqual({ read: { global: 2 }, raised: {} });
     expect(chatReadFor(state, player(state, human), { global: 2 })).toEqual({});
   });
@@ -80,7 +75,7 @@ describe("mergeChatRead", () => {
   it("keeps working once the game has ended, for the channels read after the end", () => {
     const { state: base, human } = game();
     // Without an iTrackie at the end, global chat is still read (owner, 2026-12-19); the Mush channel never is.
-    const state = clone(dropITrackie(base, human));
+    const state = leaveITrackie(base, human);
     state.phase = "ended";
     expect(merge(state, human, { global: 1 }, { global: 4, [MUSH_CHANNEL]: 3 })).toEqual({ read: { global: 4 }, raised: { global: 4 } });
     expect(chatReadFor(state, player(state, human), { global: 4 })).toEqual({ global: 4 });
@@ -98,7 +93,7 @@ describe("chatReadFor", () => {
   it("follows the mind through a Transfer, filtered by the new body", () => {
     const { state: base, mush, human } = game();
     // The human's body has no iTrackie, so whoever is in it reads only what needs none.
-    const state = clone(dropITrackie(base, human));
+    const state = leaveITrackie(base, human);
     swapMinds(state, player(state, mush), player(state, human));
     // Read state is keyed by seat (the mind); the server finds the body with bodyOf.
     const read: Record<PlayerId, ChatRead> = { [mush]: { global: 4, [MUSH_CHANNEL]: 3 }, [human]: { global: 2 } };
