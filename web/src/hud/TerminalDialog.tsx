@@ -573,9 +573,18 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
     );
   }
 
+  const held = view.relay.pilgred?.banked !== undefined;
+  const banked = view.relay.pilgred?.banked ?? 0;
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
-      <ProgressWork label={t(($) => $.pilgred.label)} percent={percent} complete={PILGRED_COMPLETE} marks={view.config.pilgredStageMarks}>
+      <ProgressWork
+        label={t(($) => $.pilgred.label)}
+        percent={percent}
+        complete={PILGRED_COMPLETE}
+        stripes={banked}
+        pending={banked > 0 ? t(($) => $.pilgred.withBanked, { percent, banked }) : undefined}
+        marks={view.config.pilgredStageMarks}
+      >
         {option && (
           <ProgressButton
             big
@@ -588,6 +597,7 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
           />
         )}
       </ProgressWork>
+      {held && <p className="relay-line">{banked > 0 ? t(($) => $.pilgred.heldBanked, { percent, banked }) : t(($) => $.pilgred.held, { percent })}</p>}
       <PilgredCard you={view.you} />
       <div className="pilgred-relay">
         <RelayDetails target={view.relay.pilgred ?? undefined} view={view} />

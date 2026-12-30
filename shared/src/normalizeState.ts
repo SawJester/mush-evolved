@@ -1273,6 +1273,8 @@ export function normalizePilgred(raw: Partial<PilgredState>): PilgredState {
   return stripUndefined<PilgredState>({ progress: need(raw, "progress", t), pool: normalizeRelayPool(need(raw, "pool", t)),
     // Repair stages (owner, 2026-12-28): an older game has reached none, so its repairs are all in the current one.
     stages: added(raw, "stages", []).map(normalizePilgredStage),
+    // Holding progress while repairs go on (owner, 2026-12-29): an older game already ended the stage it reached, so nothing is held.
+    held: added(raw, "held", false),
   });
 }
 

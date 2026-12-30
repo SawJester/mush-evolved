@@ -363,6 +363,7 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
       case "pilgred": {
         const before = state.pilgred.progress;
         state.pilgred.progress = PILGRED_COMPLETE;
+        state.pilgred.held = false;
         pilgredGlory(state, before);
         break;
       }

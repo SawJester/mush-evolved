@@ -748,6 +748,8 @@ export interface RelayTargetView {
   pending?: number;
   /** Research: its verified batches in assay order (#722). NERON projects: their ended sessions, oldest first, dated by the last contribution, nothing spoiled. PILGRED: its finished repair stages, nothing spoiled. */
   batches?: ResearchBatchView[];
+  /** PILGRED only, while its progress is held at a stage mark until the next cycle change: the percent already repaired past the mark (0 if none). */
+  banked?: number;
   /** NERON projects only: the ship's open session if it is on this project (then only it can be worked on), or your own paused one (#830; at most one). `tokens` stays empty. */
   sessions?: ProjectSessionView[];
   /** NERON projects only: contributions made with no session open, in games from before sessions were started by hand; they count from the project's next contribution, each shown at what the waiting ones are worth together. */

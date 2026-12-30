@@ -130,6 +130,27 @@ describe("PILGRED's repair", () => {
     }
   });
 
+  it("says progress is held at a mark and how much is banked, only while it is held", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "PILGRED")!;
+    const { banked: _, ...rest } = view.relay.pilgred!;
+    const show = (banked?: number) =>
+      render(
+        <I18nextProvider i18n={i18n}>
+          <TerminalBody terminal={terminal} view={{ ...view, pilgred: 50, relay: { ...view.relay, pilgred: banked === undefined ? rest : { ...rest, banked } } }} onAction={() => {}} />
+        </I18nextProvider>,
+      );
+    show();
+    expect(document.body.textContent).not.toContain("held at");
+    cleanup();
+    show(0);
+    expect(document.body.textContent).toContain("Progress is held at 50% until the next cycle.");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBeNull();
+    cleanup();
+    show(12);
+    expect(document.body.textContent).toContain("12% more is banked");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("50% (+12% banked)");
+  });
+
   it("divides its bar at the stage marks and shows each finished stage as a chip that is not called an assay", () => {
     const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "PILGRED")!;
     const batches = [{ number: 1, at: { day: 2, cycle: 3 }, percent: 52, tokens: [{ by: view.you.id, value: 52 }], spoiled: [] }];

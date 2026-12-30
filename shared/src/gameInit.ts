@@ -151,7 +151,7 @@ export function createGame(
     projectDeck: newProjectDeck(seed),
     lostProjects: [],
     relay: { research: {}, projects: {} },
-    pilgred: { progress: 0, pool: { tokens: [] }, stages: [] },
+    pilgred: { progress: 0, pool: { tokens: [] }, stages: [], held: false },
     planets: {},
     nextPlanetId: 1,
     sharedPlanets: [],

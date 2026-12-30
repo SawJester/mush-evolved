@@ -260,8 +260,8 @@ export interface GameCore {
   relay: { research: Record<string, ResearchPool>; projects: Record<string, ProjectRelay> };
   /**
    * PILGRED's repair (pilgred.ts): percent done and its relay tokens (relay.ts). Both go only to the living in a room
-   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent. `stages` are the repair stages
-   * reached, sent there as day and cycle.
+   * with the PILGRED terminal, the tokens as contributor and value; rolls are never sent. `stages` are the finished repair
+   * stages, sent there as day and cycle. `held` and what is banked meanwhile go there too.
    */
   pilgred: PilgredState;
   /**

@@ -152,10 +152,10 @@ In eMush, lab research adds progress immediately, with no sample spoilage or sab
 
 In eMush, PILGRED can be repaired without a pause, and only its completion is announced. In Mush: Evolved, repairs go in **stages** that end at 50, 75, 90, 99 and 100%:
 
-- **No skipping:** progress stops at the stage's percent. Anything a repair would add beyond it is lost.
-- **Announcement:** NERON tells the whole crew each time a stage is reached, naming nobody.
-- **Lockout:** nobody can repair PILGRED for the rest of that cycle and the whole next one, even with PILGRED points.
-- **Fresh run:** the relay penalty counts only repairs made in the same stage. Repairs can't spoil or be sabotaged.
+- **Hold:** when progress reaches a stage's percent, it stays there until the next cycle.
+- **Banking:** repairs can continue during the hold. What they add is kept and applied at the next cycle, up to the following stage. Going from 50% to 100% therefore takes at least four cycle changes, however much is repaired at once.
+- **Announcement:** NERON tells the whole crew each time a stage is reached. If banked repairs already cover later stages, NERON also says how many cycles until each is reached. Neither names anybody.
+- **Fresh run:** the relay penalty starts over each time a hold ends. Repairs can't spoil or be sabotaged.
 
 ### 🟠 NERON Project Relaying
 

@@ -514,7 +514,7 @@
   "wiki.visibility.note.contactSol": "When it works, NERON announces it to the whole crew and names who did it.",
   "wiki.visibility.note.xyloph": "If it breaks the link with Sol or finishes a NERON project, NERON announces that to the whole crew.",
   "wiki.visibility.note.inhibitors": "When the AI inhibitors are switched, NERON reacts in an announcement to the whole crew, without naming anyone.",
-  "wiki.visibility.note.pilgred": "Finishing the repair is announced to the room and to the whole crew, with the name of who finished it. Each earlier stage is announced to the whole crew, without naming anyone.",
+  "wiki.visibility.note.pilgred": "Finishing the repair is announced to the room and to the whole crew, with the name of who finished it. Each earlier stage, and each stage that banked repairs will reach, is announced to the whole crew, without naming anyone. A repair completed by banked repairs at a cycle change names nobody either.",
   "wiki.visibility.note.research": "The room is told the result of each assay and when a research is finished, without naming anyone.",
   "wiki.visibility.note.project": "When it finishes a NERON project, NERON announces that to the whole crew, without naming anyone.",
   "wiki.visibility.note.ignite": "The fire starts at the next cycle change. NERON then announces a fire to the whole crew, without naming the room or anyone.",

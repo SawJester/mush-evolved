@@ -528,7 +528,7 @@
   "wiki.visibility.note.contactSol": "Si funciona, NERON lo anuncia a toda la tripulación y nombra a quien lo hizo.",
   "wiki.visibility.note.xyloph": "Si corta el enlace con Sol o completa un proyecto de NERON, NERON lo anuncia a toda la tripulación.",
   "wiki.visibility.note.inhibitors": "Cuando se activan o desactivan los inhibidores de la IA, NERON reacciona con un anuncio a toda la tripulación, sin nombrar a nadie.",
-  "wiki.visibility.note.pilgred": "El final de la reparación se anuncia a la sala y a toda la tripulación, con el nombre de quien la terminó. Cada etapa anterior se anuncia a toda la tripulación, sin nombrar a nadie.",
+  "wiki.visibility.note.pilgred": "El final de la reparación se anuncia a la sala y a toda la tripulación, con el nombre de quien la terminó. Cada etapa anterior, y cada etapa que alcanzarán las reparaciones en reserva, se anuncia a toda la tripulación, sin nombrar a nadie. Si las reparaciones en reserva terminan PILGRED en un cambio de ciclo, tampoco se nombra a nadie.",
   "wiki.visibility.note.research": "La sala se entera del resultado de cada ensayo y de cuándo termina una investigación, sin que se nombre a nadie.",
   "wiki.visibility.note.project": "Cuando completa un proyecto de NERON, NERON lo anuncia a toda la tripulación, sin nombrar a nadie.",
   "wiki.visibility.note.ignite": "El incendio empieza en el siguiente cambio de ciclo. NERON anuncia entonces un incendio a toda la tripulación, sin nombrar la sala ni a nadie.",

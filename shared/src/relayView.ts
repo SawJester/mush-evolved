@@ -7,7 +7,7 @@ import { researchBatches, type ResearchBatch } from "./assay.ts";
 import { canWorkProject, canWorkResearch, cpuPriorityBonus, neronFriendAboard } from "./bios.ts";
 import { equipmentHere } from "./equipment.ts";
 import { dayOf } from "./helpers.ts";
-import { PILGRED_SKILLS, pilgredStages, pilgredTerminalsHere, type PilgredStageWork } from "./pilgred.ts";
+import { PILGRED_SKILLS, pilgredTerminalsHere, pilgredWork, type PilgredStageWork } from "./pilgred.ts";
 import { offeredProjects, retiredProjects } from "./projectEffects.ts";
 import { planContribution, plannedGain, sessionProject, type RelayBatch } from "./projectRelay.ts";
 import { PROJECT_COMPLETE, projectProgressConfig, projectSkillsFor, type ProjectId } from "./projects.ts";
@@ -99,11 +99,12 @@ function researchBatchView(state: Readonly<GameState>, batch: ResearchBatch): Re
 
 /**
  * PILGRED as seen from its terminal: the finished stages as `batches`, each repair at its value in its own stage. The
- * chips, `waiting` and the gain come from the current stage's repairs alone, since only they pair with a new one.
+ * chips, `waiting` and the gain come from the current stage's repairs alone, since only they pair with a new one. While
+ * progress is held at a mark, `banked` is what the repairs are worth past it.
  */
 function pilgredView(state: Readonly<GameState>, you: Readonly<PlayerState>): RelayTargetView {
   const config = state.config.pilgred.progress;
-  const { done, run, left } = pilgredStages(state);
+  const { done, run, left, total } = pilgredWork(state);
   const current = poolProgress(run, config, left);
   const yourToken = tokenWith(0, config, you, PILGRED_SKILLS);
   const penalized = repeatPenalized(run.tokens, config, yourToken);
@@ -114,6 +115,7 @@ function pilgredView(state: Readonly<GameState>, you: Readonly<PlayerState>): Re
     ...(penalized && { penalized }),
     tokens: current.tokens.map((worth) => datedTokenView(state, worth)),
     batches: done.map((work, i) => pilgredStageView(state, work, i + 1)),
+    ...(state.pilgred.held && { banked: total - state.pilgred.progress }),
   };
 }
 

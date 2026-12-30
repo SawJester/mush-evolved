@@ -180,6 +180,9 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "pilgredDoneCrew",
   // A PILGRED repair stage was reached (owner, 2026-12-28).
   "pilgredStage",
+  // Banked repairs will reach a later stage, or 100%, in some cycles; and they completed PILGRED (owner, 2026-12-29).
+  "pilgredStageAhead",
+  "pilgredDoneBanked",
   "leftOrbit",
   "shipInOrbit",
   "shipMoving",

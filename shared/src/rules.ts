@@ -57,6 +57,7 @@ import { ringMycoAlarms } from "./mycoalarm.ts";
 import { triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
 import { arriveShip } from "./navigation.ts";
 import { commsCycle } from "./comms.ts";
+import { pilgredCycle } from "./pilgred.ts";
 import { minigameCycle, minigameDay } from "./minigames.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
 import { burnOxygen, rollOxygenSaved } from "./ship.ts";
@@ -375,6 +376,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   gravityCycle(state);
   const oxygenSaved = rollOxygenSaved(state);
   burnOxygen(state, oxygenSaved);
+  pilgredCycle(state);
   commsCycle(state);
   botanyCycle(state);
   rechargeScooters(state);

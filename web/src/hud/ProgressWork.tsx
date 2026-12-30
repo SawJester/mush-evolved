@@ -132,11 +132,19 @@ export function ProgressButton({ view, option, onAction, target, text, hideText 
   );
 }
 
-/** One thing's bar over its button (a big `ProgressButton`), each across the whole row: PILGRED and NERON's update. */
-export function ProgressWork({ label, percent, complete, marks, children }: { label: string; percent: number; complete: number; marks?: readonly number[] | undefined; children?: ReactNode }) {
+/** One thing's bar over its button (a big `ProgressButton`), each across the whole row: PILGRED and NERON's update. `stripes`, `pending` as in `TallProgressBar`. */
+export function ProgressWork({ label, percent, complete, stripes, pending, marks, children }: {
+  label: string;
+  percent: number;
+  complete: number;
+  stripes?: number;
+  pending?: string | undefined;
+  marks?: readonly number[] | undefined;
+  children?: ReactNode;
+}) {
   return (
     <div className="progress-work">
-      <TallProgressBar label={label} percent={percent} complete={complete} marks={marks} />
+      <TallProgressBar label={label} percent={percent} complete={complete} stripes={stripes ?? 0} pending={pending} marks={marks} />
       {children}
     </div>
   );

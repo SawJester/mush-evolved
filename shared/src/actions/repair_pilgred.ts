@@ -1,9 +1,9 @@
-import { Action, type ActionCost, type ActionVisibility, COOLDOWN, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { neronAnnounce } from "../chat.ts";
 import { recordPublicMoment } from "../moments.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { poolProgress, tokenBase } from "../relay.ts";
-import { addPilgredRepair, endPilgredStage, isPilgredRepaired, PILGRED_SKILLS, pilgredGlory, pilgredLockLeft, pilgredStages, pilgredTerminalsHere } from "../pilgred.ts";
+import { addPilgredRepair, isPilgredCovered, isPilgredRepaired, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere, pilgredWork } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 import { hasSkill, withoutSkill } from "../skills.ts";
@@ -17,7 +17,8 @@ export type RepairPilgredActionData = { type: "repair_pilgred"; equipment: strin
  * which is spent), 25% chance to get dirty, open to anyone alive, Mush and the dirty included. The gain follows the
  * original's slow formula (pilgred.ts). Repairs are private (owner, 2026-10-21): only the repairer gets a log line, and
  * roommates see no busy bar. Completion is public: a room line plus a crew-wide system message. Each stage reached before it
- * (owner, 2026-12-28) is announced by NERON, naming nobody, and blocks every repair through the whole next cycle.
+ * (owner, 2026-12-28) is announced by NERON, naming nobody, and holds progress until the next cycle change; repairs made
+ * meanwhile are banked (owner, 2026-12-29). Once they are enough to finish, no more are accepted.
  */
 export class RepairPilgredAction extends Action<RepairPilgredActionData> {
   override terminal = true;
@@ -42,36 +43,30 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): RepairPilgredActionData[] {
-    if (isPilgredRepaired(state)) return [];
+    if (isPilgredCovered(state)) return [];
     return pilgredTerminalsHere(state, player).map((terminal): RepairPilgredActionData => ({ type: "repair_pilgred", equipment: terminal.id }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: RepairPilgredActionData): string | null {
     if (rubellaBlocks(player)) return "cant_repair";
     if (!pilgredTerminalsHere(state, player).some((terminal) => terminal.id === target.equipment)) return "cant_repair_pilgred";
-    if (isPilgredRepaired(state)) return "pilgred_repaired";
-    if (pilgredLockLeft(state) > 0) return COOLDOWN;
+    if (isPilgredCovered(state)) return "pilgred_repaired";
     return null;
-  }
-
-  override cooldownLeft(state: Readonly<GameState>): number {
-    return pilgredLockLeft(state);
   }
 
   override apply(state: GameState, player: PlayerState, _target: RepairPilgredActionData, cost?: ActionCost): void {
     if (cost) recordStat(state, player, "pilgred_ap_contributed", cost.ap);
     const before = state.pilgred.progress;
-    addPilgredRepair(state, player);
-    if (state.pilgred.progress > before) recordStat(state, player, "pilgred_progress_added", state.pilgred.progress - before);
-    recordPilgredSkillStats(state, player, before);
+    const added = addPilgredRepair(state, player);
+    if (added > 0) recordStat(state, player, "pilgred_progress_added", added);
+    recordPilgredSkillStats(state, player);
     pilgredGlory(state, before);
-    const mark = endPilgredStage(state, before);
+    // Whoever's repair is enough to finish it, even if progress only gets there at a later cycle change.
+    if (isPilgredCovered(state)) recordStat(state, player, "pilgred_repaired");
     if (!isPilgredRepaired(state)) {
       logPrivate(state, player.id, "pilgredRepaired");
-      if (mark !== null) neronAnnounce(state, "pilgredStage", { percent: mark });
       return;
     }
-    recordStat(state, player, "pilgred_repaired");
     logPublic(state, player.room, "pilgredDone", { name: player.character });
     neronAnnounce(state, "pilgredDoneCrew", { name: player.character });
     recordPublicMoment(state, "pilgredDone");
@@ -86,10 +81,10 @@ const PILGRED_SKILL_STATS: Readonly<Record<(typeof PILGRED_SKILLS)[number], Skil
 
 /**
  * What the token just added took from each of `player`'s PILGRED skills (#761): the stage's progress less what it would
- * be with that token, same roll, made without the skill, from progress `before`.
+ * be with that token, same roll, made without the skill.
  */
-function recordPilgredSkillStats(state: GameState, player: PlayerState, before: number): void {
-  const { run, left } = pilgredStages(state, before);
+function recordPilgredSkillStats(state: GameState, player: PlayerState): void {
+  const { run, left } = pilgredWork(state);
   const config = state.config.pilgred.progress;
   const last = run.tokens.at(-1)!;
   const withSkills = poolProgress(run, config, left).progress;
