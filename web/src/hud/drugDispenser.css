@@ -1,0 +1,37 @@
+/* The Narcotics Distiller's drugs (DrugDispenser): the icon, the name over its effects, and the button at the right, which
+   wraps under them when the row is narrow. */
+.drug-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--modal-pad);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.drug-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.drug-row + .drug-row {
+  padding-top: var(--modal-pad);
+  border-top: 1px solid var(--edge);
+}
+.drug-icon {
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.drug-details {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drug-row > button {
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}

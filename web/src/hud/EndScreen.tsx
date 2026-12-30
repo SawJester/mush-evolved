@@ -55,7 +55,7 @@ import { TerminalTabList } from "./TerminalTabList.tsx";
 import { FinalTrackerBody, hasTrackers, TrackerBody } from "./TrackersOverlay.tsx";
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
 import { verdictKey } from "./verdict.ts";
-import "./settings.css";
+import "./dialogs.css";
 import "./endScreen.css";
 
 export function EndScreen({
@@ -347,18 +347,18 @@ function EndOutcome({ heading, ending, aside, facts }: { heading: ReactNode; end
 function EndTabs({ tabs, tab, onTab, close, children }: { tabs: readonly EndTab[]; tab: EndTab; onTab: (tab: EndTab) => void; close?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <Tabs.Root className="settings-tabs end-tabs" value={tab} onValueChange={(v) => onTab(v as EndTab)}>
+    <Tabs.Root className="tabbed-view end-tabs" value={tab} onValueChange={(v) => onTab(v as EndTab)}>
       {/* Once ended the page has no title line, so its × sits at the end of the tab line. */}
       <div className="end-tab-row">
         <TerminalTabList aria-label={t(($) => $.postGame.tabs)}>
           {tabs.map((id) =>
             id === "overview" || id === "stats" ? (
-              <Tabs.Tab key={id} className="settings-tab" value={id}>
+              <Tabs.Tab key={id} className="terminal-tab" value={id}>
                 {t(($) => $.postGame[id])}
               </Tabs.Tab>
             ) : (
               <Hint key={id} label={t(($) => $.itrackie.features[id])}>
-                <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(($) => $.itrackie.features[id])}>
+                <Tabs.Tab className="terminal-tab end-icon-tab" value={id} aria-label={t(($) => $.itrackie.features[id])}>
                   <img src={FEATURE_ICONS[id]} alt="" />
                 </Tabs.Tab>
               </Hint>
@@ -367,8 +367,8 @@ function EndTabs({ tabs, tab, onTab, close, children }: { tabs: readonly EndTab[
         </TerminalTabList>
         {close}
       </div>
-      <Tabs.Panel className="cut-card end-card" value={tab}>
-        {/* The card's outline is an absolute layer, so an inner box scrolls rather than the card. */}
+      <Tabs.Panel className="cut-card outlined-card end-card" value={tab}>
+        {/* The card stays put inside its outline (TabOutline), so an inner box scrolls rather than the card. */}
         <div className="end-scroll">{children}</div>
       </Tabs.Panel>
       <TabOutline shape="cut" />

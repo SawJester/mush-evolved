@@ -26,7 +26,7 @@ vi.hoisted(() => {
 
 import { loadGameLocale } from "../i18n/index.ts";
 await loadGameLocale();
-import { terminalSamples } from "../designKit/samples.ts";
+import { signalsSample, terminalSamples } from "../designKit/samples.ts";
 import { resetTips, setTipsOn } from "../tips.ts";
 import { TerminalDialog } from "./TerminalDialog.tsx";
 import { TipCard } from "./TipCard.tsx";
@@ -81,6 +81,26 @@ describe("the tip card in a terminal's window", () => {
     unmount();
     render(core(withProjects(view, ["AUTO_WATERING", "BRIC_BROC"])));
     expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("shows the Sol tip in the Com center's window until the link is up", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "COM_CENTER")!;
+    const withLink = (linked: boolean): PlayerView => ({ ...view, comms: { ...view.comms, linked } });
+    const comms = (linked: boolean) => <TerminalDialog terminal={terminal} view={withLink(linked)} onAction={noop} onClose={noop} />;
+    const { rerender } = render(comms(false));
+    expect(screen.getByText("Connect to Sol first").closest(".terminal-popup")).toBeTruthy();
+    rerender(comms(true));
+    expect(screen.queryByText("Connect to Sol first")).toBeNull();
+  });
+
+  it("names the transmitting rebel base and the Signals tab, both emphasised", () => {
+    const { view, terminal } = signalsSample;
+    render(<TerminalDialog terminal={terminal} view={view} onAction={noop} onClose={noop} />);
+    const card = screen.getByText("Decode the rebel signal first").closest(".tip-card")!;
+    const emphasised = [...card.querySelectorAll("strong.tip-key")].map((e) => e.textContent);
+    expect(emphasised).toEqual(["Lost Children of Wolf", "Signals"]);
+    expect(card.textContent).toMatch(/\d+% decoded\. Lost in \d+ cycles?\./);
+    expect(card.textContent).not.toContain("<key>");
   });
 
   it("doesn't show it over the room", () => {

@@ -1,0 +1,218 @@
+/* Shared planets and expeditions, and the Astro terminal's Share form. */
+
+/* Astrophysics: one card per planet (SharedPlanets.tsx), like the Astro terminal's, in the tracker panel's tab (#675),
+   which scrolls them. */
+.shared-planet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* The Expeditions feature's lists (SharedReports.tsx) above its thread. */
+.shared-planets {
+  flex: none;
+  margin-bottom: var(--space-2);
+}
+.shared-planets-empty {
+  margin: 0;
+}
+.shared-planet-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The planet picture left, the name, sharer, sectors and shared text in the middle, the arrow that opens its thread right. */
+.shared-planet-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--terminal-rule);
+  background: var(--terminal-header-bg);
+}
+.shared-planet-picture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.shared-planet-body {
+  flex: 1;
+  min-width: 0;
+}
+.shared-planet-body p {
+  margin: 0;
+}
+.shared-planet-body .shared-planet-title > .share-icon {
+  margin-right: 0; /* the row's gap spaces it */
+}
+.shared-planet-body .shared-planet-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: bold;
+}
+.shared-planet-body .shared-sectors {
+  margin: 2px 0 0;
+}
+.shared-planet-body .shared-planet-stale {
+  margin-left: var(--space-2);
+}
+/* The shared text, kept as written (line breaks included), never as markdown. */
+.shared-planet-body .shared-planet-note {
+  margin-top: var(--space-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The expedition reports published under a planet (#676): one button per report, which opens it. */
+.shared-planet-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-planet-reports button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+/* The card a planet's thread opened the tracker on. */
+.shared-planet-card.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The Expeditions feature's report rows (SharedReports.tsx) still use the old row list. */
+.shared-planet-rows {
+  max-height: 9.5rem;
+  overflow-y: auto;
+  margin-bottom: var(--space-1);
+}
+button.shared-planet-open {
+  flex: none;
+}
+.shared-planet-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shared-planet-stale {
+  flex: none;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+.shared-planet-card.stale .shared-planet-name,
+.shared-planet-card.stale .shared-planet-picture {
+  opacity: 0.7;
+}
+.shared-planets-stale-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-size: 0.85rem;
+}
+/* The shared text heads its thread, kept as written (line breaks included), never as markdown. */
+.shared-planet-text p {
+  margin: 0 0 var(--space-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shared-planet-text .shared-planet-stale {
+  margin-left: var(--space-2);
+}
+
+/* The Astro terminal's Share form (SharePlanetForm.tsx), in place of the planet's card. */
+.share-planet-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.share-planet-form h3,
+.share-planet-form p {
+  margin: 0;
+}
+.share-planet-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.share-planet-buttons button {
+  margin: 0;
+}
+.share-planet-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.share-planet-text textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 8rem;
+  font: inherit;
+  resize: vertical;
+}
+.share-planet-count {
+  align-self: flex-end;
+  font-size: 0.75rem;
+}
+/* The sector slots (SharePlanetForm.tsx): one button per sector, its tag icon at 1x; pressing one opens the row of
+   choices under them. Both wrap, so any size of planet fits 360px. */
+.share-planet-slots {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.share-planet-slots legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: bold;
+}
+.share-planet-slots ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-planet-slot,
+.share-planet-choice {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2px;
+  min-width: 48px;
+  min-height: 48px;
+}
+.share-planet-slot[aria-expanded="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.share-planet-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.share-planet-choice[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+/* A shared planet's sector slots as icons (SharedSectors.tsx), in the Astrophysics feature and on the expedition screen. */
+.shared-sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+.shared-planet-text .shared-planet-title {
+  font-weight: bold;
+}

@@ -1,0 +1,102 @@
+/* Your planets (PlanetList): in the Astro terminal window. */
+.planet-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planet-item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Spans the whole card above the picture; the right padding keeps clear of the position in the corner. */
+.planet-title {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-right: 7rem;
+}
+
+/* The analysed/total sector count: a caption beside the name. */
+.planet-sector-count {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.planet-picture {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+/* The planet's direction and fuel distance, in the card's upper right corner. */
+.planet-position {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.planet-body {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.planet-list .planet-sectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.planet-sectors img {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+@media (max-width: 1023px) {
+  .planet-picture {
+    width: 72px;
+    height: 72px;
+  }
+
+  .planet-sectors img {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Analyse, warp and delete share one row under the planet. */
+.planet-actions {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0;
+}
+
+/* The share button, on a row of its own under the others. */
+.planet-item > .share-action {
+  flex: 1 0 100%;
+}
+.planet-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.planet-delete img {
+  width: 16px;
+  height: 16px;
+}

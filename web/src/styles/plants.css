@@ -1,0 +1,188 @@
+/* Hydroponics center terminal (PlantTerminal.tsx) and pinned Botany status card (SharedPlantsCard.tsx). */
+.plant-terminal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.plant-status-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* PlantStatusRow.tsx: the icon with the name under it (the column only as wide as the longest word, so a hybrid's
+   name wraps at its dash); beside them status, amounts and bulleted notes. Rows aren't boxed: a divider separates
+   each from the one before (owner, 2026-11-22). */
+.plant-row {
+  display: grid;
+  grid-template-columns: min-content minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  padding: 0.45rem 0;
+}
+.plant-row + .plant-row {
+  border-top: 1px solid var(--terminal-rule);
+}
+.plant-row-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 3.5rem;
+  text-align: center;
+}
+.plant-row-name {
+  font-size: 0.8em;
+  line-height: 1.15;
+  hyphens: manual;
+}
+.plant-row-icon {
+  display: block;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.plant-row-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.plant-row-side .stat-amounts-row {
+  font-size: 0.85em;
+}
+.plant-row-notes {
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.plant-row-notes .plant-row-danger {
+  color: var(--danger);
+}
+/* A temporary effect's name: opens what it does in a popover. Plain text with a dotted underline, not a button. */
+.plant-row-tip {
+  all: unset;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.plant-row-tip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.plant-status-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85em;
+  line-height: 1.25;
+}
+.plant-status-state {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.plant-status-state img {
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.plant-status-sick,
+.plant-status-dried {
+  color: var(--danger, #a32222);
+}
+.plant-status-thirsty {
+  color: var(--warning, #8a5a00);
+}
+.plant-status-healthy {
+  color: #1d6b1d;
+}
+.plant-status-unknown {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+/* The share form's row heading: icon then name. */
+.plant-status-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.plant-status-icon {
+  display: block;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.plant-status-name {
+  font-size: 0.85em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* Editable Share form inside the Hydroponics center terminal. */
+.share-plants-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-plants-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 4px;
+}
+.share-plants-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.share-plants-remove {
+  flex: none;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.8em;
+}
+.share-plants-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85em;
+}
+.share-plants-field textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+.share-plants-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.85em;
+}
+.share-plants-select,
+.share-plants-cycles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.share-plants-cycles input {
+  width: 4rem;
+}
+.share-plants-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

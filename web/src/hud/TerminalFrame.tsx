@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { TabOutline } from "./TabOutline.tsx";
 import { useTabRowHeight } from "./useTabRowHeight.ts";
 import type { TerminalLogin } from "./terminalUsername.ts";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 
 interface Props {
@@ -39,7 +39,7 @@ export function TerminalFrame({ name, type, login, onClose, titleId, actions, ov
   useTabRowHeight(cardRef);
   return (
     <>
-      <div ref={cardRef} className={`cut-card cut-top terminal-card terminal-outlined terminal-${type.toLowerCase()}`}>
+      <div ref={cardRef} className={`cut-card cut-top terminal-card outlined-card terminal-${type.toLowerCase()}`}>
         <div ref={topRef} className="terminal-top">
           <header className="dialog-header terminal-header terminal-frame-header">
             <div className="terminal-title-row">

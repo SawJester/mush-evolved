@@ -88,10 +88,10 @@ export function TerminalFrameSection() {
         <figure>
           <div className="terminal-popup kit-panel m2k-terminal">
             <TerminalFrame name="Com center" type="COM_CENTER" login={{ user: "cwang", access: "limited" }} onClose={noop}>
-              <Tabs.Root className="settings-tabs" defaultValue="one">
+              <Tabs.Root className="terminal-tabs" defaultValue="one">
                 <TerminalTabList aria-label="Sample tabs">
-                  <Tabs.Tab className="settings-tab" value="one">Overview</Tabs.Tab>
-                  <Tabs.Tab className="settings-tab" value="two">Second tab</Tabs.Tab>
+                  <Tabs.Tab className="terminal-tab" value="one">Overview</Tabs.Tab>
+                  <Tabs.Tab className="terminal-tab" value="two">Second tab</Tabs.Tab>
                 </TerminalTabList>
                 <Tabs.Panel value="one">
                   <p>The selected tab rises out of the outline; only the open panel scrolls.</p>

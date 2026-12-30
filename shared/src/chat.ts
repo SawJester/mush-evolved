@@ -191,6 +191,9 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "hunterWave",
   "shieldBreach",
   "plantDiseased",
+  // The Pheromodem's answer: whether any living player is Mush (actions/query_pheromodem.ts, #957).
+  "pheromodemYes",
+  "pheromodemNo",
   "neronStartGame",
   // NERON's AI inhibitors switched on or off at the BIOS (#555).
   "neronInhibited",

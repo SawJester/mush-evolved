@@ -46,6 +46,7 @@ export function ActionLabel({
   showChance = false,
   hideText = false,
   badge,
+  icon,
 }: {
   text: string;
   cost: ActionCost;
@@ -57,12 +58,15 @@ export function ActionLabel({
   hideText?: boolean;
   /** A badge at the end, red with a `penalty`: the words that say so to a screen reader. */
   badge?: { text: string; penalty?: string | undefined } | undefined;
+  /** Art before everything else, decorative (a share button's message). */
+  icon?: string;
 }) {
   const { t } = useTranslation();
   const { paidBy } = cost;
   const ref = useFitText(`${text}|${cost.ap}|${paidBy}|${chance}|${visibility}|${hideText}|${badge?.text}`);
   return (
     <span className="action-label" ref={ref}>
+      {icon && <img src={icon} alt="" />}
       {paidBy && <img src={RESOURCE_ICONS[paidBy]} alt="" />}
       {cost.ap > 0 && (
         <>

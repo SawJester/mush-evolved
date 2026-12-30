@@ -14,7 +14,16 @@
 @import "./styles/items.css";
 @import "./styles/inventory.css";
 @import "./styles/cut-card.css";
+@import "./styles/tabs.css";
 @import "./styles/itrackie.css";
+@import "./styles/shares.css";
+@import "./styles/channels.css";
+@import "./styles/tooltip.css";
+@import "./styles/threads.css";
+@import "./styles/shared-planets.css";
+@import "./styles/plants.css";
+@import "./styles/plans.css";
+@import "./styles/announcements.css";
 @import "./styles/chat.css";
 @import "./styles/emotes.css";
 @import "./styles/iso.css";

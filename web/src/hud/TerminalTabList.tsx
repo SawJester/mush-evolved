@@ -1,17 +1,17 @@
-// The tab row of a terminal or framed modal (settings.css's .settings-tab-list). When the tabs don't fit, the row
+// The tab row of a terminal or framed modal (tabs.css's .terminal-tab-list). When the tabs don't fit, the row
 // scrolls sideways (owner, 2026-12-17). This adds two things to Base UI's Tabs.List:
 // - The selected tab is kept fully in view, clear of the edge fades: on opening (the Settings dialog can open on its
 //   last tab), and whenever the selection changes, including by tapping a half-hidden tab.
-// - `data-more-start` / `data-more-end` mark a side with tabs scrolled out of view; settings.css fades that edge.
+// - `data-more-start` / `data-more-end` mark a side with tabs scrolled out of view; tabs.css fades that edge.
 
 import { Tabs } from "@base-ui/react/tabs";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-/** The edge fade's width (settings.css's --tab-fade), so a revealed tab stops clear of it. */
+/** The edge fade's width (tabs.css's --tab-fade), so a revealed tab stops clear of it. */
 const FADE = 24;
 
 interface Props {
-  /** Extra classes beside settings-tab-list (progress-tab-list for tighter tabs). */
+  /** Extra classes beside terminal-tab-list (progress-tab-list for tighter tabs). */
   className?: string;
   "aria-label"?: string;
   children: ReactNode;
@@ -61,7 +61,7 @@ export function TerminalTabList({ className, children, ...rest }: Props) {
     };
   }, []);
   return (
-    <Tabs.List ref={ref} className={className ? `settings-tab-list ${className}` : "settings-tab-list"} {...rest}>
+    <Tabs.List ref={ref} className={className ? `terminal-tab-list ${className}` : "terminal-tab-list"} {...rest}>
       {children}
     </Tabs.List>
   );

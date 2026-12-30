@@ -529,7 +529,7 @@
 /* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
    speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
    its tail pointing left at the sprite. Announcements (a general one, or NERON's beside his eye) are bubbles too, in
-   their own colours (itrackie.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
+   their own colours (announcements.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
    same white card round its title and body, without the tail. */
 .feed > li.entry.entry-speech {
   grid-template-areas: "marker bubble";
@@ -1072,7 +1072,7 @@ button.chat-to-latest {
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
-/* A chip's unread count, drawn as the iTrackie tab badges (itrackie.css .tab-badge): the unread marker's amber tint in
+/* A chip's unread count, drawn as the iTrackie tab badges (tabs.css .tab-badge): the unread marker's amber tint in
    the unread bar's #ac3f22 border, or NERON's red in #790108 while an unread danger line or mention is among them, both
    with black text. Inline beside the label rather than floating over the chip. */
 .log-chip-count {

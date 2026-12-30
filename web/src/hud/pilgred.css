@@ -1,0 +1,24 @@
+/* PILGRED's terminal, top to bottom: the progress bar, the repair as one big button, the card in the middle of its row
+   (its description in its tooltip), relay tokens, and the share button. */
+.pilgred-repair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pilgred-repair > .project-card {
+  flex: none;
+  align-self: center;
+}
+.pilgred-relay:empty {
+  display: none;
+}
+.share-pilgred-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9em;
+}
+.share-pilgred-percent input {
+  width: 4.5rem;
+}

@@ -1,0 +1,60 @@
+/* The Superkube's window (Superkube.tsx, #170): one row per option, its label, its control taking what room is left, and Apply. */
+.kube-row > label {
+  flex: 1 1 8rem;
+}
+
+.kube-row > select,
+.kube-row > input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+/* The Spawn picker: a grid of item tiles, each the 50x50 icon at 1x over its name. */
+.kube-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.kube-item {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.kube-item > img {
+  width: 50px;
+  height: 50px;
+  border-radius: 4px;
+}
+
+/* The Crew tab (dev servers in pre-selection): the 16px pixel busts, drawn at 3x. */
+.kube-item.kube-crew > img {
+  /* fixed scale: the dev-only Superkube's grid, whose 50px item icons are fixed too */
+  width: calc(16px * var(--art-3));
+  /* fixed scale: as above */
+  height: calc(16px * var(--art-3));
+  image-rendering: pixelated;
+}
+
+/* The Superkube's window is as wide as its tabs need (at least the usual 28rem, at most the screen less its margins).
+   The panels are sized by the window, not the other way round, so only the tab line and title bar set its width. */
+.modal-popup.kube-popup {
+  width: max-content;
+  min-width: min(var(--modal-width), calc(100vw - 2 * var(--modal-margin)));
+  max-width: calc(100vw - 2 * var(--modal-margin));
+}
+.kube-popup .terminal-tab-panel {
+  contain: inline-size;
+}
+
+/* The Travel tab's minimap: fills the dialog width and highlights rooms on hover. */
+.kube-minimap {
+  width: 100%;
+}
+
+.kube-minimap .minimap-room:hover {
+  opacity: 0.95;
+}

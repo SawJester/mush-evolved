@@ -5,8 +5,9 @@
 // announcement is posted, and stored on it, so an old line keeps the tone it had.
 //
 // Only announcements matching one of the original's events (Mush/derived/data/DataEvents/events.json) have mood
-// lines; the rest stay neutral in every mood. Some uninhibited lines (and the crazy project line) end with a quip
-// drawn from one of the original's pools (Mush/data/dataGen.xml); its index is rolled here and stored with the line.
+// lines, plus the Pheromodem's answer (the owner's own lines, #957); the rest stay neutral in every mood. Some
+// uninhibited lines (and the crazy project line) end with a quip drawn from one of the original's pools
+// (Mush/data/dataGen.xml); its index is rolled here and stored with the line.
 // The mood is a seeded roll and the switch is ship-wide, so it never depends on anyone's role.
 
 import type { CharacterId } from "./characters.ts";
@@ -59,6 +60,9 @@ export const NERON_MOOD_LINES: Readonly<Record<string, MoodLines>> = {
   neronStartGame: plain, // NERON_START_GAME
   crewLost: plain, // NERON_HERO_DISAPEAR
   neronIntrusion: plain, // NERON_DEPRESSED
+  // Not in the original: the owner's lines (2026-12-30, #957).
+  pheromodemYes: plain,
+  pheromodemNo: plain,
 };
 
 /** Characters whose death NERON mourns with a line of its own in every mood (NERON_HERO_DEATH_JANICE / _RALUCA). */

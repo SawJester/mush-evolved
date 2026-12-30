@@ -69,6 +69,15 @@ describe("NERON's mood (#555)", () => {
     expect(system.quips![0]).toBeLessThan(QUIP_POOLS.motivator);
   });
 
+  it("the Pheromodem's answer has a crazy and an uninhibited line (#957)", () => {
+    const s = ship(1);
+    neronAnnounce(s, "pheromodemNo");
+    expect(lastAnnouncement(s).system).toEqual({ key: "pheromodemNo", mood: "crazy", line: "pheromodemNo_crazy" });
+    s.bios.ai_inhibitors = false;
+    neronAnnounce(s, "pheromodemNo");
+    expect(lastAnnouncement(s).system).toEqual({ key: "pheromodemNo", mood: "uninhibited", line: "pheromodemNo_uninhibited" });
+  });
+
   it("leaves announcements without mood lines neutral, with no mood and no roll", () => {
     const s = ship(1);
     const rng = s.rng;

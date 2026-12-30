@@ -14,7 +14,7 @@ import { ActionLabel } from "./ActionLabel.tsx";
 import { ShipNavigation } from "./ShipNavigation.tsx";
 import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
@@ -30,10 +30,10 @@ export function CommandTerminal({ terminal, view, onAction }: Props) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<CommandTab>("navigation");
   return (
-    <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommandTab)}>
+    <Tabs.Root className="terminal-tabs" value={tab} onValueChange={(value) => setTab(value as CommandTab)}>
       <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.command.tabs)}>
-        <Tabs.Tab className="settings-tab" value="navigation">{t(($) => $.command.navigationTab)}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="intergalactic">{t(($) => $.command.intergalacticTab)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="navigation">{t(($) => $.command.navigationTab)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="intergalactic">{t(($) => $.command.intergalacticTab)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="navigation">
         <TravelBasics />

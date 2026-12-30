@@ -1,0 +1,38 @@
+/* Base UI places a positioner with a CSS transform, which traps the popup's z-index inside it; lift the positioner itself
+   so a tooltip opened from inside a dialog (the terminal, z-index 21) draws over the dialog rather than under it. */
+:has(> .tooltip) {
+  z-index: 50;
+}
+/* Like the tooltip itself, a Base UI positioner (it has data-side) never takes a press: an item tile's tooltip, held open
+   while the tile is selected on touch (InventoryPanel), would otherwise swallow taps and drags on the tile under it.
+   Not every parent: the iso view portals its hover label straight into body, and a body that ignored the pointer
+   would lose the hover that shows the label, flickering it. */
+[data-side]:has(> .tooltip) {
+  pointer-events: none;
+}
+/* Hover tooltips: the original tooltip frame (design/tiptop, tipbg, tipbottom) drawn in CSS, with colours sampled from
+   that art: a square 2px edge in its line blue, a 1px darker line inside it, a translucent navy body with a blue glow
+   along every side, and the edge blue filling the inner corners round a 5px radius (one radial gradient per corner,
+   centred on that corner's inside so the clear disc faces the body). */
+.tooltip {
+  position: relative;
+  z-index: 50;
+  max-width: 16rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--chrome-line);
+  background:
+    radial-gradient(circle at 100% 100%, transparent 4.5px, var(--chrome-line) 5px) top left / 6px 6px no-repeat,
+    radial-gradient(circle at 0 100%, transparent 4.5px, var(--chrome-line) 5px) top right / 6px 6px no-repeat,
+    radial-gradient(circle at 100% 0, transparent 4.5px, var(--chrome-line) 5px) bottom left / 6px 6px no-repeat,
+    radial-gradient(circle at 0 0, transparent 4.5px, var(--chrome-line) 5px) bottom right / 6px 6px no-repeat,
+    rgb(35 37 100 / 0.9);
+  box-shadow:
+    inset 0 0 0 1px #2d62e5,
+    inset 0 0 10px 1px rgb(34 85 190 / 0.9);
+  color: #fff;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.tooltip p {
+  margin: var(--space-1) 0 0;
+}

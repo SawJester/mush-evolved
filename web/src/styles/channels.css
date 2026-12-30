@@ -1,0 +1,109 @@
+/* Private channels: slot rows, the create/invite dialog, members and the character picker. */
+
+/* Channel slot rows: the Astrophysics and Expeditions pickers. The Private tab's channels and
+   free slots are thread rows (.thread-row), like the Threads tab. */
+.channel-slots {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.channel-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.channel-slot button {
+  margin: 0;
+}
+.channel-slot-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+/* The picked channel uses the (static) hover sprite: the pressed *_on.gif sprites are animated and pulsate. */
+.channel-slot-pick[aria-pressed="true"] {
+  --btn-left: url("../../../Mush/www/img/design/butleftover.png");
+  --btn-mid: url("../../../Mush/www/img/design/butbgover.png");
+  --btn-right: url("../../../Mush/www/img/design/butrightover.png");
+  font-weight: bold;
+}
+/* The create/invite dialog (ChannelDialog), a FramedDialog: its contents sit on the light card, so they take cut-card's
+   dark tokens. */
+.channel-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.channel-create-form > button {
+  align-self: center;
+  margin: 0;
+}
+.channel-create-name input {
+  min-height: 32px;
+  font: inherit;
+}
+/* An open channel's members: character busts (16px art at 2x, kept crisp), named in a tooltip. */
+.channel-members {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+/* Not a plain button: the bust is the whole trigger, without the button art (as the status icons are). */
+.channel-member {
+  display: block;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.channel-member img {
+  display: block;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
+  image-rendering: pixelated;
+}
+.channel-empty {
+  margin: 0 0 var(--space-2);
+}
+/* Character picker: pick-tiles (primitives.css) in a wrapping row, spaced as tightly as the crew bar's card
+   (top-bar.css .crew-figures): narrow columns, 2px between them, names cut with an ellipsis. The tiles and the
+   fieldset's legend are centred. */
+.channel-picker-field > .field-label {
+  margin-inline: auto;
+  text-align: center;
+}
+.channel-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) 2px;
+}
+/* The 32px sprite plus room for most given names; the 2px pressed edge sits inside this width. In rem (54px at 100%) and
+   the sprite zoomed by --ui-zoom (base.css), so the tiles follow the UI scale (uiScale.ts). */
+.channel-pick {
+  width: 3.375rem;
+  padding: 2px 0;
+  gap: 2px;
+}
+.channel-pick > [aria-hidden="true"] {
+  zoom: var(--ui-zoom);
+}
+.channel-pick-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

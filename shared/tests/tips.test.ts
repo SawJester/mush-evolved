@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, SHIP_ROOMS } from "../src/config.ts";
+import { callRebel } from "../src/comms.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { doorCount, roomsWith } from "../src/situation.ts";
 import { TIP_EAT_AFTER_CYCLES, TIP_HURT_HP, TIP_PROJECTS_OFFERED, TIP_REST_AP, tipsFor, type TipId } from "../src/tips.ts";
@@ -51,6 +52,60 @@ describe("tips", () => {
     expect(shown(2, "NERON_CORE")).toBe(false);
     expect(shown(3)).toBe(false);
     expect(shown(3, "ASTRO_TERMINAL")).toBe(false);
+  });
+
+  it("explains the link with Sol only in the Com center's window, while the link is down", () => {
+    const shown = (linked: boolean, terminal?: string) => {
+      const view = viewFor(ship((s) => (s.comms.linked = linked)), "p0");
+      return tipsFor(view, terminal).some((t) => t.id === "solLink");
+    };
+    expect(shown(false, "COM_CENTER")).toBe(true);
+    expect(shown(true, "COM_CENTER")).toBe(false);
+    expect(shown(false)).toBe(false);
+    expect(shown(false, "NERON_CORE")).toBe(false);
+  });
+
+  describe("a transmitting rebel base", () => {
+    /** p0, the Comms Officer, and p1 at the Com center, with only Wolf transmitting. */
+    function calling(change: (s: GameState) => void = () => {}): GameState {
+      return ship((s) => {
+        for (const id of ["p0", "p1"]) player(s, id).room = "COMMAND_CENTER";
+        s.titles.comms_officer = "p0";
+        s.comms.linked = true;
+        s.signals.list = [];
+        const wolf = callRebel(s, "WOLF");
+        wolf.endsAt = s.cycle + 5;
+        wolf.rebel!.progress = 40;
+        change(s);
+      });
+    }
+    const first = (s: GameState, id = "p0", terminal: string | undefined = "COM_CENTER") => tipsFor(viewFor(s, id), terminal)[0]!;
+
+    it("comes first in the Com center's window, with the base, its progress and the time left", () => {
+      expect(first(calling())).toEqual({ id: "rebelSignal", rebel: { base: "WOLF", progress: 40, cyclesLeft: 5, linked: true } });
+      expect(tipsFor(viewFor(calling(), "p0")).some((t) => t.id === "rebelSignal")).toBe(false);
+    });
+
+    it("comes before the Sol tip while the link is down, and says so", () => {
+      const s = calling((s) => (s.comms.linked = false));
+      expect(first(s)).toMatchObject({ id: "rebelSignal", rebel: { linked: false } });
+    });
+
+    it("names the base lost soonest when several transmit", () => {
+      const s = calling((s) => (callRebel(s, "SIRIUS").endsAt = s.cycle + 2));
+      expect(first(s).rebel!.base).toBe("SIRIUS");
+    });
+
+    it("is only for someone with Comms Officer access", () => {
+      expect(first(calling(), "p1").id).not.toBe("rebelSignal");
+    });
+
+    it("ends once the signal is decoded or lost", () => {
+      for (const status of ["reached", "lost"] as const) {
+        const s = calling((s) => (s.signals.list[0]!.status = status));
+        expect(first(s).id).not.toBe("rebelSignal");
+      }
+    });
   });
 
   it("points a tired player at the nearest bed, only at or under the AP line and out of bed", () => {

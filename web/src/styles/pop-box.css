@@ -1,7 +1,7 @@
 /* The original site's pop-up box (design/poptop, popbg, popbottom: 519px wide), stretched to any size with border-image:
    the 30px ends with the corner marks stay put and the plain middle stretches. The body is inset 15px top and bottom so
    it doesn't double up under the top and bottom pieces. The user sets its position (it must have one, for the pieces),
-   size and padding: PopPanel's modal (.confirm-popup in hud/settings.css) and .system-panel below. */
+   size and padding: PopPanel's modal (.confirm-popup in hud/popPanel.css) and .system-panel below. */
 .pop-box {
   isolation: isolate;
   color: #fff;

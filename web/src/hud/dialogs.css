@@ -1,0 +1,17 @@
+/* What the dialogs and terminals share and contain, split by area. Kept out of styles.css on purpose: it loads with the
+   components that use it. The modal frame comes first, so the rules here and in terminal.css can override it. Buttons use
+   the global Mush style and tabs styles/tabs.css; only layout here. */
+@import "./modal.css";
+@import "./settings.css";
+@import "./research.css";
+@import "./bios.css";
+@import "./pilgred.css";
+@import "./planetList.css";
+@import "./drugDispenser.css";
+@import "./comms.css";
+@import "./minigames.css";
+@import "./command.css";
+@import "./hunters.css";
+@import "./popPanel.css";
+@import "./reports.css";
+@import "./superkube.css";

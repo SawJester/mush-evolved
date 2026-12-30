@@ -9,6 +9,7 @@ vi.hoisted(() => {
     ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
 });
 
+import { SHARE_ICON } from "../../src/art/assets.ts";
 import i18n from "../../src/i18n/index.ts";
 import { shareOf } from "../../src/hud/chatShares.tsx";
 import { MessageEntry } from "../../src/hud/Thread.tsx";
@@ -47,6 +48,7 @@ describe("chat shares (chatShares.tsx)", () => {
     expect(row.querySelector(".entry-marker")).toBeNull();
     const head = row.querySelector(".entry-name")!;
     expect(head.querySelector("strong")?.textContent).toBe(title);
+    expect(head.querySelector("strong")?.firstElementChild?.getAttribute("src")).toBe(SHARE_ICON);
     expect(head.querySelector("strong + .recency")).not.toBeNull();
     expect(row.querySelector(".entry-body .share-caption")).not.toBeNull();
   });

@@ -239,7 +239,7 @@ describe("the phone's back button in the game", () => {
     await userEvent.click(screen.getByRole("button", { name: "Channel options" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Plan" }));
     await settle();
-    const title = () => document.querySelector(".itrackie-title")!.textContent;
+    const title = () => document.querySelector(".tabbed-title")!.textContent;
     expect(title()).toBe("Den – Plan");
     await back();
     expect([title(), at()]).toEqual(["Den", "game+"]);
@@ -256,7 +256,7 @@ describe("the phone's back button in the game", () => {
     await settle();
     expect(at()).toBe("game+");
     await back();
-    expect(document.querySelector(".itrackie-title")!.textContent).toMatch(/Private/);
+    expect(document.querySelector(".tabbed-title")!.textContent).toMatch(/Private/);
     expect(at()).toBe("game");
   });
 

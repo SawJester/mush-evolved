@@ -4,11 +4,29 @@
 // there. Tips only state implemented rules. Their triggers are their own, not the bots' (server/src/bots/goals).
 
 import { PATROL_INTERFACE } from "./patrol.ts";
+import type { RebelBaseId } from "./rebelBases.ts";
+import { isActiveSignal } from "./signals.ts";
 import { nearest, roomsWith, doorCount } from "./situation.ts";
 import { CHARACTER_SKILLS, SKILL_SLOTS, hasSkill } from "./skills.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
-export const TIP_IDS = ["doublePress", "neronProjects", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
+export const TIP_IDS = [
+  "doublePress",
+  "neronProjects",
+  "rebelSignal",
+  "solLink",
+  "hunters",
+  "hurt",
+  "eat",
+  "boardIcarus",
+  "spacesuit",
+  "dirty",
+  "rest",
+  "noMp",
+  "fuelTravel",
+  "fuelLeaveOrbit",
+  "welcome",
+] as const;
 /**
  * Tips the client raises from how the player is using it rather than from the view, so `tipsFor` never returns them:
  * `doublePress` (web/src/pressMode.ts) when a new player's presses keep arming buttons without firing them.
@@ -28,6 +46,17 @@ export interface Tip {
   /** hunters (when `pilot` is true): nearest bay with a patrol ship, and doors to cross (0: here). */
   patrolRoom?: RoomId;
   patrolDoors?: number;
+  /** rebelSignal: the base to decode first. */
+  rebel?: RebelTip;
+}
+
+export interface RebelTip {
+  base: RebelBaseId;
+  /** How much of its signal is decoded (percent). */
+  progress: number;
+  cyclesLeft: number;
+  /** Whether the link with Sol, which decoding needs, is up. */
+  linked: boolean;
 }
 
 interface TipDef {
@@ -72,12 +101,39 @@ function byFuelTank(view: PlayerView): boolean {
   return view.roomEquipment.some((e) => e.type === "FUEL_TANK");
 }
 
+/** The rebel base to decode first: of those transmitting, the one lost soonest. None without Comms Officer access. */
+function urgentRebel(view: PlayerView): RebelTip | null {
+  const signals = view.comms.terminal?.signals ?? [];
+  const transmitting = signals.filter((s) => s.kind === "rebel" && isActiveSignal(s));
+  const [first] = transmitting.sort((a, b) => a.endsAt - b.endsAt);
+  if (!first?.rebel) return null;
+  const { base, progress } = first.rebel;
+  const cyclesLeft = Math.max(0, first.endsAt - view.cycle);
+  return { base, progress, cyclesLeft, linked: view.comms.linked };
+}
+
 const TIPS: readonly TipDef[] = [
   {
     id: "neronProjects",
     priority: 100,
     // While NERON's core's window is open. Not when the last, short batch is on offer: the text gives the full batch's numbers.
     applies: (view, terminal) => (terminal === "NERON_CORE" && Object.keys(view.relay.projects).length >= TIP_PROJECTS_OFFERED ? {} : null),
+  },
+  {
+    id: "rebelSignal",
+    // Over solLink: a rebel base's signal is lost for good when its time runs out, and the text covers the link too.
+    priority: 110,
+    applies(view, terminal) {
+      if (terminal !== "COM_CENTER") return null;
+      const rebel = urgentRebel(view);
+      return rebel && { rebel };
+    },
+  },
+  {
+    id: "solLink",
+    priority: 100,
+    // While the Com center's window is open. The text names only what needs the link: merchants and minigames don't.
+    applies: (view, terminal) => (terminal === "COM_CENTER" && !view.comms.linked ? {} : null),
   },
   {
     id: "hunters",
