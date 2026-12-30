@@ -3888,6 +3888,10 @@
       "title": "Finishing a project discards the others",
       "body": "NERON offers {{offered}} projects at a time. When the crew finishes one of them, the other {{others}} are permanently discarded, along with any progress on them, and new projects are offered."
     },
+    "solLink": {
+      "title": "Connect to Sol first",
+      "body": "Decoding rebel signals, contacting Xyloph and updating NERON all need the link with Sol. Anyone can try to connect once a day with \"Establish link with Sol\"."
+    },
     "hunters": {
       "title": "Hunters are attacking",
       "body": "Hunters damage the hull. Shoot them down from the turret controls.",

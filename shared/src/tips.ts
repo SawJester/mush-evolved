@@ -8,7 +8,7 @@ import { nearest, roomsWith, doorCount } from "./situation.ts";
 import { CHARACTER_SKILLS, SKILL_SLOTS, hasSkill } from "./skills.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
-export const TIP_IDS = ["doublePress", "neronProjects", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
+export const TIP_IDS = ["doublePress", "neronProjects", "solLink", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
 /**
  * Tips the client raises from how the player is using it rather than from the view, so `tipsFor` never returns them:
  * `doublePress` (web/src/pressMode.ts) when a new player's presses keep arming buttons without firing them.
@@ -78,6 +78,12 @@ const TIPS: readonly TipDef[] = [
     priority: 100,
     // While NERON's core's window is open. Not when the last, short batch is on offer: the text gives the full batch's numbers.
     applies: (view, terminal) => (terminal === "NERON_CORE" && Object.keys(view.relay.projects).length >= TIP_PROJECTS_OFFERED ? {} : null),
+  },
+  {
+    id: "solLink",
+    priority: 100,
+    // While the Com center's window is open. The text names only what needs the link: merchants and minigames don't.
+    applies: (view, terminal) => (terminal === "COM_CENTER" && !view.comms.linked ? {} : null),
   },
   {
     id: "hunters",

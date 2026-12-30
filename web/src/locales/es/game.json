@@ -4014,6 +4014,10 @@
       "title": "Terminar un proyecto descarta los demás",
       "body": "NERON ofrece {{offered}} proyectos a la vez. Cuando la tripulación termina uno, los otros {{others}} se descartan para siempre, junto con su progreso, y se ofrecen proyectos nuevos."
     },
+    "solLink": {
+      "title": "Primero contacta con Sol",
+      "body": "Decodificar las señales rebeldes, contactar con Xyloph y actualizar NERON requieren contacto con Sol. Cualquiera puede intentarlo una vez al día con «Establecer contacto con Sol»."
+    },
     "hunters": {
       "title": "Los hunters atacan",
       "body": "Los hunters dañan el casco. Derríbalos desde los controles de torreta.",

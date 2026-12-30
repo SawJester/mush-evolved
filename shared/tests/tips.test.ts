@@ -53,6 +53,17 @@ describe("tips", () => {
     expect(shown(3, "ASTRO_TERMINAL")).toBe(false);
   });
 
+  it("explains the link with Sol only in the Com center's window, while the link is down", () => {
+    const shown = (linked: boolean, terminal?: string) => {
+      const view = viewFor(ship((s) => (s.comms.linked = linked)), "p0");
+      return tipsFor(view, terminal).some((t) => t.id === "solLink");
+    };
+    expect(shown(false, "COM_CENTER")).toBe(true);
+    expect(shown(true, "COM_CENTER")).toBe(false);
+    expect(shown(false)).toBe(false);
+    expect(shown(false, "NERON_CORE")).toBe(false);
+  });
+
   it("points a tired player at the nearest bed, only at or under the AP line and out of bed", () => {
     const tired = ship((s) => (player(s, "p0").ap = TIP_REST_AP));
     const rest = tip(tired, "rest")!;

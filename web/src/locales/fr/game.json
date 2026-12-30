@@ -4065,6 +4065,10 @@
       "title": "Terminer un projet fait abandonner les autres",
       "body": "NERON propose {{offered}} projets à la fois. Quand l'équipage en termine un, les {{others}} autres sont définitivement abandonnés, avec leur progression, et de nouveaux projets sont proposés."
     },
+    "solLink": {
+      "title": "Contactez d'abord Sol",
+      "body": "Décoder les signaux rebelles, contacter Xyloph et mettre à jour NERON demandent le contact avec Sol. Tout le monde peut essayer une fois par jour avec « Établir le contact avec Sol »."
+    },
     "hunters": {
       "title": "Des hunters attaquent",
       "body": "Les hunters endommagent la coque. Abattez-les depuis le poste de tir.",

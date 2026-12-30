@@ -83,6 +83,16 @@ describe("the tip card in a terminal's window", () => {
     expect(screen.queryByText(TITLE)).toBeNull();
   });
 
+  it("shows the Sol tip in the Com center's window until the link is up", () => {
+    const { view, terminal } = terminalSamples.find((s) => s.terminal.type === "COM_CENTER")!;
+    const withLink = (linked: boolean): PlayerView => ({ ...view, comms: { ...view.comms, linked } });
+    const comms = (linked: boolean) => <TerminalDialog terminal={terminal} view={withLink(linked)} onAction={noop} onClose={noop} />;
+    const { rerender } = render(comms(false));
+    expect(screen.getByText("Connect to Sol first").closest(".terminal-popup")).toBeTruthy();
+    rerender(comms(true));
+    expect(screen.queryByText("Connect to Sol first")).toBeNull();
+  });
+
   it("doesn't show it over the room", () => {
     render(<TipCard view={coreView()} />);
     expect(screen.queryByText(TITLE)).toBeNull();
