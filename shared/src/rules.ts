@@ -63,7 +63,7 @@ import { botanyCycle, botanyDay } from "./botany.ts";
 import { burnOxygen, rollOxygenSaved } from "./ship.ts";
 import { merchantsCycle } from "./merchants.ts";
 import { huntersCycle } from "./hunters.ts";
-import { knockOffIcarus, onExpedition } from "./expeditions.ts";
+import { knockOffIcarus, lostCycle, onExpedition } from "./expeditions.ts";
 import { offShip } from "./patrol.ts";
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
@@ -370,6 +370,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   for (const p of state.players) if (p.ceasefireRoom !== undefined && state.ceasefires[p.ceasefireRoom] === undefined) delete p.ceasefireRoom;
   statusCycleChange(state);
   cycleChanged(state, { rabiesBite });
+  lostCycle(state);
   // Disorders from witnessing or dealing a human's death since the last cycle change, or from low morale (sanity.ts).
   sanityCycle(state);
   // A repaired Gravity Simulator is back, before incidents, so this cycle change's tremors have gravity.

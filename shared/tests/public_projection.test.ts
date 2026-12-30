@@ -52,6 +52,18 @@ describe("Alien Holographic TV", () => {
     expect(said(twice, "p3", "alreadySawShow")).toBe(false);
   });
 
+  it("gives a newcomer the same lines whether or not a roommate had seen the show (#867)", () => {
+    const newcomerLines = (seenBy: string[]) => {
+      const s = ship();
+      s.items.find((i) => i.id === "tv")!.watchedBy = seenBy;
+      const after = mustApply(s, "p0", project);
+      return viewFor(after, "p2").log.map((e) => ({ key: e.key, params: e.params }));
+    };
+    const nobodyHad = newcomerLines([]);
+    expect(nobodyHad).toContainEqual({ key: "gainMorale", params: { amount: testConfig().holoTv.morale } });
+    expect(newcomerLines(["p1"])).toEqual(nobodyHad);
+  });
+
   it("each TV keeps its own audience", () => {
     const s = mustApply(ship(), "p0", project);
     s.items.push({ id: "tv2", type: "alien_holographic_tv", at: { kind: "room", id: ROOM } });

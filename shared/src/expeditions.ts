@@ -43,6 +43,7 @@ import { leaveBehind, noticeLeftBehind } from "./critical.ts";
 import { EXPLORED, ICARUS_LOST, TRAVEL_UNDERWAY } from "./actions/action.ts";
 import { dock } from "./actions/land.ts";
 import { board } from "./actions/takeoff.ts";
+import { gainMorale } from "./adjustStats.ts";
 import { damage, killPlayer, type DeathCause } from "./death.ts";
 import { FAST_EXPEDITION_STEP_MS, fastExpeditions } from "./cheats.ts";
 import { sectorEventOdds, sectorPickWeight, type ExpeditionCrew } from "./expeditionOdds.ts";
@@ -645,6 +646,12 @@ function abandonLost(state: GameState): void {
 
 /** Everyone alive and lost on a planet, in seat order. They are all on the planet the ship orbits: leaving it kills them. */
 export const lostPlayers = (state: Readonly<GameState>): PlayerState[] => state.players.filter((p) => p.alive && isLostPlace(p.room));
+
+/** Each cycle change costs everyone lost on a planet morale, human or Mush (owner, 2026-12-29, #867). Mutates a cloned state. */
+export function lostCycle(state: GameState): void {
+  const { lostMoralePerCycle } = state.config.expedition;
+  for (const p of lostPlayers(state)) gainMorale(state, p, -lostMoralePerCycle, "lostMoraleLoss", { name: p.character });
+}
 
 
 

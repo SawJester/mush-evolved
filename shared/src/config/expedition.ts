@@ -28,6 +28,7 @@ export const EXPEDITION_CONFIG = {
     fatigue: 2,
     accident: [3, 5],
     catastrophe: [3, 5],
+    lostMoralePerCycle: 2,
     survivalReduction: 1,
     botanistBonus: 1,
     newSectorTags: ["WRECK", "RUINS", "HYDROCARBON", "CRISTAL_FIELD"],

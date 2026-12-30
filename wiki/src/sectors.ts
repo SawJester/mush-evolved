@@ -70,6 +70,7 @@ export function sectorWords(lang: string, translate: (key: never, values?: never
     return t(`does.${kind}`, {
       amount: amount ?? 1,
       hp: expedition.damage.fatigue,
+      morale: expedition.lostMorale,
       range: kind === "catastrophe" ? range(expedition.damage.catastrophe) : range(expedition.damage.accident),
       item: items[kind],
       list: kind === "disease" ? overview("diseases", t("diseases")) : artifacts,

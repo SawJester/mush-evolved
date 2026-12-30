@@ -153,6 +153,9 @@ describe("communication center", () => {
       expect(player(s, "p0").morale).toBe(4 + cfg.sol.firstLinkMorale);
       expect(player(s, "p1").morale).toBe(s.config.maxMorale); // capped at maxMorale
       expect(player(s, "p2").morale).toBe(2); // dead players don't gain morale
+      const gains = s.log.filter((e) => e.key === "crewGainsMorale" || e.key === "gainMorale");
+      const line = { key: "crewGainsMorale", params: { amount: cfg.sol.firstLinkMorale } };
+      expect(gains).toMatchObject([{ ...line, visibleTo: ["p0"] }, { ...line, visibleTo: ["p1"] }]);
 
       // Lose the link and re-establish it: global NERON announcement fires again, morale does not.
       loseLink(s);
@@ -378,6 +381,8 @@ describe("communication center", () => {
       for (const p of s.players) p.morale = 2;
       const k = reach(s, "KALADAAN");
       expect(k.players.map((p) => p.morale)).toEqual([2, 2, 2].map((m) => m + cfg.rebel.kaladaanMorale));
+      const gains = k.log.filter((e) => e.key === "crewGainsMorale" || e.key === "gainMorale");
+      expect(gains.map((e) => [e.key, e.visibleTo])).toEqual(["p0", "p1", "p2"].map((id) => ["crewGainsMorale", [id]]));
       expect(k.log.find((e) => e.key === "rebelContacted")).toMatchObject({ visibleTo: ["p0"], params: { base: "KALADAAN" } });
       expect(reach(ship(true), "CYGNI").players[1]!.morale).toBe(DEFAULT_CONFIG.startMorale + cfg.rebel.cygniMorale);
     });

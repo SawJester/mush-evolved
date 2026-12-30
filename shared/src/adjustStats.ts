@@ -1,17 +1,23 @@
 import { logPrivate } from "./log.ts";
 import { maxAp, maxMp, maxMorale, maxHp, moraleLoss } from "./modifiers.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { GameState, LogParams, PlayerState } from "./types.ts";
 import { killPlayer } from "./death.ts";
 import { shipInvincible } from "./cheats.ts";
 import { hasSkill } from "./skills.ts";
 import { recordStat } from "./stats.ts";
 
 
+/** Everyone alive in the room gains the same morale: their private line, instead of `gainMorale` (#867). */
+export const ROOM_GAINS_MORALE = "roomGainsMorale";
+/** Everyone alive gains the same morale: their private line, instead of `gainMorale` (#867). */
+export const CREW_GAINS_MORALE = "crewGainsMorale";
+
 /**
- * `lossKey` names the private log line for a loss, when a more specific one than `loseMorale` says why. Returns the
- * change actually made after the caps (0 for a dead player), for skill stats that count morale given (#761).
+ * `lineKey` names the private log line when a more specific one than `gainMorale` or `loseMorale` fits, and `lineParams`
+ * adds to its `amount`. Returns the change actually made after the caps (0 for a dead player), for skill stats that
+ * count morale given (#761).
  */
-export function gainMorale(state: GameState, player: PlayerState, amount: number, lossKey = "loseMorale"): number {
+export function gainMorale(state: GameState, player: PlayerState, amount: number, lineKey?: string, lineParams?: LogParams): number {
   if (!player.alive || (amount < 0 && shipInvincible(state))) return 0;
   // Every loss goes through the holder's `moraleLoss` hooks (Addiction: one more).
   if (amount < 0) amount = -moraleLoss(state, player, -amount);
@@ -22,10 +28,10 @@ export function gainMorale(state: GameState, player: PlayerState, amount: number
   if (delta > 0) recordStat(state, player, "morale_gained", delta);
   else if (delta < 0) recordStat(state, player, "morale_lost", -delta);
   if(amount > 0){
-    logPrivate(state, player.id, "gainMorale", {amount: amount});
+    logPrivate(state, player.id, lineKey ?? "gainMorale", { ...lineParams, amount });
   }
   else if(amount < 0){
-    logPrivate(state, player.id, lossKey, {amount: -amount});
+    logPrivate(state, player.id, lineKey ?? "loseMorale", { ...lineParams, amount: -amount });
   }
   return delta;
 }

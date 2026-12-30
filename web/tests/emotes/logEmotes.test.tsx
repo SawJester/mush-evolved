@@ -92,6 +92,9 @@ describe("log line emotes", () => {
       ["thalassoMp", "mp"],
       ["gainMorale", "morale"],
       ["loseMorale", "morale"],
+      ["roomGainsMorale", "morale"],
+      ["crewGainsMorale", "morale"],
+      ["lostMoraleLoss", "morale"],
     ] as const) {
       const out = html({ key, params: { amount: 3 } });
       expect(emotes(out), `${lng} ${key}`).toEqual([token]);

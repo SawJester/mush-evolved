@@ -623,7 +623,7 @@
   "wiki.sector.does.killAll": "Every member dies.",
   "wiki.sector.does.disease": "One random member catches one disease from this list: {{list}}.",
   "wiki.sector.does.mushTrap": "Each member, human or Mush, has a {{percent}} chance to gain a :spore:. The report doesn't say who did.",
-  "wiki.sector.does.lost": "One random member gets lost and stays on the planet, which gains this sector: {{sector}}. This expedition may still explore it.",
+  "wiki.sector.does.lost": "One random member gets lost and stays on the planet, which gains this sector: {{sector}}. This expedition may still explore it. While lost, they lose {{morale}} :morale: at each cycle change.",
   "wiki.sector.does.found": "One random person lost on the planet joins the crew, with their items.",
   "wiki.sector.does.foundDead": "One random person lost on the planet dies. The crew brings back their body and items.",
   "wiki.sector.does.newSector": "The planet gains one hidden sector from these, each as likely: {{sectors}}. This expedition may still explore it.",

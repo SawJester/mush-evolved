@@ -8,7 +8,7 @@
 // then the base's message at the new progress, which the client garbles less as the progress rises. At 100% the whole
 // message comes through and the signal is `reached`.
 
-import { gainMorale } from "./adjustStats.ts";
+import { CREW_GAINS_MORALE, gainMorale } from "./adjustStats.ts";
 import { neronAnnounce } from "./chat.ts";
 import { grantGlory } from "./glory.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
@@ -245,7 +245,7 @@ export function rebelReached(state: GameState, base: RebelBaseId): void {
   grantGlory(state, "REBEL_CONTACT", "all"); // #548: Eleesha's, whoever decoded it
   const morale = base === "KALADAAN" ? state.config.comms.rebel.kaladaanMorale : base === "CYGNI" ? state.config.comms.rebel.cygniMorale : 0;
   if (morale === 0) return;
-  for (const p of state.players) if (p.alive) /*p.morale = Math.min(p.maxMorale, p.morale + morale)*/gainMorale(state, p, morale);
+  for (const p of state.players) if (p.alive) gainMorale(state, p, morale, CREW_GAINS_MORALE);
 }
 
 /** Extra AP a ration gives once Sirius has been reached. */

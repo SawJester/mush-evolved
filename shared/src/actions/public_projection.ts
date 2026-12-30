@@ -11,7 +11,8 @@ export type PublicProjectionActionData = { type: "public_projection"; item: stri
  * Public projection (owner, 2026-11-29, eMushpedia "Télé holographique alien"): with a working Alien Holographic TV
  * you can reach (carried or on your room's floor), `holoTv.cost.ap` (2) AP. Every living person in the room, you
  * included, human or Mush, gains `holoTv.morale` (3) the first time they see that TV's show (`ItemState.watchedBy`);
- * anyone who has seen it gets the private `alreadySawShow` instead. No limit on uses. Public room line.
+ * anyone who has seen it gets the private `alreadySawShow` instead. No limit on uses. Public room line. The gain
+ * keeps the usual `gainMorale` line: a room-wide one would tell who had already seen the show (owner, 2026-12-29, #867).
  */
 export class PublicProjectionAction extends Action<PublicProjectionActionData> {
   constructor() {

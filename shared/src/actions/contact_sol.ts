@@ -1,5 +1,5 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
-import { gainMorale } from "../adjustStats.ts";
+import { CREW_GAINS_MORALE, gainMorale } from "../adjustStats.ts";
 import { neronAnnounce } from "../chat.ts";
 import { recordPublicMoment } from "../moments.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
@@ -73,7 +73,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     recordPublicMoment(state, "solLinked");
     if (firstTime) {
       const morale = state.config.comms.sol.firstLinkMorale;
-      if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale);
+      if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale, CREW_GAINS_MORALE);
       grantGlory(state, "SOL_CONTACT", "humans"); // #544
     }
   }

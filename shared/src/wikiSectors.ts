@@ -201,6 +201,8 @@ export interface WikiExpeditionFacts {
   takeoffInjuryChance: { icarus: number; patrol: number };
   dirtyChance: number;
   damage: { fatigue: number; accident: readonly [number, number]; catastrophe: readonly [number, number] };
+  /** Morale lost at each cycle change by everyone lost on a planet. */
+  lostMorale: number;
   mushTrapChance: number;
   newSectorTags: readonly PlanetTag[];
   loot: { fruits: readonly ItemTypeId[]; provision: ItemTypeId; starmap: ItemTypeId; artifacts: readonly ItemTypeId[] };
@@ -235,6 +237,7 @@ export function wikiExpeditionFacts(config: Config): WikiExpeditionFacts {
     takeoffInjuryChance: { icarus: rules.injuryChance, patrol: rules.patrol.injuryChance },
     dirtyChance: rules.dirtyChance,
     damage: { fatigue: rules.fatigue, accident: rules.accident, catastrophe: rules.catastrophe },
+    lostMorale: rules.lostMoralePerCycle,
     mushTrapChance: rules.mushTrapChance,
     newSectorTags: rules.newSectorTags,
     loot: { fruits: rules.loot.harvest, provision: rules.loot.provision, starmap: rules.loot.starmap, artifacts: rules.loot.artifacts },

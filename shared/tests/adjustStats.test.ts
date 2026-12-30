@@ -19,6 +19,20 @@ describe("gainMorale", () => {
   });
 });
 
+describe("gainMorale's line", () => {
+  it("logs the caller's line instead of the usual one, with its params", () => {
+    const state = createGame(makeSeats(4), testConfig(), 0);
+    const p = player(state, "p0");
+    const before = state.log.length;
+    gainMorale(state, p, 2, "roomGainsMorale");
+    gainMorale(state, p, -3, "lostMoraleLoss", { name: p.character });
+    expect(state.log.slice(before)).toMatchObject([
+      { key: "roomGainsMorale", params: { amount: 2 }, visibleTo: ["p0"] },
+      { key: "lostMoraleLoss", params: { amount: 3, name: p.character }, visibleTo: ["p0"] },
+    ]);
+  });
+});
+
 describe("changeAP and changeMP", () => {
   it("log the amount asked for privately, even when capped, unless the config turns the lines off", () => {
     const state = createGame(makeSeats(4), testConfig({ statLogs: true }), 0);

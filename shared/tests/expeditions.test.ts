@@ -17,7 +17,7 @@ import { applyAction, createGame, setCheat, viewFor } from "../src/rules.ts";
 import { ACTIONS } from "../src/actions.ts";
 import { commandId, ICARUS_CRAFT, lostPlace, patrolShip, shipsInFlight } from "../src/patrol.ts";
 import type { Action, ExpeditionEventRule, GameConfig, GameState, Planet, PlayerId } from "../src/types.ts";
-import { clone, costOf, makeSeats, must, noHunters, noIncidents, offered, option, player, rebelCallAt } from "./support.ts";
+import { clone, costOf, makeSeats, must, nextCycle, noHunters, noIncidents, offered, option, player, rebelCallAt } from "./support.ts";
 
 const ICARUS = "ICARUS";
 const CRAFT = ICARUS_CRAFT;
@@ -1292,6 +1292,34 @@ describe("expeditions, phase 3, slice B: getting lost", () => {
     expect(viewFor(next, id).roomEquipment).toEqual([]);
     // Nobody else is there, so their room speech and room log reach nobody.
     expect(viewFor(next, id).players.filter((p) => p.room === player(next, id).room)).toEqual([]);
+  });
+
+  it("being lost costs 2 morale each cycle, human or Mush, with a private line only they see (#867)", () => {
+    expect(expedition.lostMoralePerCycle).toBe(2);
+    for (const role of ["human", "mush"] as const) {
+      const s = withLost(rule("again"));
+      player(s, "p3").role = role;
+      for (const p of s.players) p.morale = 8;
+      const next = nextCycle(s);
+      expect(player(next, "p3").morale).toBe(8 - expedition.lostMoralePerCycle);
+      expect(player(next, "p4").morale).toBe(8);
+      const lines = next.log.filter((e) => e.key === "lostMoraleLoss" || e.key === "loseMorale");
+      const params = { amount: expedition.lostMoralePerCycle, name: player(s, "p3").character };
+      expect(lines).toMatchObject([{ key: "lostMoraleLoss", params, visibleTo: ["p3"] }]);
+      for (const p of next.players) {
+        const told = viewFor(next, p.id).log.some((e) => e.key === "lostMoraleLoss");
+        expect(told).toBe(p.id === "p3");
+      }
+    }
+  });
+
+  it("being found stops the loss and gives nothing back (#867)", () => {
+    const s = withLost(rule("found"));
+    player(s, "p3").morale = 5;
+    const found = go(s);
+    expect(lostIn(found)).toEqual([]);
+    expect(player(found, "p3").morale).toBe(5);
+    expect(nextCycle(found).log.some((e) => e.key === "lostMoraleLoss")).toBe(false);
   });
 
   it("the last member to get lost ends the expedition: the Icarus comes back with the loot", () => {

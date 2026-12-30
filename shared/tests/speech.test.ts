@@ -40,6 +40,13 @@ describe("Leader's Fiery speech", () => {
     expect(viewFor(s, "p2").log.some((l) => l.key === "fierySpeech")).toBe(false);
   });
 
+  it("tells each listener once, privately, that the room gains morale; not the speaker or other rooms (#867)", () => {
+    const s = mustApply(ship("leadership"), "p0", fiery);
+    const gains = s.log.filter((l) => l.key === "roomGainsMorale" || l.key === "gainMorale");
+    const line = { key: "roomGainsMorale", params: { amount: base.speech.fiery.morale } };
+    expect(gains).toMatchObject([{ ...line, visibleTo: ["p1"] }, { ...line, visibleTo: ["p3"] }]);
+  });
+
   it("has no daily limit, caps at max morale and skips the dead", () => {
     let s = ship("leadership");
     player(s, "p1").morale = base.maxMorale - 1;

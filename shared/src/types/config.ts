@@ -1157,6 +1157,7 @@ export interface GameConfig {
     fatigue: number; // HP every living member loses.
     accident: [min: number, max: number]; // HP one random living member loses, uniform.
     catastrophe: [min: number, max: number]; // HP every living member loses, rolled for each.
+    lostMoralePerCycle: number; // Morale everyone lost on a planet loses at each cycle change (owner, 2026-12-29, #867: eMush's 2).
     survivalReduction: number; // Taken off each damage a member with the Survival skill takes.
     botanistBonus: number; // Extra fruit per harvest with a living Botanist in the crew.
     newSectorTags: PlanetTag[]; // New Sector adds a hidden sector of one of these, uniformly (owner, 2026-11-26).

@@ -3,7 +3,7 @@ import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
-import { changeMP, gainMorale } from "../adjustStats.ts";
+import { changeMP, gainMorale, ROOM_GAINS_MORALE } from "../adjustStats.ts";
 
 export type FierySpeechActionData = { type: "fiery_speech" };
 export type BoringSpeechActionData = { type: "boring_speech" };
@@ -34,7 +34,8 @@ export class FierySpeechAction extends Action<FierySpeechActionData> {
   override apply(state: GameState, player: PlayerState): void {
     for (const o of peopleHere(state, player)) {
       const p = state.players.find((q) => q.id === o.id)!; // peopleHere reads the same state, so it exists
-      recordStat(state, player, "skill_leadership_morale_generated", gainMorale(state, p, state.config.speech.fiery.morale));
+      const gained = gainMorale(state, p, state.config.speech.fiery.morale, ROOM_GAINS_MORALE);
+      recordStat(state, player, "skill_leadership_morale_generated", gained);
     }
     recordStat(state, player, "speeches_given");
     logPublic(state, player.room, "fierySpeech", { name: player.character });

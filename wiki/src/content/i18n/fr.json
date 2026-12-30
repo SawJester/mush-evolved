@@ -637,7 +637,7 @@
   "wiki.sector.does.killAll": "Tous les membres meurent.",
   "wiki.sector.does.disease": "Un membre au hasard attrape une maladie de cette liste : {{list}}.",
   "wiki.sector.does.mushTrap": "Chaque membre, humain ou Mush, a {{percent}} de chances de recevoir un :spore:. Le rapport ne dit pas qui en a reçu.",
-  "wiki.sector.does.lost": "Un membre au hasard se perd et reste sur la planète, qui gagne ce secteur : {{sector}}. Cette expédition peut encore l'explorer.",
+  "wiki.sector.does.lost": "Un membre au hasard se perd et reste sur la planète, qui gagne ce secteur : {{sector}}. Cette expédition peut encore l'explorer. Tant que ce membre est perdu, il perd {{morale}} :morale: à chaque changement de cycle.",
   "wiki.sector.does.found": "Une personne au hasard perdue sur la planète rejoint l'équipe, avec ses objets.",
   "wiki.sector.does.foundDead": "Une personne au hasard perdue sur la planète meurt. L'équipe rapporte son corps et ses objets.",
   "wiki.sector.does.newSector": "La planète gagne un secteur caché parmi ceux-ci, à chances égales : {{sectors}}. Cette expédition peut encore l'explorer.",
