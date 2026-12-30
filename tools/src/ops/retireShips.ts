@@ -3,48 +3,19 @@
 // without a deploy. Players aboard go back to the lobby, free to board, and the next join launches a new ship. Each
 // ship's record stays for its replay.
 //
-// `--init` sets the deployment up once: it makes a random token, stores it as the Worker's `ADMIN_TOKEN` secret
-// (`wrangler secret put`, with your own wrangler login) and keeps a copy in ~/.config/mush2/ for later runs. For `dev`
-// it writes the token to server/.dev.vars instead; restart `npm run dev` after. A deployment that was never set up
-// has no /admin/ routes.
+// Needs the deployment's admin token: `npm run init-admin-token` (initAdminToken.ts) sets it up once.
 
-import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { adminFetch, DEV_VARS, devVarsToken, ENVS, isTarget, NOT_FOUND_HINT, type Target, requireAdminToken, SERVER_DIR, TOKEN_DIR, tokenFile as tokenFileOf } from "./adminClient.ts";
+import { adminFetch, ENVS, isTarget, NOT_FOUND_HINT, requireAdminToken, type Target } from "./adminClient.ts";
 
-const { values } = parseArgs({ options: { env: { type: "string" }, init: { type: "boolean" }, yes: { type: "boolean" } } });
+const { values } = parseArgs({ options: { env: { type: "string" }, yes: { type: "boolean" } } });
 const envArg = values.env;
 if (!isTarget(envArg)) {
-  console.error(`Usage: npm run retire-ships -- --env <${ENVS.join("|")}> [--init] [--yes]`);
+  console.error(`Usage: npm run retire-ships -- --env <${ENVS.join("|")}> [--yes]`);
   process.exit(1);
 }
 const env: Target = envArg;
-
-const tokenFile = tokenFileOf(env);
-
-function init(): void {
-  const token = randomBytes(32).toString("base64url");
-  if (env === "dev") {
-    if (devVarsToken()) {
-      console.error("server/.dev.vars already has ADMIN_TOKEN.");
-      process.exit(1);
-    }
-    appendFileSync(DEV_VARS, `${existsSync(DEV_VARS) && !readFileSync(DEV_VARS, "utf8").endsWith("\n") ? "\n" : ""}ADMIN_TOKEN=${token}\n`);
-    console.log("Wrote ADMIN_TOKEN to server/.dev.vars. Restart `npm run dev` to load it.");
-    return;
-  }
-  // Every deployment is a named environment in wrangler.jsonc (the top level is local dev).
-  const args = ["wrangler", "secret", "put", "ADMIN_TOKEN", "--env", env];
-  const run = spawnSync("npx", args, { cwd: SERVER_DIR, input: token, stdio: ["pipe", "inherit", "inherit"] });
-  if (run.status !== 0) process.exit(run.status ?? 1);
-  mkdirSync(TOKEN_DIR, { recursive: true, mode: 0o700 });
-  writeFileSync(tokenFile, `${token}\n`, { mode: 0o600 });
-  chmodSync(tokenFile, 0o600);
-  console.log(`Set ADMIN_TOKEN on ${env} and saved it to ${tokenFile}.`);
-}
 
 async function retire(): Promise<void> {
   requireAdminToken(env);
@@ -74,5 +45,4 @@ async function retire(): Promise<void> {
   if (failed.length > 0) process.exit(1);
 }
 
-if (values.init) init();
-else await retire();
+await retire();

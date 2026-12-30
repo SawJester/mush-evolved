@@ -7,6 +7,7 @@ import { WIKI_LANGUAGES } from "@mush2/shared";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
+import { gameText } from "../../../game.ts";
 import { incidentWords } from "../../../incidents.ts";
 import { pageDescription } from "../../../pageText.ts";
 
@@ -16,7 +17,7 @@ export function getStaticPaths() {
 
 const { lang } = Astro.params as { lang: string };
 const { t, overview, patchUp } = incidentWords(lang, Astro.locals.t as never);
-const title = Astro.locals.t("wiki.incidents" as never) as string;
+const title = gameText(lang, "incidents.label")!;
 ---
 
 <StarlightPage frontmatter={{ title, description: pageDescription(lang, [t("intro")]), tableOfContents: false }}>

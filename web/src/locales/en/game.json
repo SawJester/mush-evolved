@@ -3532,7 +3532,7 @@
     "rebels": {
       "WOLF": {
         "name": "Lost Children of Wolf",
-        "effect": "No effect yet."
+        "effect": "+{{points}} glory for every living human."
       },
       "SIRIUS": {
         "name": "Black Mages of Sirius",
@@ -4044,6 +4044,23 @@
         "LUYTEN_CETI": "Our system is still under Mush control. We must work in the utmost secrecy, so we have developed tiny comms probes placed directly inside our brains. Their designs have just been sent to you. The Shadows of Luyten-Ceti watch over you.",
         "CYGNI": "We salute the crew of the Daedalus. 61 Cygni was explored during your voyage. The Federation does not know that our whole unit is human. We fake regular reports with an advanced Pheromodem. By slipping past the Mush's watch, we are preparing the rebellion's armed counter-attack from this system. The plans for our SP2SP-230 missile have been sent to NERON."
       }
+    }
+  },
+  "incidents": {
+    "label": "Incidents",
+    "names": {
+      "tremor": "Tremor",
+      "stuck_door": "Stuck door",
+      "fire": "Fire",
+      "panic_attack": "Panic attack",
+      "oxygen_leak": "Oxygen leak",
+      "electrical_overload": "Electrical overload",
+      "metal_plate": "Metal plate",
+      "fuel_leak": "Fuel leak",
+      "equipment_breakdown": "Equipment breakdown",
+      "disease": "Disease",
+      "plant_disease": "Plant disease",
+      "vermin": "Vermin"
     }
   },
   "hostiles": {

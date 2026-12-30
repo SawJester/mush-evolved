@@ -34,6 +34,7 @@
     "contact-sheet": "node src/contactSheet/contactSheet.ts",
     "sim-readings": "node src/sims/readings.ts",
     "ships": "node src/ops/ships.ts",
+    "init-admin-token": "node src/ops/initAdminToken.ts",
     "retire-ships": "node src/ops/retireShips.ts",
     "staff": "node src/ops/staff.ts",
     "housekeeping": "node src/housekeeping/housekeeping.ts"

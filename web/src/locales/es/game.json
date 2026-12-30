@@ -3643,7 +3643,7 @@
     "rebels": {
       "WOLF": {
         "name": "Niños Perdidos de Wolf",
-        "effect": "Todavía sin efecto."
+        "effect": "+{{points}} de gloria para cada humano vivo."
       },
       "SIRIUS": {
         "name": "Magos Negros de Sirius",
@@ -4176,6 +4176,23 @@
         "LUYTEN_CETI": "Nuestro sistema sigue bajo el control del Mush. Debemos trabajar con la mayor discreción y, para ello, hemos desarrollado minúsculas sondas de comunicación colocadas directamente dentro de nuestros cerebros. Acabamos de transferiros sus diseños. Las Sombras de Luyten-Ceti velan por vosotros.",
         "CYGNI": "Saludamos a la tripulación del Daedalus. 61 Cygni fue explorado durante vuestro viaje. La Federación no sabe que toda nuestra formación es humana. Simulamos envíos regulares de información con un Pheromodem avanzado. Burlando la vigilancia del Mush, preparamos desde este sistema el contraataque armado de la rebelión. Los planos de nuestro misil SP2SP-230 se han transferido a NERON."
       }
+    }
+  },
+  "incidents": {
+    "label": "Incidentes",
+    "names": {
+      "tremor": "Turbulencia",
+      "stuck_door": "Puerta averiada",
+      "fire": "Incendio",
+      "panic_attack": "Ataque de pánico",
+      "oxygen_leak": "Fuga de oxígeno",
+      "electrical_overload": "Sobrecarga eléctrica",
+      "metal_plate": "Placa de metal",
+      "fuel_leak": "Fuga de combustible",
+      "equipment_breakdown": "Avería de equipamiento",
+      "disease": "Enfermedad",
+      "plant_disease": "Enfermedad vegetal",
+      "vermin": "Alimañas"
     }
   },
   "hostiles": {

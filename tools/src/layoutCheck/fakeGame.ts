@@ -21,6 +21,7 @@ import {
   type HistoryStep,
   guessHangmanLetter,
   killPlayer,
+  neronAnnounce,
   newHangmanState,
   newShipNamingState,
   type PlayerId,
@@ -81,6 +82,9 @@ function build(): GameState {
   state = ok(createChannel(state, HUMAN, CHANNEL_NAME, ["p3", "p4"]));
   fill(state.channels[0]!.id, [HUMAN, "p3"], 6);
   killPlayer(state, state.players.find((p) => p.id === DEAD)!, "burnt");
+  // A wiki link with a short name, and with the longest an equipment page has.
+  neronAnnounce(state, "fireStarted");
+  neronAnnounce(state, "equipmentBroken", { equipment: "COM_CENTER" });
   for (let i = 0; i < 4; i++) pushChat(state, "graveyard", { from: DEAD, isBot: false, text: LINES[i]! });
   // The server stamps the time on each line; the rules have no clock.
   for (const line of [...state.chat, ...state.log]) line.at = NOW - 10 * 60_000;

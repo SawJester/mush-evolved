@@ -153,7 +153,7 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
  * global chat 2026-12-02, #581):
  * shown with NERON's 38x38 eye icon and a "NERON" name row.
  */
-export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
+const NERON_KEYS = [
   "rebelCalling",
   "merchantHailing",
   "merchantLeft",
@@ -216,9 +216,11 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "shipDestroyedInactive",
   "returnedToSol",
   "returnedToEden",
-]);
+] as const;
+export type NeronMessageKey = (typeof NERON_KEYS)[number];
+export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set(NERON_KEYS);
 
-export function isNeronMessage(key: string): boolean {
+export function isNeronMessage(key: string): key is NeronMessageKey {
   return NERON_MESSAGE_KEYS.has(key);
 }
 

@@ -25,7 +25,14 @@ describe("a wiki page's description", () => {
 
 describe("a wiki page's type in the search filter", () => {
   it("is named for every section in every language", () => {
-    for (const lang of WIKI_LANGUAGES) for (const section of WIKI_SECTIONS) expect(pageType(lang, wikiUrl(lang, section, "x"), t), `${lang} ${section}`).toBeTruthy();
+    for (const lang of WIKI_LANGUAGES) {
+      for (const section of WIKI_SECTIONS) {
+        const type = pageType(lang, wikiUrl(lang, section, "x"), t);
+        expect(type, `${lang} ${section}`).toBeTruthy();
+        // A missing wiki string comes back as its key.
+        expect(type, `${lang} ${section}`).not.toMatch(/^wiki\./);
+      }
+    }
   });
 
   it("tells diseases, disorders and injuries apart, overviews included", () => {

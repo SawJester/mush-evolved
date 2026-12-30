@@ -1,5 +1,5 @@
 // What the operator tools that call /admin/ routes share (retireShips.ts, staff.ts): where each deployment is and its
-// ADMIN_TOKEN (server/src/adminRoutes.ts). `npm run retire-ships -- --env <env> --init` sets the token up once.
+// ADMIN_TOKEN (server/src/adminRoutes.ts). `npm run init-admin-token` (initAdminToken.ts) sets the token up once.
 
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -42,7 +42,7 @@ export function adminBase(env: Target): string {
 export function requireAdminToken(env: Target): string {
   const token = adminToken(env);
   if (token) return token;
-  console.error(`No admin token for ${env}. Run: npm run retire-ships -- --env ${env} --init`);
+  console.error(`No admin token for ${env}. Run: npm run init-admin-token -- --env ${env}`);
   process.exit(1);
 }
 
@@ -59,4 +59,4 @@ export async function adminFetch(env: Target, path: string, init: { method: "GET
 }
 
 /** Why an /admin/ route answered 404. */
-export const NOT_FOUND_HINT = " (no ADMIN_TOKEN on the server, or it predates this route: deploy, then --init)";
+export const NOT_FOUND_HINT = " (no ADMIN_TOKEN on the server, or it predates this route: deploy, then npm run init-admin-token)";

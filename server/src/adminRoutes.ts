@@ -30,7 +30,7 @@ import { type AppealDeps, listAppeals, resolveAppeal } from "./staffAppealRoutes
 import { failure, logError, logWarn } from "./log.ts";
 
 /**
- * Bearer token for /admin/ routes; a secret, set only where the operator wants them (`npm run retire-ships -- --init`).
+ * Bearer token for /admin/ routes; a secret, set only where the operator wants them (`npm run init-admin-token`).
  * Not declared on Env: `wrangler types` generates it (as required) from a local .dev.vars when present, like MODEL_API_KEY in model.ts.
  */
 type AdminEnv = { ADMIN_TOKEN?: string };

@@ -10,7 +10,7 @@
 //   resolve-appeal <id> <accept|reject> [--note <text>] [--keep-disqualifications]
 //                                            for an appeal no other moderator can resolve; the player sees the note
 //
-// <name> is the account's display name (any case). The token is the one `npm run retire-ships -- --init` set up.
+// <name> is the account's display name (any case). The token is the one `npm run init-admin-token` set up.
 
 import { parseArgs } from "node:util";
 import type { StaffAppealEntry, StaffAuditEntry } from "@mush2/shared";
