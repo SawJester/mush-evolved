@@ -304,6 +304,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
     SCHOOL_MANUALS: (c) => ({ books: c.comms.xyloph.schoolBooks }),
     WORKSHOP_MANUALS: (c) => ({ blueprints: c.comms.xyloph.workshopBlueprints }),
   },
+  "comms.rebels.WOLF": { effect: (c) => ({ points: c.glory.REBEL_WOLF.points }) },
   "comms.rebels.SIRIUS": { effect: (c) => ({ ap: c.comms.rebel.siriusRationAp }) },
   "comms.rebels.CENTAURI": { effect: (c) => ({ strength: c.expedition.centauri.bonus }) },
   "comms.rebels.KALADAAN": { effect: (c) => ({ morale: c.comms.rebel.kaladaanMorale }) },

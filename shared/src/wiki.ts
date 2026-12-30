@@ -5,6 +5,7 @@
 
 import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, HYBRID_FRUIT_ITEMS } from "./itemIds.ts";
 import { LOBBY_LANGUAGES, type LobbyLanguage } from "./lobby.ts";
+import type { RebelBaseId } from "./rebelBases.ts";
 import { INNATE_MUSH_SKILLS, isSkill, PICKABLE_MUSH_SKILLS, type MushSkillId } from "./skills.ts";
 
 /** Where the wiki is served, on the game's own origin. Matches `base` in `wiki/astro.config.mjs`. */
@@ -15,7 +16,7 @@ export const WIKI_LANGUAGES: readonly LobbyLanguage[] = LOBBY_LANGUAGES;
 export const WIKI_DEFAULT_LANGUAGE: LobbyLanguage = "en";
 
 /** The kinds of game thing with one page per ID. The folder of the same name under each language holds them. */
-export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics", "sectors", "incidents"] as const;
+export const WIKI_SECTIONS = ["characters", "skills", "items", "equipment", "diseases", "rooms", "npcs", "titles", "research", "mechanics", "sectors", "incidents", "rebel_bases"] as const;
 export type WikiSection = (typeof WIKI_SECTIONS)[number];
 
 /** IDs are used as URL path segments as they are: lower-case letters, digits, `_` and `-`. */
@@ -159,4 +160,14 @@ export function wikiTitlesUrl(lang: string): string {
 /** The incidents overview page (#949): every incident, with what it costs the crew if nobody responds. */
 export function wikiIncidentsUrl(lang: string): string {
   return `${WIKI_BASE}/${wikiLanguage(lang)}/incidents/`;
+}
+
+/** A rebel base's page (#900), at its id lower-cased, e.g. `/wiki/en/rebel_bases/luyten_ceti/`. */
+export function wikiRebelBaseUrl(lang: string, base: RebelBaseId): string {
+  return wikiUrl(lang, "rebel_bases", base.toLowerCase());
+}
+
+/** The rebel bases overview page (#900): how decoding works, and every base in the order they call. */
+export function wikiRebelBasesUrl(lang: string): string {
+  return `${WIKI_BASE}/${wikiLanguage(lang)}/rebel_bases/`;
 }

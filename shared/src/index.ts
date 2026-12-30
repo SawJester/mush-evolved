@@ -47,6 +47,7 @@ export * from "./wikiResearch.ts";
 export * from "./wikiTitles.ts";
 export * from "./wikiSectors.ts";
 export * from "./wikiIncidents.ts";
+export * from "./wikiRebels.ts";
 export { INCIDENT_IDS, type IncidentId } from "./incidents.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";

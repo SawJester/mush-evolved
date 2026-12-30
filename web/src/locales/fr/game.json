@@ -3690,7 +3690,7 @@
     "rebels": {
       "WOLF": {
         "name": "Enfants Perdus de Wolf",
-        "effect": "Pas encore d'effet."
+        "effect": "+{{points}} de triomphe pour chaque humain en vie."
       },
       "SIRIUS": {
         "name": "Mages noirs de Sirius",

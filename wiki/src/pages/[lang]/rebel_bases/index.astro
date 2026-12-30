@@ -1,0 +1,97 @@
+---
+// The rebel bases overview page (#900), for every language: when bases call, how decoding works and what changes its
+// progress, then every base in calling order with its bonus. The rules are comms.ts and actions/decode_rebel.ts, worded in
+// `wiki.rebel.*`; every number comes from `wikiRebelNumbers`.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import {
+  DEFAULT_CONFIG,
+  REBEL_COMPLETE,
+  WIKI_LANGUAGES,
+  wikiEquipmentUrl,
+  wikiRebelBases,
+  wikiRebelBaseUrl,
+  wikiRebelNumbers,
+  wikiRoomUrl,
+  wikiTitlesUrl,
+  wikiUrl,
+} from "@mush2/shared";
+import { REBEL_BASE_ICONS } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { actionName, diseaseName, equipmentName, gameText, npcLink, percent, rebelBaseEffect, rebelBaseName, roomName, skillLink, titleName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
+import { projectName } from "../../../sectors.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.rebel.${key}` as never, { ...values, ...raw } as never) as string;
+const points = (n: number) => percent(lang, n / 100);
+const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
+
+const n = wikiRebelNumbers(DEFAULT_CONFIG);
+const calls = [
+  t("first", { cycles: n.betweenCalls }),
+  t("window", { min: n.windowMin, max: n.windowMax }),
+  t("travel", { travel: actionName(lang, "travel"), leave: actionName(lang, "leave_orbit") }),
+  t("unannounced"),
+];
+const decoding = [
+  t("where", { terminal: equipment("COM_CENTER") }),
+  t("who", { title: titleName(lang, "comms_officer"), page: npcLink(wikiTitlesUrl(lang), gameText(lang, "titles.label")!) }),
+  t("cost", { ap: n.ap }),
+  t("antenna", { ap: n.antennaAp, antenna: equipment("STELLAR_ANTENNA") }),
+  t("dirty"),
+  t("gain", { min: points(n.gainMin), max: points(n.gainMax), full: points(REBEL_COMPLETE) }),
+];
+const changes = [
+  t("expert", { room: npcLink(wikiRoomUrl(lang, n.expertRoom), roomName(lang, n.expertRoom)), bonus: percent(lang, n.expertBonus), skill: skillLink(lang, "radio_expert") }),
+  t("kivanc", { bonus: percent(lang, n.kivancBonus), action: actionName(lang, "contact_xyloph") }),
+  t("add", { two: percent(lang, n.expertBonus + n.kivancBonus) }),
+  t("radar", { project: projectName(lang, "RADAR_TRANS_VOID") }),
+  t("migraine", { percent: percent(lang, n.migraineLoss), disease: npcLink(wikiUrl(lang, "diseases", "migraine_disease"), diseaseName(lang, "migraine_disease")) }),
+];
+const sections = [
+  { id: "calls", heading: t("calls"), lines: calls },
+  { id: "decoding", heading: t("decoding"), lines: decoding },
+  { id: "changes", heading: t("changes"), lines: changes },
+];
+const headings = [{ id: "bases", heading: t("all") }, ...sections].map(({ id, heading }) => ({ depth: 2, slug: id, text: heading }));
+const title = Astro.locals.t("wiki.rebel_bases" as never) as string;
+---
+
+<StarlightPage frontmatter={{ title, description: pageDescription(lang, [t("intro")]) }} headings={headings}>
+  <p>{t("intro")}</p>
+
+  <h2 id="bases">{t("all")}</h2>
+  <p>{t("sameOrder")}</p>
+  <ol class="wiki-rebel-list">
+    {
+      wikiRebelBases(DEFAULT_CONFIG).map(({ id, order }) => (
+        <li>
+          <img class="wiki-rebel-base" src={REBEL_BASE_ICONS[id]} alt="" />
+          <div>
+            {order}. <a href={wikiRebelBaseUrl(lang, id)}>{rebelBaseName(lang, id)}</a>
+            <p><RichText text={rebelBaseEffect(lang, id)} lang={lang} /></p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    sections.map(({ id, heading, lines }) => (
+      <>
+        <h2 id={id}>{heading}</h2>
+        <ul>{lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
+      </>
+    ))
+  }
+
+  <Prose lang={lang} section="rebel_bases" id="index" />
+</StarlightPage>

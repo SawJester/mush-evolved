@@ -36,6 +36,7 @@ import {
   wikiResearchFacts,
   type ItemTypeId,
   type MushSkillId,
+  type RebelBaseId,
   type ResearchId,
   type SkillId,
   type TitleId,
@@ -352,6 +353,22 @@ export const npcLink = (href: string, label: string): string => `[[${href}|${lab
 
 /** A skill's name for NpcText.astro, linked to its page when it has one (a disabled Mush skill has none, #901). */
 export const skillLink = (lang: string, id: string): string => (hasWikiSkillPage(id) ? npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)) : skillName(lang, id));
+
+// ---- Rebel bases (#900) ----------------------------------------------------------------------------------------
+
+export function rebelBaseName(lang: string, id: RebelBaseId): string {
+  return gameText(lang, `comms.rebels.${id}.name`) ?? id;
+}
+
+/** What reaching a base gives, as the game's own tooltip words it. */
+export function rebelBaseEffect(lang: string, id: RebelBaseId): string {
+  return gameText(lang, `comms.rebels.${id}.effect`) ?? "";
+}
+
+/** A base's whole message, as it reads once fully decoded. */
+export function rebelBaseMessage(lang: string, id: RebelBaseId): string | undefined {
+  return gameText(lang, `signals.rebel.message.${id}`);
+}
 
 // ---- Ship titles (#904) ----------------------------------------------------------------------------------------
 
