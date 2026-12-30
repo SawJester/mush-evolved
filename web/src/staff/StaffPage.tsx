@@ -1,6 +1,6 @@
 // The central staff page (#352, #77), at /staff/*: URL-addressable sections filtered by the signed-in account's
 // permissions in shared's role table (Staff at /staff, Running ships, Players with each player's record at
-// /staff/players/<id> (#660), and Audit log at /staff/audit). Showing a section
+// /staff/players/<id> (#660), Appeals at /staff/appeals (#662), and Audit log at /staff/audit). Showing a section
 // or control here is only for the layout: the server checks the permission on every call (server/src/staff.ts).
 
 import {
@@ -18,6 +18,7 @@ import { type FormEvent, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { api, throwIfRateLimited, useMe } from "../account/api.ts";
+import { AppealsQueue } from "./AppealsQueue.tsx";
 import { AuditLog } from "./AuditLog.tsx";
 import { PlayerDossier } from "./PlayerDossier.tsx";
 import { PlayerLookup } from "./PlayerLookup.tsx";
@@ -27,7 +28,7 @@ import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./staff.css";
 
 interface StaffSection {
-  id: "roster" | "ships" | "players" | "audit";
+  id: "roster" | "ships" | "players" | "appeals" | "audit";
   /** Path relative to /staff: "" for /staff, "ships" for /staff/ships, "audit" for /staff/audit. */
   path: string;
   permission: StaffPermission;
@@ -37,6 +38,7 @@ const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: "roster", path: "", permission: "view_staff" },
   { id: "ships", path: "ships", permission: "view_ships" },
   { id: "players", path: "players", permission: "view_sanctions" },
+  { id: "appeals", path: "appeals", permission: "view_sanctions" },
   { id: "audit", path: "audit", permission: "view_audit" },
 ];
 
@@ -107,6 +109,9 @@ export default function StaffPage() {
             {hasPermission(roles, "view_sanctions") && <Route path="players" element={<PlayerLookup />} />}
             {hasPermission(roles, "view_sanctions") && (
               <Route path="players/:id" element={<PlayerDossier roles={roles} myId={myId} canSanction={hasPermission(roles, "sanction")} />} />
+            )}
+            {hasPermission(roles, "view_sanctions") && (
+              <Route path="appeals" element={<AppealsQueue canResolve={hasPermission(roles, "resolve_appeal")} />} />
             )}
             {hasPermission(roles, "view_audit") && <Route path="audit" element={<AuditLog />} />}
             <Route path="*" element={<Navigate to={defaultPath} replace />} />

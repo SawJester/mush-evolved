@@ -22,14 +22,13 @@ import {
   type StaffRole,
   type StaffSanction,
   type SuggestedSanction,
-  WARNING_KINDS,
 } from "@mush2/shared";
 import type { TFunction } from "i18next";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { api, throwIfRateLimited } from "../account/api.ts";
-import { formatTime, ruleName } from "../sanctions/text.ts";
+import { formatTime, ruleName, sanctionStatus } from "../sanctions/text.ts";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -317,24 +316,11 @@ function SanctionRow({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const time = (ms: number) => formatTime(i18n.resolvedLanguage, ms);
-  const isBan = BAN_KINDS.includes(s.kind);
-  const isWarning = WARNING_KINDS.includes(s.kind);
-  const status =
-    s.revokedAt !== null
-      ? s.revokedViaAppealId !== null
-        ? t(($) => $.staff.players.liftedOnAppeal, { time: time(s.revokedAt) })
-        : t(($) => $.staff.players.liftedBy, { name: nameOf(t, player, s.revokedBy), time: time(s.revokedAt) })
-      : isBan
-        ? s.expiresAt === null
-          ? t(($) => $.sanctions.status.permanent)
-          : s.expiresAt > Date.now()
-            ? t(($) => $.sanctions.status.active, { time: time(s.expiresAt) })
-            : t(($) => $.sanctions.status.ended, { time: time(s.expiresAt) })
-        : isWarning
-          ? s.acknowledgedAt !== null
-            ? t(($) => $.sanctions.status.acknowledged, { time: time(s.acknowledgedAt) })
-            : t(($) => $.sanctions.status.unacknowledged)
-          : null;
+  const liftedText = (at: number) =>
+    s.revokedViaAppealId !== null
+      ? t(($) => $.staff.players.liftedOnAppeal, { time: time(at) })
+      : t(($) => $.staff.players.liftedBy, { name: nameOf(t, player, s.revokedBy), time: time(at) });
+  const status = s.revokedAt !== null ? liftedText(s.revokedAt) : sanctionStatus(t, i18n.resolvedLanguage, s);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;

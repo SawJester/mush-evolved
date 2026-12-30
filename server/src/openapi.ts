@@ -42,6 +42,11 @@ import {
   StaffRevokeSanctionResponseSchema,
   RateLimitedSchema,
   AcknowledgeWarningResponseSchema,
+  AppealSanctionRequestSchema,
+  AppealSanctionResponseSchema,
+  StaffAppealsResponseSchema,
+  StaffResolveAppealRequestSchema,
+  StaffResolveAppealResponseSchema,
   MySanctionsResponseSchema,
   SiteBannedSchema,
   RenameResponseSchema,
@@ -415,6 +420,40 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           },
         },
       },
+      "/api/staff/appeals": {
+        get: {
+          summary: "The appeals queue",
+          description: "One page of appeals with their sanctions (#662): open ones oldest first, resolved ones newest first. Staff only (view_sanctions); each read is audited.",
+          parameters: [
+            param("query", "show", { values: ["open", "resolved"], description: "Default `open`." }),
+            param("query", "cursor", { description: "The last page's `next`." }),
+          ],
+          responses: {
+            "200": jsonResponse("The page.", StaffAppealsResponseSchema),
+            "400": jsonResponse("An invalid `show` or `cursor`.", StaffAppealsResponseSchema),
+            "401": jsonResponse("Signed out.", StaffAppealsResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffAppealsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/appeals/{id}/resolve": {
+        post: {
+          summary: "Accept or reject an appeal",
+          description: "Resolves an open appeal with the player's notice and an audit row (#662). Accepting lifts the sanction. Needs `resolve_appeal`, a higher rank than the player, and not having issued the sanction.",
+          parameters: [param("path", "id", { description: "The appeal id." })],
+          requestBody: requestBody(StaffResolveAppealRequestSchema, maxBodies.sanction),
+          responses: {
+            "200": jsonResponse("Resolved.", StaffResolveAppealResponseSchema),
+            "400": jsonResponse("An invalid body.", StaffResolveAppealResponseSchema),
+            "401": jsonResponse("Signed out.", StaffResolveAppealResponseSchema),
+            ...forbiddenOrBanned("Not allowed, `not_independent` or `outranked`.", StaffResolveAppealResponseSchema),
+            "404": jsonResponse("No appeal with that id.", StaffResolveAppealResponseSchema),
+            "409": jsonResponse("Not open any more.", StaffResolveAppealResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
       "/api/setups": {
         get: {
           summary: "List setups",
@@ -635,6 +674,22 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
             "200": jsonResponse("Acknowledged.", AcknowledgeWarningResponseSchema),
             "401": jsonResponse("Not signed in.", AcknowledgeWarningResponseSchema),
             "404": jsonResponse("Not one of the account's warnings, or already acknowledged or revoked.", AcknowledgeWarningResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/sanctions/{id}/appeal": {
+        post: {
+          summary: "Appeal a sanction",
+          description: "Appeals one of the signed-in account's own sanctions (#662), at any time, even after a ban has ended. One open appeal per sanction; 7 days between a rejection and the next appeal of the same sanction. A site-banned account can use it.",
+          parameters: [param("path", "id", { description: "The sanction id." })],
+          requestBody: requestBody(AppealSanctionRequestSchema, maxBodies.sanction),
+          responses: {
+            "200": jsonResponse("Sent.", AppealSanctionResponseSchema),
+            "400": jsonResponse("An empty or too long message.", AppealSanctionResponseSchema),
+            "401": jsonResponse("Not signed in.", AppealSanctionResponseSchema),
+            "404": jsonResponse("Not one of the account's sanctions.", AppealSanctionResponseSchema),
+            "409": jsonResponse("Can't be appealed now; see `reason`.", AppealSanctionResponseSchema),
             ...rateLimited,
           },
         },

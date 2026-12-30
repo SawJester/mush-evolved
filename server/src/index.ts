@@ -56,6 +56,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     retire: async (roomId) => (await getServerByName(env.GameRoom, roomId)).retire(),
     recheckLobbies,
     staff: { accounts: store, staff: staffStoreFor(env), now: Date.now() },
+    sanctions: sanctionStoreFor(env),
   }));
   if (admin) return admin;
   const boardingRooms = async () =>

@@ -314,6 +314,34 @@
       "acknowledge": "Acknowledge",
       "failed": "That couldn't be saved. Try again."
     },
+    "appeal": {
+      "start": "Appeal",
+      "listLabel": "Your appeals of this sanction",
+      "status": {
+        "open": "Your appeal is waiting for an answer.",
+        "accepted": "Your appeal was accepted.",
+        "rejected": "Your appeal was rejected.",
+        "closed": "Your appeal was closed because the sanction was lifted."
+      },
+      "sent": "Sent {{time}}",
+      "answered": "Answered {{time}}",
+      "note": "Answer: {{note}}",
+      "cooldown": "You can appeal this sanction again from {{time}}.",
+      "message": "Why should this sanction be lifted?",
+      "hint": "Only staff can read your message. A moderator other than the one who issued the sanction answers it.",
+      "send": "Send the appeal",
+      "cancel": "Cancel",
+      "errors": {
+        "signed_out": "Sign in first.",
+        "invalid": "Write a message first.",
+        "not_found": "That sanction wasn't found.",
+        "already_revoked": "That sanction was already lifted.",
+        "already_open": "Your appeal of this sanction is already waiting for an answer.",
+        "appeal_cooldown": "You can't appeal this sanction again yet.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "network": "The server couldn't be reached. Try again."
+      }
+    },
     "renameBanned": "Your account is banned from the site, so you can't change your name."
   },
   "games": {
@@ -485,6 +513,7 @@
       "roster": "Staff",
       "ships": "Running ships",
       "players": "Players",
+      "appeals": "Appeals",
       "audit": "Audit log"
     },
     "loading": "Loading staff…",
@@ -585,6 +614,39 @@
       "already_voted": "You've already voted on this.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "network": "The server couldn't be reached. Try again."
+    },
+    "appeals": {
+      "showLabel": "Appeals to show",
+      "showOpen": "Open",
+      "showResolved": "Resolved",
+      "loading": "Loading appeals…",
+      "loadError": "The appeals couldn't be loaded. Try again later.",
+      "noneOpen": "No open appeals.",
+      "noneResolved": "No resolved appeals.",
+      "deletedAccount": "Deleted account",
+      "pagingLabel": "Appeal pages",
+      "previous": "Previous",
+      "next": "Next",
+      "accept": "Accept",
+      "reject": "Reject",
+      "acceptHint": "Accepting lifts the sanction and tells the player.",
+      "rejectHint": "Rejecting keeps the sanction and tells the player, who can appeal it again after 7 days.",
+      "reverseDisqualifications_one": "Also reverse the disqualification linked to this sanction",
+      "reverseDisqualifications_other": "Also reverse the {{count}} disqualifications linked to this sanction",
+      "note": "Answer shown to the player (optional)",
+      "accepted": "The appeal was accepted and the sanction was lifted.",
+      "rejected": "The appeal was rejected.",
+      "errors": {
+        "signed_out": "Sign in first.",
+        "forbidden": "You can't do that.",
+        "invalid": "Check the fields and try again.",
+        "not_found": "That appeal wasn't found.",
+        "not_open": "That appeal was already resolved.",
+        "not_independent": "You issued this sanction or it is yours, so another moderator must answer the appeal.",
+        "outranked": "You can only answer appeals from players of a lower rank than yours.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "network": "The server couldn't be reached. Try again."
+      }
     },
     "players": {
       "searchLabel": "Name or account ID",

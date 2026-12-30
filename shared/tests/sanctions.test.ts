@@ -7,6 +7,10 @@ import { createGame } from "../src/rules.ts";
 import {
   type AccountStanding,
   accountStanding,
+  APPEAL_COOLDOWN_MS,
+  appealBlock,
+  appealCooldownUntil,
+  type AppealFacts,
   computeStanding,
   type PlayerSanction,
   standingRefusal,
@@ -261,5 +265,54 @@ describe("accountStanding and standingRefusal (#659)", () => {
   it("a pending warning blocks boarding and resuming, not voting", () => {
     const s = { ...clean, pendingWarnings: [warning] };
     expect([standingRefusal(s, "board"), standingRefusal(s, "resume"), standingRefusal(s, "vote")]).toEqual(["warning_unacknowledged", "warning_unacknowledged", null]);
+  });
+});
+
+describe("appealCooldownUntil (#662)", () => {
+  const appeal = (status: AppealFacts["status"], resolvedAt: number | null, sanctionId = 1): AppealFacts => ({ sanctionId, status, resolvedAt });
+
+  it("holds the player back until exactly 7 days after the rejection", () => {
+    const appeals = [appeal("rejected", NOW)];
+    const until = NOW + APPEAL_COOLDOWN_MS;
+    expect(APPEAL_COOLDOWN_MS).toBe(7 * DAY);
+    expect(appealCooldownUntil(appeals, 1, until - 1)).toBe(until);
+    expect(appealCooldownUntil(appeals, 1, until)).toBeNull();
+  });
+
+  it("counts from the latest rejection, in any order", () => {
+    const appeals = [appeal("rejected", NOW), appeal("rejected", NOW - 30 * DAY)];
+    expect(appealCooldownUntil(appeals, 1, NOW + DAY)).toBe(NOW + APPEAL_COOLDOWN_MS);
+  });
+
+  it("ignores other sanctions and appeals that weren't rejected", () => {
+    const appeals = [appeal("rejected", NOW, 2), appeal("open", null), appeal("accepted", NOW), appeal("closed", NOW)];
+    expect(appealCooldownUntil(appeals, 1, NOW)).toBeNull();
+    expect(appealCooldownUntil([], 1, NOW)).toBeNull();
+  });
+});
+
+describe("appealBlock (#662)", () => {
+  const sanction = { issuedBy: "issuer", accountId: "player" };
+  const moderator = (accountId: string) => ({ accountId, roles: ["moderator"] as const });
+  const admin = (accountId: string) => ({ accountId, roles: ["admin"] as const });
+
+  it("lets another moderator resolve a player's appeal", () => {
+    expect(appealBlock(moderator("other"), sanction, [])).toBeNull();
+  });
+
+  it("refuses the issuer and the sanctioned account, whatever their rank", () => {
+    expect(appealBlock(admin("issuer"), sanction, [])).toBe("not_independent");
+    expect(appealBlock(admin("player"), sanction, ["moderator"])).toBe("not_independent");
+  });
+
+  it("needs a higher rank than the sanctioned account", () => {
+    expect(appealBlock(moderator("other"), sanction, ["moderator"])).toBe("outranked");
+    expect(appealBlock(admin("other"), sanction, ["admin"])).toBe("outranked");
+    expect(appealBlock(admin("other"), sanction, ["moderator"])).toBeNull();
+  });
+
+  it("lets the operator resolve any appeal", () => {
+    expect(appealBlock(null, sanction, ["admin"])).toBeNull();
+    expect(appealBlock(null, { issuedBy: null, accountId: "player" }, [])).toBeNull();
   });
 });

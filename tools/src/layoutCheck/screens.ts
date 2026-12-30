@@ -134,6 +134,21 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".replay-summary .games-card").waitFor();
     },
   },
+  // The player's sanctions with an appeal form open (#662), and the staff appeals queue with a resolve form open.
+  sanctions: {
+    at: { path: "/sanctions", ready: ".sanction-card" },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Appeal", exact: true }).and(page.locator(":enabled")).click();
+      await page.locator(".appeal-form").waitFor();
+    },
+  },
+  "staff-appeals": {
+    at: { path: "/staff/appeals", ready: ".staff-appeals .staff-card" },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Accept" }).and(page.locator(":enabled")).click();
+      await page.locator(".staff-resolve").waitFor();
+    },
+  },
   picker: {
     open: async (page) => {
       await page.getByRole("button", { name: /English/ }).click();

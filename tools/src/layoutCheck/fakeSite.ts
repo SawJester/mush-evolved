@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { ChunkEntry, FinishedGame, GameServerMessage, PlayerView, ReplayIndex } from "@mush2/shared";
+import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffSanction } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
 import { FAILED_REPLAY_ID, OLD_REPLAY_ID, REFUSED_SHIP_ID } from "./screens.ts";
@@ -80,6 +80,62 @@ const OLD_GAME: FinishedGame = {
   singlePlayer: false,
 };
 
+const LONG_TEXT = "Filler text long enough to wrap over a few lines on a phone, with averyveryverylongwordwithoutanyspacesinitatall in it.";
+const SANCTIONED_AT = Date.UTC(2026, 0, 14, 12);
+
+/** Two permanent bans: `acc_1`'s appeal of the first was rejected yesterday, and the second has none. */
+const sanction = (id: number): StaffSanction => ({
+  id,
+  kind: "game_ban",
+  ruleCode: "people",
+  reason: LONG_TEXT,
+  issuedAt: SANCTIONED_AT,
+  expiresAt: null,
+  acknowledgedAt: null,
+  revokedAt: null,
+  resetName: null,
+  kicked: true,
+  accountId: "acc_2",
+  staffNote: LONG_TEXT,
+  roomId: "ship-0123456789abcdef0123456789",
+  kickedRoomId: null,
+  issuedBy: "acc_3",
+  revokedBy: null,
+  revokeReason: null,
+  revokedViaAppealId: null,
+  forgiven: false,
+});
+const REJECTED: PlayerAppeal = {
+  id: 1,
+  sanctionId: 1,
+  message: LONG_TEXT,
+  status: "rejected",
+  createdAt: SANCTIONED_AT,
+  resolvedAt: SANCTIONED_AT,
+  resolutionNote: LONG_TEXT,
+};
+const MY_SANCTIONS: MySanctionsResponse = { ok: true, sanctions: [sanction(1), sanction(2)], appeals: [REJECTED] };
+const queued = (id: number, blocked: StaffAppealEntry["blocked"]): StaffAppealEntry => ({
+  id,
+  sanctionId: id,
+  accountId: "acc_2",
+  message: LONG_TEXT,
+  status: "open",
+  createdAt: SANCTIONED_AT,
+  resolvedBy: null,
+  resolvedAt: null,
+  resolutionNote: null,
+  sanction: sanction(id),
+  activeDisqualifications: 2,
+  blocked,
+});
+const STAFF_APPEALS: StaffAppealsResponse = {
+  ok: true,
+  appeals: [queued(1, "not_independent"), queued(2, null)],
+  names: { acc_2: "Filler player with a name", acc_3: "Filler moderator" },
+  next: 2,
+};
+
 /** A finished game's replay as its routes answer. */
 export interface FakeReplay {
   index: ReplayIndex;
@@ -97,7 +153,7 @@ export interface FakeSite {
   replay?: FakeReplay;
 }
 
-/** Answers `/api/me`, `/api/games`, the matchmaker and the game room. Other messages the client sends get no answer. */
+/** Answers `/api/me` (staff only on the staff pages), `/api/games`, the appeals, the matchmaker and the game room. Other messages the client sends get no answer. */
 export async function fakeSite(context: BrowserContext, { view, now = Date.now(), nextCycleAt = null, aboard = false, replay }: FakeSite): Promise<void> {
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   const lineup = { waiting: 1, seats: 16, taken: [], unclaimed: [] };
@@ -114,7 +170,7 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
           providers: ["google"],
           renameAllowedAt: null,
           aboard,
-          staffRoles: [],
+          staffRoles: new URL(route.request().frame().url()).pathname.startsWith("/staff") ? ["moderator"] : [],
           unreadNotifications: 0,
           doubleMushOdds: false,
           standing: { siteBan: null, gameBan: null, pendingWarnings: [] },
@@ -123,6 +179,8 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
       }),
     ),
   );
+  await context.route("**/api/sanctions/mine", (route) => route.fulfill(json(MY_SANCTIONS)));
+  await context.route("**/api/staff/appeals*", (route) => route.fulfill(json(STAFF_APPEALS)));
   await context.route("**/api/games*", (route) => route.fulfill(json({ games: [], next: null })));
   await context.route(`**/api/games/${FAILED_REPLAY_ID}/replay`, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
   await context.route(`**/api/games/${OLD_REPLAY_ID}`, (route) => route.fulfill(json(OLD_GAME)));

@@ -241,6 +241,42 @@ describe("appeals", () => {
     expect(outcomes.results.map((r) => r.outcome).sort()).toEqual([`appeal_${won}`, "refused:not_open"].sort());
   });
 
+  it("reverses the sanction's disqualifications when accepted, unless told not to", async () => {
+    const s = await issue("warning");
+    const disqualified = await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r1", seat: "p1", accountId: player, sanctionId: s.id });
+    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r2", seat: "p1", accountId: player });
+    const appeal = await store.createAppeal(player, s.id, "please", T0);
+    if (!appeal.ok || !disqualified.ok) throw new Error("setup");
+    const { appeals } = await store.listAppeals(asMod(otherMod, T0, "resolve_appeal"), "open", null);
+    expect(appeals[0]).toMatchObject({ id: appeal.appealId, activeDisqualifications: 1, sanction: { id: s.id } });
+    expect(await store.resolveAppeal(asMod(otherMod, T0 + 1, "resolve_appeal"), appeal.appealId, true, null)).toBe("accepted");
+    expect(await store.activeDisqualifications("r1")).toEqual([]);
+    // One that isn't linked to the sanction stays.
+    expect(await store.activeDisqualifications("r2")).toHaveLength(1);
+    const audit = await db.prepare("SELECT detail FROM staff_audit WHERE outcome = 'appeal_accepted'").first<{ detail: string }>();
+    expect(audit!.detail).toBe(`appeal ${appeal.appealId} of ${s.id}; reversed disqualifications ${disqualified.id}`);
+
+    const kept = await issue("warning");
+    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r3", seat: "p1", accountId: player, sanctionId: kept.id });
+    const second = await store.createAppeal(player, kept.id, "please", T0);
+    if (!second.ok) throw new Error(second.reason);
+    expect(await store.resolveAppeal(asMod(otherMod, T0 + 1, "resolve_appeal"), second.appealId, true, null, false)).toBe("accepted");
+    expect(await store.activeDisqualifications("r3")).toHaveLength(1);
+  });
+
+  it("shows the player the note on an answered appeal, but not the staff reason on a closed one", async () => {
+    const answered = await issue("warning");
+    const first = await store.createAppeal(player, answered.id, "one", T0);
+    if (!first.ok) throw new Error(first.reason);
+    await store.resolveAppeal(asMod(otherMod, T0 + 1, "resolve_appeal"), first.appealId, false, "for the player");
+    const lifted = await issue("warning");
+    await store.createAppeal(player, lifted.id, "two", T0 + 2);
+    await store.revokeSanction(asMod(otherMod, T0 + 3), lifted.id, "staff only");
+    const appeals = await store.appealsForPlayer(player);
+    expect(appeals.map((a) => [a.status, a.resolutionNote])).toEqual([["closed", null], ["rejected", "for the player"]]);
+    expect(JSON.stringify(appeals)).not.toContain(otherMod);
+  });
+
   it("closes an open appeal when the sanction is revoked directly", async () => {
     const s = await issue("game_ban", { durationMs: DAY });
     const appeal = await store.createAppeal(player, s.id, "please", T0);

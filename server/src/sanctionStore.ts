@@ -5,7 +5,8 @@
 // Every staff command takes an `AuditTicket` (staff.ts) and writes its staff_audit row in the same `batch()` as its own
 // writes and the player's notice (#22), so a sanction, its notice and its audit row land together or not at all.
 //
-// Moderator anonymity: `forPlayer` and the notices never carry issued_by, revoked_by, resolved_by or the staff note.
+// Moderator anonymity: `forPlayer`, `appealsForPlayer` and the notices never carry issued_by, revoked_by, resolved_by or
+// the staff note.
 //
 // The rank check (staff act only on accounts of a lower rank) is the staff routes' (staffSanctionRoutes.ts, #660), which
 // know both accounts' roles. Acting on a live room (kick, rename) is a GameRoom RPC after the batch
@@ -15,6 +16,7 @@ import {
   type AccountStanding,
   accountStanding,
   APPEAL_COOLDOWN_MS,
+  APPEALS_PAGE,
   BAN_KINDS,
   checkDisplayName,
   computeStanding,
@@ -32,6 +34,7 @@ import {
   type SanctionKind,
   type Standing,
   type StaffAppeal,
+  type StaffAppealEntry,
   type StaffDisqualification,
   type StaffSanction,
   suggestNextSanction,
@@ -70,6 +73,9 @@ export type AppealResult = { ok: true; appealId: number } | { ok: false; reason:
 export type ResolveResult = "accepted" | "rejected" | "not_found" | "not_open" | "not_independent";
 
 export type DisqualifyResult = { ok: true; id: number } | { ok: false; reason: "already_disqualified" | "invalid_disqualification" };
+
+/** An appeal in the staff queue, before the routes add who may resolve it. */
+export type QueuedAppeal = Omit<StaffAppealEntry, "blocked">;
 
 interface SanctionRow {
   id: number;
@@ -165,6 +171,17 @@ const staffAppeal = (r: AppealRow): StaffAppeal => ({
   resolvedBy: r.resolved_by,
   resolvedAt: r.resolved_at,
   resolutionNote: r.resolution_note,
+});
+
+/** The player's own projection. A `closed` appeal's note is the staff-only reason its sanction was lifted for. */
+const playerAppeal = (r: AppealRow): PlayerAppeal => ({
+  id: r.id,
+  sanctionId: r.sanction_id,
+  message: r.message,
+  status: r.status,
+  createdAt: r.created_at,
+  resolvedAt: r.resolved_at,
+  resolutionNote: r.status === "closed" ? null : r.resolution_note,
 });
 
 const staffDisqualification = (r: DisqualificationRow): StaffDisqualification => ({
@@ -406,10 +423,10 @@ export class SanctionStore {
       .bind(sessionKey, now);
   }
 
-  /** The account's own appeals, newest first, as the player sees them: never who resolved them or their note. */
+  /** The account's own appeals, newest first, as the player sees them: never who resolved them. */
   async appealsForPlayer(accountId: string): Promise<PlayerAppeal[]> {
     const { results } = await this.db.prepare("SELECT * FROM sanction_appeals WHERE account_id = ? ORDER BY created_at DESC, id DESC").bind(accountId).all<AppealRow>();
-    return results.map((r) => ({ id: r.id, sanctionId: r.sanction_id, message: r.message, status: r.status, createdAt: r.created_at, resolvedAt: r.resolved_at }));
+    return results.map(playerAppeal);
   }
 
   /** Everything staff see about an account's record (audited as a read). */
@@ -435,34 +452,78 @@ export class SanctionStore {
    * an appeal of it is open, and not within APPEAL_COOLDOWN_MS of a rejected one.
    */
   async createAppeal(accountId: string, sanctionId: number, message: string, now: number): Promise<AppealResult> {
-    const row = await this.sanctionRow(sanctionId);
-    if (!row || row.account_id !== accountId) return { ok: false, reason: "not_found" };
-    if (row.revoked_at !== null) return { ok: false, reason: "already_revoked" };
-    const rejected = await this.db
-      .prepare("SELECT MAX(resolved_at) AS at FROM sanction_appeals WHERE sanction_id = ? AND status = 'rejected'")
-      .bind(sanctionId)
-      .first<{ at: number | null }>();
-    if (rejected?.at != null && now < rejected.at + APPEAL_COOLDOWN_MS) return { ok: false, reason: "appeal_cooldown" };
+    // One statement checks and writes, so an appeal can't slip in after a revoke or a rejection that lands meanwhile.
+    const insert = this.db
+      .prepare(
+        `INSERT INTO sanction_appeals (sanction_id, account_id, message, created_at)
+         SELECT id, account_id, ?, ? FROM sanctions
+         WHERE id = ? AND account_id = ? AND revoked_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM sanction_appeals WHERE sanction_id = ? AND status = 'rejected' AND resolved_at > ?)`,
+      )
+      .bind(message, now, sanctionId, accountId, sanctionId, now - APPEAL_COOLDOWN_MS);
     try {
-      await this.db
-        .prepare("INSERT INTO sanction_appeals (sanction_id, account_id, message, created_at) VALUES (?, ?, ?, ?)")
-        .bind(sanctionId, accountId, message, now)
-        .run();
+      const { meta } = await insert.run();
+      if (meta.changes === 1) return { ok: true, appealId: meta.last_row_id };
     } catch (e) {
       if (uniqueViolation(e)) return { ok: false, reason: "already_open" };
       throw e;
     }
-    const created = await this.db.prepare("SELECT id FROM sanction_appeals WHERE sanction_id = ? AND status = 'open'").bind(sanctionId).first<{ id: number }>();
-    return { ok: true, appealId: created!.id };
+    const row = await this.sanctionRow(sanctionId);
+    if (!row || row.account_id !== accountId) return { ok: false, reason: "not_found" };
+    if (row.revoked_at !== null) return { ok: false, reason: "already_revoked" };
+    return { ok: false, reason: "appeal_cooldown" };
+  }
+
+  /** One appeal as staff see it, for the staff routes' checks. Reading it writes no audit row. */
+  async staffAppeal(id: number): Promise<StaffAppeal | null> {
+    const row = await this.db.prepare("SELECT * FROM sanction_appeals WHERE id = ?").bind(id).first<AppealRow>();
+    return row && staffAppeal(row);
+  }
+
+  /**
+   * One page of the staff queue (audited as a read): open appeals oldest first, or resolved ones newest first, each with
+   * its sanction. `cursor` is the last page's `next`, the id of its last appeal.
+   */
+  async listAppeals(ticket: AuditTicket, show: "open" | "resolved", cursor: number | null): Promise<{ appeals: QueuedAppeal[]; next: number | null }> {
+    const open = show === "open";
+    const where = open ? "status = 'open' AND id > ?" : "status <> 'open' AND id < ?";
+    const start = cursor ?? (open ? 0 : Number.MAX_SAFE_INTEGER);
+    const { results } = await this.db
+      .prepare(`SELECT * FROM sanction_appeals WHERE ${where} ORDER BY id ${open ? "ASC" : "DESC"} LIMIT ?`)
+      .bind(start, APPEALS_PAGE + 1)
+      .all<AppealRow>();
+    await this.audit(ticket, { outcome: "listed", detail: `appeals: ${show}` }).run();
+    const page = results.slice(0, APPEALS_PAGE);
+    const next = results.length > page.length ? page.at(-1)!.id : null;
+    if (page.length === 0) return { appeals: [], next };
+
+    const ids = [...new Set(page.map((a) => a.sanction_id))];
+    const marks = ids.map(() => "?").join(", ");
+    const sanctions = await this.db.prepare(`SELECT * FROM sanctions WHERE id IN (${marks})`).bind(...ids).all<SanctionRow>();
+    const linked = await this.db
+      .prepare(`SELECT sanction_id, COUNT(*) AS n FROM disqualifications WHERE sanction_id IN (${marks}) AND reversed_at IS NULL GROUP BY sanction_id`)
+      .bind(...ids)
+      .all<{ sanction_id: number; n: number }>();
+    const sanctionById = new Map(sanctions.results.map((r) => [r.id, r]));
+    const linkedBySanction = new Map(linked.results.map((r) => [r.sanction_id, r.n]));
+    const appeals = page.map((a) => ({
+      ...staffAppeal(a),
+      // Always found: sanction_id is a foreign key and sanctions are never deleted.
+      sanction: staffSanction(sanctionById.get(a.sanction_id)!, ticket.at, this.forgivenessMs),
+      activeDisqualifications: linkedBySanction.get(a.sanction_id) ?? 0,
+    }));
+    return { appeals, next };
   }
 
   /**
    * Resolves an open appeal. Staff can't resolve an appeal of a sanction they issued, or of one against themselves;
-   * the operator (actorId null) is the break-glass fallback (owner, 2026-12-08). Accepting revokes the sanction.
+   * the operator (actorId null) is the break-glass fallback (owner, 2026-12-08). Accepting revokes the sanction and,
+   * unless `reverseDisqualifications` is false, reverses the active disqualifications linked to it. The rank check is
+   * the staff routes'.
    * Every outcome is audited. If another resolution (or a revoke, which closes the appeal) lands first, this one
    * changes nothing, sends no notice, is audited as refused and returns `not_open`.
    */
-  async resolveAppeal(ticket: AuditTicket, appealId: number, accept: boolean, note: string | null): Promise<ResolveResult> {
+  async resolveAppeal(ticket: AuditTicket, appealId: number, accept: boolean, note: string | null, reverseDisqualifications = true): Promise<ResolveResult> {
     const appeal = await this.db.prepare("SELECT * FROM sanction_appeals WHERE id = ?").bind(appealId).first<AppealRow>();
     const sanction = appeal && (await this.sanctionRow(appeal.sanction_id));
     let refusal: ResolveResult | null = null;
@@ -475,6 +536,8 @@ export class SanctionStore {
     }
     const status = accept ? "accepted" : "rejected";
     const { at, actorId } = ticket;
+    const linked = accept && reverseDisqualifications ? await this.linkedDisqualificationIds(sanction.id) : [];
+    const reversed = linked.length > 0 ? `; reversed disqualifications ${linked.join(", ")}` : "";
     // True only if the first statement below is the one that resolved the appeal. (The same staff member resolving it
     // the same way twice in one millisecond would pass both; nothing worse than a second notice.)
     const won: SqlGuard = {
@@ -489,7 +552,7 @@ export class SanctionStore {
         outcome: `appeal_${status}`,
         outcomeIf: { ...won, otherwise: "refused:not_open" },
         targetAccount: sanction.account_id,
-        detail: `appeal ${appealId} of ${sanction.id}`,
+        detail: `appeal ${appealId} of ${sanction.id}${reversed}`,
       }),
     ];
     const lifts = accept && sanction.revoked_at === null;
@@ -500,6 +563,13 @@ export class SanctionStore {
           .bind(at, actorId, note, appealId, sanction.id, ...won.values),
       );
     }
+    for (const id of linked) {
+      statements.push(
+        this.db
+          .prepare(`UPDATE disqualifications SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ? AND reversed_at IS NULL AND ${won.sql}`)
+          .bind(at, actorId, `appeal ${appealId}`, id, ...won.values),
+      );
+    }
     if (sanction.account_id !== null && (lifts || !accept)) {
       const notice: NewNotification = lifts
         ? { kind: "sanction_revoked", params: { sanctionId: sanction.id, sanctionKind: sanction.kind, viaAppeal: true } }
@@ -508,6 +578,12 @@ export class SanctionStore {
     }
     const [resolved] = await this.db.batch(statements);
     return resolved!.meta.changes === 1 ? status : "not_open";
+  }
+
+  /** The active disqualifications issued with a sanction. */
+  private async linkedDisqualificationIds(sanctionId: number): Promise<number[]> {
+    const { results } = await this.db.prepare("SELECT id FROM disqualifications WHERE sanction_id = ? AND reversed_at IS NULL ORDER BY id").bind(sanctionId).all<{ id: number }>();
+    return results.map((r) => r.id);
   }
 
   /** Disqualifies a whole game (`seat` omitted) or one player in it. One active disqualification per game and per seat. */

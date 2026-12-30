@@ -6,6 +6,10 @@
 //   GET  /admin/staff/audit                         `npm run staff audit`: staff audit log (#77; writes no audit row)
 //   POST /admin/staff/grant  { name, role, reason? }  grants a role; the only way an admin is made
 //   POST /admin/staff/revoke { name, role, reason }   revokes one at once, with no vote (never the last admin)
+//   GET  /admin/staff/appeals?show=&cursor=         `npm run staff appeals`: one page of appeals (#662)
+//   POST /admin/staff/appeals/<id>/resolve { decision, note?, reverseDisqualifications? }
+//                                                   `npm run staff resolve-appeal`: the break-glass fallback for an appeal no
+//                                                   other moderator can resolve (owner, 2026-12-08)
 //
 //   POST /admin/test-errors  { count?, throw?, level? }  logs `count` (1-20, default 1) `test_error` lines (or
 //                                                   `test_warning` lines at warn level with `level: "warn"`), then throws
@@ -14,12 +18,15 @@
 // The staff routes run the same commands as the staff page (staff.ts), as the operator: audited with a null actor.
 //
 // A deployment without the `ADMIN_TOKEN` secret has no /admin/ routes at all (404), so setting it is what turns them
-// on. `/admin/retire-ships` answers room IDs and counts only; `/admin/staff*` answers staff grants and outcomes.
+// on. `/admin/retire-ships` answers room IDs and counts only; `/admin/staff*` answers staff grants, outcomes and appeals.
 
 import { isStaffRole } from "@mush2/shared";
+import { parseStaffResolveAppeal } from "./apiSchemas.ts";
 import { readJsonBody } from "./http.ts";
+import type { SanctionStore } from "./sanctionStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import { asOperator, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
+import { type AppealDeps, listAppeals, resolveAppeal } from "./staffAppealRoutes.ts";
 import { failure, logError, logWarn } from "./log.ts";
 
 /**
@@ -44,6 +51,7 @@ export interface AdminDeps {
   /** Lets each lobby forget a retired open ship at once. */
   recheckLobbies: () => Promise<void>;
   staff: StaffDeps;
+  sanctions: SanctionStore;
 }
 
 /** Retires every running ship: those with a running-ships row and each lobby's open ship. */
@@ -82,18 +90,43 @@ export async function handleAdmin(request: Request, env: AdminEnv, deps: () => A
   if (!given || !(await sameToken(given, expected))) return new Response("Unauthorized", { status: 401 });
   const reply = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  const route = ADMIN_ROUTES[pathname];
+  const appealId = pathname.match(RESOLVE_APPEAL)?.[1];
+  const route = appealId === undefined ? ADMIN_ROUTES[pathname] : "POST";
   if (!route) return new Response("Not found", { status: 404 });
   if (request.method !== route) return new Response("Method not allowed", { status: 405, headers: { Allow: route } });
   if (pathname === "/admin/retire-ships") return reply(await retireShips(deps()));
   if (pathname === "/admin/test-errors") return testErrors(request, reply);
-  return staffRoute(pathname, request, deps().staff, reply);
+  const { staff, sanctions } = deps();
+  if (appealId !== undefined) return resolveAppealRoute(appealId, request, { ...staff, sanctions }, reply);
+  if (pathname === "/admin/staff/appeals") return appealsRoute(request, { ...staff, sanctions }, reply);
+  return staffRoute(pathname, request, staff, reply);
+}
+
+const RESOLVE_APPEAL = /^\/admin\/staff\/appeals\/([^/]+)\/resolve$/;
+/** A resolution's note, up to 1000 characters of any script. */
+const MAX_RESOLVE_BODY = 8192;
+
+async function appealsRoute(request: Request, deps: AppealDeps, reply: (body: unknown, status?: number) => Response): Promise<Response> {
+  const params = new URL(request.url).searchParams;
+  const page = await listAppeals(deps, asOperator(deps, "appeals"), params.get("show") ?? undefined, params.get("cursor") ?? undefined);
+  // i18n-ignore: API error code
+  return page ? reply(page) : reply({ error: "invalid" }, 400);
+}
+
+/** The operator resolves an appeal: any appeal, audited with a null actor. */
+async function resolveAppealRoute(id: string, request: Request, deps: AppealDeps, reply: (body: unknown, status?: number) => Response): Promise<Response> {
+  const body = parseStaffResolveAppeal(await readJsonBody(request, MAX_RESOLVE_BODY));
+  // i18n-ignore: API error code
+  if (!body) return reply({ error: "invalid" }, 400);
+  const outcome = await resolveAppeal(deps, asOperator(deps, "resolve_appeal"), id, body);
+  return reply({ outcome }, outcome === "accepted" || outcome === "rejected" ? 200 : 400);
 }
 
 const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
   "/admin/retire-ships": "POST",
   "/admin/staff": "GET",
   "/admin/staff/audit": "GET",
+  "/admin/staff/appeals": "GET",
   "/admin/staff/grant": "POST",
   "/admin/staff/revoke": "POST",
   "/admin/test-errors": "POST",

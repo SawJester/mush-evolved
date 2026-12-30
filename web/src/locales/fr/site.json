@@ -319,6 +319,34 @@
       "acknowledge": "J'en ai pris connaissance",
       "failed": "Impossible d'enregistrer. Réessayez."
     },
+    "appeal": {
+      "start": "Faire appel",
+      "listLabel": "Vos appels de cette sanction",
+      "status": {
+        "open": "Votre appel est en attente de réponse.",
+        "accepted": "Votre appel a été accepté.",
+        "rejected": "Votre appel a été rejeté.",
+        "closed": "Votre appel a été clos, car la sanction a été levée."
+      },
+      "sent": "Envoyé le {{time}}",
+      "answered": "Réponse le {{time}}",
+      "note": "Réponse : {{note}}",
+      "cooldown": "Vous pourrez de nouveau faire appel de cette sanction à partir du {{time}}.",
+      "message": "Pourquoi cette sanction devrait-elle être levée ?",
+      "hint": "Seule l'équipe peut lire votre message. La réponse vient d'un autre modérateur que celui qui a prononcé la sanction.",
+      "send": "Envoyer l'appel",
+      "cancel": "Annuler",
+      "errors": {
+        "signed_out": "Connectez-vous d'abord.",
+        "invalid": "Écrivez d'abord un message.",
+        "not_found": "Cette sanction est introuvable.",
+        "already_revoked": "Cette sanction a déjà été levée.",
+        "already_open": "Votre appel de cette sanction est déjà en attente de réponse.",
+        "appeal_cooldown": "Vous ne pouvez pas encore faire de nouveau appel de cette sanction.",
+        "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+        "network": "Le serveur est injoignable. Réessayez."
+      }
+    },
     "renameBanned": "Votre compte est banni du site : vous ne pouvez pas changer de nom."
   },
   "games": {
@@ -492,6 +520,7 @@
       "roster": "Équipe",
       "ships": "Vaisseaux en cours",
       "players": "Joueurs",
+      "appeals": "Appels",
       "audit": "Journal d'audit"
     },
     "loading": "Chargement de l'équipe…",
@@ -593,6 +622,40 @@
       "already_voted": "Vous avez déjà voté.",
       "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
       "network": "Le serveur est injoignable. Réessayez."
+    },
+    "appeals": {
+      "showLabel": "Appels à afficher",
+      "showOpen": "Ouverts",
+      "showResolved": "Traités",
+      "loading": "Chargement des appels…",
+      "loadError": "Les appels n'ont pas pu être chargés. Réessayez plus tard.",
+      "noneOpen": "Aucun appel ouvert.",
+      "noneResolved": "Aucun appel traité.",
+      "deletedAccount": "Compte supprimé",
+      "pagingLabel": "Pages d'appels",
+      "previous": "Précédents",
+      "next": "Suivants",
+      "accept": "Accepter",
+      "reject": "Rejeter",
+      "acceptHint": "Accepter lève la sanction et prévient le joueur.",
+      "rejectHint": "Rejeter maintient la sanction et prévient le joueur, qui pourra de nouveau faire appel après 7 jours.",
+      "reverseDisqualifications_one": "Annuler aussi la disqualification liée à cette sanction",
+      "reverseDisqualifications_many": "Annuler aussi les {{count}} disqualifications liées à cette sanction",
+      "reverseDisqualifications_other": "Annuler aussi les {{count}} disqualifications liées à cette sanction",
+      "note": "Réponse montrée au joueur (facultatif)",
+      "accepted": "L'appel a été accepté et la sanction a été levée.",
+      "rejected": "L'appel a été rejeté.",
+      "errors": {
+        "signed_out": "Connectez-vous d'abord.",
+        "forbidden": "Vous ne pouvez pas faire cela.",
+        "invalid": "Vérifiez les champs et réessayez.",
+        "not_found": "Cet appel est introuvable.",
+        "not_open": "Cet appel a déjà été traité.",
+        "not_independent": "Vous avez prononcé cette sanction ou elle vous vise : un autre modérateur doit répondre à l'appel.",
+        "outranked": "Vous ne pouvez répondre qu'aux appels de joueurs d'un rang inférieur au vôtre.",
+        "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+        "network": "Le serveur est injoignable. Réessayez."
+      }
     },
     "players": {
       "searchLabel": "Nom ou identifiant de compte",

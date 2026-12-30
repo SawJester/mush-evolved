@@ -1,14 +1,16 @@
 // The player's own sanctions (#661), at /sanctions: each with its kind, the rule and reason it cites, its date, and
 // whether it is in force, ended, lifted or acknowledged (`GET /api/sanctions/mine`). The server's player projection has
-// no field for who issued or lifted a sanction or for the staff note, so none can show here. Appeals are #662.
+// no field for who issued or lifted a sanction or for the staff note, so none can show here. Each card holds
+// the sanction's appeals and the form to send one (Appeals.tsx, #662).
 
-import { BAN_KINDS, type MySanctionsResponse, type PlayerSanction, WARNING_KINDS } from "@mush2/shared";
+import { type MySanctionsResponse, type PlayerAppeal, type PlayerSanction, WARNING_KINDS } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, throwIfRateLimited, useMe } from "../account/api.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { acknowledgeWarning } from "./WarningGate.tsx";
-import { formatTime, ruleName } from "./text.ts";
+import { Appeals } from "./Appeals.tsx";
+import { formatTime, ruleName, sanctionStatus } from "./text.ts";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./sanctions.css";
 
@@ -21,7 +23,6 @@ async function fetchMine(signal: AbortSignal): Promise<MySanctionsResponse> {
 }
 
 const isWarning = (s: PlayerSanction) => WARNING_KINDS.includes(s.kind);
-const isBan = (s: PlayerSanction) => BAN_KINDS.includes(s.kind);
 
 export default function SanctionsPage() {
   const { t } = useTranslation();
@@ -43,6 +44,8 @@ export default function SanctionsPage() {
                 <SanctionCard
                   key={s.id}
                   sanction={s}
+                  appeals={mine.appeals}
+                  onAppealed={reload}
                   // After acknowledging here, the list and the account's standing (the lobby's gate) both change.
                   onAcknowledged={async () => {
                     reload();
@@ -58,25 +61,22 @@ export default function SanctionsPage() {
   );
 }
 
-function SanctionCard({ sanction: s, onAcknowledged }: { sanction: PlayerSanction; onAcknowledged: () => Promise<void> }) {
+function SanctionCard({
+  sanction: s,
+  appeals,
+  onAcknowledged,
+  onAppealed,
+}: {
+  sanction: PlayerSanction;
+  appeals: readonly PlayerAppeal[];
+  onAcknowledged: () => Promise<void>;
+  onAppealed: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const time = (ms: number) => formatTime(i18n.resolvedLanguage, ms);
-  const status =
-    s.revokedAt !== null
-      ? t(($) => $.sanctions.status.revoked, { time: time(s.revokedAt) })
-      : isWarning(s)
-        ? s.acknowledgedAt !== null
-          ? t(($) => $.sanctions.status.acknowledged, { time: time(s.acknowledgedAt) })
-          : t(($) => $.sanctions.status.unacknowledged)
-        : isBan(s)
-          ? s.expiresAt === null
-            ? t(($) => $.sanctions.status.permanent)
-            : s.expiresAt > Date.now()
-              ? t(($) => $.sanctions.status.active, { time: time(s.expiresAt) })
-              : t(($) => $.sanctions.status.ended, { time: time(s.expiresAt) })
-          : null;
+  const status = sanctionStatus(t, i18n.resolvedLanguage, s);
   const pending = isWarning(s) && s.revokedAt === null && s.acknowledgedAt === null;
   return (
     <li className="sanction-card">
@@ -104,6 +104,7 @@ function SanctionCard({ sanction: s, onAcknowledged }: { sanction: PlayerSanctio
         </button>
       )}
       {failed && <p role="alert">{t(($) => $.sanctions.gate.failed)}</p>}
+      <Appeals sanction={s} appeals={appeals} onChanged={onAppealed} />
     </li>
   );
 }

@@ -6,17 +6,22 @@
 //   grant  <name> <admin|moderator> [--reason <text>]
 //   revoke <name> <admin|moderator> --reason <text>     at once, with no vote; never the last admin
 //   audit  [--actor <name|operator>] [--target <name|id>] [--room <id>] [--action <action>] [--include-listed] [--limit <n>] [--before <cursor>]
+//   appeals [--resolved] [--cursor <next>]              open appeals, oldest first (or resolved ones, newest first) (#662)
+//   resolve-appeal <id> <accept|reject> [--note <text>] [--keep-disqualifications]
+//                                            for an appeal no other moderator can resolve; the player sees the note
 //
 // <name> is the account's display name (any case). The token is the one `npm run retire-ships -- --init` set up.
 
 import { parseArgs } from "node:util";
-import type { StaffAuditEntry } from "@mush2/shared";
+import type { StaffAppealEntry, StaffAuditEntry } from "@mush2/shared";
 import { adminFetch, ENVS, isTarget, NOT_FOUND_HINT, type Target } from "./adminClient.ts";
 
 const USAGE = `Usage: npm run staff -- --env <${ENVS.join("|")}> list
        npm run staff -- --env <env> grant <name> <admin|moderator> [--reason <text>]
        npm run staff -- --env <env> revoke <name> <admin|moderator> --reason <text>
-       npm run staff -- --env <env> audit [--actor <name|operator>] [--target <name|id>] [--room <id>] [--action <action>] [--include-listed] [--limit <n>] [--before <cursor>]`;
+       npm run staff -- --env <env> audit [--actor <name|operator>] [--target <name|id>] [--room <id>] [--action <action>] [--include-listed] [--limit <n>] [--before <cursor>]
+       npm run staff -- --env <env> appeals [--resolved] [--cursor <next>]
+       npm run staff -- --env <env> resolve-appeal <id> <accept|reject> [--note <text>] [--keep-disqualifications]`;
 
 const { values, positionals } = parseArgs({
   options: {
@@ -29,6 +34,10 @@ const { values, positionals } = parseArgs({
     "include-listed": { type: "boolean" },
     limit: { type: "string" },
     before: { type: "string" },
+    resolved: { type: "boolean" },
+    cursor: { type: "string" },
+    note: { type: "string" },
+    "keep-disqualifications": { type: "boolean" },
   },
   allowPositionals: true,
 });
@@ -95,6 +104,30 @@ if (command === "list") {
     console.log(parts.join("  "));
   }
   if (next) console.log(`next: --before ${next}`);
+} else if (command === "appeals") {
+  const params = new URLSearchParams({ show: values.resolved ? "resolved" : "open" });
+  if (values.cursor) params.set("cursor", values.cursor);
+  const { appeals, names, next } = (await call(`/admin/staff/appeals?${params}`, "GET")) as {
+    appeals: StaffAppealEntry[];
+    names: Record<string, string>;
+    next: number | null;
+  };
+  const nameOf = (id: string | null, missing: string) => (id === null ? missing : (names[id] ?? id));
+  if (appeals.length === 0) console.log(`${env}: no appeals`);
+  for (const a of appeals) {
+    const sent = new Date(a.createdAt).toISOString().slice(0, 10);
+    const { kind, ruleCode, issuedBy } = a.sanction;
+    console.log(`#${a.id}  ${a.status}  ${sent}  ${nameOf(a.accountId, "deleted account")}: ${kind} (${ruleCode}) by ${nameOf(issuedBy, "operator")}`);
+    console.log(`  ${a.message.replaceAll("\n", "\n  ")}`);
+  }
+  if (next !== null) console.log(`next: --cursor ${next}`);
+} else if (command === "resolve-appeal" && name && (role === "accept" || role === "reject")) {
+  const { outcome } = (await call(`/admin/staff/appeals/${encodeURIComponent(name)}/resolve`, "POST", {
+    decision: role,
+    note: values.note,
+    reverseDisqualifications: !values["keep-disqualifications"],
+  })) as { outcome: string };
+  console.log(`${env}: ${outcome}`);
 } else if ((command === "grant" || command === "revoke") && name && role) {
   if (command === "revoke" && !values.reason) {
     console.error("revoke needs --reason");
