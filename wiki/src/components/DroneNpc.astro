@@ -14,7 +14,7 @@ const pct = (chance: number) => percent(lang, chance);
 const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
 const facts = wikiDroneFacts(DEFAULT_CONFIG);
 const upgradeName = (id: DroneUpgrade) => gameText(lang, `drones.upgrades.${id}`) ?? id;
-const names = { firefighter: upgradeName("firefighter"), sensor: upgradeName("sensor") };
+const names = { firefighter: upgradeName("firefighter"), sensor: upgradeName("sensor"), pilot: upgradeName("pilot") };
 const robotics = link(wikiUrl(lang, "skills", "robotics"), skillName(lang, "robotics"));
 const upgradeText: Record<DroneUpgrade, string> = {
   firefighter: t("wiki.npc.drone.firefighter"),
@@ -22,6 +22,12 @@ const upgradeText: Record<DroneUpgrade, string> = {
   sensor: t("wiki.npc.drone.sensor", names),
   pilot: t("wiki.npc.drone.pilot", { charges: facts.pilot.takeoffCharges, armor: facts.pilot.landingArmor, percent: pct(facts.pilot.shotChance) }),
 };
+const safetyLanding = t("wiki.npc.drone.pilotSafety", {
+  armor: facts.pilot.landingArmor,
+  swarm: facts.pilot.swarm,
+  crowd: facts.pilot.crowd.hunters,
+  cycles: facts.pilot.crowd.cycles,
+});
 const actions = [
   { name: actionName(lang, "extinguish"), needs: names.firefighter, chance: pct(facts.extinguishChance), effect: t("wiki.npc.drone.fireEffect") },
   { name: actionName(lang, "repair"), chance: t("wiki.npc.drone.repairChance", { percent: pct(facts.doorChance) }), effect: t("wiki.npc.drone.repairEffect") },
@@ -42,6 +48,7 @@ const actions = [
 <ol>
   <li>{t("wiki.npc.drone.stepFire", names)}</li>
   <li>{t("wiki.npc.drone.stepRepair")}</li>
+  <li>{t("wiki.npc.drone.stepFly", names)}</li>
   <li>{t("wiki.npc.drone.stepMove", names)}</li>
   <li>{t("wiki.npc.drone.stepStay")}</li>
 </ol>
@@ -89,6 +96,7 @@ const actions = [
     ))
   }
 </dl>
+<p>{safetyLanding}</p>
 <p set:html={t("wiki.npc.drone.upgradeHow", { skill: robotics, scraps: facts.upgrade.scraps, item: link(wikiItemUrl(lang, "metal_scraps"), itemName(lang, "metal_scraps")) })} />
 <p>{t("wiki.npc.drone.upgradeRisk", { dirty: pct(facts.upgrade.dirtyChance), injury: pct(facts.upgrade.injuryChance) })}</p>
 

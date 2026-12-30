@@ -7,6 +7,7 @@ import { CHEAT_ROOM } from "../src/cheatRoom.ts";
 import { DEFAULT_CONFIG, PRESELECTION, resolveConfig } from "../src/config.ts";
 import { allDoors, breakDoor, doorId, doorRooms, doorsOf, isDoor, isDoorBroken, repairDoor } from "../src/doors.ts";
 import { startFire } from "../src/fire.ts";
+import { newHunter } from "../src/hunters.ts";
 import { SUPPORT_DRONE_ITEM, WRENCH_ITEM } from "../src/itemIds.ts";
 import { normalizeGame, overridesOf } from "../src/normalizeState.ts";
 import { shortestPath } from "../src/paths.ts";
@@ -189,6 +190,17 @@ describe("Sensor drones and broken doors", () => {
     breakDoor(s, doorId("SPACESHIP_BAY_A", "CORRIDOR_C"));
     const drone = addDrone(s, "CORRIDOR_B", ["sensor", "firefighter"]);
     expect(roomOf(nextCycle(s), drone.id)).toBe("SPACESHIP_BAY_B");
+  });
+
+  it("don't go through a broken door to a patrol ship with Pilot, but try to repair it first (#924)", () => {
+    const s = calm();
+    s.hunters.list = [newHunter(s, "hunter")];
+    s.config = { ...s.config, drones: { ...s.config.drones, turboChance: 0 } };
+    breakDoor(s, doorId("CORRIDOR_B", "SPACESHIP_BAY_A"));
+    const drone = addDrone(s, "CORRIDOR_B", ["sensor", "pilot"]);
+    const after = nextCycle(s);
+    expect(roomOf(after, drone.id)).toBe("CORRIDOR_B");
+    expect(after.log.some((e) => e.key === "droneRepairedDoor" || e.key === "droneRepairFailedDoor")).toBe(true);
   });
 
   it("never wander through one", () => {
