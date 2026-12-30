@@ -3588,6 +3588,10 @@
     "solUnavailable": "No se puede contactar con Sol en este momento.",
     "xylophAllFound": "Ya se encontraron los {{count}} datos, así que Xyloph no tiene nada más que contarte.",
     "xylophTitle": "Xyloph",
+    "xylophLeft_one": "{{count}} dato restante",
+    "xylophLeft_many": "{{count}} datos restantes",
+    "xylophLeft_other": "{{count}} datos restantes",
+    "xylophNoneLeft": "Se encontraron todos los datos",
     "xylophUndeciphered": "Aún sin descifrar.",
     "neronTitle": "Actualización de NERON",
     "neronVersion": "NERON versión {{version}}",
@@ -4087,11 +4091,16 @@
     }
   },
   "signals": {
-    "tab_zero": "Señales",
-    "tab_one": "Señales ({{count}})",
-    "tab_many": "Señales ({{count}})",
-    "tab_other": "Señales ({{count}})",
     "title": "Señales",
+    "badge": {
+      "waiting_one": "{{count}} señal en espera",
+      "waiting_many": "{{count}} señales en espera",
+      "waiting_other": "{{count}} señales en espera",
+      "waitingRebel_one": "{{count}} señal en espera, de una base rebelde",
+      "waitingRebel_many": "{{count}} señales en espera, incluida una base rebelde",
+      "waitingRebel_other": "{{count}} señales en espera, incluida una base rebelde",
+      "done": "Ninguna señal en espera"
+    },
     "accessOnly": "Acceso reservado al Oficial de Comunicaciones.",
     "none": "Ninguna señal ha llegado aún al Daedalus.",
     "active": "Activas",

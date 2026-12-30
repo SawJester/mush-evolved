@@ -705,9 +705,11 @@
   color: #000;
   border: 1px solid #790108;
 }
-/* On the iTrackie's tabs the badge is centred across the tab, two thirds of it above the tab's top edge in the panel's
-   top padding (owner, 2026-12-13), and over the gold outline (TabOutline's z-index 3). */
-.itrackie-tab > .tab-badge {
+/* On the iTrackie's tabs, and a terminal's (TabBadge.tsx), the badge is centred across the tab, two thirds of it above
+   the tab's top edge in the panel's top padding (owner, 2026-12-13), and over the gold outline (TabOutline's z-index 3;
+   a terminal's outline has a gap for it instead). */
+.itrackie-tab > .tab-badge,
+.settings-tab > .tab-badge {
   top: 0;
   right: auto;
   left: 50%;

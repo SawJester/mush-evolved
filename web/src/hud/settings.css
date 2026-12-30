@@ -831,6 +831,20 @@ li.research-item-blocked .research-progress {
 .comms-tab-list .settings-tab {
   padding-inline: 10px;
 }
+/* A tab row with badges (TabBadge.tsx): room above the tabs for the two thirds of a badge that stands over its tab
+   (itrackie.css), since the row scrolls and so clips. TabOutline leaves a gap for the selected tab's badge. */
+.badged-tab-list {
+  padding-top: 0.75rem;
+}
+.settings-tab > .tab-badge.warning {
+  background: var(--tint-warning);
+  border-color: #ac3f22;
+}
+.settings-tab > .tab-badge.alert {
+  background: var(--tint-danger);
+  border-color: #790108;
+  color: #000;
+}
 
 /* The Signals tab (Signals.tsx): Active and Inactive groups of signals, each row opening its conversation. The list
    scrolls with the tab panel; only a conversation has a scroll area of its own (its feed). */

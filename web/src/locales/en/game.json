@@ -3481,6 +3481,9 @@
     "solUnavailable": "Sol cannot be contacted right now.",
     "xylophAllFound": "All {{count}} entries have been found, so Xyloph has nothing more to tell you.",
     "xylophTitle": "Xyloph",
+    "xylophLeft_one": "{{count}} entry left",
+    "xylophLeft_other": "{{count}} entries left",
+    "xylophNoneLeft": "All entries found",
     "xylophUndeciphered": "Not yet deciphered.",
     "neronTitle": "NERON update",
     "neronVersion": "NERON version {{version}}",
@@ -3961,10 +3964,14 @@
     }
   },
   "signals": {
-    "tab_zero": "Signals",
-    "tab_one": "Signals ({{count}})",
-    "tab_other": "Signals ({{count}})",
     "title": "Signals",
+    "badge": {
+      "waiting_one": "{{count}} signal waiting",
+      "waiting_other": "{{count}} signals waiting",
+      "waitingRebel_one": "{{count}} signal waiting, from a rebel base",
+      "waitingRebel_other": "{{count}} signals waiting, including a rebel base",
+      "done": "No signal waiting"
+    },
     "accessOnly": "Comms Officer access only.",
     "none": "No signal has reached the Daedalus yet.",
     "active": "Active",
