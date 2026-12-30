@@ -20,7 +20,7 @@ import {
   type ItemTypeId,
   type ProjectId,
 } from "@mush2/shared";
-import { actionName, diseaseName, equipmentName, gameText, itemName, npcLink, percent } from "./game.ts";
+import { actionName, diseaseName, equipmentName, gameText, incidentName, itemName, npcLink, percent } from "./game.ts";
 import { projectName, sectorName } from "./sectors.ts";
 
 const numbers = wikiIncidentNumbers(DEFAULT_CONFIG);
@@ -88,7 +88,7 @@ export function incidentWords(lang: string, translate: (key: never, values?: nev
   };
   const t = (key: string, values: Record<string, unknown> = {}) => plain(`wiki.incident.${key}`, { ...words, ...values });
 
-  const name = (id: IncidentId) => t(`name.${id}`);
+  const name = (id: IncidentId) => incidentName(lang, id);
   const link = (id: IncidentId) => npcLink(wikiUrl(lang, "incidents", id), name(id));
 
   const page = (id: IncidentId): IncidentPage => {

@@ -4229,6 +4229,23 @@
       }
     }
   },
+  "incidents": {
+    "label": "Incidents",
+    "names": {
+      "tremor": "Secousse",
+      "stuck_door": "Porte bloquée",
+      "fire": "Incendie",
+      "panic_attack": "Crise de panique",
+      "oxygen_leak": "Fuite d'oxygène",
+      "electrical_overload": "Surcharge électrique",
+      "metal_plate": "Plaque de métal",
+      "fuel_leak": "Fuite de carburant",
+      "equipment_breakdown": "Panne d'équipement",
+      "disease": "Maladie",
+      "plant_disease": "Maladie végétale",
+      "vermin": "Vermine"
+    }
+  },
   "hostiles": {
     "kinds": {
       "intruder": "l'intrus",

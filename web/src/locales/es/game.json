@@ -4178,6 +4178,23 @@
       }
     }
   },
+  "incidents": {
+    "label": "Incidentes",
+    "names": {
+      "tremor": "Turbulencia",
+      "stuck_door": "Puerta averiada",
+      "fire": "Incendio",
+      "panic_attack": "Ataque de pánico",
+      "oxygen_leak": "Fuga de oxígeno",
+      "electrical_overload": "Sobrecarga eléctrica",
+      "metal_plate": "Placa de metal",
+      "fuel_leak": "Fuga de combustible",
+      "equipment_breakdown": "Avería de equipamiento",
+      "disease": "Enfermedad",
+      "plant_disease": "Enfermedad vegetal",
+      "vermin": "Alimañas"
+    }
+  },
   "hostiles": {
     "kinds": {
       "intruder": "el intruso",

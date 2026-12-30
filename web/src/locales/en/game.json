@@ -4046,6 +4046,23 @@
       }
     }
   },
+  "incidents": {
+    "label": "Incidents",
+    "names": {
+      "tremor": "Tremor",
+      "stuck_door": "Stuck door",
+      "fire": "Fire",
+      "panic_attack": "Panic attack",
+      "oxygen_leak": "Oxygen leak",
+      "electrical_overload": "Electrical overload",
+      "metal_plate": "Metal plate",
+      "fuel_leak": "Fuel leak",
+      "equipment_breakdown": "Equipment breakdown",
+      "disease": "Disease",
+      "plant_disease": "Plant disease",
+      "vermin": "Vermin"
+    }
+  },
   "hostiles": {
     "kinds": {
       "intruder": "the intruder",

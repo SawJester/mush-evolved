@@ -33,6 +33,7 @@ import {
   wikiRoomSlug,
   type ActionType,
   type CharacterId,
+  type IncidentId,
   wikiResearchFacts,
   type ItemTypeId,
   type MushSkillId,
@@ -339,6 +340,9 @@ export function roomName(lang: string, room: string): string {
 export function roomFacts(room: string): WikiRoomFacts {
   return wikiRoomFacts(DEFAULT_CONFIG, room);
 }
+
+/** An incident's name, the title of its page. */
+export const incidentName = (lang: string, id: IncidentId): string => gameText(lang, `incidents.names.${id}`) ?? id;
 
 // ---- NPCs (#893) -----------------------------------------------------------------------------------------------
 

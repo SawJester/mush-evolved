@@ -15,6 +15,8 @@ export function sectionLabel(lang: string, section: WikiSection, t: Translate): 
       return gameText(lang, "titles.label")!;
     case "research":
       return gameText(lang, "research.title")!;
+    case "incidents":
+      return gameText(lang, "incidents.label")!;
     default:
       return t(`wiki.${section}`);
   }
