@@ -7,7 +7,7 @@
 // seeded per game. Every block of the page is a direct child of `.wiki-char`, spaced by one gap (`generated.css`).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { DIFFICULTIES, SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
-import { getEntry, render } from "astro:content";
+import { render } from "astro:content";
 import { STAR_ICON, bustIcon, characterImage, skillIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import Prose from "../../../components/Prose.astro";
@@ -24,6 +24,7 @@ import {
   traitDescription,
   traitName,
 } from "../../../game.ts";
+import { optionalEntry } from "../../../optionalEntry.ts";
 
 export function getStaticPaths() {
   return WIKI_LANGUAGES.flatMap((lang) => characters.map((c) => ({ params: { lang, id: c.id } })));
@@ -39,7 +40,7 @@ const titleLines = TITLE_IDS.map((title) => ({
   name: gameText(lang, `titles.names.${title}`)!,
   position: SUCCESSION[title].indexOf(id) + 1,
 }));
-const prose = (await getEntry("prose", `${lang}/characters/${id}`)) ?? (await getEntry("prose", `en/characters/${id}`));
+const prose = await optionalEntry("prose", lang, `characters/${id}`);
 const hasProse = Boolean(prose?.body?.trim());
 const intro = prose?.data.intro;
 // The Personal box at the side: age from the prose file's frontmatter, profession and favourite song from the game's
@@ -50,11 +51,11 @@ const age = prose?.data.age;
 const professionText = prose?.data.profession ?? profession(lang, id);
 const song = gameText(lang, `jukebox.songs.${id}`);
 const resumeHeading = Astro.locals.t("wiki.resume");
-const biography = (await getEntry("biography", `${lang}/${id}`)) ?? (await getEntry("biography", `en/${id}`));
+const biography = await optionalEntry("biography", lang, id);
 const Biography = biography ? (await render(biography)).Content : undefined;
 const biographyHeading = Astro.locals.t("wiki.biography");
 // The character's guide file: its own `##` sections, above the Skills.
-const guide = (await getEntry("guide", `${lang}/${id}`)) ?? (await getEntry("guide", `en/${id}`));
+const guide = await optionalEntry("guide", lang, id);
 const renderedGuide = guide ? await render(guide) : undefined;
 const Guide = renderedGuide?.Content;
 const guideHeadings = (renderedGuide?.headings ?? []).filter((h) => h.depth === 2);

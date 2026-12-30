@@ -1,7 +1,8 @@
 ---
 // A generated page's hand-written prose (#679), from src/content/prose/<lang>/<section>/<id>.md, or the English file
 // when the page's language has none. Nothing when neither exists.
-import { getEntry, render } from "astro:content";
+import { render } from "astro:content";
+import { optionalEntry } from "../optionalEntry.ts";
 
 interface Props {
   lang: string;
@@ -9,7 +10,7 @@ interface Props {
   id: string;
 }
 const { lang, section, id } = Astro.props;
-const entry = (await getEntry("prose", `${lang}/${section}/${id}`)) ?? (await getEntry("prose", `en/${section}/${id}`));
+const entry = await optionalEntry("prose", lang, `${section}/${id}`);
 const Content = entry ? (await render(entry)).Content : undefined;
 ---
 
