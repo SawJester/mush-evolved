@@ -73,7 +73,7 @@ const DIFFERENT: Partial<Record<ActionType, readonly [lines: string, why: string
   pick_skill: ["", NOTE],
   premonition: ["", "`revealHistory` (history.ts) writes the private lines."],
   public_projection: ["private public", "The private line tells a viewer who has already seen the show that it does nothing."],
-  query_pheromodem: ["private public", NOTE],
+  query_pheromodem: ["neron public", NOTE],
   renovate: ["private public", NOTE],
   repair: ["private public", NOTE],
   repair_hull: ["private public", NOTE],

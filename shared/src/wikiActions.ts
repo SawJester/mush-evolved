@@ -43,7 +43,7 @@ export const WIKI_ACTION_NOTES = {
   compute_eden: ["failure"],
   scan_planet: ["result", "liquidMap"],
   analyze_planet: ["result"],
-  query_pheromodem: ["result"],
+  query_pheromodem: ["announcedUnnamed"],
   vaccinate: ["result", "patient"],
   interrogate: ["torturer"],
   chitchat: ["confident"],

@@ -89,8 +89,8 @@ In eMush, THE List is Bridge equipment that prints `non-starting-Mush count − 
 In eMush, completing the Pheromodem research lets any human carrying a Tracker read the Mush channel. In Mush: Evolved, humans never gain access to it:
 
 - **Lab item:** completing the research spawns a Pheromodem item in the Laboratory.
-- **Daily query:** once per day ship-wide, anyone holding it or in its room can spend 4 AP to learn privately **whether any Mush are still alive**, never how many.
-- **Social play:** using it leaves a public room log, so a Mush who burns the day's query and lies about the result can be caught.
+- **Daily query:** once per day ship-wide, anyone holding it or in its room can spend 4 AP to make NERON announce to the whole ship **whether any Mush is still alive**, never how many or who. The answer is always true, and covers that moment only: a human can still be converted after a "no".
+- **Public use:** using it leaves a public room log. The announcement doesn't say who used it.
 - **Item rules:** it can be carried, hidden, broken, and repaired, but not dismantled. It counts as a critical item on takeoff.
 
 ### 🟠 Unannounced Deaths Stay Secret
