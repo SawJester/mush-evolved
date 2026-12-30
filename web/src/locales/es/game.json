@@ -4014,6 +4014,11 @@
       "title": "Terminar un proyecto descarta los demás",
       "body": "NERON ofrece {{offered}} proyectos a la vez. Cuando la tripulación termina uno, los otros {{others}} se descartan para siempre, junto con su progreso, y se ofrecen proyectos nuevos."
     },
+    "rebelSignal": {
+      "title": "Primero decodifica la señal rebelde",
+      "body": "La base rebelde <key>{{base}}</key> está transmitiendo. Abre la pestaña <key>Señales</key> y decodifica su señal antes de que se pierda para siempre. Xyloph y las actualizaciones de NERON no tienen límite de tiempo, así que pueden esperar.",
+      "bodyNoLink": "La base rebelde <key>{{base}}</key> está transmitiendo, y su señal se perderá para siempre si no se decodifica a tiempo. Para decodificar hace falta el contacto con Sol: usa «Establecer contacto con Sol» (cualquiera puede intentarlo una vez al día) y luego abre la pestaña <key>Señales</key>."
+    },
     "solLink": {
       "title": "Primero contacta con Sol",
       "body": "Decodificar las señales rebeldes, contactar con Xyloph y actualizar NERON requieren contacto con Sol. Cualquiera puede intentarlo una vez al día con «Establecer contacto con Sol»."

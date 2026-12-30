@@ -4065,6 +4065,11 @@
       "title": "Terminer un projet fait abandonner les autres",
       "body": "NERON propose {{offered}} projets à la fois. Quand l'équipage en termine un, les {{others}} autres sont définitivement abandonnés, avec leur progression, et de nouveaux projets sont proposés."
     },
+    "rebelSignal": {
+      "title": "Décodez d'abord le signal rebelle",
+      "body": "La base rebelle <key>{{base}}</key> émet. Ouvrez l'onglet <key>Signaux</key> et décodez son signal avant qu'il ne soit définitivement perdu. Xyloph et les mises à jour de NERON n'ont pas de limite de temps : ils peuvent attendre.",
+      "bodyNoLink": "La base rebelle <key>{{base}}</key> émet, et son signal sera définitivement perdu s'il n'est pas décodé à temps. Le décodage demande le contact avec Sol : utilisez « Établir le contact avec Sol » (tout le monde peut essayer une fois par jour), puis ouvrez l'onglet <key>Signaux</key>."
+    },
     "solLink": {
       "title": "Contactez d'abord Sol",
       "body": "Décoder les signaux rebelles, contacter Xyloph et mettre à jour NERON demandent le contact avec Sol. Tout le monde peut essayer une fois par jour avec « Établir le contact avec Sol »."

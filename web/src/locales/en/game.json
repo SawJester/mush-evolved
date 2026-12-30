@@ -3888,6 +3888,11 @@
       "title": "Finishing a project discards the others",
       "body": "NERON offers {{offered}} projects at a time. When the crew finishes one of them, the other {{others}} are permanently discarded, along with any progress on them, and new projects are offered."
     },
+    "rebelSignal": {
+      "title": "Decode the rebel signal first",
+      "body": "The rebel base <key>{{base}}</key> is transmitting. Open the <key>Signals</key> tab and decode its signal before it is lost for good. Xyloph and NERON updates have no time limit, so they can wait.",
+      "bodyNoLink": "The rebel base <key>{{base}}</key> is transmitting, and its signal will be lost for good if it isn't decoded in time. Decoding needs the link with Sol: use \"Establish link with Sol\" (anyone can try once a day), then open the <key>Signals</key> tab."
+    },
     "solLink": {
       "title": "Connect to Sol first",
       "body": "Decoding rebel signals, contacting Xyloph and updating NERON all need the link with Sol. Anyone can try to connect once a day with \"Establish link with Sol\"."
