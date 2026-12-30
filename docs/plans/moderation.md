@@ -12,21 +12,18 @@ Related issues: the epic [#48](https://github.com/nearbear/mush-evolved/issues/4
   - sabotage as a human
   - spamming
   - going AFK after joining a ship
-- **Inactivity** is a violation on its own, but only when it is repeated.
+- **Inactivity** is a violation on its own, but only when it is repeated. Refusing to communicate with your own side counts as inactivity (owner, 2026-12-29).
 - **Cheating:**
-  - **Out-of-game interference (OGI):** sharing information about a live game outside it, one person playing several seats, and friends coordinating through a side channel. Friends may join the same ship, but may not discuss the game until the Mush are confirmed dead. The one exception: a Mush may tell a friend that all Mush are dead, and nothing more. They may lie about it. Being dead changes nothing: a dead player may not talk about the game with a living friend.
-  - **Not playing to your faction's win condition.** Deliberately playing against your own faction is cheating; playing badly is not. A human must never ask to be converted, or do things they know will get them converted. A Mush must take part in the game, not wait for the cure; repeatedly never acting as a Mush is a violation. Both are gray areas left to moderators' judgment.
+  - **Out-of-game interference (OGI):** sharing information about a live game outside it, one person playing several seats, and friends coordinating through a side channel. Friends may join the same ship, but may not discuss the game until the Mush are confirmed dead. There is no exception for a Mush telling a friend that all Mush are dead (owner, 2026-12-29; replaces the one from 2026-12-05). Spectators may not discuss a running game (owner, 2026-12-29). The Mush will count as confirmed dead once NERON announces that the Pheromodem found none alive (owner, 2026-12-29; [#957](https://github.com/nearbear/mush-evolved/issues/957), not built); a later conversion doesn't change that. The post-Mush phase is [#958](https://github.com/nearbear/mush-evolved/issues/958). Being dead changes nothing: a dead player may not talk about the game with a living friend.
+  - **Not playing to your faction's win condition.** Deliberately playing against your own faction is cheating; playing badly is not. A human must never ask to be converted, or do things they know will get them converted. Nor may anyone get themselves killed on purpose to reveal their role (owner, 2026-12-29). A human must not attack someone on their own judgment alone, except in dire circumstances (owner, 2026-12-29). Surviving already serves the Mush, so a Mush doesn't have to do anything Mush-like (owner, 2026-12-29; replaces "repeatedly never acting as a Mush is a violation"). A Mush may help the humans only for a reason that serves the Mush, such as seeming human. They may expose or attack a partner only with that partner's consent, when the partner has already given themselves away, or when someone else is already attacking them (owner, 2026-12-29). Both are gray areas left to moderators' judgment.
 - **Lying in character is the game** and is never a violation ([#290](https://github.com/nearbear/mush-evolved/issues/290)).
-- **Streaming:** whether, and how, a live game may be streamed is undecided.
+- **Forced tests (owner, 2026-12-29):** threatening a player, even by hinting, to make them take a test of their role (confiding in a Confidant, eating food), killing them for refusing, or killing them only because of an improvised test's result. The game's own tools, such as Interrogate, are fine. Attacking a player to see who joins in is also a forced test, and not making the best play can never be the only reason to kill someone.
+- **Also violations (owner, 2026-12-29):** knowingly false reports, letting a bot or AI make your decisions (translation tools are fine), several people playing one character in the same game, and harassing players off the site (usually only when connected to the game).
+- **Streaming:** allowed for now (owner, 2026-12-29). Streamers are expected to keep viewers guessing about their alignment. Players may not watch a crewmate's stream of their own ship, and are banned if they show knowledge they shouldn't have. A streamer mode is planned for later.
 
-## The no-amnesia rule (a game mechanic)
+## Cured Mush
 
-A Mush cured by the serum goes into a coma (built: `ANTI_MUSH_SERUM`, `config.vaccine.comaCycles`). At the end of the coma, the game writes a red room-log line, like a myco alarm's, naming every Mush the player knew as Mush when the coma started. The Mush therefore have the coma to react, for example by killing the player first. Apart from this line, a cured player has no obligation to share anything about the Mush. This is a game rule, so it is built through the `rule` skill and recorded in `docs/rules/rules-design.md`.
-
-- **When the list is taken:** when the cure lands, that is, at the start of the coma. A Mush converted later isn't on it.
-- **Who is on it:** every other Mush, living or dead.
-- **Where the line goes:** the room log of the room where the player wakes.
-- **When there is no line:** if the list is empty. This covers a human who was injected, since humans don't know who the Mush are, and a player who is no longer human by the time they wake, for example converted during the coma.
+A Mush who becomes human must tell the crew about every trap they know of, their own included. They choose whether to name their old partners, and may claim not to remember, but may not accuse someone they know is human (owner, 2026-12-29). This replaces the no-amnesia rule of 2026-12-05 ([#615](https://github.com/nearbear/mush-evolved/issues/615), never built), where the game named every Mush the player knew.
 
 ## Responses
 
@@ -112,5 +109,4 @@ Player rules decided so far, for the code of conduct to include:
 
 1. **Inactivity warnings:** who issues them is not decided. The owner leans towards moderators rather than the game.
 2. **Soul of the Forgotten:** the final name, the fr/es names and an icon.
-3. **Streaming** is undecided.
-4. **Forgiveness period** (default 4 years) is deferred.
+3. **Forgiveness period** (default 4 years) is deferred.
