@@ -7,7 +7,7 @@
 //   revoke <name> <admin|moderator> --reason <text>     at once, with no vote; never the last admin
 //   audit  [--actor <name|operator>] [--target <name|id>] [--room <id>] [--action <action>] [--include-listed] [--limit <n>] [--before <cursor>]
 //
-// <name> is the account's display name (any case). The token is the one `npm run retire-ships -- --init` set up.
+// <name> is the account's display name (any case). The token is the one `npm run init-admin-token` set up.
 
 import { parseArgs } from "node:util";
 import type { StaffAuditEntry } from "@mush2/shared";
