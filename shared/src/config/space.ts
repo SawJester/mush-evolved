@@ -22,7 +22,7 @@ export const SPACE_CONFIG = {
   // leaving orbit burns 1 fuel and the ship starts facing north (Claude's defaults).
   navigation: { turn: { cost: { ap: 1 } }, travel: { cost: { ap: 1 } }, leaveOrbit: { cost: { ap: 1 }, fuel: 1 }, startHeading: "north" },
   // Owner, 2026-10-19 and 2026-10-21 (docs/plans/archive/comms.md): every comms action is 2 AP. Sol: 4%, +4% per failure, floor 4%.
-  // Rebels: avg of two 1..40 draws, +100% each for Rebel and Kivanç, a window of 8..16 cycles. NERON update: 25% per action.
+  // Rebels: avg of two 1..40 draws, +100% each for a Radio Expert on the Bridge and Kivanç, a window of 8..16 cycles. NERON update: 25% per action.
   // Cygni: +1 damage on every patrol ship hit once reached (owner, 2026-11-07; eMush stacks it with the blaster gun).
   // Merchant ships (owner, 2026-11-15, #143): about 2 a day, 4 cycles in orbit, 2 AP a deal, paid from storage,
   // delivered to Front Storage. The transport has all 7 of the original's hails (owner, 2026-11-16), PILGREDISSIM with

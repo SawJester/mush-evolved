@@ -3,8 +3,8 @@
 // Starlight lists itself and one `routeData.ts` adds work the same way. An entry with no icon here (equipment and rooms,
 // which have no small art, and the corpse) is drawn without one.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
-import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, type ItemTypeId, type TitleId } from "@mush2/shared";
-import { bustIcon, CREW_ICONS, INFO_ICON, MUSH_ICON, planetTagIcon, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
+import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, type ItemTypeId, type RebelBaseId, type TitleId } from "@mush2/shared";
+import { bustIcon, CREW_ICONS, INFO_ICON, MUSH_ICON, planetTagIcon, REBEL_BASE_ICONS, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, SIGNAL_KIND_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
 import { character, diseasePages, itemIcon, itemPageIcon } from "./game.ts";
 
 export type SidebarEntry = StarlightRouteData["sidebar"][number];
@@ -34,6 +34,7 @@ const SECTION_ICONS: Readonly<Record<string, string | undefined>> = {
   sectors: TAB_ICONS.astrophysics,
   npcs: ownIcon("cat"),
   incidents: SHIP_RESOURCE_ICONS.alerts,
+  rebel_bases: SIGNAL_KIND_ICONS.rebel,
 };
 
 /** The groups that share a section (the Mush skills, the three disease groups), by their first link (each one's overview page). */
@@ -60,6 +61,7 @@ const PAGE_ICONS: Readonly<Record<string, string | undefined>> = {
   sectors: OVERVIEW_ICON,
   npcs: OVERVIEW_ICON,
   incidents: OVERVIEW_ICON,
+  rebel_bases: OVERVIEW_ICON,
   diseases: OVERVIEW_ICON,
   "skills/mush": OVERVIEW_ICON,
   "diseases/disorders": OVERVIEW_ICON,
@@ -74,6 +76,7 @@ const ENTRY_ICONS: Readonly<Record<string, (id: string) => SidebarIcon>> = {
   research: (id) => ({ src: RESEARCH_CARDS[id], card: true }),
   items: (id) => ({ src: itemPageIcon(id) }),
   sectors: (id) => ({ src: planetTagIcon(id) }),
+  rebel_bases: (id) => ({ src: REBEL_BASE_ICONS[id.toUpperCase() as RebelBaseId] }),
   npcs: (id) => (isWikiHostile(id) ? { hostile: id } : { src: itemIcon(id as ItemTypeId) }),
   diseases: (id) => ({ src: diseasePages.includes(id) ? statusIcon(id) : undefined }),
 };
