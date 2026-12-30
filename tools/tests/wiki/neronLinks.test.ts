@@ -8,6 +8,7 @@ import {
   ITEM_TYPES,
   NERON_MESSAGE_KEYS,
   neronWikiPage,
+  REBEL_BASES,
   TITLE_IDS,
   WIKI_INCIDENTS,
   WIKI_LANGUAGES,
@@ -25,13 +26,15 @@ const PAGE_IDS: Record<string, readonly string[]> = {
   items: itemPages,
   titles: WIKI_TITLE_PAGES,
   npcs: WIKI_NPC_IDS,
+  rebel_bases: REBEL_BASES.map((base) => base.toLowerCase()),
 };
 
-/** Every set of params that changes a link: each equipment type, item type and title. */
+/** Every set of params that changes a link: each equipment type, item type, title and rebel base. */
 const PARAMS = [
   ...Object.keys(EQUIPMENT_TYPES).map((equipment) => ({ equipment })),
   ...Object.keys(ITEM_TYPES).map((item) => ({ item })),
   ...TITLE_IDS.map((title) => ({ title })),
+  ...REBEL_BASES.map((base) => ({ base })),
 ];
 
 function isBuilt(url: string, lang: string): boolean {

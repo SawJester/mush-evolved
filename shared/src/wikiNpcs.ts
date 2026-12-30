@@ -51,8 +51,11 @@ export interface WikiDroneFacts {
   failureFactor: number;
   maxChance: number;
   turboChance: number;
-  /** The Pilot upgrade: what a ship needs for it to take off (armor above `landingArmor`) and its base chance to hit. */
-  pilot: { takeoffCharges: number; landingArmor: number; shotChance: number };
+  /**
+   * The Pilot upgrade: what a ship needs for it to take off (armor above `landingArmor`), its base chance to hit, and the
+   * shooting hunters that make it land early: `swarm` at once, `crowd.hunters` once it has flown `crowd.cycles` cycles.
+   */
+  pilot: { takeoffCharges: number; landingArmor: number; shotChance: number; crowd: { hunters: number; cycles: number }; swarm: number };
   upgrade: { scraps: number; dirtyChance: number; injuryChance: number };
   /** Base chance to repair a broken drone. */
   repairChance: number;
@@ -76,7 +79,13 @@ export function wikiDroneFacts(config: Readonly<GameConfig>): WikiDroneFacts {
     failureFactor: drones.failureMultiplier,
     maxChance: drones.maxChance,
     turboChance: drones.turboChance,
-    pilot: { takeoffCharges: drones.pilot.takeoffCharges, landingArmor: drones.pilot.landingArmor, shotChance: config.patrol.shot.chance * drones.pilot.accuracyFactor },
+    pilot: {
+      takeoffCharges: drones.pilot.takeoffCharges,
+      landingArmor: drones.pilot.landingArmor,
+      shotChance: config.patrol.shot.chance * drones.pilot.accuracyFactor,
+      crowd: { ...drones.pilot.crowd },
+      swarm: drones.pilot.swarm,
+    },
     upgrade: { scraps: drones.upgrade.scraps, dirtyChance: drones.upgrade.dirtyChance, injuryChance: drones.upgrade.injuryChance },
     repairChance: ITEM_TYPES[SUPPORT_DRONE_ITEM]!.repairChance!,
     fireBreakChance: config.fire.breakChance,

@@ -26,6 +26,7 @@ describe("a NERON announcement's wiki link", () => {
     expect(named("itemBroken", { item: "blaster" })).toBe("Blaster on the wiki");
     expect(named("titleVacant", { title: "commander" })).toBe("Commander on the wiki");
     expect(named("titleVacant", { title: "comms_officer" })).toBe("Titles on the wiki");
+    expect(named("rebelCalling", { base: "SIRIUS" })).toBe("Black Mages of Sirius on the wiki");
     expect(named("piratesBoarded")).toBe("Pirate on the wiki");
   });
 

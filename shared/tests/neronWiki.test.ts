@@ -8,7 +8,7 @@ describe("a NERON announcement's wiki page (#959)", () => {
   it("is found, or its absence explained, for every announcement and nothing else", () => {
     expect(Object.keys(NERON_WIKI).sort()).toEqual([...NERON_MESSAGE_KEYS].sort());
     for (const [key, entry] of Object.entries(NERON_WIKI)) {
-      if (typeof entry === "function") expect(url(key, { equipment: "BED", item: "knife", title: "commander" }), key).toBeDefined();
+      if (typeof entry === "function") expect(url(key, { equipment: "BED", item: "knife", title: "commander", base: "WOLF" }), key).toBeDefined();
       else {
         const why = "story" in entry ? entry.story : entry.reason;
         expect(why, key).toBeTruthy();
@@ -22,6 +22,7 @@ describe("a NERON announcement's wiki page (#959)", () => {
     expect(url("equipmentBroken", { equipment: "FUEL_TANK" })).toBe("/wiki/en/incidents/fuel_leak/");
     expect(url("equipmentBroken", { equipment: "ASTRO_MODULE" })).toBe("/wiki/en/equipment/astro_module/");
     expect(url("itemBroken", { item: "blaster" })).toBe("/wiki/en/items/blaster/");
+    expect(url("rebelCalling", { base: "LUYTEN_CETI" })).toBe("/wiki/en/rebel_bases/luyten_ceti/");
     expect(url("titlePassed", { name: "chun", title: "commander" })).toBe("/wiki/en/titles/commander/");
   });
 

@@ -5,8 +5,8 @@
 // 2026-11-11, as eMush). Upgrades (#412, actions/upgrade_drone.ts): a Firefighter drone puts out its room's fire before
 // anything else and fire never breaks it; a Turbo drone has `config.drones.turboChance` of a second turn (a full one,
 // which may move it again), never a third (owner, 2026-11-12); a Sensor drone (#413) steps along `shortestPath` toward
-// the nearest trouble (fire if Firefighter, else broken repairable equipment or floor item)
-// with ties broken by door order, falling back to a random move. It never repairs a hidden item (no new way to learn
+// the nearest trouble (fire if Firefighter, else broken repairable equipment or floor item, else, if Pilot, a bay with a
+// ship it would take off in, #924) with ties broken by door order, falling back to a random move. It never repairs a hidden item (no new way to learn
 // of one) nor anything someone carries (inventories are private). A broken drone does nothing. Its lines are public in
 // the room; NERON says nothing.
 // A Pilot drone (#415, owner, 2026-12-27) in a bay takes off in a docked patrol ship when hunters are around, shoots one
@@ -118,12 +118,14 @@ function extinguish(state: GameState, item: ItemState, drone: DroneState, room: 
 
 /**
  * The next room along `shortestPath` toward the highest-priority trouble a Sensor drone (#413) can handle:
- * a burning room (only with Firefighter), then a room with broken repairable equipment or floor item. Ties go by door order in `config.rooms`; undefined if no target is reachable.
+ * a burning room (only with Firefighter), then a room with broken repairable equipment or floor item, then a bay with a
+ * ship it would take off in (only with Pilot, #924). Ties go by door order in `config.rooms`; undefined if no target is reachable.
  */
 function sensorStep(state: Readonly<GameState>, item: Readonly<ItemState>, room: RoomId): RoomId | undefined {
   const targets: ((r: RoomId) => boolean)[] = [];
   if (hasUpgrade(item, "firefighter")) targets.push((r) => isOnFire(state, r));
   targets.push((r) => droneRepairTarget(state, r) !== undefined);
+  if (hasUpgrade(item, "pilot")) targets.push((r) => shipToFly(state, item, r) !== undefined);
   for (const match of targets) {
     const step = shortestPath(state.config.rooms, room, (r) => r !== room && !offShip(r) && match(r), openDoors(state))?.[0];
     if (step) return step;

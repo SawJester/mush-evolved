@@ -3532,7 +3532,7 @@
     "rebels": {
       "WOLF": {
         "name": "Lost Children of Wolf",
-        "effect": "No effect yet."
+        "effect": "+{{points}} glory for every living human."
       },
       "SIRIUS": {
         "name": "Black Mages of Sirius",

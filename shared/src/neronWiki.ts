@@ -5,9 +5,10 @@
 import { isNeronMessage, type NeronMessageKey } from "./chat.ts";
 import type { IncidentId } from "./incidents.ts";
 import { PHEROMODEM_ITEM } from "./itemIds.ts";
+import { REBEL_BASES, type RebelBaseId } from "./rebelBases.ts";
 import { TITLE_IDS, type TitleId } from "./titles.ts";
 import type { LogParams } from "./types.ts";
-import { wikiIncidentsUrl, wikiTitlesUrl, wikiUrl } from "./wiki.ts";
+import { wikiIncidentsUrl, wikiRebelBaseUrl, wikiTitlesUrl, wikiUrl } from "./wiki.ts";
 import { wikiEquipmentPage, wikiItemPage } from "./wikiCatalog.ts";
 import { wikiNpcPage } from "./wikiNpcs.ts";
 import { wikiTitlePage } from "./wikiTitles.ts";
@@ -20,7 +21,8 @@ export type NeronWikiSubject =
   | { kind: "item"; type: string }
   | { kind: "title"; id: TitleId }
   | { kind: "titles" }
-  | { kind: "npc"; id: string };
+  | { kind: "npc"; id: string }
+  | { kind: "rebelBase"; id: RebelBaseId };
 
 export interface NeronWikiPage {
   url: string;
@@ -30,7 +32,8 @@ export interface NeronWikiPage {
 /** An announcement with no page: the wiki story (issue number) that will write it, or why no story will yet. */
 export type NoNeronWikiPage = { story: number } | { reason: string };
 
-type FindSubject = (params: LogParams) => NeronWikiSubject;
+/** Undefined when the params don't say what it is about. */
+type FindSubject = (params: LogParams) => NeronWikiSubject | undefined;
 
 const incident = (id: IncidentId): NeronWikiSubject => ({ kind: "incident", id });
 
@@ -50,6 +53,11 @@ function itemSubject({ item }: LogParams): NeronWikiSubject {
 function titleSubject({ title }: LogParams): NeronWikiSubject {
   const id = TITLE_IDS.find((t) => t === title);
   return id && wikiTitlePage("en", id) ? { kind: "title", id } : { kind: "titles" };
+}
+
+function rebelBaseSubject({ base }: LogParams): NeronWikiSubject | undefined {
+  const id = REBEL_BASES.find((b) => b === base);
+  return id && { kind: "rebelBase", id };
 }
 
 const NO_STORY = "No wiki story yet: it needs a page, or a decision to leave it unlinked.";
@@ -72,6 +80,7 @@ export const NERON_WIKI: Readonly<Record<NeronMessageKey, FindSubject | NoNeronW
   titlePassed: titleSubject,
   titleVacant: titleSubject,
   piratesBoarded: () => ({ kind: "npc", id: "pirate" }),
+  rebelCalling: rebelBaseSubject,
   // Only a Pheromodem makes NERON say either, and both have the same link.
   pheromodemYes: () => ({ kind: "item", type: PHEROMODEM_ITEM }),
   pheromodemNo: () => ({ kind: "item", type: PHEROMODEM_ITEM }),
@@ -81,7 +90,6 @@ export const NERON_WIKI: Readonly<Record<NeronMessageKey, FindSubject | NoNeronW
   pilgredStage: { story: 908 },
   pilgredStageAhead: { story: 908 },
   pilgredDoneBanked: { story: 908 },
-  rebelCalling: { story: 900 },
   hunterWave: { story: 909 },
   pirateShipLeft: { story: 909 },
   patrolDestroyed: { story: 910 },
@@ -137,6 +145,8 @@ function subjectUrl(lang: string, subject: NeronWikiSubject): string | undefined
       return wikiTitlesUrl(lang);
     case "npc":
       return wikiNpcPage(lang, subject.id);
+    case "rebelBase":
+      return wikiRebelBaseUrl(lang, subject.id);
   }
 }
 
@@ -146,6 +156,7 @@ export function neronWikiPage(lang: string, key: string, params: LogParams = {})
   const entry = NERON_WIKI[key];
   if (typeof entry !== "function") return undefined;
   const subject = entry(params);
+  if (!subject) return undefined;
   const url = subjectUrl(lang, subject);
   return url === undefined ? undefined : { url, subject };
 }

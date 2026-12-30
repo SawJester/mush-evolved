@@ -41,6 +41,8 @@ function useSubjectName(): (subject: NeronWikiSubject) => string {
         return t(($) => $.titles.label);
       case "npc":
         return names.hostileName(subject.id);
+      case "rebelBase":
+        return names.rebelBase(subject.id);
     }
   };
 }
