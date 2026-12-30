@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Mush: Evolved is a game about lying to each other. This page explains what is part of the game and what isn't. It covers everything you do on the site, anything you say elsewhere about a game that is still running, and harassment of other players off the site (rule 1.2).
+Mush: Evolved is a game about lying to each other. This page explains what is part of the game and what isn't. It covers everything you do on the site, anything you say elsewhere about a game that is still running, and harassment of other players off the site.
 
 ## The kind of game we want
 
@@ -23,29 +23,29 @@ You won't be sanctioned for any of this:
 
 These rules cover everything you write, including your name and the names you give to things.
 
-### 1.1 No hate speech
+### 1.1. No hate speech
 
 Don't use slurs. Don't attack people for things like their race, nationality, religion, gender, gender identity, sexuality or disability. Getting a slur past the chat filter still counts.
 
 Mentioning a slur without hate, for example to report what someone said, doesn't break this rule.
 
-*Consequence: a permanent ban, even for a first offense.*
+*Consequence: A permanent ban, even for a first offense.*
 
-### 1.2 No harassment or threats
+### 1.2. No harassment or threats
 
 Go after the character, not the person playing it. Don't insult, stalk or threaten a player, and don't carry a grudge into another game. Don't flame anyone for making a mistake, playing badly or suspecting the wrong person.
 
-This also covers harassing another player off the site, such as on Discord. Usually it has to be connected to the game, but extreme cases count even when it isn't.
+This also covers harassing another player off the site, such as on Discord. In most cases the offense needs to be related to the game for a sanction to be issued, but there can be exceptions.
 
-*Consequence: a warning for a first outburst, then longer and longer bans. The worse it is, the bigger the consequence. A real-life threat is a permanent ban.*
+*Consequence: A warning for a first outburst, then longer and longer bans. The worse it is, the bigger the consequence. A real-life threat is a permanent ban.*
 
-### 1.3 No sharing personal details
+### 1.3. No sharing personal details
 
 Don't post anyone's real name, address, workplace, photos, private accounts or other personal information without their permission.
 
 *Consequence: an instant permanent ban.*
 
-### 1.4 No sexual harassment, and nothing explicit
+### 1.4. No sexual harassment, and nothing explicit
 
 Players can be as young as 13.
 
@@ -54,9 +54,9 @@ Players can be as young as 13.
 - Don't post anything sexually explicit or gory in any channel, including private ones. This covers text, links and roleplay.
 - What the game itself includes is fine, such as its romance actions and pregnancy. You can talk about a pregnancy, but don't describe the sex that led to it.
 
-*Consequence: usually a warning, then game bans. Sexual harassment can go straight to a ban. Sexual content involving minors is a permanent ban.*
+*Consequence: Usually a warning, then game bans. Sexual harassment can go straight to a site ban. Sexual content involving minors is a permanent ban.*
 
-### 1.5 Don't force players to prove their role
+### 1.5. Don't force players to prove their role
 
 An improvised test is anything players make up to check someone's role. For example, a Mush gains no action points from food, so players might make someone eat and then watch whether they run out of actions.
 
@@ -69,9 +69,9 @@ An improvised test is anything players make up to check someone's role. For exam
 
 You can ask questions, share your suspicions and ask someone to confide, but take no for an answer. You can also use the game's own abilities, such as Interrogate, and act on what they show.
 
-*Consequence: usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
+*Consequence: Usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
 
-### 1.6 No false reports
+### 1.6. No false reports
 
 Don't report someone for something you know they didn't do, and don't organize others to do it. An honest report that turns out to be wrong is fine.
 
@@ -79,7 +79,7 @@ Don't report someone for something you know they didn't do, and don't organize o
 
 ## 2. Play fair
 
-### 2.1 Keep the game inside the game
+### 2.1. Keep the game inside the game
 
 From the moment you board a ship, don't discuss it outside the game's own chat. This covers Discord, private messages, voice calls and talking in person. You can talk freely once either of these happens:
 
@@ -98,7 +98,7 @@ A player telling you that all the Mush are dead doesn't give you permission to t
 
 *Consequence: a warning for a careless remark, or a game ban for a serious case. The game may be disqualified. Repeated or organized cheating is a permanent ban.*
 
-### 2.2 One person, one character
+### 2.2. One person, one character
 
 Don't play more than one character on the same ship, whether with a second account or someone else's. Don't share an account with anyone who is on the same ship as you.
 
@@ -106,7 +106,7 @@ One person plays a character for the whole game, so don't take turns or hand you
 
 *Consequence: a long or permanent game ban.*
 
-### 2.3 Play for your side
+### 2.3. Play for your side
 
 Trying to win and failing is fine. Deliberately playing against your own side is not.
 
@@ -127,31 +127,31 @@ As a Mush:
 
 If you change sides, play for your new side from then on. If you were Mush and are now human:
 
-- **Traps:** tell the crew about every trap you know of, including your own. Don't keep quiet in the hope that one converts someone.
 - **Old partners:** you choose whether to name them. You can also claim you don't remember. We encourage you to pick what keeps the game fairest: naming four partners may still leave a close game, while naming the only one left may decide it. You won't be sanctioned for either choice.
 - **False accusations:** if you name partners, name only real ones. Don't accuse someone you know is human.
+- **Traps and spiked food:** you may not purposefully re-convert yourself using traps or consumables that you know to be spiked; knowingly contaminating yourself as a cured human is considered playing for the opposing side.
 
 *Consequence: usually a game ban. A milder case may get a warning.*
 
-### 2.4 Keep your double Mush odds setting private
+### 2.4. Keep your double Mush odds setting private
 
 Don't tell anyone whether you have it on, and don't ask others about theirs.
 
 *Consequence: a warning, then a game ban if it keeps happening.*
 
-### 2.5 Don't abuse bugs
+### 2.5. Don't abuse bugs
 
 If you find a bug that reveals hidden information or gives an unfair advantage, don't use it or spread it. Report it privately to staff.
 
 *Consequence: a warning or a game ban.*
 
-### 2.6 Don't dodge a ban
+### 2.6. Don't dodge a ban
 
 Don't use another account to play while you are banned.
 
 *Consequence: the new account is banned, and the original ban may be extended.*
 
-### 2.7 Make your own decisions
+### 2.7. Make your own decisions
 
 Don't let a bot, script or AI play for you or decide what you do. Translation tools are fine.
 
@@ -159,19 +159,19 @@ Don't let a bot, script or AI play for you or decide what you do. Translation to
 
 ## 3. Respect everyone's time
 
-### 3.1 Don't abandon your ship
+### 3.1. Don't abandon your ship
 
 A game lasts days and the crew depends on you. Only join if you can keep playing. Real life happens, so you only get a warning for the first two games you go inactive in. The third counts as a violation.
 
 *Consequence: a game ban from the third game on. It only becomes permanent in the most extreme cases.*
 
-### 3.2 Talk to your team
+### 3.2. Talk to your team
 
 Communication is a big part of this game. You don't have to share everything you know, but don't ignore the people on your side. For example, a Mush who refuses to listen while their partners plan together is being inactive, even if they still play.
 
 *Consequence: the same as for inactivity (rule 3.1).*
 
-### 3.3 No spam
+### 3.3. No spam
 
 Don't flood chat, post the same message over and over, or advertise.
 
@@ -180,6 +180,6 @@ Don't flood chat, post the same message over and over, or advertise.
 ## Reporting and enforcement
 
 - **Reporting:** report a player or a message from inside the game, during it or after it ends. If you aren't sure something breaks a rule, report it and a moderator will decide.
-- **Consequences:** the ones listed are examples, not a fixed scale. Moderators look at how serious it was and at your history. They can warn you, reset your name, remove you from a game, disqualify a game, or ban you from playing or from the site.
+- **Consequences:** the ones listed are examples, not a fixed scale. Moderators look at how serious it was and at your history. They can warn you, reset your name, remove you from a game, disqualify a game, ban you from playing, or ban you from the site.
 - **Notices:** every sanction names the rule it is for.
 - **Appeals:** you can appeal any sanction on the site. A different moderator will review it.
