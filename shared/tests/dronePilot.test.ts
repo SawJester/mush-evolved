@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { hasUpgrade } from "../src/drones.ts";
+import { startFire } from "../src/fire.ts";
 import { destroyPatrolShip, newHunter } from "../src/hunters.ts";
 import { SUPPORT_DRONE_ITEM } from "../src/itemIds.ts";
 import { arriveMerchant } from "../src/merchants.ts";
@@ -423,6 +424,104 @@ describe("Pilot drone: in flight", () => {
     expect(nextCycle(s).patrolShips[LONGANE.id]).toMatchObject({ out: true, charges: 10 });
     expect(mustApply(s, "p0", JUMPS[0]!).patrolShips[LONGANE.id]!.destroyed).toBe(true);
     expect(roomOf(s, id)).toBe(LONGANE.id);
+  });
+});
+
+describe("Sensor + Pilot drone: heading for a patrol ship (#924)", () => {
+  const FROM = "CORRIDOR_A";
+  const BOTH = ["sensor", "pilot"];
+
+  /** A drone in Alpha's corridor, one hunter out, no Turbo. */
+  function corridor(upgrades = BOTH, seed = 3): { s: GameState; id: string } {
+    const s = ship(config(0, 0));
+    s.rng = createGame(makeSeats(3), testConfig(), seed).rng;
+    const id = addDrone(s, upgrades, { kind: "room", id: FROM });
+    addHunters(s, 1);
+    return { s, id };
+  }
+
+  /** The rooms the drone steps to over many seeds: one for a chosen step, several for a random one. */
+  function steps(setup: (s: GameState) => void = () => {}, upgrades = BOTH): Set<string> {
+    const rooms = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { s, id } = corridor(upgrades, seed);
+      setup(s);
+      rooms.add(roomOf(nextCycle(s), id)!);
+    }
+    return rooms;
+  }
+
+  const eachPatrolShip = (s: GameState, change: Partial<GameState["patrolShips"][string]>) => {
+    for (const p of PATROL_SHIPS) if (p.kind === "patrol") Object.assign(s.patrolShips[p.id]!, change);
+  };
+
+  it("walks to the nearest bay, then takes off", () => {
+    expect(steps()).toEqual(new Set(["CORRIDOR_B"]));
+    const { s, id } = corridor();
+    const near = nextCycle(s);
+    const inBay = nextCycle(near);
+    const bay = roomOf(inBay, id)!;
+    expect(PATROL_SHIPS.map((p) => p.bay)).toContain(bay);
+    const out = nextCycle(inBay);
+    expect(PATROL_SHIPS.find((p) => p.id === roomOf(out, id))?.bay).toBe(bay);
+  });
+
+  it("moves at random without Pilot, without hunters, or with no ship it would take off in", () => {
+    const random = (...args: Parameters<typeof steps>) => expect(steps(...args).size).toBeGreaterThan(1);
+    random(undefined, ["sensor"]);
+    random((s) => (s.hunters.list = []));
+    random((s) => addHunters(s, PILOT.swarm));
+    // Docked ships recharge before the drone acts, so start well short.
+    random((s) => eachPatrolShip(s, { charges: 0 }));
+    random((s) => eachPatrolShip(s, { armor: PILOT.landingArmor }));
+    random((s) => eachPatrolShip(s, { out: true }));
+    random((s) => eachPatrolShip(s, { destroyed: true }));
+  });
+
+  it("moves at random without Sensor", () => {
+    expect(steps(undefined, ["pilot"]).size).toBeGreaterThan(1);
+  });
+
+  it("skips a bay with no ship fit to fly for a farther one", () => {
+    const { s, id } = corridor();
+    find(s, id)!.at = { kind: "room", id: BAY };
+    for (const p of [LONGANE, JUJUBE, TAMARIN]) s.patrolShips[p.id]!.charges = 0;
+    for (const p of PATROL_SHIPS) if (p.bay === "SPACESHIP_BAY_AA") s.patrolShips[p.id]!.out = true;
+    let after = s;
+    for (let i = 0; i < 4 && find(after, id)!.drone!.flight === undefined; i++) after = nextCycle(after);
+    expect(PATROL_SHIPS.find((p) => p.id === roomOf(after, id))?.bay).toBe("SPACESHIP_BAY_B");
+  });
+
+  it("puts fires (with Firefighter), then repairs, first", () => {
+    const breakLab = (s: GameState) => (s.equipment.LABORATORY![0]!.broken = true);
+    expect(steps(breakLab)).toEqual(new Set(["LABORATORY"]));
+    const burnBridge = (s: GameState) => {
+      breakLab(s);
+      s.config = { ...s.config, fire: { ...s.config.fire, spreadChance: 0, breakChance: 0, hullChance: 0 } };
+      startFire(s, "COMMAND_CENTER");
+    };
+    expect(steps(burnBridge, [...BOTH, "firefighter"])).toEqual(new Set(["COMMAND_CENTER"]));
+    expect(steps(burnBridge)).toEqual(new Set(["LABORATORY"]));
+  });
+
+  it("breaks ties by door order", () => {
+    const { s, id } = corridor();
+    find(s, id)!.at = { kind: "room", id: "CORRIDOR_B" };
+    const bays = s.config.rooms.CORRIDOR_B!.filter((r) => PATROL_SHIPS.some((p) => p.kind === "patrol" && p.bay === r));
+    expect(bays.length).toBeGreaterThan(1);
+    expect(roomOf(nextCycle(s), id)).toBe(bays[0]);
+    s.config = { ...s.config, rooms: { ...s.config.rooms, CORRIDOR_B: [...s.config.rooms.CORRIDOR_B!].reverse() } };
+    expect(roomOf(nextCycle(s), id)).toBe(bays.at(-1));
+  });
+
+  it("shows only its usual public movement lines, and only in the rooms it passes", () => {
+    const { s } = corridor();
+    player(s, "p1").room = FROM;
+    const after = nextCycle(s);
+    const droneLines = (id: string) => viewFor(after, id).log.filter((e) => e.key.startsWith("drone"));
+    expect(droneLines("p1").map((e) => [e.key, e.params])).toEqual([["droneLeft", { drone: "Robbie", serial: 42, room: "CORRIDOR_B" }]]);
+    expect(droneLines("p0")).toEqual([]);
+    expect(droneLines("p2")).toEqual([]);
   });
 });
 
