@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
-import "./settings.css";
+import "./dialogs.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
@@ -161,10 +161,10 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
   const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t(($) => $.bios.adminOnly)}</p>;
   const frozenNote = view.biosFrozen > 0 && <p>{t(($) => $.bios.frozen, { count: view.biosFrozen })}</p>;
   return (
-    <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
+    <Tabs.Root className="terminal-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
       <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.bios.label)}>
-        <Tabs.Tab className="settings-tab" value="settings">{t(($) => $.bios.tabSettings)}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="projects">{t(($) => $.bios.tabProjects)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="settings">{t(($) => $.bios.tabSettings)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="projects">{t(($) => $.bios.tabProjects)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="settings">
         <div className="research-list" role="group" aria-label={t(($) => $.bios.label)}>

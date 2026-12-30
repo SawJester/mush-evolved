@@ -1,0 +1,342 @@
+/* Tabs, shared by the iTrackie, the room view's panels, the terminals, the dialogs and the end screen. Two kinds: .icon-tab
+   (small, rounded, an icon) and .terminal-tab (a text label, cut corners; its row is TerminalTabList.tsx). Both are blue when
+   idle and the card's light cyan with the gold outline when selected. */
+
+/* The tabbed view: a tab row over a light card, one gold outline round both (TabOutline.tsx). The iTrackie, the Notes and
+   tracker panels, and the end screen. The root is what TabOutline measures and fills. */
+.tabbed-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* A .cut-card (cut-card.css) whose outline TabOutline draws: one SVG path over the card and its selected tab, so the tab
+   meets the rim flush at any zoom. The card's own outline (the ::after lines and the corner gradients) is off. */
+.cut-card.outlined-card {
+  background: var(--terminal-bg);
+}
+.cut-card.outlined-card::after {
+  content: none;
+}
+.tab-outline {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Icon tabs */
+
+/* The phone bottom nav uses the icon tabs' look: blue minitab when idle, the light-cyan tab with the gold outline when active. */
+.bottom-nav-button {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #213578;
+  color: #c2f3fc;
+  text-shadow: none;
+}
+/* Only real hover: on touch screens :hover sticks after a tap. */
+@media (hover: hover) {
+  .bottom-nav-button:hover:not([aria-current]) {
+    background: #2c4698;
+  }
+}
+.bottom-nav-button[aria-current] {
+  background: var(--terminal-bg);
+  color: #171b5c;
+  font-weight: bold;
+  box-shadow: inset 0 0 0 1px var(--gold-edge), inset 0 0 0 2px var(--gold-mid), inset 0 0 0 3px var(--gold-edge);
+}
+/* On kit.css's .kit-minitab (selected = on, light cyan). The gold outline colours are in tokens.css. */
+/* In the iTrackie every tab is the same width (#715): one rem basis (36px at 100%, so it grows with the UI scale), the icon centred.
+   They shrink equally rather than overflow when the row is tight (8 tabs in an all-seeing replay, or a 360px phone at
+   125% or 150% UI scale): same basis, same shrink, no min-width and no inline padding, so they stay within 0.5px of
+   each other. The Notes tabs, which scroll sideways instead, keep a fixed width (.notes-tab below). No overflow clip,
+   so the unread badge can sit across the tab's top edge. */
+.icon-tab {
+  flex: 0 1 2.25rem;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Positioned for the badge, but no z-index: a tab is no stacking context of its own, so its badge can stack above the
+     gold outline (TabOutline, z-index 3) while an idle tab's background stays under the card (z-index 1). */
+  position: relative;
+  /* Idle tabs run 3px under the card (which is above them) so its rim stays whole; the extra bottom padding keeps the icon clear of the gold rim. */
+  /* A set height, not a min-height, so tabs whose icons differ in size (talk.gif is 12x12, most are 16x16) stay level
+     when --tab-icon-h is auto at a fractional DPR. 33px and 6px 0 9px at 100%. */
+  box-sizing: border-box;
+  height: 2.0625rem;
+  padding: 0.375rem 0 0.5625rem;
+  margin: 0;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  clip-path: none;
+  text-shadow: none;
+  cursor: pointer;
+}
+/* The Notes overlay's and the tracker panel's tabs scroll sideways across up to 16, so they keep their fixed width (inventory.css). */
+.icon-tab.notes-tab {
+  flex: none;
+}
+/* Selected: the card's light cyan, so the tab opens into the card. Its gold outline is part of the card's (TabOutline).
+   The cyan is a ::before above the card (z-index 2), the icon over it, rather than a z-index on the tab, which would
+   trap the badge below the outline. */
+.icon-tab[aria-selected="true"] {
+  background: transparent;
+}
+.icon-tab[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: var(--terminal-header-bg); /* the title row's, so the tab opens into it */
+}
+.icon-tab[aria-selected="true"] > :not(.tab-badge) {
+  position: relative;
+  z-index: 2;
+}
+.icon-tab:hover:not([aria-selected="true"]) {
+  background: #2c4698;
+}
+.tab-icon {
+  height: var(--tab-icon-h); /* 18px at 100% UI scale; natural size * --ui-art-1 at fractional DPR */
+  zoom: var(--tab-icon-zoom);
+  image-rendering: pixelated;
+  vertical-align: middle;
+  opacity: 0.8;
+}
+.icon-tab:hover .tab-icon,
+.icon-tab[aria-selected="true"] .tab-icon,
+.bottom-nav-button[aria-current] .tab-icon {
+  opacity: 1;
+}
+
+/* The title bar under a row of icon tabs */
+
+/* The panel's title, and on an open thread the back button at its right. The title is about as tall as the row's
+   regular (32px) icon buttons, in the display font, centred on the row; one too long for the row at that size drops
+   to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
+/* The header above the scrolling panel is one terminal title bar (--terminal-header-bg), ruled off from the panel by
+   the line between feed rows (owner, 2026-12-13): the title row, then the open feed's controls (itrackieHead.tsx), the
+   Room tab's chips or a private channel's members before a channel's page bar, which is always last. */
+.tabbed-head {
+  flex: none;
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-rule);
+}
+.tabbed-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+.tabbed-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.375rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabbed-title[data-long] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Terminal tabs: the terminals, the dialogs, the end screen and the lobby's character picker */
+
+.terminal-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* When the tabs don't fit on one line (a phone, a long French or Spanish label) the row scrolls sideways rather than
+   squeezing them; phones show their scrollbar only while it moves. */
+.terminal-tab-list {
+  position: relative;
+  /* Keeps the tabs' z-indexes inside the list, so the sticky header still draws over them when the body scrolls. */
+  isolation: isolate;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  /* none, not contain: contain still lets the row stretch or bounce past its ends, which slides the tabs away from
+     the gold outline (TabOutline, drawn outside the row). */
+  overscroll-behavior-x: none;
+  /* The card's gold rule (edge, gold, edge) under the tabs. A background, not an absolute ::after, so it spans the
+     visible row however far it is scrolled; padding-box keeps it above a desktop scrollbar. Idle tabs stop above it
+     (.terminal-tab::before) and the selected one covers it. */
+  background: linear-gradient(var(--gold-edge) 1px, var(--gold-mid) 0 2px, var(--gold-edge) 0) bottom / 100% 3px no-repeat;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  /* A tab brought into view (keyboard focus, TerminalTabList) stops clear of the edge fade. */
+  scroll-padding-inline: var(--tab-fade);
+  --tab-fade: 24px;
+}
+/* An edge with tabs scrolled past it fades out (TerminalTabList sets the attributes), so the row reads as swipeable
+   while a phone's scrollbar is hidden. The bottom 3px (the gold rule) stays solid. */
+.terminal-tab-list[data-more-start],
+.terminal-tab-list[data-more-end] {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent),
+    linear-gradient(#000, #000);
+  mask-size: 100% calc(100% - 3px), 100% 3px;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.terminal-tab-list[data-more-start] {
+  --fade-start: var(--tab-fade);
+}
+.terminal-tab-list[data-more-end] {
+  --fade-end: var(--tab-fade);
+}
+
+/* kit.css's .kit-tab shape (39px, 13px cut top corners) in the icon tabs' colours: blue when idle, the card's light cyan
+   with the gold outline when selected. Each state's look is a 9-slice SVG (tab-idle/hover/active.svg), painted by ::before.
+   The SVGs are geometry, not pixels: the outline's lines are each 1px thick square to their edge, so the cut corners
+   (anti-aliased) are as thick as the straight sides. The corner slices are 16px, enough to hold the deepest diagonal
+   (it reaches about 14.2px); the bottom has none, so the tab opens into the panel below. */
+.terminal-tab {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  height: auto;
+  min-height: 39px;
+  margin: 0;
+  /* --tab-pad-inline: narrower on phones (responsive.css), so more rows fit without scrolling. */
+  padding: 10px var(--tab-pad-inline, 16px) 6px;
+  color: #c2f3fc;
+  text-shadow: none;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Each tab keeps its one-line width; the list scrolls when they don't all fit. */
+.terminal-tab-list > .terminal-tab {
+  flex: none;
+  white-space: nowrap;
+  text-align: center;
+}
+.terminal-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-style: solid;
+  /* Transparent, so if the image hasn't loaded the plain border doesn't show in the text colour. */
+  border-color: transparent;
+  border-width: 16px 16px 0;
+  border-image: url("./tab-idle.svg") 16 16 0 16 fill stretch;
+}
+/* Idle tabs stop above the list's gold rule (its background), where they used to run under it. */
+.terminal-tab-list > .terminal-tab:not([data-active])::before {
+  bottom: 3px;
+}
+@media (hover: hover) {
+  .terminal-tab:hover:not([data-active])::before {
+    border-image-source: url("./tab-hover.svg");
+  }
+}
+.terminal-tab[data-active] {
+  z-index: 2;
+  color: #171b5c;
+}
+.terminal-tab[data-active]::before {
+  border-image-source: url("./tab-active.svg");
+}
+.terminal-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* Where TabOutline draws the gold, the list's rule and the selected tab's own outline are off: the selected tab is just the
+   card's colour, cut like the kit tab, and opens into the card through the gap the outline leaves in the rim. */
+:is(.tabbed-view, .outlined-card) .terminal-tab-list {
+  background: none;
+}
+:is(.tabbed-view, .outlined-card) .terminal-tab[data-active]::before {
+  border: 0;
+  border-image: none;
+  background: var(--terminal-bg);
+  clip-path: polygon(0 100%, 0 13px, 13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%);
+}
+
+/* Badges on tabs */
+
+/* Unread count on a tab or the mobile bottom nav (the count is in the accessible name too).
+   The info tint with a plain divider edge and black text by default (owner, 2026-12-13); red (.alert) when an unread
+   danger log line or a mention (#637) is present. */
+.tab-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 0.875rem;
+  padding: 0 3px;
+  border-radius: 0.4375rem;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
+  font-size: 0.625rem;
+  font-weight: bold;
+  line-height: 0.875rem;
+  text-align: center;
+}
+.tab-badge.alert {
+  background: #d8332f;
+  color: #fff;
+}
+/* On an icon tab a plain unread count, and on a terminal's tab a warning, is the unread marker's amber as a tint
+   (tokens.css), in the unread bar's #ac3f22 border (chat.css), with black text (owner, 2026-12-13). A mention or danger
+   line is red. */
+.icon-tab > .tab-badge:not(.alert),
+.terminal-tab > .tab-badge.warning {
+  background: var(--tint-warning);
+  border-color: #ac3f22;
+}
+/* A mention or danger line's red (NERON's bubble colour, announcements.css), with black text and a border darkened from the
+   red the way the amber's is from the amber, in OKLCH: lightness times 0.63 (0.82 to 0.52 there, 0.58 to 0.36 here) and
+   chroma times 0.89 (then lowered to fit sRGB), keeping red's hue. The amber border's hue also turns toward red; the
+   same turn would take red to magenta, so that part isn't copied. */
+:is(.icon-tab, .terminal-tab) > .tab-badge.alert {
+  background: var(--tint-danger); /* NERON's announcement red (owner, 2026-12-13) */
+  border-color: #790108;
+  color: #000;
+}
+/* On both kinds of tab (TabBadge.tsx for a terminal's) the badge is centred across the tab, two thirds of it above
+   the tab's top edge in the panel's top padding (owner, 2026-12-13), and over the gold outline (TabOutline's z-index 3;
+   a terminal's outline has a gap for it instead). */
+.icon-tab > .tab-badge,
+.terminal-tab > .tab-badge {
+  top: 0;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -66.667%);
+  z-index: 4;
+}
+/* A tab row with badges (TabBadge.tsx): room above the tabs for the two thirds of a badge that stands over its tab,
+   since the row scrolls and so clips. TabOutline leaves a gap for the selected tab's badge. */
+.badged-tab-list {
+  padding-top: 0.75rem;
+}

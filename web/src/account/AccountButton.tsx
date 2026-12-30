@@ -5,7 +5,7 @@ import { AUTH_PROVIDERS, MAX_NAME_LENGTH } from "@mush2/shared";
 import { DialogHeader } from "../hud/DialogHeader.tsx";
 import { type Account, AccountDetails } from "./AccountDetails.tsx";
 import { PROVIDER_NAMES, startSignIn } from "./api.ts";
-import "../hud/settings.css";
+import "../hud/dialogs.css";
 import "./account.css";
 
 /**

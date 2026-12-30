@@ -112,7 +112,7 @@
  * .three-panel picks which), then the peek bar and the bottom nav.
  */
 @media (max-width: 1023px) {
-  /* Terminal and modal tabs (settings.css's .settings-tab), tighter so more rows fit without scrolling. */
+  /* Terminal and modal tabs (tabs.css's .terminal-tab), tighter so more rows fit without scrolling. */
   :root {
     --tab-pad-inline: 12px;
   }
@@ -321,7 +321,7 @@
     background: var(--panel-fill);
     border-top: 1px solid var(--panel-rim);
   }
-  /* The iTrackie tabs' rounded top corners, rounded on all four since nothing abuts it (colours in itrackie.css). */
+  /* The icon tabs' rounded top corners, rounded on all four since nothing abuts it (colours in tabs.css). */
   .bottom-nav-button {
     height: 2.5rem;
     padding-block: 0;
@@ -379,7 +379,7 @@
 
 /* Phone inspect: the target (portrait or item) on the left in a 16:9 box, the actions on the right. */
 @media (max-width: 1023.98px) {
-  /* A research or project row's narrower buttons, to leave its checklist room at 360px (settings.css). */
+  /* A research or project row's narrower buttons, to leave its checklist room at 360px (research.css). */
   li.research-item .research-actions > button {
     padding-inline: 0.5rem;
   }

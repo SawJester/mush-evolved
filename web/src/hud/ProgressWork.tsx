@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { type Contribution, gainBadge } from "./RelayDetails.tsx";
-import "./settings.css";
+import "./dialogs.css";
 
 /**
  * Each segment's share of a bar split at `marks` (research's assay marks, PILGRED's stages): how much of it is filled (`--value`) and how

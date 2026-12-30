@@ -102,7 +102,7 @@ function TrackersPanel({
   const slideRef = useRef<HTMLDivElement | null>(null);
   useSwipeTabs({ enabled: mobile, cardRef, slideRef, tabs: TRACKED_FEATURES, activeTab: tab, onSelect: onTab });
   return (
-    <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => onTab(v as TrackedFeature)}>
+    <Tabs.Root className="tabbed-view notes-tabs-root" value={tab} onValueChange={(v) => onTab(v as TrackedFeature)}>
       <div className="notes-tabs-row">
         <Tabs.List className="notes-tabs" aria-label={t(($) => $.trackers.tabs)}>
           {TRACKED_FEATURES.map((f) => (
@@ -110,11 +110,10 @@ function TrackersPanel({
           ))}
         </Tabs.List>
       </div>
-      <Tabs.Panel className="cut-card notes-card trackers-card" value={tab} ref={cardRef}>
+      <Tabs.Panel className="cut-card outlined-card notes-card trackers-card" value={tab} ref={cardRef}>
         {/* The slide moves with the finger on a phone while the card and its outline stay put. */}
         <div className="trackers-slide" ref={slideRef}>
-          {/* The card's outline is an absolute ::after layer, so the card itself can't scroll or the outline
-              scrolls with the contents: an inner box scrolls instead. */}
+          {/* The card stays put inside its outline (TabOutline), so an inner box scrolls instead of the card. */}
           <div className="trackers-scroll">
             <TrackerBody feature={tab} view={view} planet={planet} onOpenPlanet={onOpenPlanet} />
           </div>

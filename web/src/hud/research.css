@@ -1,0 +1,413 @@
+/* The research, project and PILGRED terminals' lists and their trackers: rows, progress bars, relay tokens. */
+
+/* The research lab terminal: a scrolling list of cards with progress. */
+.research-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.research-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+/* A list row: the card (projectTiles.css; in a tracker the 1x art, .research-card), with what the entry does and its tokens beside it; then the bar across the
+   row; then the checklist with the buttons at its right. */
+li.research-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+li.research-item > .research-progress,
+li.research-item > .research-footer {
+  grid-column: 1 / -1;
+}
+/* The tokens sit at the card's bottom edge. */
+li.research-item > .research-body {
+  align-self: stretch;
+}
+li.research-item > .research-body > .relay-row {
+  margin-block: auto 0;
+}
+/* The buttons always stay at the checklist's right, level with its first line; both wrap inside themselves. */
+.research-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.research-footer > .research-needs {
+  flex: 1 1 0;
+  min-width: 6rem;
+}
+.research-footer > .research-actions {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
+/* A divider between rows. */
+.research-item + .research-item {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--edge);
+}
+
+/* A tracker row's card: the art's own size, times the UI scale (base.css). */
+.research-card {
+  width: 50px;
+  height: 75px;
+  image-rendering: pixelated;
+  zoom: var(--ui-art-1);
+}
+.research-title {
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+.research-body {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.research-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.has-tip {
+  cursor: help;
+  text-decoration: underline dotted;
+}
+.research-progress > :not(progress) {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}
+/* A row's buttons (Contaminate, Progress), right-aligned; several wrap onto more lines when narrow. */
+.research-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.research-actions > button {
+  margin: 0;
+  white-space: nowrap;
+}
+.research-progress progress,
+.research-progress > .kit-progress,
+.research-progress .progress-segments {
+  flex: 1 1 0;
+  min-width: 2rem;
+}
+/* Research's pending samples (docs/plans/archive/research-sabotage.md), or the share of a project's progress from its
+   open session (#831): a striped segment after the solid fill. */
+.research-progress .kit-progress.neron::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(2px + (100% - 4px) * var(--value));
+  width: calc((100% - 4px) * var(--pending, 0));
+  background: repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px);
+}
+
+/* A bar twice the usual height, with the percent as a badge at its right end, --space-1 clear of its 2px edges
+   (TallProgressBar in ProgressWork.tsx). */
+.research-progress.tall {
+  position: relative;
+}
+.research-progress.tall .kit-progress {
+  /* kit.css's fill for the 16px bar, with its stops in percent so it stretches. */
+  --fill: linear-gradient(#e0f7bf 10%, #a8ea40 10% 20%, #91e400 20% 40%, #8fe400 40% 50%, #84e100 50% 60%, #71dd00 60% 70%, #58d700 70% 80%, #3ccf00 80% 90%, #1fc900 90%);
+  height: 2rem;
+}
+.research-progress.tall > .progress-badge {
+  position: absolute;
+  inset-block: calc(2px + var(--space-1));
+  right: calc(2px + var(--space-1));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-1);
+  font-size: 0.875rem;
+  /* The bar under it keeps its tooltip. */
+  pointer-events: none;
+}
+
+/* A tall bar over its big work button, each as wide as the row (ProgressWork: PILGRED and NERON's update). */
+.progress-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.progress-work > button.big {
+  width: 100%;
+  margin: 0;
+}
+
+/* Relay tokens (RelayDetails.tsx). */
+/* A target's chips (#722): the verified batches, then the pending samples (or PILGRED's or a project's tokens), on one
+   line that scrolls sideways when they don't fit (owner, 2026-12-26). */
+.relay-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.relay-row:empty {
+  display: none;
+}
+.relay-tokens,
+.relay-batches {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A project's paused session, what a session holds back, and its waiting contributions (#831), each on its own line; the
+   waiting ones are set apart by a divider. */
+.relay-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.relay-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed var(--terminal-rule);
+}
+/* A chip, for a token or a verified batch: a floppy disk in the terminal tabs' idle blue and text colour
+   (.terminal-tab, tab-idle.svg) with only its top-right corner cut, holding a 16x16 picture (a bust, or the research
+   icon for a batch; at exactly 2x, so its pixels stay crisp) over its percent as a badge. A button that opens its
+   details on tap, click or from the keyboard, so it replaces the global button sprite. */
+.relay-chip {
+  --chip-edge: linear-gradient(transparent, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: auto;
+  min-width: 2.5rem;
+  margin: 0;
+  padding: 6px 5px 4px;
+  border: 0;
+  color: #c2f3fc;
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 1;
+  text-shadow: none;
+  background:
+    var(--chip-edge) left / 3px 100% no-repeat,
+    #213578;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  cursor: pointer;
+}
+/* A verified batch: a solid strip down the left edge in the verified fill's green. A research sample waiting for its
+   assay: the striped bar's pattern there instead. It sits in the side padding, so every chip is the same size. */
+.relay-chip.verified {
+  --chip-edge: linear-gradient(#a8ea40, #a8ea40);
+}
+.relay-chip.pending {
+  --chip-edge: repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px);
+}
+@media (hover: hover) {
+  .relay-chip:hover {
+    background:
+      var(--chip-edge) left / 3px 100% no-repeat,
+      #2c4596;
+  }
+}
+.relay-chip[data-popup-open] {
+  background:
+    var(--chip-edge) left / 3px 100% no-repeat,
+    #2c4596;
+}
+/* The clip-path would cut an outline off, so focus is drawn inside the disk. */
+.relay-chip:focus-visible {
+  outline: 2px solid #c2f3fc;
+  outline-offset: -4px;
+}
+.relay-chip img {
+  display: block;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
+  image-rendering: pixelated;
+}
+/* The chip's percent, in the iTrackie tab badges' style (tabs.css .tab-badge): info by default. */
+.relay-badge {
+  min-width: 0.875rem;
+  padding: 0 3px;
+  border-radius: 0.4375rem;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
+  font-weight: bold;
+  line-height: 0.875rem;
+  text-align: center;
+}
+/* On a button (ActionLabel's badge): sized with the label, which shrinks to fit, and without the button's text shadow. */
+.action-label .relay-badge {
+  font-size: 0.85em;
+  line-height: 1.2;
+  text-shadow: none;
+}
+/* Warning, a batch with a spoiled sample: the iTrackie tabs' amber badge (tabs.css). */
+.relay-badge.warning {
+  background: var(--tint-warning);
+  border-color: #ac3f22;
+}
+/* Danger, a token with a relay penalty: the iTrackie tabs' red badge (tabs.css .tab-badge.alert). */
+.relay-badge.danger {
+  background: var(--tint-danger);
+  border-color: #790108;
+}
+/* Research's bar split at its assay marks, with a hairline gap between the parts. Each part's flex-grow is the percent it
+   covers (segmentStyles in ProgressWork.tsx). */
+.progress-segments {
+  display: flex;
+  gap: 2px;
+}
+.progress-segments > .kit-progress {
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: 0;
+}
+/* A bar with a striped part opens a tooltip saying how much it is. */
+.research-progress .has-pending {
+  cursor: help;
+}
+
+/* A research's requirements as a wrapping checklist (met entries are ticked and dimmed), or a project's skills, as
+   icons lit up or dimmed (SkillIcon.tsx). */
+.research-needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: 0.9em;
+}
+.research-needs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.research-needs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.research-needs img {
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+/* A project's skills are icons, so they sit tighter than text needs. */
+.research-needs ul:has(.research-need-skill) {
+  column-gap: 0.25rem;
+}
+.research-need-met {
+  opacity: 0.6;
+}
+/* What a research or project does, beside its card. */
+.research-caption {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* A project's skill: just its icon, a popover trigger (SkillPopover) for the name and description, without the Mush
+   button look. */
+button.research-need-skill {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.1rem 0;
+  border: 0;
+  border-radius: 0.15rem;
+  background: none;
+  cursor: help;
+}
+@media (hover: hover) {
+  button.research-need-skill:hover {
+    background: rgb(0 0 0 / 0.08);
+  }
+}
+button.research-need-skill:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+/* A blocked research or project row (or, in its tracker, one not started or not known to be): greyed out, with its checklist left
+   legible so you can see what's missing. */
+li.research-item-blocked > .project-card,
+li.research-item-discarded > .project-card {
+  filter: grayscale(1);
+}
+li.research-item-blocked .project-card-art,
+li.research-item-discarded .project-card-art {
+  opacity: 0.45;
+}
+li.research-item-blocked > .research-card,
+li.research-item-discarded > .research-card {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+li.research-item-blocked .research-title,
+li.research-item-discarded .research-title,
+li.research-item-blocked .research-progress {
+  opacity: 0.6;
+}
+
+/* The terminal's Active / Blocked / Done / Discarded tabs: tighter, so they fit on one line at 360px. */
+.progress-tab-list .terminal-tab {
+  padding-inline: 12px;
+}
+/* The research lab and NERON core have a fourth tab, Unimplemented, on desktop only (it is left out below 1024px), so
+   their window is wider there to keep all four on one line in every language. */
+@media (min-width: 1024px) {
+  .modal-popup.terminal-popup:has(.unimplemented-tab-list) {
+    --modal-width: 34rem;
+  }
+}
+/* At the top of each progress-list tab panel: the research lab's basics section and spoil toggle (spaced as the Hydroponics center's). */
+.progress-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.research-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.research-spoil-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+.research-spoil-toggle[aria-pressed="true"] {
+  --btn-left: url("../../../Mush/www/img/design/butleft_on.gif");
+  --btn-mid: url("../../../Mush/www/img/design/butbg_on.gif");
+  --btn-right: url("../../../Mush/www/img/design/butright_on.gif");
+}

@@ -13,10 +13,11 @@ import { sectorDescription } from "./SectorIcon.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
+import { ShareButton } from "./ShareButton.tsx";
 import { StatusIcon } from "./StatusIcons.tsx";
 import { SharePlanetForm } from "./SharePlanetForm.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
-import "./settings.css";
+import "./dialogs.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
@@ -114,20 +115,6 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               {t(($) => $.astro.warp)}
             </ActionButton>
           )}
-          {terminal && onShare && view.canSharePlanets && (
-            <button
-              type="button"
-              ref={(el) => {
-                if (el && refocusShare.current) {
-                  refocusShare.current = false;
-                  el.focus();
-                }
-              }}
-              onClick={() => setSharing(planet.id)}
-            >
-              {t(($) => $.astro.share)}
-            </button>
-          )}
           {remove ? (
             <>
               <button type="button" className="planet-delete" onClick={() => setConfirmDelete(planet.id)}>
@@ -163,6 +150,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
             )
           )}
         </div>
+        {terminal && onShare && view.canSharePlanets && <ShareButton label={t(($) => $.astro.share)} onShare={() => setSharing(planet.id)} refocus={refocusShare} />}
       </div>
     );
   }
@@ -193,19 +181,19 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
   // A deleted planet's tab is gone: fall back to the first tab that exists.
   const current = tab !== null && (view.planets.some((p) => p.id === tab) || (tab === NEW_TAB && hasNewTab)) ? tab : (view.planets[0]?.id ?? NEW_TAB);
   return (
-    <Tabs.Root className="settings-tabs planet-list" value={current} onValueChange={(value) => {
+    <Tabs.Root className="terminal-tabs planet-list" value={current} onValueChange={(value) => {
         setTab(value as string);
         setSharing(null);
       }}
     >
       <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.astro.title)}>
         {view.planets.map((planet) => (
-          <Tabs.Tab key={planet.id} className="settings-tab" value={planet.id}>
+          <Tabs.Tab key={planet.id} className="terminal-tab" value={planet.id}>
             {planet.name}
           </Tabs.Tab>
         ))}
         {hasNewTab && (
-          <Tabs.Tab className="settings-tab" value={NEW_TAB}>
+          <Tabs.Tab className="terminal-tab" value={NEW_TAB}>
             {t(($) => $.astro.newPlanetTab)}
           </Tabs.Tab>
         )}

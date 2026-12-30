@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { DIALOG_LAYER, useDialogBack } from "./backButton.ts";
 import { SubmitError } from "./SubmitError.tsx";
-import "./settings.css";
+import "./dialogs.css";
 
 export function RenameItemDialog({
   open,

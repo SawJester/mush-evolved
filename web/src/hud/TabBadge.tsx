@@ -1,4 +1,4 @@
-// A badge across the top edge of a terminal's tab, placed and coloured like the iTrackie's tab badges (settings.css). The
+// A badge across the top edge of a terminal's tab, placed and coloured like the iTrackie's tab badges (tabs.css). The
 // tab row needs the class `badged-tab-list`, which leaves room above the tabs for it.
 
 /** `info` is blue, `warning` the iTrackie's amber, `alert` its red. */

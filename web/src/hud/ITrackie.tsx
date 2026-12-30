@@ -401,7 +401,7 @@ export const ITrackie = memo(function ITrackie({
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
       <ChatExportView view={view} />
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} />
-      <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
+      <Tabs.Root className="tabbed-view" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t(($) => $.itrackie.tabs.room))} badge={unread.room} badgeAlert={roomAlert} />
           <IconTab value="announcements" src={TAB_ICONS.announcements} artFit="center" label={tabLabel("announcements", t(($) => $.itrackie.tabs.announcements))} badge={unread.announcements} badgeAlert={tabMentions.announcements} />
@@ -421,14 +421,14 @@ export const ITrackie = memo(function ITrackie({
           {graveyard && <IconTab value="graveyard" src={TAB_ICONS.graveyard} label={tabLabel("graveyard", t(($) => $.itrackie.tabs.graveyard))} badge={unread.graveyard} badgeAlert={tabMentions.graveyard} />}
           {searchable && <IconTab value="search" src={TAB_ICONS.search} label={t(($) => $.itrackie.tabs.search)} />}
         </Tabs.List>
-        <div className="cut-card itrackie-card" ref={cardRef}>
+        <div className="cut-card outlined-card itrackie-card" ref={cardRef}>
           <div className="itrackie-slide" ref={slideRef}>
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           {/* The header: the title row, then the open feed's chips and page bar, portaled into the slot (itrackieHead.tsx). */}
-          <div className="itrackie-head">
-          <div className="itrackie-title-row">
-            <h2 className="itrackie-title" ref={titleRef}>
+          <div className="tabbed-head">
+          <div className="tabbed-title-row">
+            <h2 className="tabbed-title" ref={titleRef}>
               {titleRich ? <InlineMarkdown text={titleText} /> : titleText}
             </h2>
             {backTo === "threads" && (

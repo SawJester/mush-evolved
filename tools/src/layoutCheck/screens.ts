@@ -103,7 +103,7 @@ const tracker = (name: string, ready: string): Screen => ({
 
 const row = (name: string) => async (page: Page) => {
   await page.locator(".thread-row", { hasText: name }).filter({ visible: true }).click();
-  await page.locator(".itrackie-title", { hasText: name }).waitFor();
+  await page.locator(".tabbed-title", { hasText: name }).waitFor();
 };
 
 /** Selects something in the room through the screen reader's list, which needs no canvas. */

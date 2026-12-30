@@ -11,7 +11,6 @@
 // one is drawn disabled with the reason the rules give (`blocked`). A rebel base's message is garbled (garble.ts) by the
 // progress it was said at, so each decode reads clearer, and the whole message comes through at 100%.
 
-import { Popover } from "@base-ui/react/popover";
 import { type Action, type ActionOption, characterName, characterUsername, type FeedEntry as SignalFeedEntry, isActiveSignal, type PlayerView, type SharedTrade, type SignalView } from "@mush2/shared";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,12 +23,12 @@ import { AudioWave } from "./AudioWave.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { useDialogBack } from "./backButton.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
-import { DoublePressButton } from "./DoublePress.tsx";
 import { CrewAvatar, FeedEntry, InfoMarker } from "./FeedEntry.tsx";
 import { garble } from "./garble.ts";
 import { Hint } from "./IconButton.tsx";
 import { ItemFace } from "./ItemFace.tsx";
 import { Scroller } from "./Scroller.tsx";
+import { ShareButton } from "./ShareButton.tsx";
 import { SignalIcon, useSignalCaption, useSignalName } from "./Signals.tsx";
 import { SkillIcon } from "./SkillIcon.tsx";
 import { nextPlayback, type Playback, skipPlayback } from "./signalPlayback.ts";
@@ -346,11 +345,19 @@ function MerchantOptions({ signal, terminalId, view, onAction, onShareTrade }: O
           }}
         />
       )}
-      {contacted && signal.merchant && onShareTrade && <TradeShareButton view={view} onShare={() => onShareTrade(signal.id)} />}
       {refuse && (
         <ActionButton view={view} option={refuse} onAction={onAction} className="signal-refuse">
           <ActionLabel text={t(($) => $.actions.refuseSignal)} cost={refuse.cost} chance={refuse.chance} />
         </ActionButton>
+      )}
+      {/* Posts straight to the Comms feature (no form); disabled with the reason without an iTrackie or Comms Officer access. */}
+      {contacted && signal.merchant && onShareTrade && (
+        <ShareButton
+          label={t(($) => $.comms.merchants.share)}
+          onShare={() => onShareTrade(signal.id)}
+          postsAtOnce
+          forbidden={view.canShareTrades ? undefined : t(($) => $.errors.trade_share_forbidden)}
+        />
       )}
     </div>
   );
@@ -405,32 +412,6 @@ export function DealList({ deals, action }: { deals: readonly ListedDeal[]; acti
           );
         })}
       </ol>
-    </div>
-  );
-}
-
-/**
- * Share deals, under a contacted merchant's deals: posts them to the Comms feature in a double press (there is no
- * form), or a disabled button saying why while you can't (no iTrackie, no Comms Officer access), as NERON's core's.
- */
-function TradeShareButton({ view, onShare }: { view: PlayerView; onShare: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="project-share-actions">
-      {view.canShareTrades ? (
-        <DoublePressButton onPress={onShare}>{t(($) => $.comms.merchants.share)}</DoublePressButton>
-      ) : (
-        <Popover.Root>
-          <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
-            {t(($) => $.comms.merchants.share)}
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner sideOffset={6}>
-              <Popover.Popup className="tooltip">{t(($) => $.errors.trade_share_forbidden)}</Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-      )}
     </div>
   );
 }

@@ -1,0 +1,99 @@
+/* The Command terminal (CommandTerminal.tsx): steering, destinations and the launch keys. */
+
+/* The Command terminal's steering (ShipNavigation). Rows wrap so the buttons fit a phone-width window. */
+.ship-navigation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px;
+}
+.ship-navigation-row > button {
+  flex: 1;
+}
+.ship-navigation-turns {
+  flex-wrap: nowrap;
+}
+.ship-navigation-turns > button {
+  min-width: 0;
+  font-size: 1rem;
+}
+/* A flat compass: the heading in the middle, the directions either side of it fading out. */
+.ship-compass {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  margin-block: 6px;
+  padding-block: 4px;
+  border-block: 1px solid currentColor;
+  text-align: center;
+  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-size: 0.85em;
+  opacity: 0.9;
+}
+.ship-compass > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.55;
+}
+.ship-compass > span:nth-child(1),
+.ship-compass > span:nth-child(5) {
+  opacity: 0.3;
+}
+.ship-compass > .ship-compass-heading {
+  opacity: 1;
+  font-weight: bold;
+  font-size: 1.15em;
+}
+
+/* The Command terminal's Intergalactic tab: one big button per destination, each across the whole row. */
+.command-destinations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.command-destinations button.big {
+  width: 100%;
+}
+
+/* The Command terminal's launch keys (#480): three vertical switches side by side above the destinations. Each is the
+   BIOS switch (bios.css) turned a quarter so up is in; the slot reserves its rotated size and a 44px tap target. */
+.launch-keys {
+  margin-bottom: 1rem;
+}
+.launch-keys h3 {
+  margin: 0 0 0.25rem;
+}
+.launch-key-list {
+  display: flex;
+  justify-content: space-around;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.launch-key {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+.launch-key-slot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 64px;
+}
+.launch-key-slot button.bios-switch {
+  rotate: -90deg;
+}
+.launch-key-name {
+  overflow-wrap: anywhere;
+}
+.launch-key-state {
+  font-size: 0.85em;
+  opacity: 0.8;
+}

@@ -1,0 +1,154 @@
+/* Threads: the list, its rows and the new-thread form; and the unread chip every list of channels uses. */
+
+/* Threads tab: the + and the Threads heading, the form to start a thread when open, then one list of threads and
+   features; or one open thread or feature under a back button. */
+.threads-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.threads-list[hidden] {
+  display: none;
+}
+.thread-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-2) 0 0;
+}
+/* A thread in the list is a .list-row (primitives.css), like a Comms signal: icon, name, message count, unread.
+   The link under a global message that has a thread is a plain button with the same contents. */
+.thread-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 32px;
+  margin: var(--space-1) 0 0;
+  text-align: left;
+}
+.thread-link .tab-icon,
+.thread-row .tab-icon {
+  opacity: 1;
+}
+/* A thread's author bust (#516), and any icon in a stacked row (a feature, a thread whose author isn't in the view), so
+   the Threads tab's rows line up: 32×32 at 100% UI scale. A 16×16 icon is exactly 2×; an odd-sized one fits inside. */
+.thread-row .thread-bust,
+.thread-row.stacked .tab-icon {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+/* A planet's picture is the one thread icon drawn with regular scaling, not pixelated. */
+.thread-row .smooth-icon {
+  image-rendering: auto;
+}
+.thread-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-count {
+  flex: none;
+  font-size: 0.75rem;
+}
+/* A stacked row (global chat threads): the name across the top; under it, the message count and the unread chip on the
+   left and the day and cycle of the newest message on the right. The bust stays on the left, beside both lines. */
+.thread-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.thread-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.thread-when {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.thread-starter {
+  flex: none;
+  margin-top: var(--space-2);
+}
+.thread-starter > p {
+  margin: 0 0 var(--space-1);
+}
+/* The Threads list's +, left of the iTrackie title. */
+.tabbed-title-row > .icon-button,
+.tabbed-title-row > .icon-regular {
+  flex: none;
+  margin: 0;
+}
+/* The new-thread form: name, then the first message with its grip under it (it grows down), then the buttons. */
+.thread-create {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-2) 0;
+}
+.thread-create input,
+.thread-create textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+.thread-create textarea {
+  display: block;
+  resize: none;
+  /* Three lines, in rem so it follows the UI scale; the grip (ComposerGrip) drags it taller. */
+  min-height: calc(3 * 1.125rem + 12px);
+}
+.thread-create-message {
+  position: relative;
+  margin-bottom: 8px;
+}
+.thread-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+.thread-create-actions button {
+  flex: none;
+  margin: 0;
+}
+/* The starter message, set apart at the top of an open thread. */
+.feed > li.thread-head {
+  border-bottom: 1px solid rgb(255 255 255 / 0.2);
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+/* Unread in one channel, at the end of its row: a thread, a private channel, a feature or a shared entry (#400). The
+   count is in the row's accessible name too (UnreadChip.tsx). Amber with dark text like the iTrackie's tab badges;
+   red for an unread mention. */
+.unread-chip {
+  flex: none;
+  margin-left: auto;
+  min-width: 0.875rem;
+  padding: 0 3px;
+  border-radius: 0.4375rem;
+  background: var(--gold-mid);
+  color: #171b5c;
+  font-size: 0.625rem;
+  font-weight: bold;
+  line-height: 0.875rem;
+  text-align: center;
+}
+.unread-chip.alert {
+  background: #d8332f;
+  color: #000; /* white is too faint on the red, as on the tab badges */
+}

@@ -10,7 +10,7 @@ import { RichText } from "../emotes/Emote.tsx";
 import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { skillEffectLines } from "../i18n/skillText.ts";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 
 /**

@@ -512,9 +512,9 @@ button.pod-skill:focus-visible {
   overflow-y: auto;
   scrollbar-width: thin;
 }
-/* Stars over the label, so three tabs fit across 360px in every language. Equal widths spanning the list; the list
-   selector outranks settings.css's content-width `.settings-tab-list > .settings-tab`. */
-.settings-tab-list > .pod-tab {
+/* Stars over the label, so three tabs fit across 360px in every language. Equal widths spanning the list. Both
+   tab classes, to outrank tabs.css's content-width `.terminal-tab-list > .terminal-tab`, which loads after this file. */
+.terminal-tab-list > .terminal-tab.pod-tab {
   flex: 1 1 0;
   min-width: 0;
   white-space: normal;

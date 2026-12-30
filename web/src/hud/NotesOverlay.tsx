@@ -145,7 +145,7 @@ export const NotesOverlay = memo(function NotesOverlay({
       panel={() => (
         <>
           {/* The iTrackie's look (#503): its tabs over a terminal-coloured card, one gold outline around both (TabOutline). */}
-          <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
+          <Tabs.Root className="tabbed-view notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
             <div className="notes-tabs-row" ref={tabRow}>
               <Tabs.List className="notes-tabs" aria-label={t(($) => $.notes.tabs)}>
                 {notes.map((note, i) => {
@@ -159,7 +159,7 @@ export const NotesOverlay = memo(function NotesOverlay({
                         tabEls.current[i] = el;
                       }}
                       value={i}
-                      className="itrackie-tab kit-minitab notes-tab"
+                      className="icon-tab kit-minitab notes-tab"
                       aria-label={note.title ?? t(($) => $.notes.tab, { n: i + 1 })}
                       // Pressing the tab that is already open picks its icon (`tab` is still the old one when a press
                       // opens another tab). The press that closed the picker by landing outside it doesn't reopen it.
@@ -176,7 +176,7 @@ export const NotesOverlay = memo(function NotesOverlay({
               {notes.length < MAX_NOTE_TABS && (
                 <button
                   type="button"
-                  className="itrackie-tab kit-minitab notes-tab notes-add"
+                  className="icon-tab kit-minitab notes-tab notes-add"
                   aria-label={t(($) => $.notes.add)}
                   disabled={!loaded}
                   onClick={() => {
@@ -188,10 +188,10 @@ export const NotesOverlay = memo(function NotesOverlay({
                 </button>
               )}
             </div>
-            <Tabs.Panel className="cut-card notes-card" value={tab}>
+            <Tabs.Panel className="cut-card outlined-card notes-card" value={tab}>
               {/* The iTrackie's header band: the title, the Raw / Preview switch and the ⋯ menu. */}
-              <div className="itrackie-head">
-                <div className="itrackie-title-row notes-title-row">
+              <div className="tabbed-head">
+                <div className="tabbed-title-row notes-title-row">
                   <NoteTitle key={tab} name={name} saved={notes[tab]?.title} disabled={!loaded} onRename={(next) => store.setTitle(tab, next)} />
                   <Menu.Root
                     onOpenChangeComplete={(isOpen) => {
@@ -369,7 +369,7 @@ function NoteTitle({ name, saved, disabled, onRename }: { name: string; saved: s
         }}
       >
         {/* The iTrackie title's look and fitting (large, smaller on two lines when long). */}
-        <span className="itrackie-title" ref={titleRef}>
+        <span className="tabbed-title" ref={titleRef}>
           {name}
         </span>
       </button>

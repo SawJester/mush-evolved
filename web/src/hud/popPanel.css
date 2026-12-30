@@ -1,0 +1,53 @@
+/* See ConfirmPanel.tsx. A modal in the original site's pop-up box (.pop-box in styles/pop-box.css). Only as tall as its
+   content, centred on the screen, and above other modals, since it can open from one (the skill picker). */
+.confirm-backdrop {
+  z-index: 22;
+}
+.confirm-popup {
+  position: fixed;
+  z-index: 23;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(519px, calc(100vw - 1rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.75rem;
+  text-align: center;
+}
+/* PopPanel's title: a few words in the display font (Days One). A Dialog.Title (an h2), so it also undoes the
+   small-caps section heading in base.css. The conversion notice puts an icon either side. */
+.confirm-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+}
+.confirm-message {
+  margin: 0;
+  font-size: 1rem;
+}
+/* The buttons take the chat log's size, a step up from the global button's, so a bold label reads easily. */
+.confirm-popup button {
+  font-size: var(--chat-font-size);
+}
+.confirm-heading-icon {
+  width: 16px;
+  height: 16px;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.confirm-popup p {
+  margin: 0;
+}

@@ -21,7 +21,7 @@ import { LOG_POPUP_SETTINGS, parseLogPopups, setLogPopups, useLogPopups } from "
 import { setOverheadNames, useOverheadNames } from "../overheadNames.ts";
 import { resetTips, setTipsOn, useTipPrefs } from "../tips.ts";
 import { parseUiScale, setUiScale, UI_SCALES, useUiScale } from "../uiScale.ts";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
@@ -106,19 +106,19 @@ export function SettingsDialog({
         closeLabel={t(($) => $.settings.close)}
         actions={mainMenu && <button type="button" className="settings-main-menu" onClick={onLeave}>{t(($) => $.topBar.mainMenu)}</button>}
       >
-        <Tabs.Root className="settings-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
+        <Tabs.Root className="terminal-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
           <TerminalTabList>
-            <Tabs.Tab className="settings-tab" value="general">{t(($) => $.settings.tabs.general)}</Tabs.Tab>
-            <Tabs.Tab className="settings-tab" value="appearance">{t(($) => $.settings.tabs.appearance)}</Tabs.Tab>
-            <Tabs.Tab className="settings-tab" value="account">{t(($) => $.settings.tabs.account)}</Tabs.Tab>
-            {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t(($) => $.settings.tabs.cheats)}</Tabs.Tab>}
+            <Tabs.Tab className="terminal-tab" value="general">{t(($) => $.settings.tabs.general)}</Tabs.Tab>
+            <Tabs.Tab className="terminal-tab" value="appearance">{t(($) => $.settings.tabs.appearance)}</Tabs.Tab>
+            <Tabs.Tab className="terminal-tab" value="account">{t(($) => $.settings.tabs.account)}</Tabs.Tab>
+            {cheatsAllowed && <Tabs.Tab className="terminal-tab" value="cheats">{t(($) => $.settings.tabs.cheats)}</Tabs.Tab>}
           </TerminalTabList>
-          <Tabs.Panel className="settings-panel" value="general">
-        <div className="settings-row">
+          <Tabs.Panel className="terminal-tab-panel" value="general">
+        <div className="option-row">
           <span>{t(($) => $.language.label)}</span>
           <LanguageSwitcher inline />
         </div>
-        <label className="settings-row">
+        <label className="option-row">
           <span>{t(($) => $.settings.announce.label)}</span>
           <select value={verbosity} onChange={(e) => setVerbosity(parseVerbosity(e.target.value))}>
             <option value="all">{t(($) => $.settings.announce.all)}</option>
@@ -126,12 +126,12 @@ export function SettingsDialog({
             <option value="off">{t(($) => $.settings.announce.off)}</option>
           </select>
         </label>
-        <div className="settings-row">
+        <div className="option-row">
           <label>
             <input type="checkbox" checked={singlePress} onChange={(e) => setSinglePress(e.target.checked)} /> {t(($) => $.settings.singlePress.label)}
           </label>
         </div>
-        <div className="settings-row">
+        <div className="option-row">
           <label>
             <input type="checkbox" checked={tips.on} onChange={(e) => setTipsOn(e.target.checked)} /> {t(($) => $.settings.tips.show)}
           </label>
@@ -156,8 +156,8 @@ export function SettingsDialog({
             )}
             <Credits as="p" className="settings-credits" />
           </Tabs.Panel>
-          <Tabs.Panel className="settings-panel" value="appearance">
-        <label className="settings-row">
+          <Tabs.Panel className="terminal-tab-panel" value="appearance">
+        <label className="option-row">
           <span>{t(($) => $.settings.uiScale.label)}</span>
           <select value={uiScale} onChange={(e) => setUiScale(parseUiScale(e.target.value))}>
             {UI_SCALES.map((s) => (
@@ -165,7 +165,7 @@ export function SettingsDialog({
             ))}
           </select>
         </label>
-        <label className="settings-row">
+        <label className="option-row">
           <span>{t(($) => $.settings.fogDepth.label)}</span>
           <select value={fogDepth} onChange={(e) => setFogDepth(parseFogDepth(e.target.value))}>
             <option value="1">{t(($) => $.settings.fogDepth.one)}</option>
@@ -174,7 +174,7 @@ export function SettingsDialog({
           </select>
         </label>
         <div className="settings-group">
-          <label className="settings-row">
+          <label className="option-row">
             <span>{t(($) => $.settings.starfield.label)}</span>
             <select value={starfield} onChange={(e) => setStarfieldSetting(parseStarfieldSetting(e.target.value))}>
               {STARFIELD_SETTINGS.map((s) => (
@@ -188,12 +188,12 @@ export function SettingsDialog({
             <p className="sub settings-note">{t(($) => $.settings.starfield.autoUsing, { level: t(($) => $.settings.starfield[effectiveStarfield]) })}</p>
           ) : null}
         </div>
-        <div className="settings-row">
+        <div className="option-row">
           <label>
             <input type="checkbox" checked={overheadNames} onChange={(e) => setOverheadNames(e.target.checked)} /> {t(($) => $.settings.overheadNames.label)}
           </label>
         </div>
-        <label className="settings-row">
+        <label className="option-row">
           <span>{t(($) => $.settings.logPopups.label)}</span>
           <select value={logPopups} onChange={(e) => setLogPopups(parseLogPopups(e.target.value))}>
             {LOG_POPUP_SETTINGS.map((s) => (
@@ -202,17 +202,17 @@ export function SettingsDialog({
           </select>
         </label>
         {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
-        <div className="settings-row">
+        <div className="option-row">
           <label>
             <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t(($) => $.settings.damageFlash.label)}
           </label>
         </div>
           </Tabs.Panel>
-          <Tabs.Panel className="settings-panel" value="account">
+          <Tabs.Panel className="terminal-tab-panel" value="account">
             <AccountSettings onLeave={onLeave} />
           </Tabs.Panel>
           {cheatsAllowed && (
-            <Tabs.Panel className="settings-panel" value="cheats">
+            <Tabs.Panel className="terminal-tab-panel" value="cheats">
           <fieldset className="settings-cheats">
             <div className="settings-cheat-grid">
             {CHEATS.map((cheat) => {

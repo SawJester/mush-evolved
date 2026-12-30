@@ -23,7 +23,7 @@ import { CommsMinigames } from "./CommsMinigames.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
-import "./settings.css";
+import "./dialogs.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
@@ -56,18 +56,18 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, onSchedule
   if (!screen) return null;
   const db = solDb(screen.solChance);
   return (
-    <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
+    <Tabs.Root className="terminal-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
       <TerminalTabList className="progress-tab-list comms-tab-list badged-tab-list" aria-label={names.equipment(terminal.type)}>
-        <Tabs.Tab className="settings-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="xyloph">
+        <Tabs.Tab className="terminal-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="xyloph">
           {t(($) => $.comms.xylophTitle)}
           <XylophBadge left={screen.xylophLeft} />
         </Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="signals">
+        <Tabs.Tab className="terminal-tab" value="signals">
           {t(($) => $.signals.title)}
           {screen.signals && <SignalsBadge signals={screen.signals} />}
         </Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="minigames">{t(($) => $.minigames.tab)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="minigames">{t(($) => $.minigames.tab)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="overview">
         <div className="research-list">

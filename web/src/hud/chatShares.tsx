@@ -13,9 +13,10 @@ import type { ChatLine, SharedProjectCard, SharedTrade } from "@mush2/shared";
 import { LogText } from "../emotes/LogText.tsx";
 import { FeedEntry } from "./FeedEntry.tsx";
 import { ProjectShareCards } from "./ProjectShareCards.tsx";
+import { ShareIcon } from "./ShareButton.tsx";
 import { DealList } from "./SignalConversation.tsx";
 import { useSignalName } from "./Signals.tsx";
-import "./settings.css";
+import "./dialogs.css";
 
 /** A chat line's shared report, by kind. */
 export type Share = { kind: "projects"; cards: readonly SharedProjectCard[] } | { kind: "trade"; trade: SharedTrade };
@@ -50,10 +51,15 @@ function kindOf(share: Share) {
   return SHARES[share.kind] as { Title: ComponentType<{ share: Share }>; Body: ComponentType<{ share: Share }> };
 }
 
-/** A share's title: the project list's name, or the merchant's. */
+/** A share's title: the share buttons' message icon, then the project list's name, or the merchant's. */
 export function ShareTitle({ share }: { share: Share }) {
   const { Title } = kindOf(share);
-  return <Title share={share} />;
+  return (
+    <>
+      <ShareIcon />
+      <Title share={share} />
+    </>
+  );
 }
 
 /** A share's report: the project cards, or the deals. */

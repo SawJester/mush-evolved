@@ -11,7 +11,7 @@ import { useNames } from "../i18n/names.ts";
 import { URGENT_EQUIPMENT } from "../hud/alarmEquipment.ts";
 import { GameTip } from "../hud/GameTip.tsx";
 import { cellsPath, equipmentRuns, iconSpots, runsPath, type MinimapBrokenEquipment } from "./plan.ts";
-import "../hud/settings.css";
+import "../hud/dialogs.css";
 
 export const SHIP_PLAN = planJson as ShipPlan;
 const shapes = SHIP_PLAN.rooms.map((r) => ({ id: r.id, runs: r.runs, d: runsPath(r.runs) }));

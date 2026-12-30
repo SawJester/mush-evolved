@@ -10,9 +10,9 @@ import { useLayoutEffect, useRef } from "react";
 import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import { useUiScale } from "../uiScale.ts";
 
-/** The selected tab's top corner radius (itrackie.css's .itrackie-tab border-radius). */
+/** The selected tab's top corner radius (tabs.css's .icon-tab border-radius). */
 const TAB_RADIUS = 8;
-/** The terminals' tabs' cut top corners (settings.css's .settings-tab, from kit.css's .kit-tab). */
+/** The terminals' tabs' cut top corners (tabs.css's .terminal-tab, from kit.css's .kit-tab). */
 const TAB_CUT = 13;
 
 /** The selected tab's top corners: the iTrackie's are rounded, the terminals' (kit big tabs) cut at 45°. */
@@ -124,7 +124,7 @@ export function TabOutline({ shape = "round", line }: Props) {
       // Tabs are as wide as their labels, a fraction of a pixel; snap their sides to device pixels so those lines stay crisp.
       const px = window.devicePixelRatio || 1;
       const snap = (x: number, origin: number) => Math.round(x * px) / px - origin;
-      // A tab row that scrolls sideways (settings.css, the notes) can hide part of the selected tab: outline only what shows.
+      // A tab row that scrolls sideways (tabs.css, the notes) can hide part of the selected tab: outline only what shows.
       const clip = selected?.closest('[role="tablist"]');
       const strip = clip && clip.scrollWidth <= clip.clientWidth ? clip.parentElement : clip;
       const tab = selected && (() => {
