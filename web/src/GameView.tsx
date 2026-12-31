@@ -13,7 +13,7 @@ import { RoomList } from "./hud/RoomList.tsx";
 import { RoomOccupants } from "./hud/RoomOccupants.tsx";
 import { InspectPanel } from "./hud/InspectPanel.tsx";
 import { InventoryOverlay } from "./hud/InventoryOverlay.tsx";
-import { defaultRoomZoom, stepZoom, ZoomControls } from "./hud/ZoomControls.tsx";
+import { stepZoom, ZoomControls } from "./hud/ZoomControls.tsx";
 import { NotesOverlay } from "./hud/NotesOverlay.tsx";
 import { hasTrackers, TrackersOverlay } from "./hud/TrackersOverlay.tsx";
 import { loadTrackerTab, OpenTrackerContext, saveTrackerTab, type TrackedFeature } from "./hud/trackers.ts";
@@ -52,6 +52,7 @@ import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
 import { useRoomModel } from "./iso/useRoomModel.ts";
 import { useFogDepth } from "./fogDepth.ts";
+import { useRoomZoom } from "./roomZoom.ts";
 import { useLogPops } from "./scene/useLogPops.ts";
 import { popsUp, useLogPopups } from "./logPopups.ts";
 import { useSpeechBubbles } from "./scene/useSpeechBubbles.ts";
@@ -211,7 +212,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     if (outbox && send) outbox.submit(channel, text, as);
     else post({ type: "chat", channel, text, ...(as !== undefined && { as }) });
   };
-  const [zoom, setZoom] = useState(defaultRoomZoom);
+  const [zoom, setZoom] = useRoomZoom();
   /** Where a middle-button drag pinned the room's camera, or null while it follows you. Only the recenter button or Escape clears it. */
   const [pan, setPan] = useState<ScenePoint | null>(null);
   const names = useNames();
@@ -779,7 +780,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                   clear: () => select(null),
                   doorTap: tapDoor,
                   openInventory: () => openChange.inventory(true),
-                  zoomStep: (dir) => setZoom((z) => stepZoom(z, dir) ?? z),
+                  zoomStep: (dir) => setZoom(stepZoom(zoom, dir) ?? zoom),
                   pan: setPan,
                 }}
               />
