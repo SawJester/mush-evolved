@@ -1,0 +1,7 @@
+/* Kanit Light (300), only for the wiki's dark theme (wiki/astro.config.mjs). It is here beside fonts.css because the
+   @fontsource packages belong to `web`. The game doesn't use it. */
+
+@import "@fontsource/kanit/latin-300.css";
+@import "@fontsource/kanit/latin-ext-300.css";
+@import "@fontsource/kanit/latin-300-italic.css";
+@import "@fontsource/kanit/latin-ext-300-italic.css";

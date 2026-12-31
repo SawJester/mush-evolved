@@ -9,6 +9,24 @@ h1,
 .site-title {
   font-family: "Days One", var(--__sl-font);
 }
+/* Grayscale text smoothing, as in the game. Windows otherwise draws the wiki's text with ClearType, whose coloured edges
+   make Kanit harder to read; the game's panels avoid it through their drop shadow (card.css), since text inside a filter
+   is drawn in grayscale. Neither rule is visible itself: Firefox needs the first, Chromium the second. The filter must stay
+   on :root, since on any other element it would unpin the fixed top bar and sidebar inside it. */
+:root {
+  filter: opacity(0.999);
+}
+body {
+  will-change: opacity;
+}
+/* Light letters on a dark page look thicker, so the dark theme uses Kanit Light (owner, 2026-12-31). Bold is set too:
+   the browser's own rule (`bolder`) would go from 300 only to 400. */
+:root[data-theme="dark"] body {
+  font-weight: 300;
+}
+:root[data-theme="dark"] :is(b, strong) {
+  font-weight: 600;
+}
 :root[data-theme="dark"] {
   --sl-color-black: #0b0b17; /* --chrome-0 */
   --sl-color-gray-6: #17172c; /* --chrome-1 */

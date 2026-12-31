@@ -28,8 +28,9 @@ export default defineConfig({
       components: { Footer: "./src/components/Footer.astro", PageTitle: "./src/components/PageTitle.astro", Sidebar: "./src/components/Sidebar.astro" },
       // The hostile NPCs' sprites, which the sidebar shows on every page.
       head: [{ tag: "link", attrs: { rel: "stylesheet", href: "/wiki/npc-sprites.css" } }],
-      // The game's own font faces, then the site-wide look: the game's fonts and colours, and heading tweaks.
-      customCss: ["../web/src/styles/fonts.css", "./src/styles/custom.css"],
+      // The game's own font faces and the dark theme's light one, then the site-wide look: the game's fonts and colours,
+      // and heading tweaks.
+      customCss: ["../web/src/styles/fonts.css", "../web/src/styles/fonts-light.css", "./src/styles/custom.css"],
       // The generated character and skill pages (#679) in the sidebar, listed from `shared`.
       routeMiddleware: "./src/routeData.ts",
       lastUpdated: false,

@@ -48,7 +48,7 @@
   margin: 0;
 }
 .wiki-personal .wiki-titles dt {
-  font-weight: normal;
+  font-weight: inherit;
 }
 .wiki-personal .wiki-titles dd {
   text-align: right;
@@ -543,7 +543,7 @@
 .wiki-kinds dt {
   margin: 0;
   color: var(--sl-color-gray-3);
-  font-weight: 400;
+  font-weight: inherit;
 }
 .wiki-kinds dd {
   margin: 0;
@@ -635,7 +635,7 @@
   flex: none;
   min-width: 5rem;
   color: var(--sl-color-gray-3);
-  font-weight: 400;
+  font-weight: inherit;
 }
 
 /* The rebel base pages (#900): the base's art, and the overview's list, one base per row. */
