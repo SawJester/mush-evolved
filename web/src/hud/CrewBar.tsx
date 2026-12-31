@@ -1,5 +1,5 @@
 // The crew bar (owner, 2026-11-21, 2026-11-29): one of the original's small figures per seat, tightly packed, in the desktop top
-// bar's ship zone (phones get the `compact` button in the top strip instead). Grouped: the living, then the living Mush
+// bar, left of the actions (phones get the `compact` button in the top strip instead). Grouped: the living, then the living Mush
 // (all of them with names for Mush; the anonymous living alpha Mush count for humans), the empty seats as cryo sleepers
 // (during pre-selection, the bodies whose player left, #529, and the lineup's characters nobody plays, with sprites like the rest), the dead, then the dead Mush (all of them for everyone).
 // Who is Mush comes from the view's `mush` flag (sent to Mush for all Mush, and to everyone for dead Mush) plus

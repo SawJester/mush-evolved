@@ -5,22 +5,24 @@ import { DEFAULT_CONFIG, doorRooms, type CharacterId, type PlayerView } from "@m
 import { bustIcon, CRISIS_ICONS, GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { alarmBreakdownReported } from "./alarmEquipment.ts";
-import { CrewBar, type CrewProps } from "./CrewBar.tsx";
-import { TitleChip, TitlesChip } from "./TitleChip.tsx";
+import { TitleChip } from "./TitleChip.tsx";
 import { ArtImg } from "../art/ArtImg.tsx";
 import { GameTip } from "./GameTip.tsx";
 
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
+/** The desktop top bar's counters on each side of the AlertBar (`TopBarShip`). */
+const LEFT_COUNTERS = ["oxygen", "fuel"] as const;
+const RIGHT_COUNTERS = ["hull", "plasmaShield"] as const;
 const ALERT_COUNTERS = ["hunters", "hostiles", "fires", "alerts", "doors"] as const;
 type CounterId = (typeof SHIP_COUNTERS)[number] | (typeof ALERT_COUNTERS)[number];
 /** How many hunters there are, how many have a target, and how many hostiles are aboard (`view.hunters`, passed whole so it keeps its identity). */
 type Hunters = Pick<PlayerView["hunters"], "count" | "targeting" | "hostilesAboard">;
 
 /**
- * The ship card (in the desktop top bar, and ShipOverlay on phones) with the ship's resource counters, how many hunters
+ * The ship card (ShipOverlay on phones; the desktop top bar has `TopBarShip`) with the ship's resource counters, how many hunters
  * are attacking, active fires, broken equipment alerts, crewmates lost on a planet, and the ship titles, all public.
- * Where the ship is (orbit, expedition) is in ShipStatus.tsx, right of the clock. The desktop top bar moves hunters, fires
- * and alerts out to the AlertBar (`alertsApart`).
+ * Where the ship is (orbit, expedition) is in ShipStatus.tsx, right of the clock. Hunters, fires
+ * and alerts can be left out, to show apart (`alertsApart`).
  * Fires count every fire aboard and alerts count every broken piece of equipment; each popover locates only the
  * reported ones (owner, 2026-11-14, #444). The Gravity Simulator has its own alert icon, like the Sol link, while gravity
  * is down (`alerts.gravity`, eMush's `no_gravity` and `gravity_reboot`; owner, 2026-11-22). Broken doors are a section of
@@ -35,10 +37,8 @@ export function ShipResources({
   titles,
   dead,
   preselection = false,
-  compactTitles = false,
   alertsApart = false,
   alerts,
-  crew,
 }: {
   ship: NonNullable<PlayerView["ship"]>;
   hunters: Hunters;
@@ -46,12 +46,9 @@ export function ShipResources({
   /** The dead aboard (`deadCharacters`), struck out of the lines of succession. */
   dead?: ReadonlySet<CharacterId>;
   preselection?: boolean;
-  compactTitles?: boolean;
-  /** Leave hunters, fires and alerts out: they are in the AlertBar. */
+  /** Leave hunters, fires and alerts out: they are in the AlertRow. */
   alertsApart?: boolean;
   alerts: PlayerView["alerts"];
-  /** Who is aboard, as the crew bar (CrewBar.tsx) draws it, before the titles. */
-  crew?: CrewProps | undefined;
 }) {
   const { t } = useTranslation();
   const ids: readonly CounterId[] = (alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS]).filter((id) => shown(id, alerts, hunters));
@@ -60,29 +57,37 @@ export function ShipResources({
       {ids.map((id) => (
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
       ))}
-      {crew && (
-        <li className="crew-item">
-          <CrewBar {...crew} />
+      {titles.map((title) => (
+        <li key={title.id} className="ship-title">
+          <TitleChip entry={title} preselection={preselection} dead={dead} />
         </li>
-      )}
-      {compactTitles
-        ? titles.length > 0 && (
-            <li className="ship-title">
-              <TitlesChip titles={titles} preselection={preselection} dead={dead} />
-            </li>
-          )
-        : titles.map((title) => (
-            <li key={title.id} className="ship-title">
-              <TitleChip entry={title} preselection={preselection} dead={dead} />
-            </li>
-          ))}
+      ))}
+    </ul>
+  );
+}
+
+/** Desktop top bar's middle: oxygen and fuel, the AlertBar, then hull and plasma shield. */
+export function TopBarShip(props: Parameters<typeof AlertBar>[0]) {
+  const { t } = useTranslation();
+  const { ship, hunters, alerts } = props;
+  return (
+    <ul className="ship-resources" aria-label={t(($) => $.shipResources.title)}>
+      {LEFT_COUNTERS.map((id) => (
+        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
+      ))}
+      <li className="alert-bar-item">
+        <AlertBar {...props} />
+      </li>
+      {RIGHT_COUNTERS.map((id) => (
+        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
+      ))}
     </ul>
   );
 }
 
 /**
- * Desktop top bar: hunters, fires, alerts, and the Sol link icon (when down) in the original game's alarm bar, left of
- * the actions. It flashes red (the original's animated "on" art) while `alarmOn`. When the link to Sol is up, its
+ * Desktop top bar: hunters, fires, alerts, and the Sol link icon (when down) in the original game's alarm bar, in
+ * the middle of `TopBarShip`. It flashes red (the original's animated "on" art) while `alarmOn`. When the link to Sol is up, its
  * icon is tucked away in the alerts popover.
  */
 export function AlertBar({

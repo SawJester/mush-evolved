@@ -12,9 +12,9 @@ import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
 import { ArrowIcon, IconButton } from "./IconButton.tsx";
 import { useReplayHud } from "./replayHud.tsx";
-import { AlertBar, ShipResources } from "./ShipResources.tsx";
+import { TopBarShip } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
-import { deadCharacters } from "./TitleChip.tsx";
+import { deadCharacters, TitlesChip } from "./TitleChip.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 import { WatchSelect } from "./WatchSelect.tsx";
 import { sameCrewState, sameViewExceptSpots } from "./viewCompare.ts";
@@ -175,7 +175,7 @@ export const TopBar = memo(function TopBar({
         </div>
       )}
       <div className="top-bar-contents" inert={hasQueue} aria-hidden={hasQueue || undefined}>
-        {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
+        {/* Desktop zones (UI coherence step 5): time on the left, the alerts between the ship's resources in the middle, the titles, the crew bar and the actions on the right. Phones
             have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
             bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
         {strip ? (
@@ -193,11 +193,12 @@ export const TopBar = memo(function TopBar({
             {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
           </div>
         )}
-        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters} titles={view.titles} dead={dead} preselection={view.preselection} compactTitles alertsApart alerts={view.alerts} crew={crew} />}
+        {!mobile && !comatose && view.ship && <TopBarShip ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
         <div className="top-bar-actions">
           {!mobile && (
             <>
-              {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
+              {!comatose && view.ship && view.titles.length > 0 && <TitlesChip titles={view.titles} preselection={view.preselection} dead={dead} />}
+              {!comatose && view.ship && <CrewBar {...crew} />}
               {ended && onResults && (
                 <button type="button" onClick={onResults}>
                   {t(($) => $.gameOver.results)}

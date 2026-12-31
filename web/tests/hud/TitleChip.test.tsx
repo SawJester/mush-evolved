@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TITLE_ICONS } from "../../src/art/assets.ts";
-import { ShipResources } from "../../src/hud/ShipResources.tsx";
-import { TitleSuccession } from "../../src/hud/TitleChip.tsx";
+import { SHIP_RESOURCE_ICONS, TITLE_ICONS } from "../../src/art/assets.ts";
+import { ShipResources, TopBarShip } from "../../src/hud/ShipResources.tsx";
+import { TitlesChip, TitleSuccession } from "../../src/hud/TitleChip.tsx";
 
 vi.mock("react-i18next", async () => {
   const { keyFromSelector } = await import("i18next");
@@ -58,7 +58,7 @@ describe("TitleSuccession", () => {
   });
 });
 
-describe("ShipResources compactTitles", () => {
+describe("titles in the top bar and the ship card", () => {
   const ship = { oxygen: 24, fuel: 24, hull: 100, plasmaShield: 0, max: { oxygen: 32, fuel: 24, hull: 100, plasmaShield: 20 } };
   const titles = [
     { id: "commander" as const, holder: "jinsu" as const, line: ["jinsu" as const, "chao" as const] },
@@ -67,17 +67,16 @@ describe("ShipResources compactTitles", () => {
   ];
   const alerts = { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false };
 
-  it("renders a single commander-icon button on desktop when compactTitles is set", () => {
+  it("renders a single commander-icon button on desktop", () => {
     const out = renderToStaticMarkup(
-      <ShipResources ship={ship} hunters={{ count: 0, targeting: 0 }} titles={titles} compactTitles orbit={null} expedition={null} lost={[]} alerts={alerts} />,
+      <TitlesChip titles={titles} />,
     );
-    expect(out.match(/class="ship-title"/g)).toHaveLength(1);
-    expect(out).toContain('class="ship-titles-button"');
+    expect(out.match(/class="ship-titles-button"/g)).toHaveLength(1);
     expect(out).toContain(TITLE_ICONS.commander);
     expect(out).not.toContain("jinsu");
   });
 
-  it("renders one chip per title when compactTitles is omitted", () => {
+  it("renders one chip per title in the ship card", () => {
     const out = renderToStaticMarkup(
       <ShipResources ship={ship} hunters={{ count: 0, targeting: 0 }} titles={titles} orbit={null} expedition={null} lost={[]} alerts={alerts} />,
     );
@@ -86,22 +85,18 @@ describe("ShipResources compactTitles", () => {
     expect(out).toContain("janice");
     expect(out).toContain("paola");
   });
+});
 
-  it("places the titles icon to the right of the crew bar", () => {
-    const out = renderToStaticMarkup(
-      <ShipResources
-        ship={ship}
-        hunters={{ count: 0, targeting: 0 }}
-        titles={titles}
-        compactTitles
-        lost={[]}
-        alerts={alerts}
-        crew={{ players: [], you: { character: "jinsu", role: "human", alive: true }, seats: 16 }}
-      />,
-    );
-    const crewIndex = out.indexOf('class="crew-item"');
-    const titlesIndex = out.indexOf('class="ship-title"');
-    expect(crewIndex).toBeGreaterThan(-1);
-    expect(titlesIndex).toBeGreaterThan(crewIndex);
+describe("TopBarShip", () => {
+  it("puts the alert bar between oxygen and fuel and the hull and plasma shield", () => {
+    const ship = { oxygen: 24, fuel: 24, hull: 100, plasmaShield: 0, max: { oxygen: 32, fuel: 24, hull: 100, plasmaShield: 20 } };
+    const alerts = { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false };
+    const out = renderToStaticMarkup(<TopBarShip ship={ship} hunters={{ count: 0, targeting: 0 }} alerts={alerts} solLinked />);
+    // React puts preload links for the images before the list.
+    const list = out.slice(out.indexOf("<ul"));
+    const order = [SHIP_RESOURCE_ICONS.oxygen, SHIP_RESOURCE_ICONS.fuel, 'class="alert-bar-item"', SHIP_RESOURCE_ICONS.hull, SHIP_RESOURCE_ICONS.plasmaShield];
+    const positions = order.map((part) => list.indexOf(part));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 });

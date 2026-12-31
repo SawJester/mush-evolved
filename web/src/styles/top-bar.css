@@ -10,12 +10,12 @@
 }
 /*
  * Desktop top bar, three zones (UI coherence step 5): time on the left (.cycle), the ship in the middle (.ship-resources,
- * between thin dividers), the actions on the right (.top-bar-actions: End cycle and Settings as regular icon buttons). Phones hide .cycle
+ * with the .alert-bar in it), the titles, the crew bar and the actions on the right (.top-bar-actions: End cycle and Settings as regular icon buttons). Phones hide .cycle
  * and show a different composition (responsive.css).
  */
 .top-bar .cycle {
-  /* The two ends share what the middle leaves equally, so the ship zone sits at the bar's centre however wide the
-     clock or the actions are. */
+  /* The two ends share what the middle leaves equally, so the ship zone sits at the bar's centre unless one
+     end needs more than its share. */
   flex: 1 0 0;
   align-self: stretch;
   display: flex;
@@ -118,6 +118,10 @@
   margin-top: 6px;
   padding-top: 4px;
   border-top: 1px solid rgb(255 255 255 / 0.4); /* the tooltip's white text at the rule's 0.4 */
+}
+/* Its place among the ship's counters, the bar's full height. */
+.top-bar .ship-resources > .alert-bar-item {
+  align-self: stretch;
 }
 .alert-bar > li {
   display: flex;
@@ -565,15 +569,14 @@
   padding: var(--space-2) var(--space-3);
   list-style: none;
 }
-/* In the desktop top bar: no capsule of its own, just the zone between two thin dividers, as wide as its items. */
+/* In the desktop top bar: no capsule of its own, just the counters with the alerts between them, as wide as they are. */
 .top-bar .ship-resources {
   align-self: stretch;
   align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-4);
+  flex: none;
+  padding: 0;
   background: none;
   border: 0;
-  border-inline: 1px solid var(--panel-rim);
   border-radius: 0;
   box-shadow: none;
   gap: var(--space-3);
@@ -584,13 +587,13 @@
   display: flex;
   align-items: center;
 }
-/* The titles button sits in the counters' row as one more of them, with no divider. A vacant title is its icon alone, muted. */
+/* A vacant title is its icon alone, muted. */
 .ship-title .resource.vacant img,
 .ship-titles-button.vacant img {
   opacity: 0.4;
   filter: grayscale(1);
 }
-/* Desktop top bar's single titles button: strips the global button look so only the commander icon sits among the counters. */
+/* Desktop top bar's single titles button: strips the global button look so only the commander icon shows, left of the crew bar. */
 .ship-titles-button {
   display: inline-flex;
   align-items: center;
@@ -745,6 +748,10 @@
   align-items: center;
   gap: 1px;
   cursor: help;
+}
+/* Left of the actions, whose zone would otherwise shrink to one figure's width and stack them. */
+.top-bar-actions .crew-bar {
+  flex-wrap: nowrap;
 }
 .crew-bar img {
   display: block;
