@@ -197,6 +197,8 @@ export interface ActionDef<A extends Action> {
   apply(next: GameState, player: PlayerState, action: A, cost?: ActionCost, roll?: number): void;
   /** Chance of success, 0 to 1; applyAction rolls it once with the seeded RNG after the cost is paid (skipped at 1). */
   chance(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
+  /** Whether misses in a row multiply its odds; if not, Determination doesn't apply to it (`Action.usesFailureStreak`). */
+  usesFailureStreak: boolean;
   /** `chance` as if the player had no `determination` status (Determined skill). */
   chanceWithoutDetermination(state: Readonly<GameState>, player: Readonly<PlayerState>, action: A): number;
   /** Cycles until a `cooldown` refusal clears (0 when none applies). */

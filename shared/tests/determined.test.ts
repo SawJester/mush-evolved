@@ -90,6 +90,30 @@ describe("Determination", () => {
     expect(player(must(applyAction(rollIn(other, 0.99, 1), "p0", punch)), "p0").stats.rolls_failed_at_99).toBe(1);
   });
 
+  it("doesn't apply to contacting Sol, whose odds rise by a flat ship-wide step, and isn't used by it", () => {
+    const s = must(applyAction(ship(), "p0", determine));
+    player(s, "p0").room = "COMMAND_CENTER";
+    const contactSol: Action = { type: "contact_sol", equipment: "COMMAND_CENTER:COM_CENTER" };
+    const shipOdds = s.comms.solChance / 100;
+    expect(option(s, "p0", contactSol)!.chance).toBeCloseTo(shipOdds);
+
+    const miss = must(applyAction(rollIn(s, 0.5, 0.98), "p0", contactSol));
+    expect(miss.comms.linked).toBe(false);
+    const linked = must(applyAction(rollIn(s, 0, shipOdds), "p0", contactSol));
+    expect(linked.comms.linked).toBe(true);
+    for (const after of [miss, linked]) {
+      const actor = player(after, "p0");
+      expect(actor.statuses).toContain("determination");
+      expect(actor.stats.skill_persistent_determined_successes).toBeUndefined();
+      expect(actor.stats.skill_persistent_determined_failures).toBeUndefined();
+    }
+  });
+
+  it("covers every other rolled action, whatever its own multiplier", () => {
+    const exempt = Object.entries(ACTIONS).filter(([, def]) => !def.usesFailureStreak).map(([type]) => type);
+    expect(exempt).toEqual(["contact_sol"]);
+  });
+
   it("is private to its holder", () => {
     const s = must(applyAction(ship(), "p0", determine));
     expect(viewFor(s, "p0").statuses).toContain("determination");

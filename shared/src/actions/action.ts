@@ -231,8 +231,15 @@ export class Action<T extends { type: string }> {
     return state.config.failureMultiplier;
   }
 
+  /**
+   * Whether each miss in a row multiplies this action's next odds (the default failure streak). False for an action whose
+   * odds rise some other way: it records no streak, and Determination doesn't apply to it (owner, 2026-12-30).
+   */
+  usesFailureStreak = true;
+
   /** This player's failures in a row at this type of action. */
   failureStreak(state: Readonly<GameState>, player: Readonly<PlayerState>): number {
+    if (!this.usesFailureStreak) return 0;
     return state.failureStreaks[player.id]?.[this.type] ?? 0;
   }
 
@@ -240,11 +247,13 @@ export class Action<T extends { type: string }> {
    * The odds the player sees and rolls: `getSuccessChance` raised by the failure streak (every try missed in a row
    * multiplies it by the failure multiplier, capped at `MAX_ROLLED_CHANCE`, so a streak never makes a roll certain),
    * then adjusted by modifiers. Done here once, so no
-   * action repeats it. The `determination` status (Determined skill) lifts odds below `MAX_ROLLED_CHANCE` to it.
+   * action repeats it. The `determination` status (Determined skill) lifts odds below `MAX_ROLLED_CHANCE` to it, except
+   * on an action without the default failure streak (`usesFailureStreak`).
    */
   chance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): number {
     const odds = this.chanceWithoutDetermination(state, player, target);
-    return player.statuses.includes("determination") && odds < MAX_ROLLED_CHANCE ? MAX_ROLLED_CHANCE : odds;
+    const determined = this.usesFailureStreak && player.statuses.includes("determination");
+    return determined && odds < MAX_ROLLED_CHANCE ? MAX_ROLLED_CHANCE : odds;
   }
 
   /** `chance` as if the player had no `determination` status: performAction uses it to tell whether the status is used up. */
@@ -257,6 +266,7 @@ export class Action<T extends { type: string }> {
 
   /** Extends or clears the player's streak after the roll (performAction): a success resets it, a miss adds one. */
   recordOutcome(state: GameState, player: PlayerState, succeeded: boolean): void {
+    if (!this.usesFailureStreak) return;
     const streaks = (state.failureStreaks[player.id] ??= {});
     if (succeeded) delete streaks[this.type];
     else streaks[this.type] = (streaks[this.type] ?? 0) + 1;

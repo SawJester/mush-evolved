@@ -25,6 +25,12 @@ export class ContactSolAction extends Action<ContactSolActionData> {
 
   override visibility: ActionVisibility = "private";
 
+  /**
+   * Exempt from the personal failure streak (owner, 2026-12-18): only the ship-wide signal quality rises. A streak stored
+   * before then is ignored. So Determination doesn't apply either (owner, 2026-12-30).
+   */
+  override usesFailureStreak = false;
+
   constructor() {
     super("contact_sol", { equipment: isString });
   }
@@ -42,13 +48,6 @@ export class ContactSolAction extends Action<ContactSolActionData> {
   override chance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: ContactSolActionData): number {
     return state.preselection ? 0 : super.chance(state, player, target);
   }
-
-  /** Exempt from the personal failure streak (owner, 2026-12-18): only the ship-wide signal quality rises. A streak stored before then is ignored. */
-  override failureStreak(): number {
-    return 0;
-  }
-
-  override recordOutcome(): void {}
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): ContactSolActionData[] {
     if (state.comms.linked || (player.solTriedToday && !player.cheats.includes("freeHacking"))) return [];

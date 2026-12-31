@@ -287,7 +287,7 @@ In eMush, Genius instantly completes a Research or Project, once per game. In Mu
 
 #### 🟠 Determined
 
-In eMush, after a failed action, the success chance of your next try rises faster. In Mush: Evolved, that faster rise is gone. Determined is a 0 AP private action, once per day, that grants the private Determination status. Your next action with a success chance below 99% **succeeds at 99%**, and uses the status up either way.
+In eMush, after a failed action, the success chance of your next try rises faster. In Mush: Evolved, that faster rise is gone. Determined is a 0 AP private action, once per day, that grants the private Determination status. Your next action with a success chance below 99% **succeeds at 99%**, and uses the status up either way. It doesn't apply to contacting Sol, which leaves the status unused.
 
 #### 🟠 Optimist
 
