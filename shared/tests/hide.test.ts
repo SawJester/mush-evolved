@@ -125,4 +125,12 @@ describe("hide and search", () => {
     expect(applyAction(s, "p0", { type: "take", item: "item-2" }).ok).toBe(true);
     expect(applyAction(mustApply(s, "p0", { type: "take", item: "item-2" }), "p0", { type: "hide", item: "item-2" }).ok).toBe(false);
   });
+
+  it("cannot hide Schrödinger the cat", () => {
+    const catConfig = testConfig({ startItems: [{ type: "body_cat", room: "LABORATORY" }] });
+    const s = createGame(makeSeats(4), catConfig, 7);
+    player(s, "p0").room = "LABORATORY";
+    expect(offered(s, "p0").some((a) => a.type === "hide" && a.item === "item-1")).toBe(false);
+    expect(applyAction(s, "p0", { type: "hide", item: "item-1" }).ok).toBe(false);
+  });
 });

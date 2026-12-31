@@ -188,8 +188,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Read on the client; Tear destroys it (actions/tear.ts). Named after its icon.
   document: {canBreak: true, isDestroyedWhenBroken: true},
   // Owner, 2026-10-25: items researches need in the lab (research.ts, RESEARCH_REQUIRES). No effect yet. Named after their icons.
-  // Schrödinger, the cat: an NPC (schrodinger.ts) arriving with Raluca (owner, 2026-11-21). Never renamed (owner, 2026-11-26).
-  [CAT_ITEM]: { canRename: false },
+  // Schrödinger, the cat: an NPC (schrodinger.ts) arriving with Raluca (owner, 2026-11-21). Never renamed (owner, 2026-11-26) or hidden (owner, 2026-12-30).
+  [CAT_ITEM]: { canRename: false, canHide: false },
   // Alien artifacts, found on expeditions (owner, 2026-11-08, #357). Inert for now: their effects are later stories. Named after their icons.
   water_stick: {},
   [LIQUID_MAP_ITEM]: { canBreak: true, repairChance: 0.01 }, // Owner, 2026-11-29: reveals sectors from the Bridge (actions/scan_planet.ts); breaks like the holo TV, repairs at eMushpedia's 1%.

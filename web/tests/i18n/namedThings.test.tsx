@@ -40,7 +40,7 @@ describe("a named thing in a log line", () => {
     ["es", CAT, "Chun tomó: Schrödinger el Gato."],
     ["es", DALEK, "Chun tomó: Dalek el Dron de apoyo."],
     ["es", BOB, "Chun tomó: Bob la Planta (Plátano)."],
-    ["es", ZAP, "Chun tomó: Zap el Blaster."],
+    ["es", ZAP, "Chun tomó: Zap el Bláster."],
   ])("%s: %o", async (locale, item, line) => {
     expect(await text(locale, "pickedUp", { name: "chun", ...item })).toBe(line);
   });
@@ -52,6 +52,12 @@ describe("a named thing in a log line", () => {
     expect(await text("en", "catLeft", { room: "COMMAND_CENTER" })).toBe("Schrödinger the Cat left for: Bridge.");
     expect(await text("en", "itemBroken", ROBBIE)).toBe("Robbie #42 the Support Drone has been broken!");
     expect(await text("en", "BLASTER_BREAK_WEAPON", { name: "chun", ...ZAP })).toBe("Click... click... Zap the Blaster has jammed on Chun.");
+    expect(await text("fr", "droneRepairedItem", { drone: "Dalek", ...ZAP })).toBe(
+      "La dernière tentative de Dalek le Drone de soutien pour réparer Zap le Blaster s'est avérée fructueuse.",
+    );
+    expect(await text("es", "sabotagedItem", { name: "chun", ...ZAP })).toBe(
+      "Qué extraño, Chun anda trasteando con Zap el Bláster, que suelta un hilillo de humo...",
+    );
   });
 
   it("uses the short name the second time", async () => {

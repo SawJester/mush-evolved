@@ -2700,6 +2700,7 @@
     "fireBrokeItem": "The fire broke the {{item}}!",
     "fireBrokeItem_named": "The fire broke {{item}}!",
     "fireDestroyedItem": "The fire destroyed the {{item}}!",
+    "fireDestroyedItem_named": "The fire destroyed {{item}}!",
     "shellExploded": "The Invertebrate Shell explodes in a spray of flames... which spread throughout the entire room. Fire!",
     "shellExplodedCritical": "The Invertebrate Shell explodes in a spray of flames... which spread throughout the entire room. Fire! What a bloodbath!",
     "fireKilledPlant": "The fire killed the {{item}} plant... sniff!",
