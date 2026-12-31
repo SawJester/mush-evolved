@@ -895,7 +895,7 @@
         "outranked": "Vous ne pouvez agir que sur des joueurs d'un rang inférieur au vôtre.",
         "already_disqualified": "La partie ou l'un des joueurs est déjà disqualifié.",
         "already_reversed": "Cette disqualification a déjà été annulée.",
-        "retired_ship": "Le staff a retiré ce vaisseau : sa disqualification ne peut pas être annulée.",
+        "retired_ship": "L'équipe a retiré ce vaisseau : sa disqualification ne peut pas être annulée.",
         "invalid_sanction": "Cette sanction ne peut pas être liée. Choisissez-en une autre.",
         "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
         "network": "Le serveur est injoignable. Réessayez."

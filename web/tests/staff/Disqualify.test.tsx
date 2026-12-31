@@ -22,7 +22,7 @@ vi.hoisted(() => {
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import { MeProvider } from "../../src/account/api.ts";
-import { DisqualifyGame } from "../../src/staff/DisqualifyGame.tsx";
+import { DisqualifyGame, LiveDisqualifyGame } from "../../src/staff/DisqualifyGame.tsx";
 import { StaffGame } from "../../src/staff/StaffGame.tsx";
 
 afterEach(() => {
@@ -87,6 +87,50 @@ describe("DisqualifyGame", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Disqualify this game" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disqualify" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/already disqualified/);
+  });
+});
+
+describe("LiveDisqualifyGame", () => {
+  const show = () =>
+    render(
+      <MeProvider>
+        <LiveDisqualifyGame roomId="room-1" />
+      </MeProvider>,
+    );
+
+  it("doesn't offer it again when the end screen is closed and reopened", async () => {
+    let disqualified = false;
+    serve(["moderator"], (_path, isPost) => {
+      if (isPost) disqualified = true;
+      return json(isPost ? { ok: true, ids: [1] } : { disqualified });
+    });
+    const { unmount } = show();
+    await userEvent.click(await screen.findByRole("button", { name: "Disqualify this game" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disqualify" }));
+    expect(await screen.findByText("This game is disqualified.")).toBeTruthy();
+    unmount();
+    show();
+    expect(await screen.findByText("This game is disqualified.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Disqualify this game" })).toBeNull();
+  });
+
+  it("offers it for a game that isn't listed yet", async () => {
+    serve(["moderator"], () => json({ error: "not_found" }, 404));
+    show();
+    expect(await screen.findByRole("button", { name: "Disqualify this game" })).toBeTruthy();
+  });
+
+  it("asks nothing about the game for a player who isn't staff", async () => {
+    const asked: string[] = [];
+    serve([], (path) => {
+      asked.push(path);
+      return json({ disqualified: true });
+    });
+    show();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(asked).toEqual([]);
+    expect(screen.queryByText("This game is disqualified.")).toBeNull();
   });
 });
 
