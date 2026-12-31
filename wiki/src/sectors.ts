@@ -18,6 +18,7 @@ import {
   type WikiSectorEvent,
 } from "@mush2/shared";
 import { diseaseName, factorText, gameText, itemName, npcLink, percent, skillLink } from "./game.ts";
+import { wikiStrings, type Translate } from "./wikiStrings.ts";
 
 export const expedition = wikiExpeditionFacts(DEFAULT_CONFIG);
 
@@ -32,13 +33,9 @@ export function creatureName(lang: string, id: string): string {
 }
 
 /** `translate` is the page's `Astro.locals.t`; a missing string fails the build instead of showing its key. */
-export function sectorWords(lang: string, translate: (key: never, values?: never) => unknown) {
-  const t = (key: string, values: Record<string, unknown> = {}): string => {
-    const full = `wiki.sector.${key}`;
-    const text = translate(full as never, { ...values, interpolation: { escapeValue: false } } as never) as string;
-    if (!text || text === full) throw new Error(`No wiki string: ${full}`);
-    return text;
-  };
+export function sectorWords(lang: string, translate: Translate) {
+  const plain = wikiStrings(translate);
+  const t = (key: string, values: Record<string, unknown> = {}) => plain(`wiki.sector.${key}`, values);
   const and = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
   const or = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang), { type: "disjunction" }).format(names);
   const range = ([min, max]: readonly [number, number]) => (min === max ? String(min) : `${min}–${max}`);

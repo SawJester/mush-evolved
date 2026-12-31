@@ -2,8 +2,9 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { REBEL_BASES, WIKI_ACTION_VISIBILITY_PAGE, WIKI_INCIDENTS, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiMushSkillsUrl, wikiNpcsUrl, wikiPlantsUrl, wikiRebelBasesUrl, wikiRebelBaseUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { REBEL_BASES, WIKI_INCIDENTS, WIKI_MECHANICS_PAGES, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiMushSkillsUrl, wikiNpcsUrl, wikiPlantsUrl, wikiRebelBasesUrl, wikiRebelBaseUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
 import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, incidentName, itemPageTitle, itemPages, mushSkills, npcName, rebelBaseName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
+import { mechanicsTitle } from "./mechanics.ts";
 import { sectionLabel } from "./sections.ts";
 import { sectorName } from "./sectors.ts";
 
@@ -77,7 +78,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     mush,
     titles,
     research,
-    sectionGroup("mechanics", [{ id: WIKI_ACTION_VISIBILITY_PAGE, label: t("wiki.visibility.title") }]),
+    sectionGroup("mechanics", WIKI_MECHANICS_PAGES.map((id) => ({ id, label: mechanicsTitle(id, t) }))),
     incidents,
     items,
     sectionGroup("equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),

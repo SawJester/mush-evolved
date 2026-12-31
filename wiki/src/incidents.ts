@@ -10,6 +10,7 @@ import {
   wikiEquipmentUrl,
   wikiIncident,
   wikiIncidentLists,
+  wikiIncidentMechanics,
   wikiIncidentNumbers,
   wikiIncidentsUrl,
   wikiItemUrl,
@@ -21,7 +22,9 @@ import {
   type ProjectId,
 } from "@mush2/shared";
 import { actionName, diseaseName, equipmentName, gameText, incidentName, itemName, npcLink, percent } from "./game.ts";
+import { mechanicsLink } from "./mechanics.ts";
 import { projectName, sectorName } from "./sectors.ts";
+import { wikiStrings, type Translate } from "./wikiStrings.ts";
 
 const numbers = wikiIncidentNumbers(DEFAULT_CONFIG);
 const lists = wikiIncidentLists(DEFAULT_CONFIG);
@@ -41,6 +44,8 @@ export interface IncidentPage {
   now: string;
   later: string;
   tanks?: string;
+  /** Links to the mechanics pages that explain how to respond. */
+  respond?: string;
 }
 
 export interface BreakableRow {
@@ -53,17 +58,13 @@ export interface BreakableRow {
 }
 
 /** `translate` is the page's `Astro.locals.t`; a missing string fails the build instead of showing its key. */
-export function incidentWords(lang: string, translate: (key: never, values?: never) => unknown) {
+export function incidentWords(lang: string, translate: Translate) {
   const list = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
   const item = (type: ItemTypeId) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
   const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
   const project = (id: ProjectId) => projectName(lang, id);
 
-  const plain = (key: string, values: Record<string, unknown> = {}): string => {
-    const text = translate(key as never, { ...values, interpolation: { escapeValue: false } } as never) as string;
-    if (!text || text === key) throw new Error(`No wiki string: ${key}`);
-    return text;
-  };
+  const plain = wikiStrings(translate);
 
   const { chances, ...amounts } = numbers;
   const percents = Object.fromEntries(Object.entries(chances).map(([key, chance]) => [key, percent(lang, chance)]));
@@ -93,6 +94,7 @@ export function incidentWords(lang: string, translate: (key: never, values?: nev
 
   const page = (id: IncidentId): IncidentPage => {
     const incident = wikiIncident(id);
+    const mechanics = wikiIncidentMechanics(id).map((mechanic) => mechanicsLink(lang, mechanic, plain));
     return {
       name: name(id),
       what: t(`what.${id}`),
@@ -102,6 +104,7 @@ export function incidentWords(lang: string, translate: (key: never, values?: nev
       now: t(`now.${id}`),
       later: t(`later.${id}`),
       ...(TANK_INCIDENTS.includes(id) && { tanks: t("tanks") }),
+      ...(mechanics.length > 0 && { respond: t("mechanics", { pages: list(mechanics) }) }),
     };
   };
 

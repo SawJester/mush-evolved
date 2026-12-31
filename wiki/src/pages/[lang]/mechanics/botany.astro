@@ -1,0 +1,109 @@
+---
+// The Botany page (#907), for every language: a plant's life, what it gives, thirst, sickness, grafting, what each action
+// costs, the skills and NERON projects that matter, the Hydroponics center and sharing its list, and the related incidents
+// (`wikiMechanicsIncidents`, the table the incident pages link back from). The words are in src/botany.ts.
+// The species are on the Plants page. Then any hand-written prose (src/content/prose/<lang>/mechanics/botany.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, WIKI_BOTANY_PAGE, WIKI_LANGUAGES, wikiBotanyActions } from "@mush2/shared";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import TextList from "../../../components/TextList.astro";
+import { botanyWords } from "../../../botany.ts";
+import { actionName, percent, priceText, skillLink } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const words = botanyWords(lang, Astro.locals.t as never);
+const { t, growing, sharing } = words;
+const label = (key: string) => Astro.locals.t(key as never) as string;
+const actions = wikiBotanyActions(DEFAULT_CONFIG);
+
+const headings = [
+  ...growing.map(({ id, heading }) => ({ id, heading })),
+  ...["costs", "skills", "center", "sharing", "projects", "incidents"].map((id) => ({ id, heading: t(id) })),
+].map(({ id, heading }) => ({ depth: 2, slug: id, text: heading }));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, words.intro) }} headings={headings}>
+  <TextList lines={words.intro} lang={lang} />
+  <p><NpcText text={words.seePlants} lang={lang} /></p>
+
+  {
+    growing.map(({ id, heading, lines, ordered }) => (
+      <>
+        <h2 id={id}>{heading}</h2>
+        <TextList lines={lines} lang={lang} ordered={ordered} />
+      </>
+    ))
+  }
+
+  <h2 id="costs">{t("costs")}</h2>
+  <table class="wiki-actions">
+    <thead>
+      <tr>
+        <th>{label("wiki.action")}</th>
+        <th>{label("wiki.cost")}</th>
+        <th>{t("dirty")}</th>
+        <th>{t("injured")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        actions.map(({ action, ap, dirtyChance, injuryChance, requires }) => (
+          <tr>
+            <td>
+              {actionName(lang, action)}
+              {requires?.skill && (
+                <span class="wiki-requires">
+                  {label("wiki.requiresLabel")} <NpcText text={skillLink(lang, requires.skill)} lang={lang} />
+                </span>
+              )}
+            </td>
+            <td><NpcText text={priceText({ ap, mp: 0 })} lang={lang} /></td>
+            <td>{percent(lang, dirtyChance)}</td>
+            <td>{percent(lang, injuryChance)}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <TextList lines={words.points} lang={lang} />
+
+  <h2 id="skills">{t("skills")}</h2>
+  {
+    words.skills.map(({ name, lines }) => (
+      <>
+        <p><strong><NpcText text={name} lang={lang} /></strong></p>
+        <TextList lines={lines} lang={lang} />
+      </>
+    ))
+  }
+
+  <h2 id="center">{t("center")}</h2>
+  <TextList lines={words.center} lang={lang} />
+
+  <h2 id="sharing">{sharing.heading}</h2>
+  <TextList lines={sharing.lines} lang={lang} />
+
+  <h2 id="projects">{t("projects")}</h2>
+  <dl class="wiki-facts">
+    {
+      words.projects.map(({ name, lines }) => (
+        <>
+          <dt>{name}</dt>
+          {lines.map((text) => <dd><NpcText text={text} lang={lang} /></dd>)}
+        </>
+      ))
+    }
+  </dl>
+
+  <h2 id="incidents">{t("incidents")}</h2>
+  <TextList lines={words.incidents} lang={lang} />
+
+  <Prose lang={lang} section="mechanics" id={WIKI_BOTANY_PAGE} />
+</StarlightPage>

@@ -87,7 +87,7 @@ export const DRUG_ACTIONS: readonly WikiActionEntry[] = [{ action: "consume" }];
 export const ALIEN_FRUIT_ACTIONS: readonly WikiActionEntry[] = [{ action: "consume" }, { action: "sow" }, { action: "graft", requires: { skill: "botanic" } }];
 export const HYBRID_ACTIONS: readonly WikiActionEntry[] = [{ action: "consume" }, { action: "sow" }];
 
-/** The actions on a planted hydropot, shown on the Plants page. */
+/** The actions on a planted hydropot, shown on the botany page. */
 export const PLANT_ACTIONS: readonly WikiActionEntry[] = [{ action: "water" }, { action: "treat" }, { action: "graft", requires: { skill: "botanic" } }];
 
 /** The actions particular to each equipment type, terminal actions included. */
@@ -445,26 +445,11 @@ export function wikiEquipmentFacts(config: Readonly<GameConfig>, type: string, s
 /** The hydropot, with a grown banana plant in it: the probe the plant actions are priced on. */
 export const WIKI_PLANT_PROBE = { kind: "item", type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 0, sick: false } } as const satisfies Probe;
 
-export interface WikiPlantFacts {
-  actions: WikiAction[];
-  /** Grow times fixed for every game, by species (the banana's); alien and hybrid ones are drawn per ship. */
-  growCycles: Readonly<Partial<Record<ItemTypeId, number>>>;
-  /** Oxygen each producing plant adds per day, in this room only. */
-  oxygen: { perPlant: number; room: string };
-  /** Cycles an untreated sick plant lives. */
-  diseaseDeathCycles: number;
-}
-
-/** The Plants page's facts. */
-export function wikiPlantFacts(config: Readonly<GameConfig>, seed = 1): WikiPlantFacts {
-  const botany = config.botany;
-  return {
-    actions: priced(config, WIKI_PLANT_PROBE, PLANT_ACTIONS, seed),
-    growCycles: { ...botany.growCycles },
-    oxygen: { perPlant: botany.oxygenPerPlant, room: botany.gardenRoom },
-    diseaseDeathCycles: botany.diseaseDeathCycles,
-  };
-}
+/**
+ * Grow times fixed for every game, by species (the banana's), for the Plants page. Alien and hybrid ones are drawn per ship.
+ * The botany page has the rest (wikiBotany.ts).
+ */
+export const wikiGrowCycles = (config: Readonly<GameConfig>): Readonly<Partial<Record<ItemTypeId, number>>> => ({ ...config.botany.growCycles });
 
 /** One effect an alien fruit species can draw, with what it adds to the species' score. */
 export interface WikiFruitStat {

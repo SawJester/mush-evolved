@@ -1,0 +1,14 @@
+---
+// A list of sentences that may hold links and icons (NpcText.astro), numbered when they are steps.
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lines: readonly string[];
+  lang: string;
+  ordered?: boolean | undefined;
+}
+const { lines, lang, ordered = false } = Astro.props;
+const List = ordered ? "ol" : "ul";
+---
+
+<List>{lines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</List>

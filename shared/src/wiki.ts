@@ -80,10 +80,11 @@ export function wikiItemUrl(lang: string, type: string): string {
   return group ? `${wikiUrl(lang, "items", group)}#${type}` : wikiUrl(lang, "items", type);
 }
 
-/** The Plants page (#680): every species as a hydropot plant on one page, optionally anchored at one (`#fruit05`). */
+/** The Plants page (#680), optionally anchored at a species (`#fruit05`). The hybrids share one section, `#hybrid`. */
 export function wikiPlantsUrl(lang: string, species?: string): string {
   if (species !== undefined && !ID_PATTERN.test(species)) throw new Error(`wikiPlantsUrl: not a species id: ${JSON.stringify(species)}`);
-  const anchor = species === undefined ? "" : `#${species}`;
+  const place = species !== undefined && wikiItemGroup(species) === "hybrid" ? "hybrid" : species;
+  const anchor = place === undefined ? "" : `#${place}`;
   return `${WIKI_BASE}/${wikiLanguage(lang)}/plants/${anchor}`;
 }
 

@@ -1,7 +1,7 @@
 // What the wiki's incident pages show (#949): for each incident, who it hits and what the crew sees, plus every piece of
 // equipment and item a breakdown can break. Every chance and amount is read from the config. What happens if nobody responds
 // is worded in `wiki.incident.*` (wiki/src/content/i18n/), with its numbers from `wikiIncidentNumbers`. How to respond is
-// left to the mechanics pages. Pure: no state, no RNG.
+// left to the mechanics pages, linked through wikiMechanics.ts. Pure: no state, no RNG.
 //
 // Crew roles and urgency are not here yet: they wait for the owner's role list (#820).
 

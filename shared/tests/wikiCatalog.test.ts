@@ -26,7 +26,6 @@ import {
   wikiItemFacts,
   wikiItemPage,
   wikiItemTypes,
-  wikiPlantFacts,
   wikiProbeShip,
 } from "../src/wikiCatalog.ts";
 import { WIKI_ITEM_GROUPS, wikiItemGroup } from "../src/wiki.ts";
@@ -209,6 +208,7 @@ describe("wiki catalog", () => {
     expect(wikiItemPage("fr", { type: "blaster" })).toBe("/wiki/fr/items/blaster/");
     expect(wikiItemPage("en", { type: "fruit05" })).toBe("/wiki/en/items/alien_fruit/#fruit05");
     expect(wikiItemPage("en", { type: "tree_pot", plant: { species: "fruit05" } })).toBe("/wiki/en/plants/#fruit05");
+    expect(wikiItemPage("en", { type: "tree_pot", plant: { species: "graft_fruit01_fruit02" } })).toBe("/wiki/en/plants/#hybrid");
     expect(wikiItemPage("en", { type: "tree_pot" })).toBe("/wiki/en/items/tree_pot/");
     const unbuilt = Object.keys(ITEM_TYPES).filter((t) => ITEM_TYPES[t as ItemTypeId].notImplemented);
     for (const type of [...unbuilt, "no_such_item"]) expect(wikiItemPage("en", { type }), type).toBeUndefined();
@@ -320,7 +320,6 @@ describe("wiki catalog", () => {
     const catalog = (seed: number) => ({
       items: [...wikiItemTypes(), "drug_1", "fruit03", "graft_fruit01_fruit02"].map((t) => wikiItemFacts(DEFAULT_CONFIG, t as ItemTypeId, seed)),
       equipment: wikiEquipmentTypes().map((t) => wikiEquipmentFacts(DEFAULT_CONFIG, t, seed)),
-      plants: wikiPlantFacts(DEFAULT_CONFIG, seed),
     });
     expect(catalog(7)).toEqual(catalog(1234));
   });
