@@ -1,6 +1,6 @@
 // The player's own sanctions over the site API (#659), routed by auth.ts after its rate limits and site-ban guard.
 //
-//   GET  /api/sanctions/mine                  MySanctionsResponse: the caller's own sanctions and appeals
+//   GET  /api/sanctions/mine                  MySanctionsResponse: the caller's own sanctions, appeals and disqualifications
 //   POST /api/sanctions/<id>/acknowledge       acknowledges one of the caller's own warnings
 //   POST /api/sanctions/<id>/appeal { message }  appeals one of the caller's own sanctions (#662)
 //
@@ -33,8 +33,13 @@ const cookiesOf = (session: { renewedCookie: string | null }) => (session.renewe
 export async function mySanctionsRoute(deps: SanctionRouteDeps): Promise<JsonResponse<MySanctionsResponse, 200 | 401>> {
   const session = await deps.session();
   if (!session) return json({ ok: false, reason: "signed_out" } satisfies MySanctionsResponse, 401);
-  const [sanctions, appeals] = await Promise.all([deps.sanctions.forPlayer(session.accountId), deps.sanctions.appealsForPlayer(session.accountId)]);
-  return json({ ok: true, sanctions, appeals } satisfies MySanctionsResponse, 200, cookiesOf(session));
+  const { accountId } = session;
+  const [sanctions, appeals, disqualifications] = await Promise.all([
+    deps.sanctions.forPlayer(accountId),
+    deps.sanctions.appealsForPlayer(accountId),
+    deps.sanctions.disqualificationsForPlayer(accountId),
+  ]);
+  return json({ ok: true, sanctions, appeals, disqualifications } satisfies MySanctionsResponse, 200, cookiesOf(session));
 }
 
 /** A sanction id in a path: a positive whole number, else null (answered as not found). */

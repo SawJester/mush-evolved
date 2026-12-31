@@ -31,6 +31,13 @@ import {
   type MySanctionsResponse,
   type AppealSanctionRequest,
   type AppealSanctionResponse,
+  DISQUALIFY_REFUSALS,
+  MAX_DISQUALIFIED_SEATS,
+  type StaffDisqualifyRequest,
+  type StaffDisqualifyResponse,
+  type StaffGameResponse,
+  type StaffReverseDisqualificationRequest,
+  type StaffReverseDisqualificationResponse,
   type StaffAppealsResponse,
   type StaffResolveAppealRequest,
   type StaffResolveAppealResponse,
@@ -531,6 +538,7 @@ export const FinishedGameSchema = named(
       }),
     ),
     singlePlayer: z.boolean().meta({ description: "A single-player game. Only `GET /api/games/<id>` can return one (to its player); the list never does." }),
+    disqualified: z.boolean().meta({ description: "Staff disqualified the whole game (#663): its stats and glory don't count. Never says that only some players are." }),
   }),
 );
 
@@ -785,6 +793,11 @@ const SiteNotificationSchema = named(
         params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS), viaAppeal: z.boolean() }),
       }),
       z.object({ kind: z.literal("appeal_rejected"), params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS) }) }),
+      z.object({
+        kind: z.literal("disqualification_issued"),
+        params: z.object({ roomId: z.string(), ruleCode: z.string().nullable(), reason: z.string().nullable() }),
+      }),
+      z.object({ kind: z.literal("disqualification_reversed"), params: z.object({ roomId: z.string() }) }),
       z.object({ kind: z.literal("inactive_kick"), params: noParams }),
       z.object({ kind: z.literal("unknown"), params: noParams }),
     ])
@@ -862,11 +875,29 @@ const PlayerAppealSchema = named(
   }),
 );
 
+const PlayerDisqualificationSchema = named(
+  "PlayerDisqualification",
+  "The caller's own disqualification from a finished game (#663). No other account is told of it, and it never names a staff member.",
+  z.object({
+    roomId: z.string(),
+    gamePublic: z.boolean().meta({ description: "Whether the player can open the game's page: false for a ship staff retired." }),
+    ruleCode: z.string().nullable(),
+    reason: z.string().nullable(),
+    issuedAt: z.int(),
+    reversedAt: z.int().nullable(),
+  }),
+);
+
 export const MySanctionsResponseSchema = named(
   "MySanctionsResponse",
-  "The caller's own sanctions (newest first) and appeals.",
+  "The caller's own sanctions, appeals and disqualifications, each newest first.",
   z.union([
-    z.object({ ok: z.literal(true), sanctions: z.array(PlayerSanctionSchema), appeals: z.array(PlayerAppealSchema) }),
+    z.object({
+      ok: z.literal(true),
+      sanctions: z.array(PlayerSanctionSchema),
+      appeals: z.array(PlayerAppealSchema),
+      disqualifications: z.array(PlayerDisqualificationSchema),
+    }),
     z.object({ ok: z.literal(false), reason: z.literal("signed_out") }),
   ]),
 );
@@ -965,6 +996,21 @@ const StaffAppealSchema = z.object({
   resolutionNote: z.string().nullable(),
 });
 
+const StaffDisqualificationSchema = z.object({
+  id: z.int(),
+  roomId: z.string(),
+  seat: z.string().nullable().meta({ description: "Null: the whole game." }),
+  accountId: z.string().nullable(),
+  sanctionId: z.int().nullable(),
+  ruleCode: z.string().nullable(),
+  reason: z.string().nullable(),
+  issuedBy: z.string().nullable(),
+  issuedAt: z.int(),
+  reversedAt: z.int().nullable(),
+  reversedBy: z.string().nullable(),
+  reverseReason: z.string().nullable(),
+});
+
 const StaffReportSchema = z.object({
   id: z.int(),
   roomId: z.string(),
@@ -1000,22 +1046,7 @@ export const StaffPlayerResponseSchema = named(
         names: z.record(z.string(), z.string()),
         sanctions: z.array(StaffSanctionSchema),
         appeals: z.array(StaffAppealSchema),
-        disqualifications: z.array(
-          z.object({
-            id: z.int(),
-            roomId: z.string(),
-            seat: z.string().nullable(),
-            accountId: z.string().nullable(),
-            sanctionId: z.int().nullable(),
-            ruleCode: z.string().nullable(),
-            reason: z.string().nullable(),
-            issuedBy: z.string().nullable(),
-            issuedAt: z.int(),
-            reversedAt: z.int().nullable(),
-            reversedBy: z.string().nullable(),
-            reverseReason: z.string().nullable(),
-          }),
-        ),
+        disqualifications: z.array(StaffDisqualificationSchema),
         standing: z.object({
           status: z.enum(["ok", "unacknowledged_warning", "game_ban", "site_ban"]),
           siteBan: ActiveBanSchema.nullable(),
@@ -1091,6 +1122,90 @@ export const StaffRetryRoomResponseSchema = named(
   z.union([
     z.object({ ok: z.literal(true), roomActionFailed: z.boolean() }),
     z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "outranked", "not_found", "revoked", "ended", "renamed", "rate_limited"]) }),
+  ]),
+);
+
+// ---- Disqualifications (#663)
+
+export const StaffGameResponseSchema = named(
+  "StaffGameResponse",
+  "A finished multiplayer game's players and disqualifications (reversed ones included, newest first). Staff only (`disqualify`); each read is audited. `names` maps every account ID mentioned to its current name.",
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      game: z.object({
+        roomId: z.string(),
+        endedAt: z.int(),
+        retired: z.boolean().meta({ description: "Staff retired the ship: its whole-game disqualification can't be reversed." }),
+        players: z.array(
+          z.object({
+            seat: z.string(),
+            accountId: z.string(),
+            character: CharacterIdSchema,
+            outranked: z.boolean().meta({ description: "They rank at or above the caller, who can't disqualify them." }),
+          }),
+        ),
+        disqualifications: z.array(StaffDisqualificationSchema),
+        sanctions: z
+          .array(z.object({ sanctionId: z.int(), accountId: z.string(), kind: z.enum(SANCTION_KINDS), issuedAt: z.int() }))
+          .meta({ description: "The players' sanctions that aren't lifted, which a disqualification can be linked to." }),
+        names: z.record(z.string(), z.string()),
+      }),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "not_found", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffDisqualifyRequestSchema = named(
+  "StaffDisqualifyRequest",
+  "Disqualify a finished multiplayer game, or the players in `seats` (`disqualify`): all of them or none. Players only of a lower rank.",
+  z.object({
+    roomId: z.string().min(1).max(64),
+    seats: z.array(z.string().min(1).max(8)).min(1).max(MAX_DISQUALIFIED_SEATS).optional().meta({ description: "Omitted: the whole game." }),
+    sanctionId: z.int().positive().optional().meta({ description: "A sanction that isn't lifted (an ended ban counts) on one of the game's players, or on the one player in `seats`." }),
+    ruleCode: z.string().max(32).optional().meta({ description: "A code-of-conduct rule, if one was broken." }),
+    reason: sanctionText.optional().meta({
+      description: `Shown to the players disqualified, or staff only for a whole game; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.`,
+    }),
+  }),
+);
+export type StaffDisqualifyRequestBody = z.infer<typeof StaffDisqualifyRequestSchema>;
+
+export function parseStaffDisqualify(value: unknown): StaffDisqualifyRequestBody | null {
+  const result = StaffDisqualifyRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffDisqualifyResponseSchema = named(
+  "StaffDisqualifyResponse",
+  "`already_disqualified`: the game, or a player named, is already; nothing changed. `outranked`: a player ranks at or above the caller.",
+  z.union([
+    z.object({ ok: z.literal(true), ids: z.array(z.int()) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "rate_limited", ...DISQUALIFY_REFUSALS]) }),
+  ]),
+);
+
+export const StaffReverseDisqualificationRequestSchema = named(
+  "StaffReverseDisqualificationRequest",
+  "Reverse a disqualification (`disqualify`).",
+  z.object({ reason: sanctionText.optional().meta({ description: `Staff only; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.` }) }),
+);
+export type StaffReverseDisqualificationRequestBody = z.infer<typeof StaffReverseDisqualificationRequestSchema>;
+
+export function parseStaffReverseDisqualification(value: unknown): StaffReverseDisqualificationRequestBody | null {
+  const result = StaffReverseDisqualificationRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffReverseDisqualificationResponseSchema = named(
+  "StaffReverseDisqualificationResponse",
+  "`outranked`: the disqualified player ranks at or above the caller. `retired_ship`: a retired ship stays disqualified.",
+  z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({
+      ok: z.literal(false),
+      reason: z.enum(["signed_out", "forbidden", "invalid", "outranked", "not_found", "already_reversed", "retired_ship", "rate_limited"]),
+    }),
   ]),
 );
 
@@ -1289,6 +1404,11 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof MySanctionsResponseSchema>, MySanctionsResponse>>,
   Expect<Same<z.infer<typeof AppealSanctionRequestSchema>, AppealSanctionRequest>>,
   Expect<Same<z.infer<typeof AppealSanctionResponseSchema>, AppealSanctionResponse>>,
+  Expect<Same<z.infer<typeof StaffGameResponseSchema>, StaffGameResponse>>,
+  Expect<Same<z.infer<typeof StaffDisqualifyRequestSchema>, StaffDisqualifyRequest>>,
+  Expect<Same<z.infer<typeof StaffDisqualifyResponseSchema>, StaffDisqualifyResponse>>,
+  Expect<Same<z.infer<typeof StaffReverseDisqualificationRequestSchema>, StaffReverseDisqualificationRequest>>,
+  Expect<Same<z.infer<typeof StaffReverseDisqualificationResponseSchema>, StaffReverseDisqualificationResponse>>,
   Expect<Same<z.infer<typeof StaffAppealsResponseSchema>, StaffAppealsResponse>>,
   Expect<Same<z.infer<typeof StaffResolveAppealRequestSchema>, StaffResolveAppealRequest>>,
   Expect<Same<z.infer<typeof StaffResolveAppealResponseSchema>, StaffResolveAppealResponse>>,

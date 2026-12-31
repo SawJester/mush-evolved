@@ -955,6 +955,7 @@ describe("sanctions (#659)", () => {
       ok: true,
       sanctions: [{ id: mine, kind: "game_ban", ruleCode: "1.2", reason: "Spam", issuedAt: T0, expiresAt: null, acknowledgedAt: null, revokedAt: null, resetName: null, kicked: false }],
       appeals: [{ id: appeal.appealId, sanctionId: mine, message: "Please", status: "open", createdAt: T0, resolvedAt: null, resolutionNote: null }],
+      disqualifications: [],
     });
     const text = JSON.stringify(body);
     expect(text).not.toContain(mod);

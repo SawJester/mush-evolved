@@ -180,6 +180,10 @@ describe("sanction notices", () => {
     expect(readNotification("sanction", JSON.stringify({ ...params, issuedBy: "x" })).kind).toBe("unknown");
     expect(readNotification("sanction_revoked", JSON.stringify({ sanctionId: 3, sanctionKind: "warning", viaAppeal: true })).kind).toBe("sanction_revoked");
     expect(readNotification("appeal_rejected", JSON.stringify({ sanctionId: 3, sanctionKind: "mute" })).kind).toBe("unknown");
+    const issued = { roomId: "r1", ruleCode: null, reason: "x" };
+    expect(readNotification("disqualification_issued", JSON.stringify(issued))).toEqual({ kind: "disqualification_issued", params: issued });
+    expect(readNotification("disqualification_issued", JSON.stringify({ ...issued, issuedBy: "x" })).kind).toBe("unknown");
+    expect(readNotification("disqualification_reversed", JSON.stringify({ roomId: "r1", reverseReason: "x" })).kind).toBe("unknown");
   });
 });
 

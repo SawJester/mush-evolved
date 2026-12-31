@@ -228,11 +228,11 @@ describe("GET /api/games/<id>/replay (#337)", () => {
 });
 
 describe("GET /api/games/<id> (#368)", () => {
-  it("serves a listed multiplayer game's entry to anyone, the same as the list's, cacheable", async () => {
+  it("serves a listed multiplayer game's entry to anyone, the same as the list's, asked for again each time (#663)", async () => {
     await list("room-1");
     const response = await get("/api/games/room-1");
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    expect(response.headers.get("Cache-Control")).toBe("public, no-cache");
     const body = await response.json();
     expect(FinishedGameSchema.safeParse(body).success).toBe(true);
     expect(body).toEqual((await get("/api/games").then((r) => r.json())).games[0]);

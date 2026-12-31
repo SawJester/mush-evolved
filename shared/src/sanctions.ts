@@ -6,7 +6,9 @@
 // for them.
 
 import type { StaffReportEntry } from "./reportQueue.ts";
+import type { CharacterId } from "./characters.ts";
 import { maySanction, type StaffRole } from "./staff.ts";
+import type { PlayerId } from "./types.ts";
 
 /** Every sanction kind. There is no mute (owner, 2026-12-05). A ban that also kicks is one game_ban/site_ban with a kicked room. */
 export const SANCTION_KINDS = ["warning", "inactivity_warning", "name_reset", "game_ban", "site_ban", "kick"] as const;
@@ -185,6 +187,18 @@ export interface AppealRejectedParams {
   sanctionKind: SanctionKind;
 }
 
+/** The player was disqualified from a finished game (#663): its stats and glory don't count for them. */
+export interface DisqualificationIssuedParams {
+  roomId: string;
+  ruleCode: string | null;
+  reason: string | null;
+}
+
+/** The player's disqualification from a game was reversed. */
+export interface DisqualificationReversedParams {
+  roomId: string;
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const hasOnly = (v: Record<string, unknown>, keys: readonly string[]) => Object.keys(v).every((k) => keys.includes(k));
 const isId = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
@@ -211,6 +225,20 @@ export function readAppealRejected(v: unknown): AppealRejectedParams | null {
   const { sanctionId, sanctionKind } = v;
   if (!isId(sanctionId) || !isSanctionKind(sanctionKind)) return null;
   return { sanctionId, sanctionKind };
+}
+
+export function readDisqualificationIssued(v: unknown): DisqualificationIssuedParams | null {
+  if (!isRecord(v) || !hasOnly(v, ["roomId", "ruleCode", "reason"])) return null;
+  const { roomId, ruleCode, reason } = v;
+  if (typeof roomId !== "string" || !isText(ruleCode) || !isText(reason)) return null;
+  return { roomId, ruleCode, reason };
+}
+
+export function readDisqualificationReversed(v: unknown): DisqualificationReversedParams | null {
+  if (!isRecord(v) || !hasOnly(v, ["roomId"])) return null;
+  const { roomId } = v;
+  if (typeof roomId !== "string") return null;
+  return { roomId };
 }
 
 // ---- Records as the server hands them out.
@@ -322,6 +350,82 @@ export interface PlayerDossier {
   /** `inactivityGames`: above FREE_INACTIVITY_GAMES, inactivity counts toward the suggestion. */
   inactivityGames: number;
 }
+
+// ---- Disqualifications (#663): GET /api/staff/games/<id>/disqualifications, POST /api/staff/disqualifications and
+// POST /api/staff/disqualifications/<id>/reverse. Only finished multiplayer games.
+
+/** Most players one disqualification command names: a full ship. */
+export const MAX_DISQUALIFIED_SEATS = 16;
+
+/** A player of a finished game, as staff pick them. */
+export interface StaffGamePlayer {
+  seat: PlayerId;
+  accountId: string;
+  /** The character they ended in. */
+  character: CharacterId;
+  /** The caller may not disqualify them, or reverse it: they rank at or above the caller (`maySanction`). */
+  outranked: boolean;
+}
+
+/** A sanction on one of the game's players that a disqualification can be linked to: any that isn't lifted, an ended ban included. */
+export interface DisqualificationSanction {
+  sanctionId: number;
+  accountId: string;
+  kind: SanctionKind;
+  issuedAt: number;
+}
+
+/** What staff see of a finished game's disqualifications, reversed ones included, newest first. `names`: as in the dossier. */
+export interface StaffGameRecord {
+  roomId: string;
+  endedAt: number;
+  /** Staff retired the ship (#353): its whole-game disqualification can't be reversed. */
+  retired: boolean;
+  players: StaffGamePlayer[];
+  disqualifications: StaffDisqualification[];
+  sanctions: DisqualificationSanction[];
+  names: Record<string, string>;
+}
+
+/** `not_found`: no finished multiplayer game with that ID (one that just ended may take a moment to be listed). */
+export type StaffGameResponse =
+  | { ok: true; game: StaffGameRecord }
+  | { ok: false; reason: "signed_out" | "forbidden" | "not_found" | "rate_limited" };
+
+/**
+ * `POST /api/staff/disqualifications`: the players in `seats`, or the whole game without it. `sanctionId`: a sanction
+ * that isn't lifted on one of the game's players, or on the one player named by `seats`; accepting an appeal of it can
+ * reverse this.
+ * `reason` is shown to a disqualified player; a whole game's is only ever shown to staff.
+ */
+export interface StaffDisqualifyRequest {
+  roomId: string;
+  seats?: string[];
+  sanctionId?: number;
+  ruleCode?: string;
+  reason?: string;
+}
+
+export const DISQUALIFY_REFUSALS = ["invalid", "not_found", "outranked", "already_disqualified", "invalid_sanction"] as const;
+export type DisqualifyRefusal = (typeof DISQUALIFY_REFUSALS)[number];
+
+/** `already_disqualified`: the game, or any player named, is already; nothing was changed. */
+export type StaffDisqualifyResponse =
+  | { ok: true; ids: number[] }
+  | { ok: false; reason: "signed_out" | "forbidden" | "rate_limited" | DisqualifyRefusal };
+
+/** `POST /api/staff/disqualifications/<id>/reverse`. `reason` is staff only. */
+export interface StaffReverseDisqualificationRequest {
+  reason?: string;
+}
+
+export type StaffReverseDisqualificationResponse =
+  | { ok: true }
+  | {
+      ok: false;
+      /** `retired_ship`: the whole game of a ship staff retired; it had no real ending, so it stays disqualified. */
+      reason: "signed_out" | "forbidden" | "invalid" | "outranked" | "not_found" | "already_reversed" | "retired_ship" | "rate_limited";
+    };
 
 // ---- The staff player pages (#660): GET /api/staff/players, GET /api/staff/players/<id>, and the sanction commands.
 
@@ -492,8 +596,25 @@ export interface PlayerAppeal {
   resolutionNote: string | null;
 }
 
-/** `GET /api/sanctions/mine`: the caller's own sanctions (newest first) and appeals. */
-export type MySanctionsResponse = { ok: true; sanctions: PlayerSanction[]; appeals: PlayerAppeal[] } | { ok: false; reason: "signed_out" };
+/**
+ * The player's own disqualification from a game (#663): no staff member, no reason for reversing it. Whole-game
+ * disqualifications aren't here; those are public on the game. No id either: ids count up over every account's, so one
+ * would hint at how many others there are.
+ */
+export interface PlayerDisqualification {
+  roomId: string;
+  /** The player can open the game's page. False for a ship staff retired, which only staff can. */
+  gamePublic: boolean;
+  ruleCode: string | null;
+  reason: string | null;
+  issuedAt: number;
+  reversedAt: number | null;
+}
+
+/** `GET /api/sanctions/mine`: the caller's own sanctions, appeals and disqualifications, each newest first. */
+export type MySanctionsResponse =
+  | { ok: true; sanctions: PlayerSanction[]; appeals: PlayerAppeal[]; disqualifications: PlayerDisqualification[] }
+  | { ok: false; reason: "signed_out" };
 
 /** `POST /api/sanctions/:id/acknowledge`. `not_found`: not one of the caller's warnings, or already acknowledged or revoked. */
 export type AcknowledgeWarningResponse = { ok: true } | { ok: false; reason: "signed_out" | "not_found" };

@@ -58,6 +58,15 @@ button.replay-older-build:focus-visible {
   margin: var(--space-1) 0 0;
 }
 
+/* Staff disqualified the whole game (#663): a line over the timeline. */
+.replay-disqualified {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: bold;
+  text-align: center;
+  color: var(--warning);
+}
+
 /* ---- The replay page (ReplayPage.tsx, #370) ---- */
 
 /* An empty ship's launch state: the transport over a notice, no game screen yet. */

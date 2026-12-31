@@ -66,6 +66,7 @@ export function EndScreen({
   onSubmitPostGame,
   replayId,
   onLeave,
+  staffAction,
 }: {
   view: PlayerView;
   /** Multiplayer post-game standing (#630); null in single player, replays, or while alive. */
@@ -80,6 +81,8 @@ export function EndScreen({
   replayId?: string | undefined;
   /** Returns to the lobby when a live game is retired by staff (#353); absent in replays. */
   onLeave?: (() => void) | undefined;
+  /** "Disqualify this game" (#663), shown once a live multiplayer game has ended; it renders nothing for non-staff. */
+  staffAction?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const reportActions = useReportActions();
@@ -265,6 +268,7 @@ export function EndScreen({
           <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t(($) => $.gameOver.watchReplay)}</Link>
         </p>
       )}
+      {ended && postGame && staffAction}
     </>
   );
 

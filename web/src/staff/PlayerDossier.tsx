@@ -81,7 +81,25 @@ function nameOf(t: TFunction, player: StaffPlayerRecord, id: string | null): str
   return player.names[id] ?? id;
 }
 
-export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]; myId: string | null; canSanction: boolean }) {
+/** The game a report, sanction or disqualification is about, with a link to its disqualifications (#663) for staff who may act on them. */
+function GameLine({ roomId, linked }: { roomId: string; linked: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <p className="sub">
+      {t(($) => $.staff.players.inGame, { roomId })}{" "}
+      {linked && <Link to={`/staff/games/${encodeURIComponent(roomId)}`}>{t(($) => $.staff.games.record)}</Link>}
+    </p>
+  );
+}
+
+interface PlayerDossierProps {
+  roles: StaffRole[];
+  myId: string | null;
+  canSanction: boolean;
+  canDisqualify?: boolean;
+}
+
+export function PlayerDossier({ roles, myId, canSanction, canDisqualify = false }: PlayerDossierProps) {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const [search] = useSearchParams();
@@ -233,6 +251,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
                 sanction={s}
                 player={p}
                 canRevoke={mayAct && s.revokedAt === null}
+                canDisqualify={canDisqualify}
                 onRevoked={() => {
                   setNotice(t(($) => $.staff.players.revoked));
                   if (retryId === s.id) setRetryId(null);
@@ -258,7 +277,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
                   <span className="staff-role">{statusText(t, r)}</span>
                 </div>
                 <p className="sub">{t(($) => $.staff.players.reportedBy, { name: nameOf(t, p, r.reporterId), time: time(r.createdAt) })}</p>
-                <p className="sub">{t(($) => $.staff.players.inGame, { roomId: r.roomId })}</p>
+                <GameLine roomId={r.roomId} linked={canDisqualify} />
                 {r.note && <p className="staff-quote">{r.note}</p>}
                 <ReportClosing report={r} nameOf={(closer) => nameOf(t, p, closer)} />
               </li>
@@ -295,7 +314,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
           <ul className="staff-list">
             {[...p.disqualifications].reverse().map((d) => (
               <li key={d.id} className="staff-card staff-row">
-                <p>{t(($) => $.staff.players.inGame, { roomId: d.roomId })}</p>
+                <GameLine roomId={d.roomId} linked={canDisqualify} />
                 <p className="sub">{t(($) => $.staff.players.issuedBy, { name: nameOf(t, p, d.issuedBy), time: time(d.issuedAt) })}</p>
                 {d.ruleCode && <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, d.ruleCode) })}</p>}
                 {d.reason && <p>{t(($) => $.sanctions.reason, { reason: d.reason })}</p>}
@@ -313,12 +332,14 @@ function SanctionRow({
   sanction: s,
   player,
   canRevoke,
+  canDisqualify,
   onRevoked,
   onFailed,
 }: {
   sanction: StaffSanction;
   player: StaffPlayerRecord;
   canRevoke: boolean;
+  canDisqualify: boolean;
   onRevoked: () => void;
   onFailed: (reason: Failure) => void;
 }) {
@@ -361,7 +382,7 @@ function SanctionRow({
       <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, s.ruleCode) })}</p>
       {s.reason && <p>{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
       {s.staffNote && <p className="staff-quote">{t(($) => $.staff.players.staffNote, { note: s.staffNote })}</p>}
-      {s.roomId && <p className="sub">{t(($) => $.staff.players.inGame, { roomId: s.roomId })}</p>}
+      {s.roomId && <GameLine roomId={s.roomId} linked={canDisqualify} />}
       {s.kickedRoomId && <p className="sub">{t(($) => $.staff.players.kickedFrom, { roomId: s.kickedRoomId })}</p>}
       {s.resetName && <p>{t(($) => $.staff.players.resetTo, { name: s.resetName })}</p>}
       {s.revokeReason && <p>{t(($) => $.staff.players.revokeReasonLine, { reason: s.revokeReason })}</p>}

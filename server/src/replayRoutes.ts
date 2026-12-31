@@ -76,8 +76,10 @@ const CHUNK_NUMBER = /^\d{1,6}$/;
 
 /** A public chunk never changes. */
 const IMMUTABLE = "public, max-age=31536000, immutable";
-/** A public index (and summary): it doesn't change either, but a shorter life leaves room for retention (#132) to remove a copy. */
+/** A public index (and stats, and end): it doesn't change either, but a shorter life leaves room for retention (#132) to remove a copy. */
 const INDEX_CACHE = "public, max-age=3600";
+/** A public summary: asked for again each time, as staff can disqualify the game or reverse that (#663). */
+const SUMMARY_CACHE = "public, no-cache";
 
 type NotFound = JsonResponse<{ error: "not_found" }, 404>;
 type NotReady = JsonResponse<{ error: "not_ready" }, 409>;
@@ -129,7 +131,7 @@ export async function gameSummaryRoute(roomId: string, deps: ReplayRouteDeps): P
   // Listed a moment ago; only a row removed in between (by hand, or by retention later) gets here.
   if (!game) return notFound();
   const response = json<FinishedGame>(game);
-  if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
+  if (opened.isPublic) response.headers.set("Cache-Control", SUMMARY_CACHE);
   return response;
 }
 

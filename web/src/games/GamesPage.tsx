@@ -114,7 +114,7 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
         </div>
         <div className="games-body">
           {art && <span className="games-art" aria-hidden="true" />}
-          <GameFacts cycles={game.cycles} cyclesPerDay={game.cyclesPerDay} endedAt={game.endedAt} />
+          <GameFacts cycles={game.cycles} cyclesPerDay={game.cyclesPerDay} endedAt={game.endedAt} disqualified={game.disqualified} />
           {humans.length > 0 && <CrewList heading={t(($) => $.games.humans)} faction="human" crew={humans} fmt={fmt} />}
           {mush.length > 0 && <CrewList heading={t(($) => $.games.mush)} faction="mush" crew={mush} fmt={fmt} />}
         </div>
@@ -124,15 +124,28 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
 }
 
 /**
- * A game's facts as a row of dark chips: how many days and cycles it ran and, when known, when it ended. On a Voyages
- * card and over the ending art of a finished game's page (#792).
+ * A game's facts as a row of dark chips: how many days and cycles it ran and, when known, when it ended, and whether
+ * staff disqualified it (#663). On a Voyages card and over the ending art of a finished game's page (#792).
  */
-export function GameFacts({ cycles, cyclesPerDay, endedAt, className }: { cycles: number; cyclesPerDay?: number | null | undefined; endedAt?: number | undefined; className?: string }) {
+export function GameFacts({
+  cycles,
+  cyclesPerDay,
+  endedAt,
+  disqualified = false,
+  className,
+}: {
+  cycles: number;
+  cyclesPerDay?: number | null | undefined;
+  endedAt?: number | undefined;
+  disqualified?: boolean | undefined;
+  className?: string;
+}) {
   const { t, i18n } = useTranslation();
   // Games recorded before the day length was stored count days at the default.
   const { day } = dayOf({ cycle: cycles, config: { cyclesPerDay: cyclesPerDay ?? DEFAULT_CONFIG.cyclesPerDay } });
   return (
     <div className={className ? `games-facts ${className}` : "games-facts"}>
+      {disqualified && <strong className="games-disqualified">{t(($) => $.games.disqualified)}</strong>}
       <span>{t(($) => $.games.days, { count: day })}</span>
       <span>{t(($) => $.games.cycles, { count: cycles })}</span>
       {endedAt !== undefined && (

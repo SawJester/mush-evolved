@@ -62,6 +62,7 @@ export const LOG_EVENTS = [
   "seat_revoke_failed",
   "sweep_ask_failed",
   "retire_failed",
+  "retire_disqualify_failed",
   "game_end_unreadable",
   "double_mush_odds_failed",
   // Operator test (adminRoutes.ts: POST /admin/test-errors, #432)

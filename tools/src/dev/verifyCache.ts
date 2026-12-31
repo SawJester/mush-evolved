@@ -62,6 +62,8 @@ const IGNORED_RE = [
   /^reference\//,
   /^tools\/tests\/browser\//,
 ];
+/** The code of conduct and its translations, which web's Rules page imports (`web/src/conduct/ConductPage.tsx`). */
+const CONDUCT_RE = /^docs\/plans\/code-of-conduct(\.[a-z]{2})?\.md$/;
 const DOC_RE = [
   /^docs\//,
   /^(CLAUDE|AGENTS|README)\.md$/,
@@ -85,6 +87,7 @@ export function classifyFile(relPath: string): FileKind {
   const testMatch = TEST_RE.exec(relPath);
   if (testMatch) return { kind: "test", workspace: testMatch[1] as Workspace };
 
+  if (CONDUCT_RE.test(relPath)) return { kind: "source" };
   for (const re of DOC_RE) if (re.test(relPath)) return { kind: "doc" };
 
   return { kind: "source" };
@@ -116,6 +119,7 @@ const SERVER_API_FILES = new Set([
  * - `server/` affects `server` and `tools` (plus `web` for server API type files).
  * - `web/` affects `web` and `tools` (plus `server` for `web/src/locales/en/game.json`, read by `storedRooms.test.ts`).
  * - `tools/` affects `tools` (plus `web` for `tools/src/editor/` and `tools/src/shipLayout/`, imported by `web/vite.config.ts`).
+ * - The code of conduct affects `web` (its Rules page) and `tools` (`docPaths.test.ts`).
  */
 export function workspacesForSource(relPath: string): readonly Workspace[] {
   if (relPath.startsWith("server/")) {
@@ -130,6 +134,7 @@ export function workspacesForSource(relPath: string): readonly Workspace[] {
     }
     return ["tools"];
   }
+  if (CONDUCT_RE.test(relPath)) return ["web", "tools"];
   return WORKSPACES;
 }
 

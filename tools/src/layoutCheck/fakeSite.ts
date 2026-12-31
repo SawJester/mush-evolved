@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffReportDetail, StaffReportGroupResponse, StaffReportsResponse, StaffSanction } from "@mush2/shared";
+import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerDisqualification, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffDisqualification, StaffGameResponse, StaffReportDetail, StaffReportGroupResponse, StaffReportsResponse, StaffSanction } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
 import { FAILED_REPLAY_ID, OLD_REPLAY_ID, REFUSED_SHIP_ID } from "./screens.ts";
@@ -78,6 +78,7 @@ const OLD_GAME: FinishedGame = {
     glory: 12,
   })),
   singlePlayer: false,
+  disqualified: true,
 };
 
 const LONG_TEXT = "Filler text long enough to wrap over a few lines on a phone, with averyveryverylongwordwithoutanyspacesinitatall in it.";
@@ -114,7 +115,20 @@ const REJECTED: PlayerAppeal = {
   resolvedAt: SANCTIONED_AT,
   resolutionNote: LONG_TEXT,
 };
-const MY_SANCTIONS: MySanctionsResponse = { ok: true, sanctions: [sanction(1), sanction(2)], appeals: [REJECTED] };
+const DISQUALIFICATION: PlayerDisqualification = {
+  roomId: "ship-0123456789abcdef0123456789",
+  gamePublic: true,
+  ruleCode: "2.1",
+  reason: LONG_TEXT,
+  issuedAt: SANCTIONED_AT,
+  reversedAt: null,
+};
+const MY_SANCTIONS: MySanctionsResponse = {
+  ok: true,
+  sanctions: [sanction(1), sanction(2)],
+  appeals: [REJECTED],
+  disqualifications: [DISQUALIFICATION],
+};
 const queued = (id: number, blocked: StaffAppealEntry["blocked"]): StaffAppealEntry => ({
   id,
   sanctionId: id,
@@ -172,6 +186,34 @@ const REPORTED_MESSAGE: StaffReportDetail = {
 };
 const STAFF_REPORT_GROUP: StaffReportGroupResponse = { ok: true, reports: [REPORTED_MESSAGE, report(1)], names: REPORT_NAMES, linkable: [{ sanctionId: 7, kind: "inactivity_warning", issuedAt: SANCTIONED_AT }] };
 
+const STAFF_DISQUALIFICATION: StaffDisqualification = {
+  id: 1,
+  roomId: REPORTED_ROOM,
+  seat: "p0",
+  accountId: "player_0",
+  sanctionId: 7,
+  ruleCode: "2.1",
+  reason: LONG_TEXT,
+  issuedBy: "acc_3",
+  issuedAt: SANCTIONED_AT,
+  reversedAt: null,
+  reversedBy: null,
+  reverseReason: null,
+};
+/** A retired ship (#663) with every seat taken: it and one player are disqualified, and one player outranks the reader. */
+const STAFF_GAME: StaffGameResponse = {
+  ok: true,
+  game: {
+    roomId: REPORTED_ROOM,
+    endedAt: SANCTIONED_AT,
+    retired: true,
+    players: OLD_GAME.crew.map((m, i) => ({ seat: m.seat, accountId: `player_${i}`, character: m.endCharacter, outranked: i === 1 })),
+    disqualifications: [{ ...STAFF_DISQUALIFICATION, id: 2, seat: null, accountId: null, sanctionId: null }, STAFF_DISQUALIFICATION],
+    sanctions: [{ sanctionId: 7, accountId: "player_2", kind: "inactivity_warning", issuedAt: SANCTIONED_AT }],
+    names: { ...Object.fromEntries(OLD_GAME.crew.map((m, i) => [`player_${i}`, m.name ?? ""])), acc_3: "Filler moderator" },
+  },
+};
+
 /** A finished game's replay as its routes answer. */
 export interface FakeReplay {
   index: ReplayIndex;
@@ -216,6 +258,7 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
     ),
   );
   await context.route("**/api/sanctions/mine", (route) => route.fulfill(json(MY_SANCTIONS)));
+  await context.route("**/api/staff/games/*/disqualifications", (route) => route.fulfill(json(STAFF_GAME)));
   await context.route("**/api/staff/appeals*", (route) => route.fulfill(json(STAFF_APPEALS)));
   await context.route("**/api/staff/reports?*", (route) => route.fulfill(json(STAFF_REPORTS)));
   await context.route("**/api/staff/reports/group?*", (route) => route.fulfill(json(STAFF_REPORT_GROUP)));
@@ -224,6 +267,9 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
   await context.route(`**/api/games/${OLD_REPLAY_ID}`, (route) => route.fulfill(json(OLD_GAME)));
   if (replay) {
     const base = `**/api/games/${replay.index.roomId}/replay`;
+    // Marked as disqualified (#663), so the transport has its extra line.
+    const summary: FinishedGame = { ...OLD_GAME, id: replay.index.roomId };
+    await context.route(`**/api/games/${replay.index.roomId}`, (route) => route.fulfill(json(summary)));
     await context.route(base, (route) => route.fulfill(json(replay.index)));
     // The same in a history format this client can't read.
     await context.route(`**/api/games/${OLD_REPLAY_ID}/replay`, (route) => route.fulfill(json({ ...replay.index, v: 0 })));

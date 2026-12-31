@@ -90,6 +90,9 @@ describe("verifyCache: classifyFile", () => {
 
   it("treats docs as doc and workflow log, scratchpad, and raw Mush art as ignored", () => {
     expect(classifyFile("docs/rules/implemented-rules.md")).toEqual({ kind: "doc" });
+    // The Rules page imports the code of conduct.
+    expect(classifyFile("docs/plans/code-of-conduct.md")).toEqual({ kind: "source" });
+    expect(classifyFile("docs/plans/code-of-conduct.fr.md")).toEqual({ kind: "source" });
     expect(classifyFile("CLAUDE.md")).toEqual({ kind: "doc" });
     expect(classifyFile("Mush/README.md")).toEqual({ kind: "doc" });
     expect(classifyFile("docs/process/ai-workflow/2026-10.md")).toEqual({ kind: "ignored" });
@@ -127,6 +130,7 @@ describe("verifyCache: workspacesForSource", () => {
     expect(sorted("web/src/styles/app.css")).toEqual(["tools", "web"]);
     expect(sorted("web/src/locales/fr/game.json")).toEqual(["tools", "web"]);
     expect(sorted("web/src/locales/en/game.json")).toEqual(["server", "tools", "web"]);
+    expect(sorted("docs/plans/code-of-conduct.es.md")).toEqual(["tools", "web"]);
 
     // Tools changes skip shared and server (and skip web except editor/shipLayout imported by web/vite.config.ts).
     expect(sorted("tools/src/dev/verify.ts")).toEqual(["tools"]);

@@ -3,7 +3,7 @@
 // A finished game's page (#792): the ended post-game page for anyone, with no viewer seat; the Voyages card fallback
 // when the end can't be read; not found; and the Voyages card's verdict linking here.
 
-import type { CrewReveal, FinishedGame, FinishedGameEnd } from "@mush2/shared";
+import type { CrewReveal, FinishedGame, FinishedGameEnd, StaffRole } from "@mush2/shared";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -40,6 +40,8 @@ const GAME: FinishedGame = {
   winner: "humans",
   ending: "sol",
   crew: [],
+  singlePlayer: false,
+  disqualified: false,
 };
 
 const member = (i: number, over: Partial<CrewReveal> = {}): CrewReveal => ({
@@ -72,12 +74,29 @@ const END: FinishedGameEnd = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function serve(end: Response) {
+const signedIn = (staffRoles: StaffRole[]) => ({
+  status: "signed_in",
+  account: {
+    id: "me",
+    publicId: "x",
+    displayName: "Me",
+    providers: [],
+    renameAllowedAt: null,
+    aboard: false,
+    staffRoles,
+    unreadNotifications: 0,
+    doubleMushOdds: false,
+    standing: { siteBan: null, gameBan: null, pendingWarnings: [] },
+  },
+  singlePlayer: false,
+});
+
+function serve(end: Response, game: FinishedGame = GAME, me: Response = json({ status: "signed_out" }, 401)) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "https://mush.test").pathname;
     if (path === "/api/games/room-792/end") return end.clone();
-    if (path === "/api/games/room-792") return json(GAME);
-    return json({ status: "signed_out" }, 401);
+    if (path === "/api/games/room-792") return json(game);
+    return me.clone();
   });
 }
 
@@ -147,6 +166,41 @@ describe("FinishedGamePage (#792)", () => {
     renderPage();
     expect(await screen.findByText(/no finished game to show here/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Watch the replay" })).toBeNull();
+  });
+});
+
+describe("disqualifying from the page (#663)", () => {
+  const button = () => screen.queryByRole("button", { name: "Disqualify this game" });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it("offers it to staff on a multiplayer game that isn't disqualified yet", async () => {
+    serve(json(END), GAME, json(signedIn(["moderator"])));
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Disqualify this game" })).toBeTruthy();
+    expect(screen.queryByText("Disqualified")).toBeNull();
+  });
+
+  it("shows the mark instead once it is", async () => {
+    serve(json(END), { ...GAME, disqualified: true }, json(signedIn(["moderator"])));
+    renderPage();
+    expect(await screen.findByText("Disqualified")).toBeTruthy();
+    await settle();
+    expect(button()).toBeNull();
+  });
+
+  it("offers nothing to a player, or on a single-player game", async () => {
+    serve(json(END), GAME, json(signedIn([])));
+    renderPage();
+    await screen.findByRole("list", { name: "Crew" });
+    await settle();
+    expect(button()).toBeNull();
+    cleanup();
+    vi.restoreAllMocks();
+    serve(json(END), { ...GAME, singlePlayer: true }, json(signedIn(["moderator"])));
+    renderPage();
+    await screen.findByRole("list", { name: "Crew" });
+    await settle();
+    expect(button()).toBeNull();
   });
 });
 

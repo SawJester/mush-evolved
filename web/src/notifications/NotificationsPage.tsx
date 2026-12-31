@@ -50,9 +50,12 @@ function NotificationList({ answer }: { answer: NotificationsResponse }) {
   );
 }
 
+/** Notices about something on the /sanctions page. */
+const SANCTION_NOTICES: readonly SiteNotification["kind"][] = ["sanction", "sanction_revoked", "appeal_rejected", "disqualification_issued", "disqualification_reversed"];
+
 function NotificationRow({ notice }: { notice: SiteNotification }) {
   const { t, i18n } = useTranslation();
-  const sanctionLink = notice.kind === "sanction" || notice.kind === "sanction_revoked" || notice.kind === "appeal_rejected";
+  const sanctionLink = SANCTION_NOTICES.includes(notice.kind);
   return (
     <li className={notice.read ? "notification" : "notification unread"}>
       <p className="sub">
@@ -78,6 +81,10 @@ export function noticeText(t: TFunction, notice: SiteNotification): string {
       });
     case "appeal_rejected":
       return t(($) => $.notifications.appeal_rejected, { kind: t(($) => $.sanctions.kinds[notice.params.sanctionKind]) });
+    case "disqualification_issued":
+      return t(($) => $.notifications.disqualification_issued);
+    case "disqualification_reversed":
+      return t(($) => $.notifications.disqualification_reversed);
     default:
       return t(($) => $.notifications.unknown);
   }

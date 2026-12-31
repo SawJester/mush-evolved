@@ -56,6 +56,11 @@ export interface FinishedGame {
   crew: FinishedCrewMember[];
   /** A single-player game (only `GET /api/games/<id>` can return one; the list never does). Its replay page leads back to the lobby, not the list. */
   singlePlayer: boolean;
+  /**
+   * Staff disqualified the whole game (#663). Only ever about the whole game: when just some of its players are
+   * disqualified this stays false, and nothing public says so.
+   */
+  disqualified: boolean;
 }
 
 /** A stat map as stored: stat id -> count. Read tolerantly (any string key), so new or renamed stat ids never fail. */

@@ -111,6 +111,8 @@ export interface GameViewProps {
   landedAt?: number | undefined;
   /** The game's room, for the end screen's "Watch the replay" link and the death view's link to watch the ship (live only). */
   replayId?: string | undefined;
+  /** The end screen's staff action (#663; live only). */
+  endStaffAction?: ReactNode;
   /** Post-game standing (#630): multiplayer only, sent once dead or ended; null in single player, replays, or while alive. */
   postGame?: PostGameView | null | undefined;
   /** LocalStorage key for this seat's post-game draft (#633); live games only. */
@@ -153,7 +155,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, landedAt, replayId, postGame = null, postGameDraftKey, replayHud: givenHud, startEndClosed = false, observer = false, onWatchRoom }: GameViewProps) {
+export function GameView({ view: given, send, refusedWalk, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, landedAt, replayId, endStaffAction, postGame = null, postGameDraftKey, replayHud: givenHud, startEndClosed = false, observer = false, onWatchRoom }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -898,6 +900,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                 onSubmitPostGame={readOnly ? undefined : (commentary, upvotes) => requestReliably(gameTransport, { type: "postGame", commentary, upvotes })}
                 replayId={replayId}
                 onLeave={readOnly ? undefined : onLeave}
+                staffAction={endStaffAction}
               />
             ) : canOpenPostGame ? (
               <div className="leave-ship-row">

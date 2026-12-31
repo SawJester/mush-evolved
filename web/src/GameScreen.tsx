@@ -26,6 +26,7 @@ import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
 import { clearPostGameDraft, postGameDraftKey } from "./postGameDrafts.ts";
 import { ReportProvider } from "./hud/ReportDialog.tsx";
+import { LiveDisqualifyGame } from "./staff/DisqualifyGame.tsx";
 
 /** How slow-render warnings name this screen (dev console only). */
 const WATCH_ID = "GameView"; // i18n-ignore: dev console only
@@ -259,6 +260,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       postGame={postGame}
       postGameDraftKey={draftKey}
       replayId={ticket.roomId}
+      endStaffAction={<LiveDisqualifyGame roomId={ticket.roomId} />}
     />
     </RenderWatch>
     </ReportProvider>
