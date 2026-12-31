@@ -3,6 +3,26 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.31
+
+### Gameplay
+
+- Bodies now lie across two floor cells, facing different ways, no longer overlap chairs or beds, and land next to whoever drops them.
+
+### UI/UX
+
+- On desktop, the room view is square until you drag the iTrackie's handle, which is now always visible; double-click the handle to go back to square.
+- On desktop, the top bar now shows the alerts in the middle between the ship's resources, with the titles and the crew bar on the right.
+- Picking up or dropping an item now walks your character to the shelf in the room.
+- The trackers, inventory and notes panels have a close button.
+- The room view remembers your zoom level on each device.
+- Finished games and replays now show each player's current name instead of the one they had at the time, or "[deleted]" if their account no longer exists.
+
+### Site
+
+- The wiki's text is easier to read in the dark theme, with thinner letters and smoother edges.
+- The wiki has a page on Mush selection: what pre-selection is, when and how the Mush are chosen, and what changes on the ship.
+
 ## 2026.12.30.2
 
 ### Gameplay
