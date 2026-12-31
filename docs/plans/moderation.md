@@ -71,6 +71,16 @@ Instead of the chat restriction in [#296](https://github.com/nearbear/mush-evolv
 - their case is flagged for priority review
 - they can't join new games
 
+## Removing text ([#969](https://github.com/nearbear/mush-evolved/issues/969))
+
+Not built. Staff can remove typed text from everywhere a game keeps it. Until then, `docs/ops/data-requests.md` has the manual steps.
+
+- **No copy is kept as evidence** (owner, 2026-12-30). The audit log never holds the removed text.
+- **Any game (owner, 2026-12-31):** moderators can search for text and remove it in any game, including one they are playing in.
+- **Private notes are cleaned too (owner, 2026-12-31),** as notes are planned to become shareable ([#716](https://github.com/nearbear/mush-evolved/issues/716)). Staff see only a count of matches in notes.
+- **Hangman (owner, 2026-12-31, [#976](https://github.com/nearbear/mush-evolved/issues/976)):** a moderator can cancel a Hangman game, which wipes its word and leaves no winner. It is a moderation control of its own, for words that get around the slur filter as well as for personal details. Players see "A moderator cancelled this game" in the iTrackie panel, with no ship-wide announcement, and the Comms Officer can schedule another for the next day.
+- **Ship name (owner, 2026-12-31):** if the ship already has a name that is removed, it goes back to "Daedalus".
+
 ## Disqualification
 
 - **Scope:** a moderator disqualifies either the whole game or a chosen set of players in it.
@@ -93,6 +103,7 @@ A banned account may still unlink a login or delete itself ([#310](https://githu
 - **Language queues:** moderators can act on any language. Their report queue shows their own language, and a checkbox shows the others ([#302](https://github.com/nearbear/mush-evolved/issues/302)).
 - **Reports about running games (owner, 2026-12-30, [#961](https://github.com/nearbear/mush-evolved/issues/961)):** moderators see them in full, with the context from private and Mush channels and no written reason needed, including for games they are playing in.
 - **Conflicts of interest:** moderators may act on reports about games they played in. They are asked not to take reports about friends or other cases where they have a conflict of interest. This is a guideline, not a check in code.
+- **Moderators' own games (owner, 2026-12-31):** moderators aren't locked out of games they are playing in, and no work goes into that in the short term. Staff will be few at first, they must be able to remove personal details from any game, and they are trusted. Restricting them ([#294](https://github.com/nearbear/mush-evolved/issues/294)) is for later.
 - **No staff badge in game** (decided earlier in #69). Roles and permissions are [#352](https://github.com/nearbear/mush-evolved/issues/352).
 
 ## Code of conduct and terms
