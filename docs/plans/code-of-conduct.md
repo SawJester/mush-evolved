@@ -25,11 +25,13 @@ These rules cover everything you write, including your name and the names you gi
 
 ### 1.1. No hate speech
 
-Don't use slurs. Don't attack people for things like their race, nationality, religion, gender, gender identity, sexuality or disability. Getting a slur past the chat filter still counts.
+Don't use slurs. Don't attack people for things like their race, nationality, religion, gender, gender identity, sexuality or disability.
 
-Mentioning a slur without hate, for example to report what someone said, doesn't break this rule.
+- "Reclaiming" a slur **still counts** as breaking this rule.
+- Mentioning a slur without hate, for example to report what someone said, **doesn't** break this rule.
+- Don't try to get around the moderation filter. If a word shouldn't be censored, tell a moderator.
 
-*Consequence: A permanent ban, even for a first offense.*
+*Consequence: A permanent ban in most cases, even for a first offense.*
 
 ### 1.2. No harassment or threats
 
@@ -52,7 +54,7 @@ Players can be as young as 13.
 - If someone isn't into flirting, stop. They don't have to explain, and you don't get to try again. Carrying on is sexual harassment.
 - Mild flirting in character is fine when the other person is happy with it.
 - Don't post anything sexually explicit or gory in any channel, including private ones. This covers text, links and roleplay.
-- What the game itself includes is fine, such as its romance actions and pregnancy. You can talk about a pregnancy, but don't describe the sex that led to it.
+- What the game itself includes is fine, such as its romance actions and pregnancy. You can talk about a pregnancy, but don't explicitly describe the sex that led to it.
 
 *Consequence: Usually a warning, then game bans. Sexual harassment can go straight to a site ban. Sexual content involving minors is a permanent ban.*
 
@@ -122,7 +124,7 @@ As a Mush:
 - Staying alive already serves the Mush. You don't have to sabotage, infect or do anything else a Mush can do.
 - Don't help the humans without a reason that serves the Mush. Helping them so that you seem human is fine.
 - Don't expose or attack a partner unless they agree first. There are two exceptions:
-  - They have already given themselves away, for example by extracting a spore where an alarm goes off.
+  - They have already given themselves away, for example by triggering a MycoAlarm.
   - Someone else is already attacking them. You can assume they are done for and join in to keep your cover.
 
 If you change sides, play for your new side from then on. If you were Mush and are now human:
@@ -133,25 +135,35 @@ If you change sides, play for your new side from then on. If you were Mush and a
 
 *Consequence: usually a game ban. A milder case may get a warning.*
 
-### 2.4. Keep your double Mush odds setting private
+### 2.4. Neutral play during pre-selection
+
+Don't purposefully do anything that would result in a disadvantage for the humans before the mush are chosen. During this time, everyone should be playing with the assumption that they will continue to be human after selection, and may not seek to create selfish advantages.
+
+During pre-selection:
+
+- You may not secretly carry weapons, even if the argument is that you will safekeep the weapon as a human. Announcing a weapon and holding onto it is acceptable.
+- You may not sabotage in any shape or form, for example it would be against the rules to uninstall a camera right before the mush are chosen.
+- You may not hide items with the intent to have access to them before anyone else.
+
+### 2.5. Keep your double Mush odds setting private
 
 Don't tell anyone whether you have it on, and don't ask others about theirs.
 
 *Consequence: a warning, then a game ban if it keeps happening.*
 
-### 2.5. Don't abuse bugs
+### 2.6. Don't abuse bugs
 
 If you find a bug that reveals hidden information or gives an unfair advantage, don't use it or spread it. Report it privately to staff.
 
 *Consequence: a warning or a game ban.*
 
-### 2.6. Don't dodge a ban
+### 2.7. Don't dodge a ban
 
 Don't use another account to play while you are banned.
 
 *Consequence: the new account is banned, and the original ban may be extended.*
 
-### 2.7. Make your own decisions
+### 2.8. Make your own decisions
 
 Don't let a bot, script or AI play for you or decide what you do. Translation tools are fine.
 
@@ -161,7 +173,7 @@ Don't let a bot, script or AI play for you or decide what you do. Translation to
 
 ### 3.1. Don't abandon your ship
 
-A game lasts days and the crew depends on you. Only join if you can keep playing. Real life happens, so you only get a warning for the first two games you go inactive in. The third counts as a violation.
+A game lasts days and the crew depends on you - only join if you can keep playing. Real life happens, so a warning for the first two games you go inactive in . The third counts as a violation.
 
 *Consequence: a game ban from the third game on. It only becomes permanent in the most extreme cases.*
 
