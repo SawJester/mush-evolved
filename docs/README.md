@@ -16,7 +16,7 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 - `plans/balance.md`: balance goals, design pillars, targets, AP economy and tuning (draft).
 - `plans/balance-review.md`: review of the balance plan: diagnosis, design tests, the order to decide things in.
 - `plans/bot-goals.md`: single-player bot goals, chat coordination, and the survival harness direction for reaching Eden (partly built).
-- `plans/code-of-conduct.md`: draft code of conduct, as players will read it ([#290](https://github.com/nearbear/mush-evolved/issues/290), not published).
+- `plans/code-of-conduct.md`: the code of conduct, shown to players as "Rules" at `/rules` ([#290](https://github.com/nearbear/mush-evolved/issues/290)), with `plans/code-of-conduct.fr.md` and `plans/code-of-conduct.es.md` (draft translations). Run `npm run conduct-rules` after changing a rule's heading.
 - `plans/discord-rules.md`: draft rules for the Mush: Evolved Discord server.
 - `plans/inventory-notes.md`: shared manual item notes for the crew (draft).
 - `plans/moderation.md`: what is moderated, sanctions, disqualification, appeals and staff tools ([#69](https://github.com/nearbear/mush-evolved/issues/69), not built).

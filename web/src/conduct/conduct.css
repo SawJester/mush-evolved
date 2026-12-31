@@ -1,0 +1,36 @@
+/* The code of conduct page (ConductPage.tsx): one readable column of text on a dark panel. */
+.conduct-page {
+  max-width: 48rem;
+  box-sizing: border-box;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.conduct-text {
+  padding: var(--space-3);
+  border-radius: var(--panel-radius);
+  background: var(--panel-glass);
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.conduct-text > :first-child {
+  margin-top: 0;
+}
+.conduct-text > :last-child {
+  margin-bottom: 0;
+}
+.conduct-text h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+.conduct-text h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+.conduct-text p,
+.conduct-text ul {
+  margin: 0.5rem 0;
+}
+.conduct-text ul {
+  padding-left: 1.3rem;
+}

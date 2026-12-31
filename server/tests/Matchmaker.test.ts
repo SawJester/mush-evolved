@@ -474,7 +474,7 @@ describe("Matchmaker sanctions (#659)", () => {
   async function sanction(name: string, kind: "site_ban" | "game_ban" | "warning", durationMs: number | null = null): Promise<{ accountId: string; id: number }> {
     const { accountId } = await signIn(name);
     const mod = (await signIn("Mod")).accountId;
-    const res = await sanctions().issueSanction(issueTicket(mod, "sanction", Date.now()), { accountId, kind, ruleCode: "people", ...(kind !== "warning" && { durationMs }) });
+    const res = await sanctions().issueSanction(issueTicket(mod, "sanction", Date.now()), { accountId, kind, ruleCode: "1.2", ...(kind !== "warning" && { durationMs }) });
     if (!res.ok) throw new Error(res.reason);
     return { accountId, id: res.sanction.id };
   }

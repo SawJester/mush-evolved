@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { MeProvider } from "./account/api.ts";
 import { App } from "./App.tsx";
+import { CONDUCT_PATH } from "./conduct/path.ts";
 import { CrashBoundary } from "./CrashBoundary.tsx";
 import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
@@ -36,6 +37,8 @@ const WatchShipPage = lazy(() => Promise.all([import("./watch/WatchShipPage.tsx"
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 // The player's own sanctions (#661), at /sanctions: also loaded only when first visited.
 const SanctionsPage = lazy(() => import("./sanctions/SanctionsPage.tsx"));
+// The code of conduct (#290), at /rules: also loaded only when first visited.
+const ConductPage = lazy(() => import("./conduct/ConductPage.tsx"));
 // The account's site notifications (#665).
 const NotificationsPage = lazy(() => import("./notifications/NotificationsPage.tsx"));
 
@@ -60,6 +63,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/watch/:id" element={<WatchShipPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />
+                <Route path={CONDUCT_PATH} element={<ConductPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
                 {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}

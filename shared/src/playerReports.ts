@@ -15,12 +15,29 @@
 import { chatPageKey, chatPageOf, heardBy } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { chatSearchSources, type ChatSearchSource } from "./chatSearch.ts";
+import type { ConductRule } from "./conductRules.ts";
 import { inReadableBounds } from "./radioPiracy.ts";
 import type { ChannelId, ChatMessage, GameState, PlayerId, PlayerState } from "./types.ts";
 
-// Short fixed list for now; will eventually come from the code of conduct (#84, #290).
-export const REPORT_REASONS = ["harassment", "hate_speech", "cheating", "spam", "other"] as const;
+/**
+ * A short list of groups of code-of-conduct rules (owner, 2026-12-30): a player picks one of these, not one of every
+ * rule. Threats and sharing personal details are one reason because both are serious.
+ */
+export const REPORT_REASONS = ["harassment", "hate_speech", "threats", "cheating", "inactivity", "spam", "other"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** The code-of-conduct rules a reason covers: some rules, a whole section, or none in particular. */
+export type ReasonRules = { rules: readonly ConductRule[] } | { section: number } | null;
+
+export const REPORT_REASON_RULES: Record<ReportReason, ReasonRules> = {
+  harassment: { rules: ["1.2", "1.4"] },
+  hate_speech: { rules: ["1.1"] },
+  threats: { rules: ["1.2", "1.3"] },
+  cheating: { section: 2 },
+  inactivity: { rules: ["3.1", "3.2"] },
+  spam: { rules: ["3.3"] },
+  other: null,
+};
 
 /** Maximum characters in a report's free-text note (not chat-filtered; moderators only). */
 export const MAX_REPORT_NOTE_LENGTH = 500;

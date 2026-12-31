@@ -5,12 +5,14 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 import { AccountButton } from "../account/AccountButton.tsx";
 import { useMe } from "../account/api.ts";
+import { CONDUCT_PATH } from "../conduct/path.ts";
 import { Hint } from "../hud/IconButton.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useMobile } from "../useMobile.ts";
 import { ArtImg } from "../art/ArtImg.tsx";
 import { WIKI_ICON } from "../art/assets.ts";
 import staffIcon from "../../../Mush/www/img/icons/ui/marteau.png?url";
+import conductIcon from "../../../Mush/www/img/icons/ui/guide.png?url";
 import lobbyIcon from "../../../Mush/www/img/icons/ui/neron.png?url";
 import notificationsIcon from "../../../Mush/www/img/icons/ui/private.png?url";
 import watchIcon from "../../../Mush/www/img/icons/ui/camera.png?url";
@@ -178,6 +180,12 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
             <NavIcon src={WIKI_ICON} />
             {t(($) => $.siteNav.wiki)}
           </a>
+        </li>
+        <li>
+          <NavLink className="site-nav-link" to={CONDUCT_PATH} onClick={onNavigate}>
+            <NavIcon src={conductIcon} />
+            {t(($) => $.siteNav.conduct)}
+          </NavLink>
         </li>
         {staff && (
           <li>

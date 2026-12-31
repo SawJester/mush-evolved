@@ -26,7 +26,7 @@ const entry = (blocked: StaffAppealEntry["blocked"], activeDisqualifications = 0
   sanction: {
     id: 3,
     kind: "warning",
-    ruleCode: "people",
+    ruleCode: "1.2",
     reason: null,
     issuedAt: SENT_AT,
     expiresAt: null,

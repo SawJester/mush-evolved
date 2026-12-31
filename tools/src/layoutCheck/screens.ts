@@ -135,6 +135,7 @@ export const SCREENS: Record<string, Screen> = {
     },
   },
   // The player's sanctions with an appeal form open (#662), and the staff appeals queue with a resolve form open.
+  rules: { at: { path: "/rules", ready: ".conduct-text h3" }, open: stay },
   sanctions: {
     at: { path: "/sanctions", ready: ".sanction-card" },
     open: async (page) => {
@@ -167,6 +168,14 @@ export const SCREENS: Record<string, Screen> = {
   room: { seat: "human", open: stay },
   // The post-game page, its graph of humans left (#912) with a point's text showing.
   "end-screen": { seat: "ended", open: (page) => page.locator(".humans-point").nth(5).focus() },
+  // The report dialog (#74), its reasons with the code-of-conduct rules each covers (#290).
+  report: {
+    seat: "ended",
+    open: async (page) => {
+      await page.locator(".end-screen").getByRole("button", { name: /^Report/ }).filter({ visible: true }).first().click();
+      await page.locator(".report-dialog").waitFor();
+    },
+  },
   // A replay with key moments (#913) alone and grouped, one's text showing.
   replay: {
     at: { path: `/replay/${REPLAY_ID}`, ready: '[data-art="ready"]' },

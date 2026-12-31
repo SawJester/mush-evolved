@@ -72,7 +72,7 @@ async function call(path: string, headers: Record<string, string> = {}, body?: u
 
 const outcomes = async () => (await db.prepare("SELECT outcome FROM staff_audit ORDER BY id").all<{ outcome: string }>()).results.map((r) => r.outcome);
 
-const issue = async (by: string, body: Record<string, unknown>) => call("/api/staff/sanctions", await as(by), { ruleCode: "people", ...body });
+const issue = async (by: string, body: Record<string, unknown>) => call("/api/staff/sanctions", await as(by), { ruleCode: "1.2", ...body });
 
 beforeEach(async () => {
   db = migratedDatabase();

@@ -1,0 +1,87 @@
+{
+  "1.1": {
+    "en": "No hate speech",
+    "fr": "Pas de discours haineux",
+    "es": "Nada de discurso de odio"
+  },
+  "1.2": {
+    "en": "No harassment or threats",
+    "fr": "Pas de harcèlement ni de menaces",
+    "es": "Nada de acoso ni amenazas"
+  },
+  "1.3": {
+    "en": "No sharing personal details",
+    "fr": "Pas de divulgation d'informations personnelles",
+    "es": "No compartas datos personales"
+  },
+  "1.4": {
+    "en": "No sexual harassment, and nothing explicit",
+    "fr": "Pas de harcèlement sexuel ni de contenu explicite",
+    "es": "Nada de acoso sexual ni contenido explícito"
+  },
+  "1.5": {
+    "en": "No false reports",
+    "fr": "Pas de faux signalements",
+    "es": "Nada de denuncias falsas"
+  },
+  "2.1": {
+    "en": "Keep the game inside the game",
+    "fr": "Garder la partie dans la partie",
+    "es": "Lo que pasa en la partida se queda en la partida"
+  },
+  "2.2": {
+    "en": "One person, one character",
+    "fr": "Une personne, un personnage",
+    "es": "Una persona, un personaje"
+  },
+  "2.3": {
+    "en": "Play for your side",
+    "fr": "Jouer pour son camp",
+    "es": "Juega para tu bando"
+  },
+  "2.4": {
+    "en": "Neutral play during pre-selection",
+    "fr": "Jouer de façon neutre pendant la pré-sélection",
+    "es": "Juego neutral durante la preselección"
+  },
+  "2.5": {
+    "en": "Keep your double Mush odds setting private",
+    "fr": "Garder secret son réglage de double chance d'être Mush",
+    "es": "Mantén en secreto tu ajuste de doble probabilidad de ser Mush"
+  },
+  "2.6": {
+    "en": "Don't abuse bugs",
+    "fr": "Ne pas exploiter les bugs",
+    "es": "No te aproveches de los errores del juego"
+  },
+  "2.7": {
+    "en": "Don't dodge a ban",
+    "fr": "Ne pas contourner un bannissement",
+    "es": "No eludas un bloqueo"
+  },
+  "2.8": {
+    "en": "Make your own decisions",
+    "fr": "Prendre ses propres décisions",
+    "es": "Toma tus propias decisiones"
+  },
+  "2.9": {
+    "en": "Don't force players to prove their role",
+    "fr": "Ne pas forcer les joueurs à prouver leur rôle",
+    "es": "No obligues a los jugadores a demostrar su rol"
+  },
+  "3.1": {
+    "en": "Don't abandon your ship",
+    "fr": "Ne pas abandonner son vaisseau",
+    "es": "No abandones tu nave"
+  },
+  "3.2": {
+    "en": "Talk to your team",
+    "fr": "Parler à son équipe",
+    "es": "Habla con tu equipo"
+  },
+  "3.3": {
+    "en": "No spam",
+    "fr": "Pas de spam",
+    "es": "Nada de spam"
+  }
+}

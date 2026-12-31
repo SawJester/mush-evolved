@@ -8,6 +8,7 @@ All under `tools/src/`.
 - `perf/perf.ts`: `npm run perf`, the render budget check on a full game (#380). `perf/fullGame.ts` fills the Spanish dev ship over plain WebSockets, using the players' own messages and the developer cheats. `perf/judge.ts` is the verdict, pure and tested. Only one runs at a time on the machine (`dev/runLock.ts`). The budget is `PERF_BUDGET_MS` in `web/src/renderBudget.ts`.
 - `contactSheet/contactSheet.ts`: `npm run contact-sheet`.
 - `sims/`: headless balance models, not wired to `config.ts`. `readings.ts` (`npm run sim-readings -w tools`): honest readers against liars at the False Eden fork (`docs/plans/balance.md`).
+- `conduct/conductRules.ts`: `npm run conduct-rules`, writes `shared/src/locales/conductRules.json` from the code of conduct's rule headings in all three languages; its test fails when the file is stale.
 - `assetIndex/assetIndex.ts`: `npm run asset-index`.
 - `artBounds/artBounds.ts`: `npm run art-bounds`, writes `Mush/derived/art-bounds.json` (canvas size and visible-art box of each icon PNG under `ROOTS` whose art doesn't fill its canvas; `tests/artBounds` fails while it is stale).
 - `pipBar/pipBar.ts`: `npm run pip-bar`, regenerates `Mush/derived/pip-bar/*.svg` from the original pip bar sprite (a test fails if they are stale).

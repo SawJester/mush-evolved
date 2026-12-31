@@ -5,7 +5,7 @@
 ## Prerequisites and seams
 
 - **Hard prerequisite:** [#22](https://github.com/nearbear/mush-evolved/issues/22) (site notification storage, API, and site-nav UI). Issuing/revoking sanctions, resolving appeals, and private disqualifications batch `NotificationStore.insertStatement` with their own D1 writes.
-- **Code of conduct ([#290](https://github.com/nearbear/mush-evolved/issues/290)):** sanctions store a `rule_code` validated against a typed `CONDUCT_RULES` catalog in `shared`, starting with placeholder codes until `#290` finalizes the numbered list.
+- **Code of conduct ([#290](https://github.com/nearbear/mush-evolved/issues/290)):** sanctions store a `rule_code` validated against `CONDUCT_RULES` (`shared/src/conductRules.ts`), the rule numbers read from the code of conduct's headings.
 - **Account deletion ([#310](https://github.com/nearbear/mush-evolved/issues/310)):** `account_id` on `sanctions`, `sanction_appeals`, and `disqualifications` is nullable so deleted accounts can detach while retaining unforgiven records for login re-inheritance.
 - **Interim report restriction ([#296](https://github.com/nearbear/mush-evolved/issues/296)):** plugs into the same `Matchmaker` standing check.
 - **Force-end ([#353](https://github.com/nearbear/mush-evolved/issues/353)) & rankings ([#552](https://github.com/nearbear/mush-evolved/issues/552)):** plug into `disqualifications` and a `recomputeRankings(roomId)` seam.
@@ -41,7 +41,7 @@ On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
 
 ### Pure logic (`shared/src/`)
 
-- `shared/src/sanctions.ts`: `SANCTION_KINDS`, `CONDUCT_RULES`, `FORGIVENESS_PERIOD_MS` (4 years), `isForgiven`, `computeStanding`, `suggestNextSanction`, `pickRandomDisplayName`, and notification payload types.
+- `shared/src/sanctions.ts`: `SANCTION_KINDS`, `FORGIVENESS_PERIOD_MS` (4 years), `isForgiven`, `computeStanding`, `suggestNextSanction`, `pickRandomDisplayName`, and notification payload types.
 - `shared/src/replay.ts`: server-only `{ type: "renamePlayer"; seat: PlayerId; name: string }` input alongside `quarantine`, updating `bodyOf(state, seat).name` deterministically across transfers without bumping `STATE_VERSION`.
 
 ### Enforcement & live rooms (`server/src/`)

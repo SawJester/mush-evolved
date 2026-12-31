@@ -13,6 +13,7 @@
     "close": "Fermer le menu",
     "lobby": "Accueil",
     "wiki": "Wiki",
+    "conduct": "Règles",
     "version": "v{{version}}",
     "source": "GitHub"
   },
@@ -284,11 +285,6 @@
       "game_ban": "Bannissement des parties",
       "site_ban": "Bannissement du site",
       "kick": "Retrait d'une partie"
-    },
-    "rules": {
-      "people": "Comportement envers les autres joueurs",
-      "fairness": "Jeu équitable",
-      "pace": "Rythme de la partie"
     },
     "rule": "Règle : {{rule}}",
     "reason": "Motif : {{reason}}",
@@ -858,12 +854,19 @@
     "reportingMessage": "Signalement d'un message de {{name}}.",
     "reasonLabel": "Motif",
     "reasons": {
-      "harassment": "Harcèlement",
+      "harassment": "Harcèlement, insultes ou contenu sexuel",
       "hate_speech": "Discours haineux",
-      "cheating": "Triche (relayer des informations cachées, jouer plusieurs places)",
+      "threats": "Menaces ou divulgation d'informations personnelles",
+      "cheating": "Jeu déloyal (partager des informations sur la partie, jouer plusieurs personnages, imposer des tests de rôle)",
+      "inactivity": "Inactivité ou absence de communication",
       "spam": "Spam",
       "other": "Autre"
     },
+    "rules_one": "Règle {{rules}}",
+    "rules_many": "Règles {{rules}}",
+    "rules_other": "Règles {{rules}}",
+    "section": "Section {{section}}",
+    "conductLink": "Lire les règles",
     "cycleLabel": "Quand (facultatif)",
     "cycleNotApplicable": "Sans objet",
     "cycleOption": "Jour {{day}}, cycle {{cycle}}",

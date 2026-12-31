@@ -74,7 +74,7 @@ const group = async (target: string, show = "open", roomId = "ship-1") =>
   (await call(`/api/staff/reports/group?room=${roomId}&account=${ids[target]}&show=${show}`, await as("Mod"))).json;
 const close = async (by: string, target: string, reportIds: number[], sanctionId: unknown = null) =>
   call("/api/staff/reports/close", await as(by), { roomId: "ship-1", accountId: ids[target], reportIds, sanctionId });
-const issue = async (body: Record<string, unknown>) => call("/api/staff/sanctions", await as("Mod"), { accountId: ids.Player, kind: "warning", ruleCode: "people", ...body });
+const issue = async (body: Record<string, unknown>) => call("/api/staff/sanctions", await as("Mod"), { accountId: ids.Player, kind: "warning", ruleCode: "1.2", ...body });
 const recordOf = async (name: string) => (await call(`/api/staff/players/${ids[name]}`, await as("Mod"))).json.player;
 
 beforeEach(async () => {
@@ -235,7 +235,7 @@ describe("sanctions that answer reports", () => {
     expect(await row(ticked)).toEqual({ status: "closed", outcome: "upheld", closed_at: 1000, closed_by: ids.Mod });
     expect(await row(unticked)).toMatchObject({ status: "open", outcome: null });
     const audit = await db.prepare("SELECT detail FROM staff_audit WHERE outcome = 'sanction_issued'").first<{ detail: string }>();
-    expect(audit!.detail).toBe(`warning (people); reports ${ticked} #${json.sanction.id}`);
+    expect(audit!.detail).toBe(`warning (1.2); reports ${ticked} #${json.sanction.id}`);
     const link = { sanctionId: json.sanction.id, kind: "warning", revokedAt: null };
     expect((await recordOf("Player")).reports.find((r: any) => r.id === ticked).sanctions).toEqual([link]);
     expect((await group("Player", "closed")).reports[0].sanctions).toEqual([link]);

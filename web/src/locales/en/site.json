@@ -13,6 +13,7 @@
     "close": "Close menu",
     "lobby": "Lobby",
     "wiki": "Wiki",
+    "conduct": "Rules",
     "version": "v{{version}}",
     "source": "GitHub"
   },
@@ -279,11 +280,6 @@
       "game_ban": "Game ban",
       "site_ban": "Site ban",
       "kick": "Removed from a game"
-    },
-    "rules": {
-      "people": "Conduct toward other players",
-      "fairness": "Fair play",
-      "pace": "Pace of the game"
     },
     "rule": "Rule: {{rule}}",
     "reason": "Reason: {{reason}}",
@@ -843,12 +839,18 @@
     "reportingMessage": "Reporting a message from {{name}}.",
     "reasonLabel": "Reason",
     "reasons": {
-      "harassment": "Harassment",
+      "harassment": "Harassment, insults or sexual content",
       "hate_speech": "Hate speech",
-      "cheating": "Cheating (relaying hidden information, playing several seats)",
+      "threats": "Threats or sharing personal details",
+      "cheating": "Unfair play (sharing game information, playing several characters, forced role tests)",
+      "inactivity": "Inactive or not communicating",
       "spam": "Spam",
       "other": "Other"
     },
+    "rules_one": "Rule {{rules}}",
+    "rules_other": "Rules {{rules}}",
+    "section": "Section {{section}}",
+    "conductLink": "Read the rules",
     "cycleLabel": "When (optional)",
     "cycleNotApplicable": "Not applicable",
     "cycleOption": "Day {{day}}, cycle {{cycle}}",

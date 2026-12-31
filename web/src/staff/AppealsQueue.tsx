@@ -156,7 +156,7 @@ function AppealRow({
       <strong>{t(($) => $.sanctions.kinds[s.kind])}</strong>
       <p className="sub">{t(($) => $.staff.players.issuedBy, { name: staffName(s.issuedBy), time: time(s.issuedAt) })}</p>
       {status && <p>{status}</p>}
-      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, s.ruleCode) })}</p>
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, s.ruleCode) })}</p>
       {s.reason && <p>{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
       {s.staffNote && <p className="staff-quote">{t(($) => $.staff.players.staffNote, { note: s.staffNote })}</p>}
       {s.roomId && (

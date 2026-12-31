@@ -696,7 +696,7 @@ export const InvalidCursorSchema = named("InvalidCursor", "A `before` cursor tha
 
 // ---- Player & message reports (shared/src/playerReports.ts, #74)
 
-const ReportReasonSchema = named("ReportReason", "Short fixed report reason (will later come from the code of conduct, #84/#290).", z.enum(REPORT_REASONS));
+const ReportReasonSchema = named("ReportReason", "Report reason: a group of code-of-conduct rules.", z.enum(REPORT_REASONS));
 
 export const SubmitReportRequestSchema = named(
   "SubmitReportRequest",

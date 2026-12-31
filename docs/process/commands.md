@@ -19,6 +19,7 @@ Node is installed via nvm and is already on `PATH` in Claude Code shells (the us
 - `npm run webp-sheets`: regenerate `Mush/derived/webp/*.webp` (lossless WebP copies of the 7 largest PNG spritesheets, verified pixel-identical on visible pixels; run after `npm run ship-layout` if `BigFill` pages change).
 - `npm run art-bounds`: regenerate `Mush/derived/art-bounds.json` (where each icon PNG's visible art sits in its canvas, read by `ArtImg` in `web/src/art/ArtImg.tsx`) after adding or changing icons. A test fails if it is stale.
 - `npm run ship-check`: report-only checks on `ship-map.json` (overlaps, misaligned doors, gaps).
+- `npm run conduct-rules`: rewrite the rule list sanctions cite from the code of conduct's headings, after adding, renaming or translating a rule.
 - `npm run layout-query -- <regex>`: search `ship-art.json` and `ship-map.json` (reading them directly is denied), capped at 60 lines.
 - `npm run art-align [-- --slice NAME --each]`: how the wall, door and floor art sits on the grid, in pixels, per slice (`tools/src/play/artAlign.ts`; see `web/src/iso/CLAUDE.md`, "Directions"). Use it before judging alignment from screenshots.
 - `npm run ship-render`, `npm run ship-top`, `npm run ship-view`: the ship drawn offline, from above, or in the browser; options in `web/src/iso/CLAUDE.md`, "Looking at the whole ship".

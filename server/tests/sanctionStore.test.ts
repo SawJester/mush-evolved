@@ -38,7 +38,7 @@ async function count(table: string): Promise<number> {
 }
 
 async function issue(kind: Parameters<SanctionStore["issueSanction"]>[1]["kind"], extra: Partial<Parameters<SanctionStore["issueSanction"]>[1]> = {}, at = T0) {
-  const res = await store.issueSanction(asMod(mod, at), { accountId: player, kind, ruleCode: "people", ...extra });
+  const res = await store.issueSanction(asMod(mod, at), { accountId: player, kind, ruleCode: "1.2", ...extra });
   if (!res.ok) throw new Error(res.reason);
   return res.sanction;
 }
@@ -56,21 +56,21 @@ beforeEach(async () => {
 describe("issueSanction", () => {
   it("writes the sanction, the player's notice and the audit row together", async () => {
     const s = await issue("game_ban", { reason: "Spam", staffNote: "third time", durationMs: DAY, kickedRoomId: "room-1" });
-    expect(s).toMatchObject({ kind: "game_ban", ruleCode: "people", reason: "Spam", staffNote: "third time", expiresAt: T0 + DAY, issuedBy: mod, kicked: true, kickedRoomId: "room-1" });
+    expect(s).toMatchObject({ kind: "game_ban", ruleCode: "1.2", reason: "Spam", staffNote: "third time", expiresAt: T0 + DAY, issuedBy: mod, kicked: true, kickedRoomId: "room-1" });
     const [notice] = await notices.list(player);
     expect(notice).toMatchObject({
       kind: "sanction",
-      params: { sanctionId: s.id, sanctionKind: "game_ban", ruleCode: "people", reason: "Spam", expiresAt: T0 + DAY, resetName: null, kicked: true },
+      params: { sanctionId: s.id, sanctionKind: "game_ban", ruleCode: "1.2", reason: "Spam", expiresAt: T0 + DAY, resetName: null, kicked: true },
     });
     const audit = await db.prepare("SELECT actor_id, action, target_account, target_room, outcome, detail FROM staff_audit").all();
     expect(audit.results).toEqual([
-      { actor_id: mod, action: "sanction", target_account: player, target_room: "room-1", outcome: "sanction_issued", detail: `game_ban (people) #${s.id}` },
+      { actor_id: mod, action: "sanction", target_account: player, target_room: "room-1", outcome: "sanction_issued", detail: `game_ban (1.2) #${s.id}` },
     ]);
   });
 
   it("gives concurrent issues their own ids, each notice and audit row naming its own sanction", async () => {
     const results = await Promise.all(
-      [player, otherMod, player].map((accountId, i) => store.issueSanction(asMod(mod, T0 + i), { accountId, kind: "warning", ruleCode: "pace", reason: `r${i}` })),
+      [player, otherMod, player].map((accountId, i) => store.issueSanction(asMod(mod, T0 + i), { accountId, kind: "warning", ruleCode: "3.1", reason: `r${i}` })),
     );
     const ids = results.map((r) => (r.ok ? r.sanction.id : 0));
     expect(new Set(ids).size).toBe(3);
@@ -82,7 +82,7 @@ describe("issueSanction", () => {
       [player, ids[2], "r2"],
     ]);
     const details = await db.prepare("SELECT detail FROM staff_audit ORDER BY id").all<{ detail: string }>();
-    expect(details.results.map((r) => r.detail)).toEqual(ids.map((id) => `warning (pace) #${id}`));
+    expect(details.results.map((r) => r.detail)).toEqual(ids.map((id) => `warning (3.1) #${id}`));
   });
 
   it("writes nothing when the batch fails", async () => {
@@ -96,7 +96,7 @@ describe("issueSanction", () => {
       undefined,
       () => 0.5,
     );
-    await expect(failing.issueSanction(ghost, { accountId: player, kind: "warning", ruleCode: "people" })).rejects.toThrow();
+    await expect(failing.issueSanction(ghost, { accountId: player, kind: "warning", ruleCode: "1.2" })).rejects.toThrow();
     expect(await count("sanctions")).toBe(0);
     expect(await count("notifications")).toBe(0);
     expect(await count("staff_audit")).toBe(0);
@@ -104,14 +104,14 @@ describe("issueSanction", () => {
 
   it("refuses (and audits) self-sanctions, unknown rules and malformed kinds", async () => {
     const t = asMod(mod);
-    expect(await store.issueSanction(t, { accountId: mod, kind: "warning", ruleCode: "people" })).toEqual({ ok: false, reason: "self_sanction" });
+    expect(await store.issueSanction(t, { accountId: mod, kind: "warning", ruleCode: "1.2" })).toEqual({ ok: false, reason: "self_sanction" });
     expect(await store.issueSanction(t, { accountId: player, kind: "warning", ruleCode: "rule-99" })).toEqual({ ok: false, reason: "invalid_rule" });
-    expect(await store.issueSanction(t, { accountId: player, kind: "warning", ruleCode: "people", durationMs: DAY })).toEqual({ ok: false, reason: "invalid_sanction" });
-    expect(await store.issueSanction(t, { accountId: player, kind: "warning", ruleCode: "people", kickedRoomId: "r" })).toEqual({ ok: false, reason: "invalid_sanction" });
-    expect(await store.issueSanction(t, { accountId: player, kind: "kick", ruleCode: "people" })).toEqual({ ok: false, reason: "invalid_sanction" });
-    expect(await store.issueSanction(t, { accountId: "nobody", kind: "warning", ruleCode: "people" })).toEqual({ ok: false, reason: "no_account" });
+    expect(await store.issueSanction(t, { accountId: player, kind: "warning", ruleCode: "1.2", durationMs: DAY })).toEqual({ ok: false, reason: "invalid_sanction" });
+    expect(await store.issueSanction(t, { accountId: player, kind: "warning", ruleCode: "1.2", kickedRoomId: "r" })).toEqual({ ok: false, reason: "invalid_sanction" });
+    expect(await store.issueSanction(t, { accountId: player, kind: "kick", ruleCode: "1.2" })).toEqual({ ok: false, reason: "invalid_sanction" });
+    expect(await store.issueSanction(t, { accountId: "nobody", kind: "warning", ruleCode: "1.2" })).toEqual({ ok: false, reason: "no_account" });
     // A kind from outside the type (a bad request) is refused at runtime too.
-    expect(await store.issueSanction(t, { accountId: player, kind: "mute" as never, ruleCode: "people" })).toEqual({ ok: false, reason: "invalid_sanction" });
+    expect(await store.issueSanction(t, { accountId: player, kind: "mute" as never, ruleCode: "1.2" })).toEqual({ ok: false, reason: "invalid_sanction" });
     expect(await count("sanctions")).toBe(0);
     expect(await count("notifications")).toBe(0);
     expect(await count("staff_audit")).toBe(7);
@@ -305,7 +305,7 @@ describe("revokeSanction", () => {
 describe("disqualifications", () => {
   it("allows one active disqualification per game and per seat, and reversal", async () => {
     const t = asMod(mod, T0, "disqualify");
-    const game = await store.disqualify(t, { roomId: "r1", ruleCode: "fairness", reason: "OGI" });
+    const game = await store.disqualify(t, { roomId: "r1", ruleCode: "2.1", reason: "OGI" });
     expect(game.ok).toBe(true);
     expect(await store.disqualify(t, { roomId: "r1" })).toEqual({ ok: false, reason: "already_disqualified" });
     const seat = await store.disqualify(t, { roomId: "r1", seat: "p3", accountId: player });

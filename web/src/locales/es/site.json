@@ -13,6 +13,7 @@
     "close": "Cerrar el menú",
     "lobby": "Inicio",
     "wiki": "Wiki",
+    "conduct": "Reglas",
     "version": "v{{version}}",
     "source": "GitHub"
   },
@@ -284,11 +285,6 @@
       "game_ban": "Bloqueo en las partidas",
       "site_ban": "Bloqueo en el sitio",
       "kick": "Expulsión de una partida"
-    },
-    "rules": {
-      "people": "Trato a los demás jugadores",
-      "fairness": "Juego limpio",
-      "pace": "Ritmo de la partida"
     },
     "rule": "Regla: {{rule}}",
     "reason": "Motivo: {{reason}}",
@@ -858,12 +854,19 @@
     "reportingMessage": "Denuncia de un mensaje de {{name}}.",
     "reasonLabel": "Motivo",
     "reasons": {
-      "harassment": "Acoso",
+      "harassment": "Acoso, insultos o contenido sexual",
       "hate_speech": "Discurso de odio",
-      "cheating": "Trampas (transmitir información oculta, jugar varios puestos)",
+      "threats": "Amenazas o difusión de datos personales",
+      "cheating": "Juego sucio (compartir información de la partida, jugar con varios personajes, imponer pruebas de rol)",
+      "inactivity": "Inactividad o falta de comunicación",
       "spam": "Spam",
       "other": "Otro"
     },
+    "rules_one": "Regla {{rules}}",
+    "rules_many": "Reglas {{rules}}",
+    "rules_other": "Reglas {{rules}}",
+    "section": "Sección {{section}}",
+    "conductLink": "Leer las reglas",
     "cycleLabel": "Cuándo (opcional)",
     "cycleNotApplicable": "No aplica",
     "cycleOption": "Día {{day}}, ciclo {{cycle}}",

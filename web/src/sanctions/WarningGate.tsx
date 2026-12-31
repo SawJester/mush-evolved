@@ -29,7 +29,7 @@ export function WarningGate({ warnings, onAcknowledged }: { warnings: readonly P
           <li key={w.sanctionId} className="sanction-card">
             <h3>{t(($) => $.sanctions.kinds[w.kind])}</h3>
             <p className="sub">{t(($) => $.sanctions.issued, { time: formatTime(i18n.resolvedLanguage, w.issuedAt) })}</p>
-            <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, w.ruleCode) })}</p>
+            <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, w.ruleCode) })}</p>
             {w.reason && <p className="standing-reason">{t(($) => $.sanctions.reason, { reason: w.reason })}</p>}
             <button
               type="button"

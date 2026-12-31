@@ -4,7 +4,7 @@
 // so `MessageMenu`, `InspectPanel`, `EndScreen`, and `ReplayPage` can open it without threading props.
 //
 // Rules enforced here (and authoritatively on the server):
-// - Reasons come from `REPORT_REASONS` (short fixed list for now; code of conduct #84/#290 later).
+// - Reasons come from `REPORT_REASONS`, each with the code-of-conduct rules it covers (#290).
 // - Note is capped at `MAX_REPORT_NOTE_LENGTH` (500) and NOT filtered client- or server-side.
 // - Player reports include an optional Day & Cycle picker defaulting to "Not applicable" (`null`).
 // - No "ignore this player" option.
@@ -14,6 +14,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import {
   cycleToDayCycle,
   MAX_REPORT_NOTE_LENGTH,
+  REPORT_REASON_RULES,
   REPORT_REASONS,
   type PlayerId,
   type ReportReason,
@@ -25,6 +26,7 @@ import { createContext, type FormEvent, type ReactNode, useCallback, useContext,
 import { useTranslation } from "react-i18next";
 import { api } from "../account/api.ts";
 import { showSuccess } from "../Toasts.tsx";
+import { CONDUCT_PATH } from "../conduct/path.ts";
 import { DIALOG_LAYER } from "./backButton.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import "./reportDialog.css";
@@ -166,6 +168,18 @@ export function ReportProvider({
   );
 }
 
+/** The code-of-conduct rules a reason covers, by number; nothing for "Other". */
+function ReasonRulesNote({ reason }: { reason: ReportReason }) {
+  const { t } = useTranslation();
+  const covered = REPORT_REASON_RULES[reason];
+  if (covered === null) return null;
+  const text =
+    "section" in covered
+      ? t(($) => $.report.section, { section: covered.section })
+      : t(($) => $.report.rules, { count: covered.rules.length, rules: covered.rules.join(", ") });
+  return <span className="sub">{text}</span>;
+}
+
 export function ReportDialog({
   target,
   open,
@@ -303,10 +317,15 @@ export function ReportDialog({
                       if (error) setError(null);
                     }}
                   />
-                  <span>{t(($) => $.report.reasons[r])}</span>
+                  <span>
+                    {t(($) => $.report.reasons[r])} <ReasonRulesNote reason={r} />
+                  </span>
                 </label>
               ))}
             </fieldset>
+            <a className="report-conduct-link" href={CONDUCT_PATH} target="_blank" rel="noopener noreferrer">
+              {t(($) => $.report.conductLink)}
+            </a>
 
             {target.kind === "player" && cycleOptions.length > 0 && (
               <label className="field report-cycle-field">

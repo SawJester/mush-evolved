@@ -1,5 +1,4 @@
-// Sanctions (#658; docs/plans/sanctions.md, docs/plans/moderation.md): the kinds, the code-of-conduct catalog they
-// cite, forgiveness, an account's standing, and the advisory next step. Pure: the server's SanctionStore
+// Sanctions (#658; docs/plans/sanctions.md, docs/plans/moderation.md): the kinds, forgiveness, an account's standing, and the advisory next step. Pure: the server's SanctionStore
 // (server/src/sanctionStore.ts) reads the rows from D1 and asks these functions what they mean.
 //
 // Nothing here goes in a PlayerView, a game socket, the record or a replay. Which staff member issued, revoked or
@@ -21,18 +20,6 @@ export function isSanctionKind(value: unknown): value is SanctionKind {
 export const WARNING_KINDS: readonly SanctionKind[] = ["warning", "inactivity_warning"];
 /** Kinds with a duration (`expiresAt`; null is permanent). */
 export const BAN_KINDS: readonly SanctionKind[] = ["game_ban", "site_ban"];
-
-/**
- * The code-of-conduct rules a sanction can cite. Placeholders, one per group in #290 (harm to people, to fairness, to
- * pace), until #290 numbers the final rules. Codes are stored as text, so the final list drops in without a migration;
- * a retired code still reads back (as a plain string).
- */
-export const CONDUCT_RULES = ["people", "fairness", "pace"] as const;
-export type ConductRule = (typeof CONDUCT_RULES)[number];
-
-export function isConductRule(value: unknown): value is ConductRule {
-  return typeof value === "string" && (CONDUCT_RULES as readonly string[]).includes(value);
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

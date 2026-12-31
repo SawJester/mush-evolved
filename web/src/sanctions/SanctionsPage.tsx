@@ -83,7 +83,7 @@ function SanctionCard({
       <h2>{t(($) => $.sanctions.kinds[s.kind])}</h2>
       <p className="sub">{t(($) => $.sanctions.issued, { time: time(s.issuedAt) })}</p>
       {status && <p className="sanction-status">{status}</p>}
-      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, s.ruleCode) })}</p>
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, s.ruleCode) })}</p>
       {s.reason && <p className="standing-reason">{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
       {s.resetName !== null && <p>{t(($) => $.sanctions.resetName, { name: s.resetName })}</p>}
       {s.kicked && <p>{t(($) => $.sanctions.kicked)}</p>}

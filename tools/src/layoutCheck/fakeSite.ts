@@ -87,7 +87,7 @@ const SANCTIONED_AT = Date.UTC(2026, 0, 14, 12);
 const sanction = (id: number): StaffSanction => ({
   id,
   kind: "game_ban",
-  ruleCode: "people",
+  ruleCode: "1.2",
   reason: LONG_TEXT,
   issuedAt: SANCTIONED_AT,
   expiresAt: null,

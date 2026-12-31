@@ -365,7 +365,7 @@ describe("who can watch", () => {
     if (!ann.ok || !mod.ok) throw new Error("No account");
     const cookie = `__Host-mush2_session=${await store.createSession(ann.account.id, Date.now() + HOUR)}`;
     const ban = async (kind: "game_ban" | "site_ban") => {
-      const res = await new SanctionStore(db as never).issueSanction(issueTicket(mod.account.id, "sanction", Date.now()), { accountId: ann.account.id, kind, ruleCode: "people", durationMs: null });
+      const res = await new SanctionStore(db as never).issueSanction(issueTicket(mod.account.id, "sanction", Date.now()), { accountId: ann.account.id, kind, ruleCode: "1.2", durationMs: null });
       expect(res.ok).toBe(true);
     };
     await ban("game_ban");

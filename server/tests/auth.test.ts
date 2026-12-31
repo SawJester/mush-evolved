@@ -848,7 +848,7 @@ describe("sanctions (#659)", () => {
   });
 
   async function sanction(accountId: string, kind: "warning" | "game_ban" | "site_ban", extra: { durationMs?: number; reason?: string } = {}): Promise<number> {
-    const res = await sanctions.issueSanction(issueTicket(mod, "sanction", now), { accountId, kind, ruleCode: "people", staffNote: "internal note", ...extra });
+    const res = await sanctions.issueSanction(issueTicket(mod, "sanction", now), { accountId, kind, ruleCode: "1.2", staffNote: "internal note", ...extra });
     if (!res.ok) throw new Error(res.reason);
     return res.sanction.id;
   }
@@ -878,8 +878,8 @@ describe("sanctions (#659)", () => {
     if (me.status !== "signed_in") throw new Error(me.status);
     expect(me.account.standing).toEqual({
       siteBan: null,
-      gameBan: { sanctionId: ban, until: T0 + DAY, ruleCode: "people", reason: null },
-      pendingWarnings: [{ sanctionId: warning, kind: "warning", ruleCode: "people", reason: "Be kind", issuedAt: T0 }],
+      gameBan: { sanctionId: ban, until: T0 + DAY, ruleCode: "1.2", reason: null },
+      pendingWarnings: [{ sanctionId: warning, kind: "warning", ruleCode: "1.2", reason: "Be kind", issuedAt: T0 }],
     });
     // The ban ends by itself.
     now = T0 + DAY;
@@ -953,7 +953,7 @@ describe("sanctions (#659)", () => {
     expect(MySanctionsResponseSchema.safeParse(body).success).toBe(true);
     expect(body).toEqual({
       ok: true,
-      sanctions: [{ id: mine, kind: "game_ban", ruleCode: "people", reason: "Spam", issuedAt: T0, expiresAt: null, acknowledgedAt: null, revokedAt: null, resetName: null, kicked: false }],
+      sanctions: [{ id: mine, kind: "game_ban", ruleCode: "1.2", reason: "Spam", issuedAt: T0, expiresAt: null, acknowledgedAt: null, revokedAt: null, resetName: null, kicked: false }],
       appeals: [{ id: appeal.appealId, sanctionId: mine, message: "Please", status: "open", createdAt: T0, resolvedAt: null, resolutionNote: null }],
     });
     const text = JSON.stringify(body);

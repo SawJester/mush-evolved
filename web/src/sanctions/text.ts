@@ -1,12 +1,13 @@
 // Shared wording for sanctions (#661), on the player's and the staff's pages: the cited rule's name, a sanction's status
 // and a date in the reader's language.
 
-import { BAN_KINDS, isConductRule, type PlayerSanction, WARNING_KINDS } from "@mush2/shared";
+import { BAN_KINDS, conductRuleName, type PlayerSanction, WARNING_KINDS } from "@mush2/shared";
 import type { TFunction } from "i18next";
+import { DEFAULT_LOCALE, matchLocale } from "../i18n/locale.ts";
 
-/** The cited code-of-conduct rule's name; a code this client doesn't know (a newer or retired one) shows as stored. */
-export function ruleName(t: TFunction, code: string): string {
-  return isConductRule(code) ? t(($) => $.sanctions.rules[code]) : code;
+/** The cited code-of-conduct rule's number and name in the UI language; an unknown code shows as stored. */
+export function ruleName(language: string | undefined, code: string): string {
+  return conductRuleName(matchLocale(language) ?? DEFAULT_LOCALE, code);
 }
 
 /** A date and time (Unix ms) in the UI language. */

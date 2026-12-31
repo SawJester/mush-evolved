@@ -1,4 +1,4 @@
-# Code of Conduct
+# Rules
 
 Mush: Evolved is a game about lying to each other. This page explains what is part of the game and what isn't. It covers everything you do on the site, anything you say elsewhere about a game that is still running, and harassment of other players off the site.
 
@@ -14,7 +14,7 @@ Mush: Evolved is a game about lying to each other. This page explains what is pa
 You won't be sanctioned for any of this:
 
 - **Lying about the game.** You can lie about your role, what you saw and what you plan to do. Rule 2.3 has two exceptions for a Mush who becomes human.
-- **Accusing, betraying and killing characters.** "I'm going to kill you" is fine when it is about a character, unless you are using it to force a test (rule 1.5). Rule 2.3 has limits on attacking alone and on betraying Mush partners.
+- **Accusing, betraying and killing characters.** "I'm going to kill you" is fine when it is about a character, unless you are using it to force a test (rule 2.9). Rule 2.3 has limits on attacking alone and on betraying Mush partners.
 - **Sabotage as a Mush.**
 - **Playing badly.** Mistakes, bad plans and wrong accusations are never punished.
 - **Swearing,** unless you use it to attack a person.
@@ -58,22 +58,7 @@ Players can be as young as 13.
 
 *Consequence: Usually a warning, then game bans. Sexual harassment can go straight to a site ban. Sexual content involving minors is a permanent ban.*
 
-### 1.5. Don't force players to prove their role
-
-An improvised test is anything players make up to check someone's role. For example, a Mush gains no action points from food, so players might make someone eat and then watch whether they run out of actions.
-
-- Don't say or hint that someone will be killed or hurt unless they take a test, confide in a Confidant or prove their role in some other way. Veiled threats and jokes count.
-- Don't kill someone for refusing.
-- Don't kill someone only because of an improvised test, even if they took it by choice. You need another reason too, such as trusting everyone else more.
-- Don't claim that a test proves more than it does. Say a player eats a ration and then doesn't finish a job the crew expects of them. They may be out of actions because they are Mush, or they may have another reason.
-- Don't kill someone only because they didn't make the best play. It can count against them, but only together with other reasons.
-- Don't attack a player to see who joins in and who doesn't. Neither choice proves anyone's role.
-
-You can ask questions, share your suspicions and ask someone to confide, but take no for an answer. You can also use the game's own abilities, such as Interrogate, and act on what they show.
-
-*Consequence: Usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
-
-### 1.6. No false reports
+### 1.5. No false reports
 
 Don't report someone for something you know they didn't do, and don't organize others to do it. An honest report that turns out to be wrong is fine.
 
@@ -145,6 +130,8 @@ During pre-selection:
 - You may not purposefully sabotage in any shape or form. For example, it would be against the rules to uninstall a camera right before the mush are chosen.
 - This rule is subject to expand in the future as players find new ways to break the spirit of the rule.
 
+*Consequence: a warning or a game ban.*
+
 ### 2.5. Keep your double Mush odds setting private
 
 Don't tell anyone whether you have it on, and don't ask others about theirs.
@@ -169,11 +156,26 @@ Don't let a bot, script or AI play for you or decide what you do. Translation to
 
 *Consequence: a warning or a game ban.*
 
+### 2.9. Don't force players to prove their role
+
+An improvised test is anything players make up to check someone's role. For example, a Mush gains no action points from food, so players might make someone eat and then watch whether they run out of actions.
+
+- Don't say or hint that someone will be killed or hurt unless they take a test, confide in a Confidant or prove their role in some other way. Veiled threats and jokes count.
+- Don't kill someone for refusing.
+- Don't kill someone only because of an improvised test, even if they took it by choice. You need another reason too, such as trusting everyone else more.
+- Don't claim that a test proves more than it does. Say a player eats a ration and then doesn't finish a job the crew expects of them. They may be out of actions because they are Mush, or they may have another reason.
+- Don't kill someone only because they didn't make the best play. It can count against them, but only together with other reasons.
+- Don't attack a player to see who joins in and who doesn't. Neither choice proves anyone's role.
+
+You can ask questions, share your suspicions and ask someone to confide, but take no for an answer. You can also use the game's own abilities, such as Interrogate, and act on what they show.
+
+*Consequence: Usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
+
 ## 3. Respect everyone's time
 
 ### 3.1. Don't abandon your ship
 
-A game lasts days and the crew depends on you - only join if you can keep playing. Real life happens, so a warning for the first two games you go inactive in . The third counts as a violation.
+A game lasts days and the crew depends on you - only join if you can keep playing. Real life happens, so a warning for the first two games you go inactive in serve as grace for this offense. The third counts as a violation.
 
 *Consequence: a game ban from the third game on. It only becomes permanent in the most extreme cases.*
 

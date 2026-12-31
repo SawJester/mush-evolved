@@ -13,7 +13,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const sanction = (revokedAt: number | null = null): PlayerSanction => ({
   id: 3,
   kind: "game_ban",
-  ruleCode: "people",
+  ruleCode: "1.2",
   reason: null,
   issuedAt: 1,
   // Ended long ago: still appealable.

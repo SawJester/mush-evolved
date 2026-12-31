@@ -55,7 +55,7 @@ describe("ReportDialog (#74)", () => {
       </ReportProvider>,
     );
     fireEvent.click(screen.getByText("open"));
-    fireEvent.click(screen.getByLabelText("Spam"));
+    fireEvent.click(screen.getByLabelText(/^Spam/));
     fireEvent.change(screen.getByPlaceholderText("What happened?"), { target: { value: "  flooded global  " } });
     fireEvent.click(screen.getByText("Send report"));
     await waitFor(() => expect(screen.queryByText("Send report")).toBeNull());

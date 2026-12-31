@@ -57,7 +57,7 @@ const outcomes = async () => (await db.prepare("SELECT outcome FROM staff_audit 
 /** Issues a sanction on Player through the store and answers its id. */
 async function sanction(by: string, target = "Player", kind: "warning" | "site_ban" = "warning"): Promise<number> {
   const ticket = asOperator(deps, "test").ticket;
-  const issued = await new SanctionStore(db).issueSanction({ ...ticket, actorId: ids[by]! }, { accountId: ids[target]!, kind, ruleCode: "people", staffNote: "secret note", roomId: "ship-1" });
+  const issued = await new SanctionStore(db).issueSanction({ ...ticket, actorId: ids[by]! }, { accountId: ids[target]!, kind, ruleCode: "1.2", staffNote: "secret note", roomId: "ship-1" });
   if (!issued.ok) throw new Error(issued.reason);
   return issued.sanction.id;
 }

@@ -726,7 +726,7 @@ describe("GameRoom accounts (#285)", () => {
     const mod = await store.createAccount("Mod", "dev", "Mod", Date.now());
     if (!mod.ok) throw new Error(mod.reason);
     const issue = async (accountId: string, kind: "warning" | "site_ban" | "game_ban") => {
-      const res = await sanctions.issueSanction(issueTicket(mod.account.id, "sanction", Date.now()), { accountId, kind, ruleCode: "people", ...(kind !== "warning" && { durationMs: null }) });
+      const res = await sanctions.issueSanction(issueTicket(mod.account.id, "sanction", Date.now()), { accountId, kind, ruleCode: "1.2", ...(kind !== "warning" && { durationMs: null }) });
       if (!res.ok) throw new Error(res.reason);
       return res.sanction.id;
     };

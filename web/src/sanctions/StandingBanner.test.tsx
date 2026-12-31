@@ -16,19 +16,19 @@ const render = (standing: AccountStanding, link?: boolean) =>
 
 describe("StandingBanner", () => {
   it("shows nothing without a ban", () => {
-    expect(render({ ...CLEAR, pendingWarnings: [{ sanctionId: 1, kind: "warning", ruleCode: "people", reason: null, issuedAt: 0 }] })).toBe("");
+    expect(render({ ...CLEAR, pendingWarnings: [{ sanctionId: 1, kind: "warning", ruleCode: "1.2", reason: null, issuedAt: 0 }] })).toBe("");
   });
 
   it("shows a site ban over a game ban, with its rule, reason and link", () => {
     const html = render({
       ...CLEAR,
-      siteBan: { sanctionId: 2, until: null, ruleCode: "fairness", reason: "Shared roles" },
-      gameBan: { sanctionId: 3, until: Date.now() + 86_400_000, ruleCode: "pace", reason: "Other" },
+      siteBan: { sanctionId: 2, until: null, ruleCode: "2.1", reason: "Shared roles" },
+      gameBan: { sanctionId: 3, until: Date.now() + 86_400_000, ruleCode: "3.1", reason: "Other" },
     });
     expect(html).toContain("banned from the site");
     expect(html).not.toContain("multiplayer games");
     expect(html).toContain("This ban is permanent.");
-    expect(html).toContain("Rule: Fair play");
+    expect(html).toContain("Rule: 2.1. Keep the game inside the game");
     expect(html).toContain("Reason: Shared roles");
     expect(html).not.toContain("Other");
     expect(html).toContain('href="/sanctions"');

@@ -297,7 +297,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
               <li key={d.id} className="staff-card staff-row">
                 <p>{t(($) => $.staff.players.inGame, { roomId: d.roomId })}</p>
                 <p className="sub">{t(($) => $.staff.players.issuedBy, { name: nameOf(t, p, d.issuedBy), time: time(d.issuedAt) })}</p>
-                {d.ruleCode && <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, d.ruleCode) })}</p>}
+                {d.ruleCode && <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, d.ruleCode) })}</p>}
                 {d.reason && <p>{t(($) => $.sanctions.reason, { reason: d.reason })}</p>}
                 {d.reversedAt !== null && <p>{t(($) => $.staff.players.reversedBy, { name: nameOf(t, p, d.reversedBy), time: time(d.reversedAt) })}</p>}
               </li>
@@ -358,7 +358,7 @@ function SanctionRow({
       </div>
       <p className="sub">{t(($) => $.staff.players.issuedBy, { name: nameOf(t, player, s.issuedBy), time: time(s.issuedAt) })}</p>
       {status && <p>{status}</p>}
-      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, s.ruleCode) })}</p>
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(i18n.resolvedLanguage, s.ruleCode) })}</p>
       {s.reason && <p>{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
       {s.staffNote && <p className="staff-quote">{t(($) => $.staff.players.staffNote, { note: s.staffNote })}</p>}
       {s.roomId && <p className="sub">{t(($) => $.staff.players.inGame, { roomId: s.roomId })}</p>}
@@ -431,7 +431,7 @@ function IssueForm({
   const { t, i18n } = useTranslation();
   const start = fromSuggestion(player.suggestion);
   const [kind, setKind] = useState<SanctionKind>(start.kind);
-  const [rule, setRule] = useState<ConductRule>(CONDUCT_RULES[0]);
+  const [rule, setRule] = useState<ConductRule>(CONDUCT_RULES[0]!);
   const [days, setDays] = useState(start.days);
   const [permanent, setPermanent] = useState(start.permanent);
   const [alsoKick, setAlsoKick] = useState(false);
@@ -503,7 +503,7 @@ function IssueForm({
           <select value={rule} onChange={(e) => setRule(e.target.value as ConductRule)}>
             {CONDUCT_RULES.map((r) => (
               <option key={r} value={r}>
-                {t(($) => $.sanctions.rules[r])}
+                {ruleName(i18n.resolvedLanguage, r)}
               </option>
             ))}
           </select>

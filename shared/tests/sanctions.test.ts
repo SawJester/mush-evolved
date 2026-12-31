@@ -174,7 +174,7 @@ describe("pickRandomDisplayName", () => {
 
 describe("sanction notices", () => {
   it("reads back their params and refuses other shapes", () => {
-    const params = { sanctionId: 3, sanctionKind: "game_ban", ruleCode: "people", reason: null, expiresAt: 5, resetName: null, kicked: true };
+    const params = { sanctionId: 3, sanctionKind: "game_ban", ruleCode: "1.2", reason: null, expiresAt: 5, resetName: null, kicked: true };
     expect(readNotification("sanction", JSON.stringify(params))).toEqual({ kind: "sanction", params });
     // A staff-only field never belongs in a notice, so a row carrying one is unreadable.
     expect(readNotification("sanction", JSON.stringify({ ...params, issuedBy: "x" })).kind).toBe("unknown");
@@ -210,7 +210,7 @@ describe("accountStanding and standingRefusal (#659)", () => {
   const sanction = (id: number, kind: PlayerSanction["kind"], over: Partial<PlayerSanction> = {}): PlayerSanction => ({
     id,
     kind,
-    ruleCode: "people",
+    ruleCode: "1.2",
     reason: null,
     issuedAt: 100 + id,
     expiresAt: null,
@@ -237,17 +237,17 @@ describe("accountStanding and standingRefusal (#659)", () => {
     );
     expect(standing).toEqual({
       siteBan: null,
-      gameBan: { sanctionId: 2, until: 900, ruleCode: "people", reason: "long" },
+      gameBan: { sanctionId: 2, until: 900, ruleCode: "1.2", reason: "long" },
       pendingWarnings: [
-        { sanctionId: 4, kind: "warning", ruleCode: "people", reason: "Be kind", issuedAt: 104 },
-        { sanctionId: 5, kind: "inactivity_warning", ruleCode: "people", reason: null, issuedAt: 105 },
+        { sanctionId: 4, kind: "warning", ruleCode: "1.2", reason: "Be kind", issuedAt: 104 },
+        { sanctionId: 5, kind: "inactivity_warning", ruleCode: "1.2", reason: null, issuedAt: 105 },
       ],
     });
   });
 
   const clean: AccountStanding = { siteBan: null, gameBan: null, pendingWarnings: [] };
-  const ban = { sanctionId: 1, until: null, ruleCode: "people", reason: null };
-  const warning = { sanctionId: 2, kind: "warning" as const, ruleCode: "people", reason: null, issuedAt: 0 };
+  const ban = { sanctionId: 1, until: null, ruleCode: "1.2", reason: null };
+  const warning = { sanctionId: 2, kind: "warning" as const, ruleCode: "1.2", reason: null, issuedAt: 0 };
 
   it("blocks nothing for a clean standing", () => {
     for (const what of ["board", "resume", "vote"] as const) expect(standingRefusal(clean, what)).toBeNull();
