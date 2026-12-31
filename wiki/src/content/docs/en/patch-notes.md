@@ -3,6 +3,30 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.30.2
+
+### Gameplay
+
+- Using the Pheromodem now makes NERON announce to the whole ship whether any Mush is still alive, instead of telling only the player who used it. This is intended to be the signal that it's now OK to discuss the game on discord and with friends, even if it's possible that a trap converts someone to Mush later.
+- When the Mush are chosen, everyone who is dirty now becomes clean.
+- Drones with both the Sensor and Pilot upgrades now head for a patrol ship when hunters are around.
+- Log lines call a named drone, plant or blaster by its name and what it is ("Bob the Banana Plant"), and a plant can no longer be given exactly a character's first name.
+- Determination no longer applies to "Establish link with Sol", which keeps its own odds and doesn't use Determination up.
+- Schrödinger the Cat can no longer be hidden.
+
+### UI/UX
+
+- NERON's announcements now have an icon that opens the wiki page about what happened, when there is one.
+- Bugfix: the room log and chats stay at the newest message when the page loads and when the phone keyboard closes.
+
+### Site
+
+- Added a Rules page in English, French and Spanish, and updated the reasons you can choose when reporting a player or message.
+- You can now appeal a sanction from the Sanctions page.
+- Games disqualified by staff are marked as disqualified on Voyages and in their replay, and a player disqualified from a game is told privately in their notifications and on their sanctions page.
+- The wiki has a Botany page explaining how plants grow, what they give and how to keep them alive.
+- A new Privacy page, linked from the site menu and the sign-up form, says what the site stores about you, who can see it and how to have it removed.
+
 ## 2026.12.30
 
 ### Gameplay
