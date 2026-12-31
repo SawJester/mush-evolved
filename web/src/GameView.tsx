@@ -78,8 +78,11 @@ import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 import { useStable } from "./useStable.ts";
 import { useTerminalWindow } from "./hud/useTerminalWindow.ts";
 
-/** Where the game keeps the desktop's Inspect and iTrackie widths (#710). The design kit never reads it. */
-const PANEL_WIDTHS_KEY = "mush2.panelWidths";
+/**
+ * Where the game keeps the desktop's iTrackie width (#710). The design kit never reads it. Not the older
+ * `mush2.panelWidths`, where any click on the handle saved the old default width.
+ */
+const ITRACKIE_WIDTH_KEY = "mush2.itrackieWidth";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -688,7 +691,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
       ) : (
         <ThreePanel
           panel={panel}
-          storageKey={PANEL_WIDTHS_KEY}
+          storageKey={ITRACKIE_WIDTH_KEY}
           left={
           observer && !hasSelection ? (
             <RoomOccupants view={view} onSelect={select} />

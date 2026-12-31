@@ -5,14 +5,15 @@
 .three-panel {
   position: relative; /* for the resize handles */
   display: grid;
-  /* The iTrackie's width is set by ThreePanel.tsx (#710); the default is also the minimum (panelWidths.ts). */
+  /* The iTrackie's width is set by ThreePanel.tsx (#710); 20rem, the minimum, until it has measured. */
   grid-template-columns: 15rem minmax(0, 1fr) var(--itrackie-w, 20rem);
   gap: var(--space-4);
   margin: var(--space-4) 0;
   align-items: start;
 }
 /* Desktop only (phones hide every .three-panel child but the shown panel, and ThreePanel renders none): a handle over
-   the iTrackie's gap, the gap's full width and height, showing a line while hovered, focused or dragged. */
+   the iTrackie's gap, the gap's full width and height. A short grip always shows, like the chat box's
+   (.chat-grip); a full-height line joins it while hovered, focused or dragged. */
 .panel-resizer {
   position: absolute;
   z-index: 2;
@@ -33,6 +34,23 @@
   background: var(--chrome-line);
   opacity: 0;
   transition: opacity 120ms;
+}
+.panel-resizer::before {
+  content: "";
+  position: absolute;
+  z-index: 1; /* over the line */
+  top: calc(50% - 1.25rem);
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 2.5rem;
+  border-radius: 2px;
+  background: var(--muted);
+  transition: background 120ms;
+}
+.panel-resizer:hover::before,
+.panel-resizer:focus-visible::before,
+.panel-resizer[data-dragging]::before {
+  background: var(--text);
 }
 .panel-resizer:hover::after,
 .panel-resizer:focus-visible::after,
