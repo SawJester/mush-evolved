@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { legalIn, stackItemViews, type Action, type ItemView, type PlayerView, type Target } from "@mush2/shared";
 import { Hint } from "./IconButton.tsx";
+import { CloseButton } from "./CloseButton.tsx";
 import { ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemAttrIcons } from "./ItemAttrIcons.tsx";
 import { ItemFace } from "./ItemFace.tsx";
@@ -66,6 +67,7 @@ export function InventoryPanel({
   selected,
   onAction,
   onSelect,
+  onClose,
   observer = false,
 }: {
   view: PlayerView;
@@ -73,6 +75,8 @@ export function InventoryPanel({
   onAction: (action: Action) => void;
   /** Null deselects (tapping the selected tile again, or the panel's background). */
   onSelect: (target: Target | null) => void;
+  /** The × at the panel's upper right. */
+  onClose: () => void;
   /** Watching a room, not a seat (#652): hides personal carried inventory and shows room items only. */
   observer?: boolean | undefined;
 }) {
@@ -254,7 +258,10 @@ export function InventoryPanel({
       }}
     >
       <section {...zoneProps("room")} data-zone="room">
-        <h2>{t(($) => $.inventory.inRoom)}</h2>
+        <div className="item-zone-head">
+          <h2>{t(($) => $.inventory.inRoom)}</h2>
+          {observer && <CloseButton onClose={onClose} />}
+        </div>
         {sortedRoomStacks.length === 0 ? (
           <p className="sub">{t(($) => $.inventory.nothingHere)}</p>
         ) : (
@@ -276,7 +283,10 @@ export function InventoryPanel({
 
       {!observer && (
         <section {...zoneProps("inventory")} data-zone="inventory">
-          <h2>{t(($) => $.inventory.title)}</h2>
+          <div className="item-zone-head">
+            <h2>{t(($) => $.inventory.title)}</h2>
+            <CloseButton onClose={onClose} />
+          </div>
           <ul className="item-grid">
             {sortedInventory.map((item) => tile(item, "inventory", item.id))}
             {Array.from({ length: empty }, (_, i) => (

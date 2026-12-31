@@ -208,8 +208,13 @@
   display: flex;
   flex-direction: column;
 }
-.self-cards > .item-zone > h2 {
+/* The heading, and in the rightmost zone the panel's × at its right. */
+.item-zone-head {
   flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 .self-cards > .item-zone[data-zone="room"] > .item-grid {
   flex: 1 1 0;
@@ -329,8 +334,17 @@
   --cut: 0px;
   --pad: 0px;
 }
-.notes-tabs-row {
+/* The tabs, then the panel's ×, which stays put while the tabs scroll. */
+.notes-top-row {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+}
+.notes-tabs-row {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 2px;
   padding-inline: var(--space-2);

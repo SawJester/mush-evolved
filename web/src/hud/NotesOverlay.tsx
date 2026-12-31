@@ -20,6 +20,7 @@ import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, MAX_NOTE_TITLE_LENGTH, toggleNoteTask }
 import { TAB_ICONS } from "../art/assets.ts";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { emoteFor, insertEmoteToken } from "../emotes/emotes.ts";
+import { CloseButton } from "./CloseButton.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { useNotes, useNotesStore } from "../notes.ts";
 import { Hint } from "./IconButton.tsx";
@@ -142,51 +143,54 @@ export const NotesOverlay = memo(function NotesOverlay({
       label={label}
       open={open}
       onOpenChange={onOpenChange}
-      panel={() => (
+      panel={(closePanel) => (
         <>
           {/* The iTrackie's look (#503): its tabs over a terminal-coloured card, one gold outline around both (TabOutline). */}
           <Tabs.Root className="tabbed-view notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
-            <div className="notes-tabs-row" ref={tabRow}>
-              <Tabs.List className="notes-tabs" aria-label={t(($) => $.notes.tabs)}>
-                {notes.map((note, i) => {
-                  const url = iconUrl(note.icon);
-                  return (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
-                    <Tabs.Tab
-                      key={i}
-                      {...reorder.tabProps(i)}
-                      ref={(el: HTMLElement | null) => {
-                        tabEls.current[i] = el;
-                      }}
-                      value={i}
-                      className="icon-tab kit-minitab notes-tab"
-                      aria-label={note.title ?? t(($) => $.notes.tab, { n: i + 1 })}
-                      // Pressing the tab that is already open picks its icon (`tab` is still the old one when a press
-                      // opens another tab). The press that closed the picker by landing outside it doesn't reopen it.
-                      onClick={() => {
-                        if (i === tab && performance.now() - iconPickerClosedAt.current > REOPEN_AFTER_MS) openIconPicker();
-                      }}
-                    >
-                      {/* An element either way: the selected tab's cyan (a ::before) covers bare text. */}
-                      {url ? <img className="emote" src={url} alt="" draggable={false} /> : <span>{i + 1}</span>}
-                    </Tabs.Tab>
-                  );
-                })}
-              </Tabs.List>
-              {notes.length < MAX_NOTE_TABS && (
-                <button
-                  type="button"
-                  className="icon-tab kit-minitab notes-tab notes-add"
-                  aria-label={t(($) => $.notes.add)}
-                  disabled={!loaded}
-                  onClick={() => {
-                    store.edit(notes.length, "");
-                    pick(notes.length);
-                  }}
-                >
-                  +
-                </button>
-              )}
+            <div className="notes-top-row">
+              <div className="notes-tabs-row" ref={tabRow}>
+                <Tabs.List className="notes-tabs" aria-label={t(($) => $.notes.tabs)}>
+                  {notes.map((note, i) => {
+                    const url = iconUrl(note.icon);
+                    return (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
+                      <Tabs.Tab
+                        key={i}
+                        {...reorder.tabProps(i)}
+                        ref={(el: HTMLElement | null) => {
+                          tabEls.current[i] = el;
+                        }}
+                        value={i}
+                        className="icon-tab kit-minitab notes-tab"
+                        aria-label={note.title ?? t(($) => $.notes.tab, { n: i + 1 })}
+                        // Pressing the tab that is already open picks its icon (`tab` is still the old one when a press
+                        // opens another tab). The press that closed the picker by landing outside it doesn't reopen it.
+                        onClick={() => {
+                          if (i === tab && performance.now() - iconPickerClosedAt.current > REOPEN_AFTER_MS) openIconPicker();
+                        }}
+                      >
+                        {/* An element either way: the selected tab's cyan (a ::before) covers bare text. */}
+                        {url ? <img className="emote" src={url} alt="" draggable={false} /> : <span>{i + 1}</span>}
+                      </Tabs.Tab>
+                    );
+                  })}
+                </Tabs.List>
+                {notes.length < MAX_NOTE_TABS && (
+                  <button
+                    type="button"
+                    className="icon-tab kit-minitab notes-tab notes-add"
+                    aria-label={t(($) => $.notes.add)}
+                    disabled={!loaded}
+                    onClick={() => {
+                      store.edit(notes.length, "");
+                      pick(notes.length);
+                    }}
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+              <CloseButton onClose={closePanel} />
             </div>
             <Tabs.Panel className="cut-card outlined-card notes-card" value={tab}>
               {/* The iTrackie's header band: the title, the Raw / Preview switch and the ⋯ menu. */}

@@ -154,7 +154,7 @@ export const TerminalDialog = memo(function TerminalDialog({ terminal, view, onA
       style={inventorySpot}
       aria-label={t(($) => $.inventory.button)}
     >
-      <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} />
+      <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} onClose={closeInventory} />
     </section>
   );
   const sack = canInventory && (

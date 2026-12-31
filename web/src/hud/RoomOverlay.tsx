@@ -1,7 +1,8 @@
 // One of the room view's focusable overlays (#582): the inventory, your notes and the phone's ship card. A layer over the
 // room view holding a button row in the lower-right corner and, while open, a panel in the band between your ID card and
 // that row (useBand). GameView owns which one is open (useRoomFocus); the open one draws over the others' buttons (the
-// zoom buttons included). Closes on its button, Escape (useRoomFocus), or a press elsewhere in the room view.
+// zoom buttons included). Closes on its button, the panel's × (CloseButton), Escape (useRoomFocus),
+// or a press elsewhere in the room view.
 
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { useOverlayDismiss } from "./useOverlayDismiss.ts";
@@ -75,8 +76,8 @@ export function RoomOverlay({
   onOpenChange: (open: boolean) => void;
   /** Presses on what this selector matches leave the panel open (useOverlayDismiss). */
   keepOpen?: string;
-  /** The panel's body, rendered only while open. */
-  panel: () => ReactNode;
+  /** The panel's body, rendered only while open. `closePanel` is for its ×: it returns keyboard focus to the overlay's button. */
+  panel: (closePanel: () => void) => ReactNode;
   /** The buttons, given the open panel's id for their `aria-controls`. */
   controls: (panelId: string | undefined) => ReactNode;
 }) {
@@ -84,12 +85,16 @@ export function RoomOverlay({
   const panelId = useId();
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   useOverlayDismiss(open, close, rootRef, keepOpen === undefined ? {} : { keepOpen });
+  const closePanel = () => {
+    close();
+    rootRef.current?.querySelector<HTMLElement>(`.${name}-controls button`)?.focus({ preventScroll: true });
+  };
   const band = useBand(open, rootRef);
   return (
     <div className={`room-overlay ${name}-overlay`} data-open={open || undefined} ref={rootRef}>
       {open && (
         <section id={panelId} role="dialog" tabIndex={-1} className={`panel room-overlay-panel ${name}-popup`} style={band} aria-label={label}>
-          {panel()}
+          {panel(closePanel)}
         </section>
       )}
       <div className={`${name}-controls`}>{controls(open ? panelId : undefined)}</div>

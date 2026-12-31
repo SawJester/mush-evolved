@@ -209,6 +209,13 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".inventory-popup").waitFor();
     },
   },
+  notes: {
+    seat: "human",
+    open: async (page) => {
+      await page.locator(".notes-overlay .inventory-toggle").click();
+      await page.locator(".notes-card").waitFor();
+    },
+  },
   inspect: { seat: "human", open: (page, size) => panel(page, size, "Inspect") },
   "inspect-person": {
     seat: "human",

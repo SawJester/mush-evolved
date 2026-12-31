@@ -1,7 +1,7 @@
 // A sack button in the room view's lower-right corner that opens your inventory and the room's items
 // over the isometric scene (the same InventoryPanel the old self panel used to hold). It stays open while you
-// take and drop (from the panel or the peek bar), and closes on the button, Escape, or a press elsewhere in the room
-// view. GameView owns whether it is open (useRoomFocus).
+// take and drop (from the panel or the peek bar), and closes on the button, the panel's ×, Escape, or a press
+// elsewhere in the room view. GameView owns whether it is open (useRoomFocus).
 // Open, the panel spans the room view's width in the band between your ID card and the bottom row of buttons, over the
 // minimap's card and the zoom buttons (owner, 2026-11-27), on both layouts; RoomOverlay (useBand) measures that band.
 // The zoom buttons above the sack are their own component (ZoomControls, #727).
@@ -47,7 +47,9 @@ export const InventoryOverlay = memo(function InventoryOverlay({
       open={open}
       onOpenChange={onOpenChange}
       keepOpen={KEEP_OPEN}
-      panel={() => <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} observer={observer} />}
+      panel={(closePanel) => (
+        <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} onClose={closePanel} observer={observer} />
+      )}
       controls={(panelId) => <InventoryToggle view={view} open={open} glow={!open && selected?.kind === "item"} controls={panelId} onClick={() => onOpenChange(!open)} />}
     />
   );
