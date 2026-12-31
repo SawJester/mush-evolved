@@ -48,8 +48,9 @@ export class FeedScroller extends Component<FeedScrollerProps> {
   /** `following` as last drawn: at the end of rows that weren't the latest, the reader isn't pinned to what comes next. */
   private following = true;
   private lastTop = 0;
-  /** `scrollHeight` when last settled. */
+  /** `scrollHeight` and `clientHeight` when last settled. */
   private lastHeight = 0;
+  private lastClientHeight = 0;
   /** The first message on screen and its distance from the viewport's top. */
   private anchor: { row: HTMLElement; offset: number } | null = null;
 
@@ -95,11 +96,17 @@ export class FeedScroller extends Component<FeedScrollerProps> {
     return lo;
   }
 
+  /** Whether the rows or the viewport changed size since the feed was last settled. */
+  private resized = (el: HTMLDivElement) => el.scrollHeight !== this.lastHeight || el.clientHeight !== this.lastClientHeight;
+
   /** Takes in where the reader is now. */
   private track(el: HTMLDivElement) {
     const top = el.scrollTop;
     const atEnd = el.scrollHeight - top - el.clientHeight <= BOTTOM_SLACK_PX;
     const was = this.stuck;
+    // The browser moves `scrollTop` when sizes change: the phone keyboard closing makes the viewport taller, then the
+    // bottom nav coming back makes it shorter again. That isn't the reader leaving the bottom, and `settle` goes back.
+    if (was && this.resized(el)) return;
     // Rows that got shorter (another UI scale, a wider window) make the browser cut `scrollTop` near the end. That isn't
     // the reader scrolling: their place is still the anchor's, and `settle` puts them back.
     if (!was && top < this.lastTop && el.scrollHeight < this.lastHeight) return;
@@ -140,6 +147,7 @@ export class FeedScroller extends Component<FeedScrollerProps> {
     this.following = following;
     this.lastTop = el.scrollTop;
     this.lastHeight = el.scrollHeight;
+    this.lastClientHeight = el.clientHeight;
     if (this.hidden || el.clientHeight === 0) return;
     this.keepAnchor(el);
     this.loadNear(el);
@@ -163,6 +171,7 @@ export class FeedScroller extends Component<FeedScrollerProps> {
     const el = this.viewport.current;
     if (!el || this.hidden || el.clientHeight === 0) return;
     this.track(el);
+    if (this.stuck && this.resized(el)) this.settle();
     const rows = this.rows();
     if (rows && rows.length > 0) {
       const last = rows[Math.max(0, this.firstBelow(rows, "top", el.getBoundingClientRect().bottom - SHOWING_PX) - 1)];

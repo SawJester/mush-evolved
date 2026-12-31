@@ -30,6 +30,7 @@ vi.hoisted(() => {
   };
 });
 
+import { FeedScroller } from "../../src/hud/FeedScroller.tsx";
 import { Scroller } from "../../src/hud/Scroller.tsx";
 
 function triggerResize(target: Element) {
@@ -213,5 +214,78 @@ describe("Scroller", () => {
     contentHeight = 1200;
     triggerResize(content());
     expect(viewport().scrollTop).toBe(0);
+  });
+});
+
+const nothing = () => {};
+
+const scrollers = [
+  {
+    name: "Scroller",
+    element: (
+      <Scroller items={10}>
+        <ol />
+      </Scroller>
+    ),
+  },
+  {
+    name: "FeedScroller",
+    element: (
+      <FeedScroller
+        place={{ id: 1, at: "bottom" }}
+        ready
+        following
+        onNearTop={nothing}
+        onNearBottom={nothing}
+        onBottom={nothing}
+        onHidden={nothing}
+        onScrolledTo={nothing}
+      >
+        <ol />
+      </FeedScroller>
+    ),
+  },
+];
+
+describe.each(scrollers)("$name when the browser moves the scroll position after a resize", ({ element }) => {
+  it("stays at the bottom when the phone keyboard closes and the bottom nav comes back", async () => {
+    viewportHeight = 200;
+    render(element);
+    await flushMicrotasks();
+    fireEvent.scroll(viewport());
+    expect(viewport().scrollTop).toBe(800);
+
+    // The keyboard closes: the taller viewport cuts `scrollTop` to 500. The nav takes 60px back before the scroll event.
+    viewportHeight = 500;
+    viewport().scrollTop = 500;
+    viewportHeight = 440;
+    fireEvent.scroll(viewport());
+    triggerResize(viewport());
+    expect(viewport().scrollTop).toBe(560);
+  });
+
+  it("stays at the bottom when rows grow and scroll anchoring moves it before the scroll event", async () => {
+    render(element);
+    await flushMicrotasks();
+    fireEvent.scroll(viewport());
+
+    contentHeight = 1300;
+    viewport().scrollTop = 750;
+    fireEvent.scroll(viewport());
+    triggerResize(content());
+    expect(viewport().scrollTop).toBe(900);
+  });
+
+  it("leaves a reader who scrolled up where they are when the keyboard closes", async () => {
+    viewportHeight = 200;
+    render(element);
+    await flushMicrotasks();
+    fireEvent.scroll(viewport());
+    viewport().scrollTop = 300;
+    fireEvent.scroll(viewport());
+
+    viewportHeight = 440;
+    triggerResize(viewport());
+    expect(viewport().scrollTop).toBe(300);
   });
 });

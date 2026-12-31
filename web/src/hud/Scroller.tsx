@@ -29,11 +29,14 @@ export function Scroller({
   // event after content grows doesn't clear `atBottom` before the ResizeObserver catches up.
   const atBottom = useRef(!top);
   const pinnedScrollTop = useRef<number | null>(null);
+  // The sizes at the last pin or scroll, to tell the browser moving `scrollTop` after a resize from the reader scrolling.
+  const lastSizes = useRef({ scrollHeight: 0, clientHeight: 0 });
 
   const pinToAnchor = useCallback((el: HTMLDivElement) => {
     el.scrollTop = atTop.current ? 0 : el.scrollHeight;
     atBottom.current = !atTop.current;
     pinnedScrollTop.current = atTop.current ? null : el.scrollTop;
+    lastSizes.current = { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
   }, []);
 
   // Layout effect so `scrollTop` is at the anchor before paint and before Base UI's microtask measures thumb position.
@@ -54,6 +57,15 @@ export function Scroller({
         return;
       }
       pinnedScrollTop.current = null;
+      const { scrollHeight, clientHeight } = lastSizes.current;
+      const resized = el.scrollHeight !== scrollHeight || el.clientHeight !== clientHeight;
+      // The browser moves `scrollTop` when sizes change: the phone keyboard closing makes the viewport taller, then the
+      // bottom nav coming back makes it shorter again. That isn't the reader leaving the bottom.
+      if (resized && atBottom.current) {
+        pinToAnchor(el);
+        return;
+      }
+      lastSizes.current = { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight };
       atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 4;
     };
     const observer = new ResizeObserver(() => {
