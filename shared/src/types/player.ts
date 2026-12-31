@@ -115,7 +115,12 @@ export interface FloorSpot {
   room: RoomId;
   x: number;
   y: number;
+  /** A body's only: which way it lies, its feet on this cell and its head on the next one back (`headCell`). */
+  head?: HeadAxis;
 }
+
+/** The axis a body lies along. */
+export type HeadAxis = "x" | "y";
 
 /** What an unknown death (`PlayerState.deathUnknown`) keeps from the crew until it is known (owner, 2026-12-06 and 2026-12-28, #466). */
 export interface DeathHolds {

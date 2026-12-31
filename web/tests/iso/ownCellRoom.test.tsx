@@ -173,11 +173,14 @@ describe("bodies, drones and hostile NPCs on the floor (#800)", () => {
     hostiles: [{ id: "hostile:1", kind: "pirate", cell: stands[2]! }],
   };
 
-  it("walks up to equipment on a cell none of them has", () => {
+  it("walks up to equipment on a cell no drone or hostile has, standing on a body if need be", () => {
     const v = view({ room: all });
     v.update({ you: { actingOn: act(1) } });
-    expect(v.asked()).toHaveLength(1);
-    for (const taken of stands.slice(0, 3)) expect(v.asked()[0]).not.toEqual(taken);
+    expect(v.asked()).toEqual([stands[0]]);
+    cleanup();
+    const swapped = view({ room: { ...all, corpses: [], drones: [{ id: "drone", cell: stands[0]! }] } });
+    swapped.update({ you: { actingOn: act(1) } });
+    expect(swapped.asked()).toEqual([stands[1]]);
   });
 
   it("walks up beside the one acted on, where the server says it is", () => {

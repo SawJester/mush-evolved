@@ -9,6 +9,9 @@ export type Cell = { x: number; y: number };
 export const cellKey = (c: Cell) => `${c.x},${c.y}`;
 export const sameCell = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
 
+/** The cell under a body's head, from the one under its feet: the next one back along the axis it lies on, as the art is drawn. */
+export const headCell = (feet: Cell, head: "x" | "y"): Cell => (head === "x" ? { x: feet.x - 1, y: feet.y } : { x: feet.x, y: feet.y - 1 });
+
 /**
  * Cells someone can stand on (Grid.isWalkable): floor not covered by a door or
  * by any entity footprint except decals and chairs, and with no wall on it (the

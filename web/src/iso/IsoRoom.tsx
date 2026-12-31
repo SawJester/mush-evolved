@@ -44,6 +44,7 @@ import {
   DRONE_PREFIX,
   DRONE_SHIFT,
   DRONE_SIZE,
+  BODY_SHIFT,
   LYING_SIZE,
   corpseOf,
   droneOf,
@@ -198,14 +199,13 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     if (mySpot?.kind !== "occupancy") setWalk((w) => (w?.seat ? { ...w, seat: undefined } : w));
   }, [sentCount]);
   const chairs = useMemo(() => (roomLayout ? chairCells(layout, roomLayout) : new Set<string>()), [layout, roomLayout]);
-  // The bodies, drones and hostile NPCs here, by actor id, with the cells the server gave them (#800).
+  // The drones and hostile NPCs here, by actor id, with the cells the server gave them (#800).
   const things = [
-    ...corpses.map((c) => ({ id: `${CORPSE_PREFIX}${c.id}`, cell: c.cell })),
     ...drones.map((d) => ({ id: `${DRONE_PREFIX}${d.id}`, cell: d.cell })),
     ...hostiles.map((h) => ({ id: `${HOSTILE_PREFIX}${h.id}`, cell: h.cell })),
   ];
   // Where to draw whoever nobody can place: the people first, then things from a game before they had cells.
-  const spots = roomLayout ? spreadActorsKept(sceneCache.openCells(roomLayout), occupants.length + things.length) : NO_SPOTS;
+  const spots = roomLayout ? spreadActorsKept(sceneCache.openCells(roomLayout), occupants.length + things.length + corpses.length) : NO_SPOTS;
 
   // The tiles of this room and the rooms behind its doors, sorted once; people walking only re-place the people.
   // Rooms you aren't in draw what completed researches and projects built there (`presumedEquipment`, shared).
@@ -381,6 +381,13 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
       cell && floorKeys.has(cellKey(cell)) ? { id, want: cell, rank: CLAIM.thing } : { id, want: spots[occupants.length + i] ?? { x: 0, y: 0 }, rank: CLAIM.none },
     ),
   ];
+  // Bodies lie where the server says and hold no cell: people may stand on them.
+  const bodies = new Map<string, { x: number; y: number; head: "x" | "y" }>();
+  for (const [i, c] of corpses.entries()) {
+    const known = c.cell && floorKeys.has(cellKey(c.cell)) ? c.cell : undefined;
+    const { x, y } = known ?? spots[occupants.length + things.length + i] ?? { x: 0, y: 0 };
+    bodies.set(`${CORPSE_PREFIX}${c.id}`, { x, y, head: known?.head ?? "y" });
+  }
   const placed = useRef<{ visit: number; cells: ReadonlyMap<string, Kept> }>({ visit: -1, cells: new Map() });
   const standing = placeApart(claims, cells, chairs, !snap && placed.current.visit === visit.current.n ? placed.current.cells : undefined);
   useLayoutEffect(() => {
@@ -437,8 +444,10 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   // whichever is in front covers the other. Display only: where people stand isn't game state.
   const nearbyKey = JSON.stringify(Object.entries(nearby).map(([r, os]) => [r, os?.map((o) => o.id)]));
   /** Where a body, drone or hostile NPC is, by actor id. */
-  const thingAt = (id: string) => standing.get(id) ?? { x: 0, y: 0 };
-  const thingsKey = things.map(({ id }) => `${id}@${cellKey(thingAt(id))}`).join(";");
+  const thingCell = (id: string) => bodies.get(id) ?? standing.get(id);
+  const thingAt = (id: string) => thingCell(id) ?? { x: 0, y: 0 };
+  const bodiesKey = [...bodies].map(([id, { head, ...cell }]) => `${id}@${cellKey(cell)}${head}`);
+  const thingsKey = [...bodiesKey, ...things.map(({ id }) => `${id}@${cellKey(thingAt(id))}`)].join(";");
   // biome-ignore lint/correctness/useExhaustiveDependencies: occupantKey, hostileKey, thingsKey, nearbyKey, walkersKey, flownKey and leavers stand in for occupants, corpses, drones, hostiles, nearby, walkers, flown ships and those walking out: positions only change when who or what is where changes.
   const { scene, sprites, spriteKeys, neighborSprites, neighbors, box, ownCells, fireSlots, gasSlots } = useMemo(() => {
     if (!roomLayout || !prepared) return { scene: [], sprites: [], spriteKeys: new Set<string>(), neighborSprites: [], neighbors: [], box: bounds([]), ownCells: new Set<string>(), fireSlots: undefined, gasSlots: undefined };
@@ -449,8 +458,8 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
         cell: walkers.get(o.id)?.cell ?? spots[i] ?? { x: 0, y: 0 },
         ...(o.lying ? { ...LYING_SIZE, onTop: true, shift: beds.get(o.id)?.shift } : { width: 32, height: 48 }),
       })),
-      // A corpse is placed like a person (so paint order and walls treat it the same) but drawn lying down.
-      ...corpses.map((c) => ({ id: `${CORPSE_PREFIX}${c.id}`, cell: thingAt(`${CORPSE_PREFIX}${c.id}`), ...LYING_SIZE })),
+      // A corpse lies across two cells, its feet on `cell`.
+      ...[...bodies].map(([id, { head, ...cell }]) => ({ id, cell, head, ...LYING_SIZE, shift: BODY_SHIFT[head] })),
       // So is a drone, its shadow on the cell's centre.
       ...drones.map((d) => ({ id: `${DRONE_PREFIX}${d.id}`, cell: thingAt(`${DRONE_PREFIX}${d.id}`), ...DRONE_SIZE, shift: DRONE_SHIFT })),
       // A hostile NPC stands like a person.
@@ -482,6 +491,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
       .map((s) => {
         if (s.kind !== "actor" || s.room !== room) return s;
         const bed = beds.get(s.key.slice(2));
+        if (bodies.get(s.key.slice(2))?.head === "x") return { ...s, flipX: true };
         return (bed ? bed.flip : walkers.get(s.key.slice(2))?.facing.flip) ? { ...s, flipX: true } : s;
       });
     // Both in paint order, for hit-testing this room before its neighbours.
@@ -603,7 +613,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
       const key = [...equipmentByKey].find(([, e]) => e.id === target.id)?.[0];
       if (key) wish = { cells: standSpots(layout, roomLayout, Number(key.slice(1)), cells) };
     } else {
-      const onFloor = (target.kind === "hostile" ? [HOSTILE_PREFIX] : [CORPSE_PREFIX, DRONE_PREFIX]).map((prefix) => standing.get(`${prefix}${target.id}`)).find((c) => c);
+      const onFloor = (target.kind === "hostile" ? [HOSTILE_PREFIX] : [CORPSE_PREFIX, DRONE_PREFIX]).map((prefix) => thingCell(`${prefix}${target.id}`)).find((c) => c);
       const at = target.kind === "player" ? (target.id === me?.id ? undefined : walkers.get(target.id)?.cell) : onFloor;
       const path = at && walkPath(cells, myWalker.cell, at);
       if (at && path && path.length > 1) wish = { cells: [path[path.length - 2]!], around: at, notOn: at };

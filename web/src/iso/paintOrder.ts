@@ -2,6 +2,7 @@
 // rooms of a scene. Reproduces the original Flash client's sort (clients/iso/src: Grid.sort/sortFunc)
 // and extends it with footprints. `sceneCache.ts` builds on the exports marked as its interface.
 
+import { headCell } from "@mush2/shared/src/floorGeometry.ts";
 import type { RoomLayout, ShipLayout, TilePlacement } from "@mush2/shared";
 import { ACTOR_OFFSET, type Actor, FRONT_DOORS, frameRect, gridToPx, type PlacedSprite, WALL_RUNS, wallRuns } from "./grid.ts";
 
@@ -39,6 +40,8 @@ export interface Sortable {
   shape: "flat" | "wall" | "solid";
   /** An actor lying on whatever overlaps it (see `Actor.onTop`). */
   onTop?: boolean;
+  /** A body on the floor (see `Actor.head`): anyone on its cells is drawn over it. */
+  underfoot?: boolean;
   /**
    * A wall that stops at a T: the room whose other-axis wall on its cell carries on. It draws under
    * everything of that room but its floor: the wall, its doors and what is mounted on them (`markTees`).
@@ -282,7 +285,7 @@ function cellSlots(
 }
 
 /** A sprite without the fields only sorting uses, stamped with its paint `order`. */
-const toPlaced = ({ pass, depth, prio, stage, screenX, scene, box, shape, onTop, under, ...s }: PlacedSprite & Sortable, order: number): PlacedSprite => ({
+const toPlaced = ({ pass, depth, prio, stage, screenX, scene, box, shape, onTop, underfoot, under, ...s }: PlacedSprite & Sortable, order: number): PlacedSprite => ({
   ...s,
   order,
 });
@@ -377,6 +380,7 @@ function actorSortables(layout: ShipLayout, { room, dx, dy }: SceneRooms[number]
     const anchor = gridToPx(x, y);
     const lift = groundOffsetAt(layout, room, a.cell.x, a.cell.y);
     const inFront = CHAIRS_IN_FRONT.has(`${room.id}:${a.cell.x},${a.cell.y}`);
+    const back = a.head ? headCell({ x, y }, a.head) : { x, y };
     placed.push({
       key: `a:${a.id}`,
       room: room.id,
@@ -399,9 +403,10 @@ function actorSortables(layout: ShipLayout, { room, dx, dy }: SceneRooms[number]
       stage: 0,
       screenX: anchor.x,
       scene,
-      box: inFront ? { x0: x, x1: x, y0: y + 1, y1: y + 1 } : { x0: x, x1: x, y0: y, y1: y },
+      box: inFront ? { x0: x, x1: x, y0: y + 1, y1: y + 1 } : { x0: back.x, x1: x, y0: back.y, y1: y },
       shape: "solid",
       ...(a.onTop && { onTop: true }),
+      ...(a.head && { underfoot: true }),
     });
   }
   return placed;
@@ -498,6 +503,8 @@ export function compare(a: PlacedSprite & Sortable, b: PlacedSprite & Sortable):
     // Someone lying in a bed is over the bed (which overlaps their cell), not behind it.
     const lyingA = a.onTop && b.kind !== "actor" && b.shape === "solid", lyingB = b.onTop && a.kind !== "actor" && a.shape === "solid";
     if ((lyingA || lyingB) && boxesOverlap(a, b)) return lyingA ? 1 : -1;
+    // Someone standing on a body, at its head or its feet, is over it.
+    if (a.kind === "actor" && b.kind === "actor" && !a.underfoot !== !b.underfoot && boxesOverlap(a, b)) return a.underfoot ? -1 : 1;
     const flatA = a.shape === "flat", flatB = b.shape === "flat";
     if (flatA !== flatB && (a.kind === "actor" || b.kind === "actor" || boxesOverlap(a, b))) return flatA ? -1 : 1;
     return behind(a, b) || baseOrder(a, b);

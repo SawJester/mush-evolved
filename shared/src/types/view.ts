@@ -22,7 +22,7 @@ import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, Chat
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
-import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
+import type { ActionInProgress, HeadAxis, PlayerGlory, PlayerState, Spot } from "./player.ts";
 import type { ShipStatId, StatId } from "../statIds.ts";
 import type { DoorId, ExpeditionReport, GameState, HumansLeft, HunterType, LaunchState, ShipResources } from "./state.ts";
 
@@ -55,8 +55,8 @@ export interface EquipmentView {
 /** An item as a client sees it. */
 export interface ItemView {
   id: ItemId;
-  /** For a body or support drone on a floor: its cell there (#800). */
-  cell?: { x: number; y: number };
+  /** For a body or support drone on a floor: its cell there (#800); a body's feet are on it, its head the way `head` says. */
+  cell?: { x: number; y: number; head?: HeadAxis };
   type: ItemTypeId;
   /** For a corpse: whose body it is (the dead are public, and the world already draws them). */
   of?: PlayerId;

@@ -1,3 +1,4 @@
+import { layDropped } from "../../../spot.ts";
 import { updateMaxValues } from "../../../adjustStats.ts";
 import { ITEM_TYPES } from "../../../itemTypes.ts";
 import { itemParams, itemsIn } from "../../../items.ts";
@@ -35,6 +36,7 @@ function heavyBlockingShoulder({ maxHp, shotFactor, apCost = 0 }: { maxHp: numbe
         const type = ITEM_TYPES[item.type];
         if (!type?.heavy || type.canDrop === false) continue;
         item.at = { kind: "room", id: player.room };
+        layDropped(next, player, item);
         logPublic(next, player.room, "dropped", { name: player.character, ...itemParams(next, item) });
       }
     },

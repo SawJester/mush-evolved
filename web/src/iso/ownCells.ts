@@ -1,4 +1,4 @@
-// Each person, body, drone and hostile NPC in a room has a cell of its own (#799, #800): who stands where when several want one cell, and which free
+// Each person, drone and hostile NPC in a room has a cell of its own (#799, #800; bodies hold none, people may stand on them): who stands where when several want one cell, and which free
 // cell someone goes to instead of one that is taken. Pure, like placement.ts. The server settles who holds a cell people
 // walked to (`cellTaken` in shared); the rest (doors, standing places, people who never moved) is only drawn, so it is
 // settled here, from what your view shows.
@@ -12,7 +12,7 @@ const adjacent = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 export const CLAIM = {
   /** A chair at a terminal, given by the server. */
   chair: 0,
-  /** A body's, drone's or hostile NPC's cell, given by the server: people make way for what lies there already. */
+  /** A drone's or hostile NPC's cell, given by the server: people make way for what lies there already. */
   thing: 1,
   /** A cell they walked to, as the server has it. */
   cell: 2,

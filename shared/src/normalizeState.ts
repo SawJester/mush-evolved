@@ -423,10 +423,13 @@ export function normalizeEquipment(raw: Partial<Equipment>): Equipment {
 
 // Players.
 
-/** A body's, drone's or hostile's cell (2026-12-25, #800): a game stored before has none, and the next input gives them theirs. */
+/**
+ * A body's, drone's or hostile's cell (2026-12-25, #800): a game stored before has none, and the next input gives them
+ * theirs. So does it a body's `head` (added 2026-12-31).
+ */
 export function normalizeFloorSpot(raw: Partial<FloorSpot>): FloorSpot {
   const t = "FloorSpot";
-  return { room: need(raw, "room", t), x: need(raw, "x", t), y: need(raw, "y", t) };
+  return stripUndefined<FloorSpot>({ room: need(raw, "room", t), x: need(raw, "x", t), y: need(raw, "y", t), head: raw.head } satisfies AllKeys<FloorSpot>);
 }
 
 export function normalizeSpot(raw: Partial<Spot>): Spot {

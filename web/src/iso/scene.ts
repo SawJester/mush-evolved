@@ -43,8 +43,8 @@ export interface Corpse {
   character: CharacterId | undefined;
   /** Whose body it is. */
   of?: string;
-  /** Its cell here, from the view (#800); none in a game from before it had one. */
-  cell?: { x: number; y: number };
+  /** The cell its feet are on and the way its head points, from the view (#800); none in a room the rules have no floor for. */
+  cell?: { x: number; y: number; head?: "x" | "y" };
 }
 
 /** A support drone on the floor (#411). */
@@ -78,6 +78,12 @@ export interface Seat {
 
 /** The lying pose's cell on the cast sheet (art/assets.ts). */
 export const LYING_SIZE = { width: 64, height: 48 };
+
+/**
+ * Screen pixels a body is moved from where someone standing on its feet's cell would be drawn, so that it lies across
+ * its two cells. The art's head points along y; along x it is mirrored.
+ */
+export const BODY_SHIFT = { x: { x: -10, y: 15 }, y: { x: 6, y: 15 } } as const;
 
 /** Actor ids for corpses get this prefix, so they can't collide with player ids. */
 export const CORPSE_PREFIX = "corpse:";
@@ -756,7 +762,7 @@ export function describeScene(input: SceneInput): Scene {
     const hover = s.key === hoverKey;
     if (corpse) {
       const effect = isSelected("item", corpse.id) ? "selected" : hover ? "hover" : undefined;
-      sprites.push({ ...base, image: imageOf(s, input), role: "corpse", effect, shadow: "lying", kind: s.kind, slice: s.slice });
+      sprites.push({ ...base, image: imageOf(s, input), flipX: s.flipX || undefined, role: "corpse", effect, shadow: "lying", kind: s.kind, slice: s.slice });
       continue;
     }
     if (drone) {

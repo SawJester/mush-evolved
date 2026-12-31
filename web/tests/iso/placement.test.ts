@@ -1,3 +1,4 @@
+import { headCell } from "@mush2/shared/src/floorGeometry.ts";
 import { describe, expect, it } from "vitest";
 import { placedEquipment, type RoomLayout, type ShipLayout, type SliceInfo } from "@mush2/shared";
 import { shipArt } from "./shipArt.ts";
@@ -93,6 +94,21 @@ describe("placeRoom", () => {
 
   it("centers each sprite on its cell anchor plus the slice offset", () => {
     expect(find("floor", 1, 0)).toMatchObject({ left: 16 - 16, top: 8 + 8 - 10, width: 32, height: 20 });
+  });
+
+  it("draws whoever stands on a body's head or feet over it, and a body behind furniture under that", () => {
+    const table = room.tiles.find((t) => t.slice === "table")!;
+    for (const head of ["x", "y"] as const) {
+      const feet = { x: table.x + 5, y: table.y + 5 };
+      const body = { id: "body", cell: feet, head, width: 64, height: 48 };
+      const person = (id: string, cell: { x: number; y: number }) => ({ id, cell, width: 32, height: 48 });
+      const sprites = placeRoom(layout, room, [person("atHead", headCell(feet, head)), person("atFeet", feet), body]);
+      const order = (id: string) => sprites.find((s) => s.key === `a:${id}`)!.order;
+      expect(order("body")).toBeLessThan(Math.min(order("atHead"), order("atFeet")));
+    }
+    const behind = placeRoom(layout, room, [{ id: "body", cell: { x: table.x, y: table.y - 2 }, head: "y", width: 64, height: 48, shift: { x: 0, y: 15 } }]);
+    const order = (key: string) => behind.find((s) => s.key === key || s.slice === key)!.order;
+    expect(order("a:body")).toBeLessThan(order("table"));
   });
 
   it("picks the frame from the sheet grid", () => {

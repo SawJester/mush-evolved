@@ -1,9 +1,10 @@
 // Bodies, support drones and hostile NPCs have cells of their own, and nobody is left standing on a chair's (#800).
 import { describe, expect, it } from "vitest";
+import { addDisease } from "../src/diseases.ts";
 import { damage, killPlayer } from "../src/death.ts";
 import { newDrone } from "../src/drones.ts";
-import { freeCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "../src/floor.ts";
-import { cellKey, fromRuns, toRuns, type Cell } from "../src/floorGeometry.ts";
+import { freeCellNear, liesOnFloor, lyingCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "../src/floor.ts";
+import { cellKey, fromRuns, headCell, toRuns, type Cell } from "../src/floorGeometry.ts";
 import { INTRUDER, spawnHostile } from "../src/hostiles.ts";
 import { CORPSE_ITEM, SUPPORT_DRONE_ITEM } from "../src/itemIds.ts";
 import { itemViewKey } from "../src/itemView.ts";
@@ -115,9 +116,54 @@ describe("where a body lies", () => {
 
   it("on the cell they had, killed by damage or at once", () => {
     const s = must(walk(ship(), "p1", at.x, at.y, false));
-    expect(dies(clone(s))).toEqual({ room: ROOM, ...at });
+    expect(dies(clone(s))).toMatchObject({ room: ROOM, ...at });
     damage(s, player(s, "p1"), 999, "injury");
-    expect(body(s).spot).toEqual({ room: ROOM, ...at });
+    expect(body(s).spot).toMatchObject({ room: ROOM, ...at });
+  });
+
+  it("on two cells of floor off the chairs, both ways round, wherever they died in any room", () => {
+    const heads = new Set<string>();
+    for (const room of Object.keys(config.rooms)) {
+      const all = roomFloor({ equipment: {} }, room);
+      if (!all) continue;
+      for (const c of all.cells) {
+        const lies = lyingCellNear({ equipment: {} }, room, c, [])!;
+        expect(liesOnFloor(all, lies)).toBe(true);
+        heads.add(lies.head);
+      }
+    }
+    expect(heads).toEqual(new Set(["x", "y"]));
+  });
+
+  it("apart from other bodies, and on top of them only once the floor is full of them", () => {
+    let s = ship();
+    for (const id of ["p0", "p1", "p2"]) s = must(walk(s, id, at.x, at.y, false));
+    for (const id of ["p0", "p1", "p2"]) killPlayer(s, player(s, id), "injury");
+    const spots = settleSpots(s).items.filter((i) => i.type === CORPSE_ITEM).map((i) => i.spot!);
+    const covered = spots.flatMap((c) => [cellKey(c), cellKey(headCell(c, c.head!))]);
+    expect(new Set(covered).size).toBe(6);
+    const piled = lyingCellNear(s, ROOM, at, floor.cells)!;
+    expect(liesOnFloor(floor, piled)).toBe(true);
+  });
+
+  it("where they stood even with someone else there, and anyone may walk onto it", () => {
+    const s = must(walk(must(walk(ship(), "p1", at.x, at.y, false)), "p0", at.x, at.y, false));
+    const spot = dies(s)!;
+    expect(spot).toMatchObject(at);
+    const settled = settleSpots(s);
+    expect(cellTaken(settled, "p2", headCell(spot, spot.head!))).toBe(false);
+  });
+
+  it("moved off a chair when it was stored with one cell, and then stays put", () => {
+    const s = ship();
+    s.items.push({ id: "old", type: CORPSE_ITEM, at: { kind: "room", id: ROOM }, of: "p1", spot: { room: ROOM, ...chair } });
+    const settled = settleSpots(normalizeGame(clone(s)));
+    const spot = body(settled).spot!;
+    expect(liesOnFloor(floor, { ...spot, head: spot.head! })).toBe(true);
+    expect(settleSpots(settled)).toBe(settled);
+    expect(body(normalizeGame(clone(settled))).spot).toEqual(spot);
+    const { room: _, ...cell } = spot;
+    expect(viewFor(settled, "p0").roomItems.find((i) => i.id === "old")!.cell).toEqual(cell);
   });
 
   it("beside the chair they sat on, or where they stood at a terminal", () => {
@@ -128,7 +174,7 @@ describe("where a body lies", () => {
     expect(steps(spot, chair)).toBeLessThanOrEqual(3);
     const standing = ship();
     player(standing, "p1").spot = { kind: "occupancy", equipment: TERMINAL };
-    expect(dies(standing)).toEqual({ room: ROOM, ...terminalStand(standing, ROOM, TERMINAL, 0) });
+    expect(steps(dies(standing)!, terminalStand(standing, ROOM, TERMINAL, 0)!)).toBeLessThanOrEqual(1);
   });
 
   it("beside the bed they died in, wherever they stood before", () => {
@@ -139,10 +185,7 @@ describe("where a body lies", () => {
     const far = roomFloor(s, BEDROOM)!.open.find((c) => places.every((b) => steps(b, c) > 2))!;
     const lying = mustApply(must(walk(s, "p1", far.x, far.y, false)), "p1", { type: "lie_down", equipment: bed });
     expect(player(lying, "p1").lyingIn).toBe(bed);
-    expect(dies(clone(lying))).toEqual({ room: BEDROOM, ...places[0] });
-    player(lying, "p0").room = BEDROOM;
-    player(lying, "p0").spot = { kind: "cell", ...places[0]! };
-    expect(dies(lying)).toEqual({ room: BEDROOM, ...places[1] });
+    expect(dies(lying)).toMatchObject({ room: BEDROOM, ...places[0] });
   });
 
   it("beside a built sofa they died on", () => {
@@ -151,7 +194,7 @@ describe("where a body lies", () => {
     player(s, "p1").lyingIn = "LABORATORY:SOFA:1";
     const places = standingPlaces(s, ROOM, "LABORATORY:SOFA:1");
     expect(places.length).toBeGreaterThan(0);
-    expect(dies(s)).toEqual({ room: ROOM, ...places[0] });
+    expect(dies(s)).toMatchObject({ room: ROOM, ...places[0] });
   });
 
   it("in the open for someone at a door, the same whichever door, so the body gives nothing away", () => {
@@ -166,15 +209,64 @@ describe("where a body lies", () => {
   });
 });
 
+describe("where a dropped body lies", () => {
+  const at = floor.open[5]!;
+  /** p0 drops p1's body, carried in from elsewhere. */
+  const drops = (s: GameState) => {
+    s.items.push({ id: "carried", type: CORPSE_ITEM, at: { kind: "player", id: "p0" }, of: "p1" });
+    return must(applyInput(s, { type: "action", by: "p0", action: { type: "drop", item: "carried" }, at: 1000 }));
+  };
+  const cells = (s: GameState) => {
+    const spot = body(s).spot!;
+    return [spot, headCell(spot, spot.head!)];
+  };
+  const gap = (s: GameState) => Math.min(...cells(s).map((c) => steps(c, player(s, "p0").spot as Cell)));
+
+  it("next to where the room sees them, not under them", () => {
+    expect(gap(drops(must(walk(ship(), "p0", at.x, at.y, false))))).toBe(1);
+  });
+
+  it("next to where they step to from a chair", () => {
+    const after = drops(must(walk(ship(), "p0", chair.x, chair.y, true)));
+    expect(player(after, "p0").spot).not.toMatchObject(chair);
+    expect(gap(after)).toBeGreaterThan(0);
+    expect(gap(after)).toBeLessThanOrEqual(2);
+  });
+
+  it("next to them when a broken shoulder makes them drop it", () => {
+    const s = must(walk(ship(), "p0", at.x, at.y, false));
+    s.items.push({ id: "carried", type: CORPSE_ITEM, at: { kind: "player", id: "p0" }, of: "p1" });
+    addDisease(s, player(s, "p0"), "broken_shoulder_injury");
+    expect(body(s).at).toEqual({ kind: "room", id: ROOM });
+    expect(gap(settleSpots(s))).toBe(1);
+  });
+
+  it("in the open from a door, the same whichever door", () => {
+    const from = (door?: string) => {
+      const s = ship();
+      if (door) arrive(s, player(s, "p0"), ROOM, door);
+      return body(drops(s)).spot;
+    };
+    const never = from();
+    expect(never).toBeDefined();
+    for (const door of config.rooms[ROOM]!) expect(from(door)).toEqual(never);
+  });
+});
+
 describe("giving places out", () => {
   const CORE = "NEXUS_ROOM:NERON_CORE", NEXUS = "NEXUS_ROOM";
 
-  it("skips a terminal's standing place with a body on it, and shares only when all are taken", () => {
+  it("skips a terminal's standing place with a drone on it, not one with a body, and shares only when all are taken", () => {
     const s = ship();
     const p = player(s, "p0");
     p.room = NEXUS;
     const places = standingPlaces(s, NEXUS, CORE);
-    const lay = (c: Cell) => s.items.push({ id: `b${s.nextItemId++}`, type: CORPSE_ITEM, at: { kind: "room", id: NEXUS }, of: "p1", spot: { room: NEXUS, ...c } });
+    const put = (type: string, c: Cell) => s.items.push({ id: `b${s.nextItemId++}`, type, at: { kind: "room", id: NEXUS }, spot: { room: NEXUS, ...c } });
+    const lay = (c: Cell) => put(SUPPORT_DRONE_ITEM, c);
+    put(CORPSE_ITEM, places[0]!);
+    occupy(s, p, CORE);
+    expect(p.spot).toEqual({ kind: "occupancy", equipment: CORE });
+    delete p.spot;
     lay(places[0]!);
     occupy(s, p, CORE);
     expect(p.spot).toEqual({ kind: "occupancy", equipment: CORE, stand: 1 });

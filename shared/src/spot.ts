@@ -11,13 +11,14 @@
 // Each person has their own cell (#799, owner 2026-12-22): the server refuses a walk to a cell a roommate holds
 // (`cellTaken`), and the client then picks another. `walk` itself never refuses one, so older records still replay.
 // Bodies, support drones and hostile NPCs have cells too (#800, owner 2026-12-25), kept as their `spot` (`settleSpots`),
-// and nobody and nothing is put on a chair's cell but to sit, unless only chairs are free.
+// and nobody and nothing is put on a chair's cell but to sit, unless only chairs are free. A body lies on two cells, off
+// chairs, furniture and other bodies, but holds neither: anyone may stand on it (owner, 2026-12-31).
 
 import { leaveAccommodation } from "./accommodation.ts";
 import type { ActionDef } from "./actions.ts";
 import { getUp } from "./bed.ts";
-import { freeCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "./floor.ts";
-import { cellKey, sameCell, walkPath, type Cell } from "./floorGeometry.ts";
+import { freeCellNear, liesOnFloor, lyingCellNear, openCell, roomFloor, standingPlaces, terminalChairs, terminalStand } from "./floor.ts";
+import { cellKey, headCell, sameCell, walkPath, type Cell } from "./floorGeometry.ts";
 import type { HostileState } from "./hostiles/hostile.ts";
 import { CORPSE_ITEM, SUPPORT_DRONE_ITEM } from "./itemIds.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
@@ -55,10 +56,14 @@ const floorRoom = (item: Readonly<ItemState>): RoomId | undefined =>
   item.at.kind === "room" && item.hiddenBy === undefined && (item.type === CORPSE_ITEM || item.type === SUPPORT_DRONE_ITEM) ? item.at.id : undefined;
 
 /** The cell a body, drone or hostile NPC has in `room`; none if its `spot` is from another room. */
-const thingCell = (thing: { spot?: FloorSpot }, room: RoomId): Cell | undefined => (thing.spot?.room === room ? { x: thing.spot.x, y: thing.spot.y } : undefined);
+function thingCell(thing: { spot?: FloorSpot }, room: RoomId): (Cell & Pick<FloorSpot, "head">) | undefined {
+  if (thing.spot?.room !== room) return undefined;
+  const { x, y, head } = thing.spot;
+  return { x, y, ...(head && { head }) };
+}
 
 /** The cell to show for an item on a floor (`ItemView.cell`), if it has one of its own. */
-export function itemCell(item: Readonly<ItemState>): Cell | undefined {
+export function itemCell(item: Readonly<ItemState>): ReturnType<typeof thingCell> {
   const room = floorRoom(item);
   return room === undefined ? undefined : thingCell(item, room);
 }
@@ -67,16 +72,26 @@ export function itemCell(item: Readonly<ItemState>): Cell | undefined {
 export const hostileCell = (h: Readonly<HostileState>): Cell | undefined => thingCell(h, h.room);
 
 /**
- * The cells held in `room` by the living, bodies, drones and hostile NPCs, leaving out the people `but`. Only cells
+ * The cells held in `room` by the living, drones and hostile NPCs, leaving out the people `but`. Only cells
  * everyone in the room can see held count: never those of someone standing at the door they came in by, which only a
  * Tracker may know (`Sight.doorSpots`), nor of anything hidden, so nothing worked out from these gives either away.
  */
 function heldCells(state: Readonly<GameState>, room: RoomId, but: (p: Readonly<PlayerState>) => boolean = () => false): Cell[] {
   return [
     ...state.players.filter((o) => o.alive && o.room === room && o.lyingIn === undefined && !but(o)).map((o) => cellOf(state, room, o.spot)),
-    ...state.items.filter((i) => floorRoom(i) === room).map(itemCell),
+    ...state.items.filter((i) => i.type !== CORPSE_ITEM && floorRoom(i) === room).map(itemCell),
     ...state.hostiles.filter((h) => h.room === room).map(hostileCell),
   ].filter((c) => c !== undefined);
+}
+
+/** The cells the bodies on `room`'s floor lie on, two each. */
+function bodyCells(state: Readonly<GameState>, room: RoomId): Cell[] {
+  const bodies = state.items.filter((i) => i.type === CORPSE_ITEM && floorRoom(i) === room);
+  return bodies.flatMap((body) => {
+    const feet = itemCell(body);
+    if (!feet) return [];
+    return feet.head ? [feet, headCell(feet, feet.head)] : [feet];
+  });
 }
 
 /**
@@ -93,58 +108,79 @@ export function cellTaken(state: GameState, playerId: PlayerId, to: { x: number;
 }
 
 /**
- * The free floor beside a bed, where the body of someone who dies in it lies (owner, 2026-12-25). Undefined for a bed the
- * map has no place for.
- */
-function besideBed(state: Readonly<GameState>, room: RoomId, bed: string): Cell | undefined {
-  const places = standingPlaces(state, room, bed);
-  const held = heldCells(state, room);
-  return places.find((c) => !held.some((h) => sameCell(c, h))) ?? (places[0] && freeCellNear(state, room, places[0], held));
-}
-
-/**
- * Where the body of someone dying now lies: the cell they had, or the free floor nearest their chair or beside their bed.
+ * Where the body of someone dying now lies: with its feet on the cell they had, or the nearest place it fits to that, their chair or the floor beside their bed.
  * Undefined when their roommates couldn't tell where they stood (at a door, or never moved): `settleSpots` then puts it
  * in the open.
  * Call it once they no longer count as alive.
  */
 export function bodySpot(state: Readonly<GameState>, p: Readonly<PlayerState>): FloorSpot | undefined {
-  const at = cellOf(state, p.room, p.spot);
-  const cell = p.lyingIn !== undefined ? besideBed(state, p.room, p.lyingIn) : at && freeCellNear(state, p.room, at, heldCells(state, p.room));
-  return cell && { room: p.room, ...cell };
+  const at = shownCell(state, p);
+  const lies = at && lyingCellNear(state, p.room, at, bodyCells(state, p.room));
+  return lies && { room: p.room, ...lies };
+}
+
+/** The cell the room sees `p` on, or the floor beside the bed they are in. Undefined at a door, which only a Tracker sees, or if they never moved. */
+const shownCell = (state: Readonly<GameState>, p: Readonly<PlayerState>): Cell | undefined =>
+  p.lyingIn !== undefined ? standingPlaces(state, p.room, p.lyingIn)[0] : cellOf(state, p.room, p.spot);
+
+/**
+ * Lays `item`, which `p` just dropped in their room, next to where the room sees them, if it is a body (owner,
+ * 2026-12-31). Where the room can't tell (`shownCell`), `settleSpots` puts it in the open, so it doesn't give away the
+ * door they came in by. Mutates a cloned state.
+ */
+export function layDropped(state: Readonly<GameState>, p: Readonly<PlayerState>, item: ItemState): void {
+  if (item.type !== CORPSE_ITEM) return;
+  // Dropping gets them up from a chair (`standUp`), so it goes beside where they step to.
+  const at = offChair(state, p) ?? shownCell(state, p);
+  const lies = at && lyingCellNear(state, p.room, at, [at, ...bodyCells(state, p.room)]);
+  if (lies) item.spot = { room: p.room, ...lies };
 }
 
 /**
  * Gives every body, drone and hostile NPC on a floor a cell of its own (#800), and forgets the cell of any that left
  * its room. Runs after every input (replay.ts), so nothing that moves or drops one has to think of it; one that has a
- * cell keeps it, or gets the nearest free one if something was built on it. No randomness, and nothing else reads these cells, so games recorded before this replay as they did.
+ * cell keeps it, or gets the nearest free one if something was built on it. A body gets two (`lyingCellNear`). No randomness, and nothing else reads these cells, so games recorded before this replay as they did.
  * A new one goes in the open part of the room, wherever it came in from.
  */
 export function settleSpots(state: GameState): GameState {
-  const settled = (thing: { spot?: FloorSpot }, room: RoomId | undefined): boolean => {
+  const settled = (thing: FloorThing, room: RoomId | undefined): boolean => {
     const floor = room === undefined ? undefined : roomFloor(state, room);
     if (!floor) return thing.spot === undefined;
     const cell = thingCell(thing, room!);
-    return !!cell && floor.has(cell);
+    if (!cell) return false;
+    if (!isBody(thing)) return floor.has(cell);
+    return cell.head !== undefined && liesOnFloor(floor, { ...cell, head: cell.head });
   };
   if (state.items.every((i) => settled(i, floorRoom(i))) && state.hostiles.every((h) => settled(h, h.room))) return state;
   const next: GameState = { ...state, items: [...state.items], hostiles: [...state.hostiles] };
-  const settle = <T extends { spot?: FloorSpot }>(list: T[], roomOf: (t: T) => RoomId | undefined) => {
+  const settle = <T extends FloorThing>(list: T[], roomOf: (t: T) => RoomId | undefined) => {
     for (const [i, thing] of list.entries()) {
       const room = roomOf(thing);
       if (settled(thing, room)) continue;
       const { spot: _, ...rest } = thing;
       list[i] = rest as T;
-      const people = next.players.filter((p) => p.alive && p.room === room).length;
-      const had = room === undefined ? undefined : thingCell(thing, room);
-      const held = room === undefined ? [] : heldCells(next, room);
-      const cell = room === undefined ? undefined : ((had && freeCellNear(next, room, had, held)) ?? openCell(next, room, held, people));
-      if (cell) list[i] = { ...(rest as T), spot: { room: room!, x: cell.x, y: cell.y } };
+      const cell = room === undefined ? undefined : newCell(next, room, thing);
+      if (cell) list[i] = { ...(rest as T), spot: { room: room!, ...cell } };
     }
   };
   settle(next.items, floorRoom);
   settle(next.hostiles, (h) => h.room);
   return next;
+}
+
+/** A body, drone or hostile NPC (or any other item, which gets no cell). */
+type FloorThing = { type?: string; spot?: FloorSpot };
+const isBody = (thing: FloorThing): boolean => thing.type === CORPSE_ITEM;
+
+/** A cell in `room` for `thing`, which `state` has without one: near the one it had there, or else in the open. */
+function newCell(state: GameState, room: RoomId, thing: FloorThing): Omit<FloorSpot, "room"> | undefined {
+  const had = thingCell(thing, room);
+  const held = heldCells(state, room);
+  const people = state.players.filter((p) => p.alive && p.room === room).length;
+  if (!isBody(thing)) return (had && freeCellNear(state, room, had, held)) ?? openCell(state, room, held, people);
+  const bodies = bodyCells(state, room);
+  const near = had ?? openCell(state, room, [...held, ...bodies], people);
+  return near && lyingCellNear(state, room, near, bodies);
 }
 
 /**
@@ -176,9 +212,16 @@ export function walk(state: GameState, playerId: PlayerId, x: number, y: number,
  */
 export function standUp(state: Readonly<GameState>, p: PlayerState, action: Pick<ActionDef<Action>, "visibility">): void {
   if (action.visibility !== "public" || p.spot?.kind !== "cell" || !p.spot.sitting) return;
+  const to = offChair(state, p);
   delete p.spot.sitting;
-  if (!roomFloor(state, p.room)?.chairs.has(cellKey(p.spot))) return;
-  Object.assign(p.spot, freeCellNear(state, p.room, p.spot, heldCells(state, p.room, (o) => o.id === p.id)));
+  Object.assign(p.spot, to);
+}
+
+/** The free cell `p` steps to on getting up from the chair they sit on; undefined when they sit on none, or nothing is free. */
+function offChair(state: Readonly<GameState>, p: Readonly<PlayerState>): Cell | undefined {
+  if (p.spot?.kind !== "cell" || !p.spot.sitting) return undefined;
+  if (!roomFloor(state, p.room)?.chairs.has(cellKey(p.spot))) return undefined;
+  return freeCellNear(state, p.room, p.spot, heldCells(state, p.room, (o) => o.id === p.id));
 }
 
 /**

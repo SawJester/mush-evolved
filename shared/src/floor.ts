@@ -2,9 +2,10 @@
 // where people stand at its terminals and beds. A room off the map (a patrol ship, the Icarus away, the cheat room) has none.
 
 import { SHIP_ROOMS } from "./config.ts";
-import { cellKey, fromRuns, nearestFree, openFloor, spreadActors, type Cell } from "./floorGeometry.ts";
+import { cellKey, fromRuns, headCell, nearestFree, openFloor, spreadActors, type Cell } from "./floorGeometry.ts";
 import type { ShipRoom } from "./shipLayout.ts";
 import type { GameState, RoomId } from "./types.ts";
+import type { HeadAxis } from "./types/player.ts";
 
 export interface RoomFloor {
   /** Every cell someone can stand or sit on. */
@@ -65,6 +66,33 @@ export function terminalStand(state: Built, room: RoomId, equipment: string, sta
 export function freeCellNear(state: Built, room: RoomId, to: Cell, held: readonly Cell[]): Cell | undefined {
   const floor = roomFloor(state, room);
   return floor && nearestFree(floor.cells, to, new Set(held.map(cellKey)), floor.chairs);
+}
+
+/** Where a body lies: the cell under its feet, and the way its head points. */
+export type LyingCell = Cell & { head: HeadAxis };
+
+/** Whether a body lying at `at` has both its cells on `floor` and off the chairs. */
+export const liesOnFloor = (floor: RoomFloor, at: LyingCell): boolean =>
+  [at, headCell(at, at.head)].every((c) => floor.has(c) && !floor.chairs.has(cellKey(c)));
+
+/**
+ * The place nearest `to` in `room` where a body fits on two cells of floor, off the chairs and off the cells of the
+ * `bodies` already there; on top of those only when it fits nowhere else. Where it fits both ways, the cell decides
+ * which, so bodies don't all lie alike. None if the room has no two such cells together.
+ */
+export function lyingCellNear(state: Built, room: RoomId, to: Cell, bodies: readonly Cell[]): LyingCell | undefined {
+  const floor = roomFloor(state, room);
+  if (!floor) return undefined;
+  const lieAt = (feet: Cell, taken: ReadonlySet<string>): LyingCell | undefined => {
+    const axes: HeadAxis[] = (feet.x + feet.y) % 2 === 0 ? ["y", "x"] : ["x", "y"];
+    const ways = axes.map((head) => ({ x: feet.x, y: feet.y, head }));
+    return ways.find((way) => liesOnFloor(floor, way) && !taken.has(cellKey(way)) && !taken.has(cellKey(headCell(way, way.head))));
+  };
+  for (const taken of [new Set(bodies.map(cellKey)), new Set<string>()]) {
+    const feet = nearestFree(floor.cells, to, taken, floor.chairs, (c) => lieAt(c, taken) !== undefined);
+    if (feet) return lieAt(feet, taken);
+  }
+  return undefined;
 }
 
 /**

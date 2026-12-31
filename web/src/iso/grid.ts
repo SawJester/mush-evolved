@@ -42,6 +42,8 @@ export interface Actor {
   onTop?: boolean;
   /** Extra screen offset in pixels, past the cell's (a bed's `ofsx`/`ofsy`, `lyingPose`). */
   shift?: { x: number; y: number };
+  /** A body on the floor: the way its head points from `cell`, onto the next cell back (`headCell`). People there are drawn over it. */
+  head?: "x" | "y";
 }
 
 /** Draw offset the original client used for 32x48 crew sprites (Data.hx regChar). */

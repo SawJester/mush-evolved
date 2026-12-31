@@ -6,6 +6,7 @@ import { ITEM_TYPES } from "../itemTypes.ts";
 import { canTransfer, itemParams } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
 import { patrolShip } from "../patrol.ts";
+import { layDropped } from "../spot.ts";
 import { logPublic } from "../log.ts";
 import { cantCarryHeavy, dropAp } from "../modifiers.ts";
 import { heldCat } from "../modifiers/status/disease/cat_allergy_disease.ts";
@@ -70,6 +71,7 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
     const [item] = state.items.splice(index, 1) as [ItemState];
     delete item.hiddenBy;
     item.at = this.type === "take" ? { kind: "player", id: player.id } : { kind: "room", id: player.room };
+    if (this.type === "drop") layDropped(state, player, item);
     state.items.push(item);
     recordStat(state, player, this.type === "take" ? "items_taken" : "items_dropped");
     logPublic(state, player.room, this.type === "take" ? "pickedUp" : "dropped", { name: player.character, ...itemParams(state, item) });
