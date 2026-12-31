@@ -1,7 +1,8 @@
 // One player's moderation record for staff (#660), at /staff/players/<id> (`GET /api/staff/players/<id>`, audited):
 // name and name history, the ship they are aboard, standing, the suggested next step, every sanction (active, ended,
 // forgiven or lifted, with who issued it), reports against them, appeals and disqualifications. Staff with `sanction`
-// who outrank the player also get the issue form and Revoke buttons. The server checks every permission and the rank
+// who outrank the player also get the issue form, which lists the reports the sanction answers (#961), and Revoke
+// buttons. ?game=<id> (the reports queue's link) starts the form on that game, and #sanction scrolls to it. The server checks every permission and the rank
 // again; hiding a control here is only for the layout.
 
 import {
@@ -11,12 +12,12 @@ import {
   FREE_INACTIVITY_GAMES,
   MAX_SANCTION_TEXT_LENGTH,
   maySanction,
-  REPORT_REASONS,
   SANCTION_KINDS,
   type SanctionKind,
   type StaffIssueSanctionResponse,
   type StaffPlayerRecord,
   type StaffPlayerResponse,
+  type StaffReportEntry,
   type StaffRetryRoomResponse,
   type StaffRevokeSanctionResponse,
   type StaffRole,
@@ -24,12 +25,13 @@ import {
   type SuggestedSanction,
 } from "@mush2/shared";
 import type { TFunction } from "i18next";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, throwIfRateLimited } from "../account/api.ts";
 import { formatTime, ruleName, sanctionStatus } from "../sanctions/text.ts";
 import { LoadedView, useLoad } from "../useLoad.tsx";
+import { ReportClosing, reasonText, SANCTION_FORM_HASH, statusText } from "./reportText.tsx";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RATE_LIMITED = 429;
@@ -82,6 +84,9 @@ function nameOf(t: TFunction, player: StaffPlayerRecord, id: string | null): str
 export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]; myId: string | null; canSanction: boolean }) {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
+  const [search] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   // Moving quickly between players, an earlier answer that arrives late never replaces a newer one (`useLoad`).
   const load = useLoad((signal) => fetchPlayer(id, signal), [id]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -202,7 +207,12 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
           // then, so a second warning isn't issued by mistake when the suggestion has moved on to a ban.
           key={`${p.sanctions.length}:${p.sanctions.filter((s) => s.revokedAt !== null).length}`}
           player={p}
+          startRoomId={search.get("game") ?? ""}
+          scrollsToForm={hash === SANCTION_FORM_HASH}
           onIssued={(r) => {
+            // Without the hash, the form rebuilt after this doesn't scroll away from the notice.
+            void navigate({ search: search.toString() }, { replace: true });
+            window.scrollTo(0, 0);
             setNotice(r.roomActionFailed ? t(($) => $.staff.players.roomActionFailed) : t(($) => $.staff.players.issued));
             setRetryId(r.roomActionFailed ? r.sanction.id : null);
             reload();
@@ -244,12 +254,13 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
             {p.reports.map((r) => (
               <li key={r.id} className="staff-card staff-row">
                 <div className="staff-who">
-                  <strong>{(REPORT_REASONS as readonly string[]).includes(r.reason) ? t(($) => $.report.reasons[r.reason as (typeof REPORT_REASONS)[number]]) : r.reason}</strong>
-                  <span className="staff-role">{r.status === "open" ? t(($) => $.staff.players.reportOpen) : t(($) => $.staff.players.reportClosed)}</span>
+                  <strong>{reasonText(t, r.reason)}</strong>
+                  <span className="staff-role">{statusText(t, r)}</span>
                 </div>
                 <p className="sub">{t(($) => $.staff.players.reportedBy, { name: nameOf(t, p, r.reporterId), time: time(r.createdAt) })}</p>
                 <p className="sub">{t(($) => $.staff.players.inGame, { roomId: r.roomId })}</p>
                 {r.note && <p className="staff-quote">{r.note}</p>}
+                <ReportClosing report={r} nameOf={(closer) => nameOf(t, p, closer)} />
               </li>
             ))}
           </ul>
@@ -316,6 +327,7 @@ function SanctionRow({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const time = (ms: number) => formatTime(i18n.resolvedLanguage, ms);
+  const answeredReports = player.reports.filter((r) => r.sanctions.some((link) => link.sanctionId === s.id));
   const liftedText = (at: number) =>
     s.revokedViaAppealId !== null
       ? t(($) => $.staff.players.liftedOnAppeal, { time: time(at) })
@@ -353,6 +365,16 @@ function SanctionRow({
       {s.kickedRoomId && <p className="sub">{t(($) => $.staff.players.kickedFrom, { roomId: s.kickedRoomId })}</p>}
       {s.resetName && <p>{t(($) => $.staff.players.resetTo, { name: s.resetName })}</p>}
       {s.revokeReason && <p>{t(($) => $.staff.players.revokeReasonLine, { reason: s.revokeReason })}</p>}
+      {answeredReports.length > 0 && (
+        <>
+          <p>{t(($) => $.staff.players.reportsBehind)}</p>
+          <ul className="staff-dossier-list">
+            {answeredReports.map((r) => (
+              <li key={r.id}>{reportLine(t, i18n.resolvedLanguage, player, r)}</li>
+            ))}
+          </ul>
+        </>
+      )}
       {canRevoke && !open && (
         <button type="button" className="warning staff-revoke" onClick={() => setOpen(true)}>
           {t(($) => $.staff.players.revoke)}
@@ -378,6 +400,14 @@ function SanctionRow({
   );
 }
 
+/** A report in one line: its reason, reporter, time and game. */
+function reportLine(t: TFunction, language: string | undefined, player: StaffPlayerRecord, r: StaffReportEntry): string {
+  const reason = reasonText(t, r.reason);
+  const reported = t(($) => $.staff.players.reportedBy, { name: nameOf(t, player, r.reporterId), time: formatTime(language, r.createdAt) });
+  const game = t(($) => $.staff.players.inGame, { roomId: r.roomId });
+  return [reason, reported, game].join(" · ");
+}
+
 /** The form's starting kind and length: the suggested next step. */
 function fromSuggestion(s: SuggestedSanction): { kind: SanctionKind; days: string; permanent: boolean } {
   if (s.kind === "warning") return { kind: "warning", days: "1", permanent: false };
@@ -386,28 +416,44 @@ function fromSuggestion(s: SuggestedSanction): { kind: SanctionKind; days: strin
 
 function IssueForm({
   player,
+  startRoomId,
+  scrollsToForm,
   onIssued,
   onFailed,
 }: {
   player: StaffPlayerRecord;
+  startRoomId: string;
+  /** Opened from the queue's Sanction button: start at the form. */
+  scrollsToForm: boolean;
   onIssued: (r: Extract<StaffIssueSanctionResponse, { ok: true }>) => void;
   onFailed: (reason: Failure) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const start = fromSuggestion(player.suggestion);
   const [kind, setKind] = useState<SanctionKind>(start.kind);
   const [rule, setRule] = useState<ConductRule>(CONDUCT_RULES[0]);
   const [days, setDays] = useState(start.days);
   const [permanent, setPermanent] = useState(start.permanent);
   const [alsoKick, setAlsoKick] = useState(false);
-  const [roomId, setRoomId] = useState("");
+  const [roomId, setRoomId] = useState(startRoomId);
+  /** The reports the moderator ticked or unticked, by id; the others follow the game typed above them. */
+  const [ticks, setTicks] = useState<Record<number, boolean>>({});
   const [reason, setReason] = useState("");
   const [staffNote, setStaffNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const isBan = BAN_KINDS.includes(kind);
   const dayCount = Number(days);
   const validDays = Number.isInteger(dayCount) && dayCount > 0;
   const blocked = (kind === "kick" && player.activeShip === null) || (isBan && !permanent && !validDays);
+
+  useEffect(() => {
+    if (scrollsToForm) formRef.current?.scrollIntoView();
+  }, [scrollsToForm]);
+
+  const offered = player.reports.filter((r) => r.status === "open" || r.outcome === "upheld");
+  const isTicked = (r: StaffReportEntry) => ticks[r.id] ?? (r.status === "open" && r.roomId === roomId.trim());
+  const reportIds = offered.filter(isTicked).map((r) => r.id);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -422,6 +468,7 @@ function IssueForm({
       ...(isBan && { durationMs: permanent ? null : dayCount * DAY_MS }),
       ...(kind === "game_ban" && alsoKick && { alsoKick: true }),
       ...(roomId.trim() && { roomId: roomId.trim() }),
+      ...(reportIds.length > 0 && { reportIds }),
     })
       .then(
         (r) => {
@@ -429,6 +476,7 @@ function IssueForm({
           setReason("");
           setStaffNote("");
           setRoomId("");
+          setTicks({});
           onIssued(r);
         },
         () => onFailed("network"),
@@ -437,7 +485,7 @@ function IssueForm({
   };
 
   return (
-    <form className="staff-card staff-issue" onSubmit={submit}>
+    <form ref={formRef} className="staff-card staff-issue" onSubmit={submit}>
       <h2>{t(($) => $.staff.players.issueTitle)}</h2>
       <div className="staff-audit-grid">
         <label className="field">
@@ -489,6 +537,21 @@ function IssueForm({
         <span className="field-label">{t(($) => $.staff.players.gameOptional)}</span>
         <input value={roomId} onChange={(e) => setRoomId(e.target.value)} maxLength={64} autoComplete="off" />
       </label>
+      {offered.length > 0 && (
+        <fieldset className="field staff-issue-reports">
+          <legend className="field-label">{t(($) => $.staff.players.reportsAnswered)}</legend>
+          <p className="sub">{t(($) => $.staff.players.reportsAnsweredHint)}</p>
+          {offered.map((r) => (
+            <label key={r.id} className="staff-audit-check">
+              <input type="checkbox" checked={isTicked(r)} onChange={(e) => setTicks({ ...ticks, [r.id]: e.target.checked })} />
+              <span>
+                {reportLine(t, i18n.resolvedLanguage, player, r)}
+                {r.status === "closed" && ` · ${statusText(t, r)}`}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="field">
         <span className="field-label">{t(($) => $.staff.players.reasonForPlayer)}</span>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_SANCTION_TEXT_LENGTH} rows={3} />

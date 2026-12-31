@@ -80,6 +80,8 @@ export interface ReplayState {
    * (#653), so the search moves on without the position landing on empty cycle starts. Null when nothing searches.
    */
   lookahead: number | null;
+  /** The game cycle a deep link opens at (`?cycle=`), turned into a position when the index first comes; then null. */
+  startCycle: number | null;
 }
 
 export type ReplayAction =
@@ -96,7 +98,7 @@ export type ReplayAction =
   | { type: "lookAhead"; n: number | null };
 
 /** The state before anything is fetched. `start` is a position to open at (a deep link), clamped once the index comes. */
-export function initialReplayState(start = -1): ReplayState {
+export function initialReplayState(start = -1, startCycle: number | null = null): ReplayState {
   return {
     status: "loading",
     rateLimited: false,
@@ -111,7 +113,15 @@ export function initialReplayState(start = -1): ReplayState {
     shown: null,
     start: -1,
     lookahead: null,
+    startCycle,
   };
+}
+
+/** The first position of the game's `cycle`: of the last chunk that starts at or before it, else the launch state (chunk 0). */
+export function cyclePosition(index: Pick<ReplayIndex, "chunks">, cycle: number): number {
+  const laterThanFirst = index.chunks.slice(1);
+  const reached = laterThanFirst.filter((c) => c.cycle <= cycle);
+  return reached.at(-1)?.firstInput ?? -1;
 }
 
 /** Whether this build reads the index's history format. A mismatch shows the summary instead (no migrations of it). */
@@ -243,8 +253,9 @@ export function replayReducer(state: ReplayState, action: ReplayAction): ReplayS
     case "index": {
       const { index } = action;
       if (!readableIndex(index)) return { ...state, index, status: "tooOld", retry: null, rateLimited: false };
-      const position = clampSeq(index, state.position);
-      return { ...state, index, status: "ready", retry: null, rateLimited: false, attempt: 0, position, settled: position };
+      const asked = state.startCycle === null ? state.position : cyclePosition(index, state.startCycle);
+      const position = clampSeq(index, asked);
+      return { ...state, index, status: "ready", retry: null, rateLimited: false, attempt: 0, position, settled: position, startCycle: null };
     }
     case "indexFailed":
       return failed(state, action.failure, "index");

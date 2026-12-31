@@ -9,7 +9,7 @@
 // loads its script from a CDN (pinned below), so securityHeaders.ts gives HTML answers only `frame-ancestors`, no
 // script policy.
 
-import { AUTH_PROVIDERS, LOBBY_LANGUAGES } from "@mush2/shared";
+import { AUTH_PROVIDERS, LOBBY_LANGUAGES, REPORT_SORTS, REPORT_STATUSES } from "@mush2/shared";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { Context, Env as HonoEnv } from "hono";
 import * as z from "zod";
@@ -47,6 +47,10 @@ import {
   StaffAppealsResponseSchema,
   StaffResolveAppealRequestSchema,
   StaffResolveAppealResponseSchema,
+  StaffCloseReportsRequestSchema,
+  StaffCloseReportsResponseSchema,
+  StaffReportGroupResponseSchema,
+  StaffReportsResponseSchema,
   MySanctionsResponseSchema,
   SiteBannedSchema,
   RenameResponseSchema,
@@ -450,6 +454,56 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
             ...forbiddenOrBanned("Not allowed, `not_independent` or `outranked`.", StaffResolveAppealResponseSchema),
             "404": jsonResponse("No appeal with that id.", StaffResolveAppealResponseSchema),
             "409": jsonResponse("Not open any more.", StaffResolveAppealResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/reports": {
+        get: {
+          summary: "The reports queue",
+          description: "One page of reports grouped by game and reported account (#961). Staff only (view_reports); each read is audited.",
+          parameters: [
+            param("query", "show", { values: REPORT_STATUSES, description: "Default `open`." }),
+            param("query", "sort", { values: REPORT_SORTS, description: "Default `newest`; `most` is the most reported first." }),
+            param("query", "cursor", { description: "The last page's `next`, with the same `show` and `sort`." }),
+          ],
+          responses: {
+            "200": jsonResponse("The page.", StaffReportsResponseSchema),
+            "400": jsonResponse("An invalid `show`, `sort` or `cursor`.", StaffReportsResponseSchema),
+            "401": jsonResponse("Signed out.", StaffReportsResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffReportsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/reports/group": {
+        get: {
+          summary: "One group's reports",
+          description: "Every open or closed report against one account in one game, with the chat context of message reports (#961). Staff only (view_reports); each read is audited.",
+          parameters: [
+            param("query", "room", { required: true, description: "The game." }),
+            param("query", "account", { required: true, description: "The reported account." }),
+            param("query", "show", { values: REPORT_STATUSES, description: "Default `open`." }),
+          ],
+          responses: {
+            "200": jsonResponse("The reports; empty when there are none.", StaffReportGroupResponseSchema),
+            "400": jsonResponse("A missing or invalid parameter.", StaffReportGroupResponseSchema),
+            "401": jsonResponse("Signed out.", StaffReportGroupResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffReportGroupResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/reports/close": {
+        post: {
+          summary: "Close reports",
+          description: "Closes the listed reports of one group, linked to one of the player's sanctions as upheld or else as dismissed, with an audit row (#961). Ones closed already are left as they are. Needs `close_reports`.",
+          requestBody: requestBody(StaffCloseReportsRequestSchema, maxBodies.sanction),
+          responses: {
+            "200": jsonResponse("Done; `closed` says how many were still open.", StaffCloseReportsResponseSchema),
+            "400": jsonResponse("An invalid body, or a sanction that isn't the player's or was lifted.", StaffCloseReportsResponseSchema),
+            "401": jsonResponse("Signed out.", StaffCloseReportsResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffCloseReportsResponseSchema),
             ...rateLimited,
           },
         },

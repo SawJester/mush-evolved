@@ -28,6 +28,7 @@ On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
 8. **Retrying the running ship's part (owner, 2026-12-09):** `POST /api/staff/sanctions/<id>/retry-room` refuses a lifted sanction (`revoked`), a ban that has ended (`ended`), a name reset whose account has picked another name since (`renamed`; a name reset never ends), and, like issuing and lifting, a sanction on an account of equal or higher rank (`outranked`).
 9. **Who answers an appeal (owner, 2026-12-30):** besides not having issued the sanction, staff need a higher rank than the sanctioned account (`appealBlock`; refused as `outranked`), as for lifting one. A moderator's own appeal goes to an admin or the operator.
 10. **Appeal notices (owner, 2026-12-30):** the player is told with the two existing kinds, `sanction_revoked` with `viaAppeal` and `appeal_rejected`, instead of the issue's single `appeal_resolved`.
+11. **Reports and sanctions (owner, 2026-12-30, [#961](https://github.com/nearbear/mush-evolved/issues/961)):** closing a report records an outcome, upheld or dismissed. An upheld report always has a sanction: the queue offers Sanction, linking to one the player already has (for reports that arrive late), or Dismiss. Issuing a sanction closes the reports ticked in its form as upheld and links them to it; the open ones from the sanction's game start ticked. A report can link to several sanctions. When a sanction is lifted or overturned, its reports stay closed and linked, but [#296](https://github.com/nearbear/mush-evolved/issues/296) doesn't count them as upheld in the reporter's record.
 
 ## Architecture
 
@@ -35,6 +36,7 @@ On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
 
 - **`sanctions`:** one row per moderation action against an account (`kind`: `warning`, `inactivity_warning`, `name_reset`, `game_ban`, `site_ban`, `kick`; `rule_code`, optional `reason`, optional internal `staff_note`, optional `room_id`, optional `kicked_room_id`, optional `reset_name`, `issued_by`, `issued_at`, `expires_at`, `acknowledged_at`, `revoked_at`, `revoked_by`, `revoke_reason`, `revoked_via_appeal_id`). A ban paired with a kick is one row with `kicked_room_id` set.
 - **`sanction_appeals`:** `sanction_id`, `account_id`, `message` (unfiltered, seen only by staff and the appellant), `status` (`open | accepted | rejected | closed`), `created_at`, `resolved_by`, `resolved_at`, `resolution_note` (shown to the player, except on a `closed` appeal, where it is the staff reason for lifting). Partial unique index on `(sanction_id) WHERE status = 'open'`.
+- **`report_sanctions`:** `report_id`, `sanction_id` (many to many, #961). Kept when the sanction is lifted. Staff only.
 - **`disqualifications`:** `room_id`, nullable `seat` & `account_id` (`NULL` = whole-game; set = per-player), optional `sanction_id`, optional `rule_code`, `reason`, `issued_by`, `issued_at`, `reversed_at`, `reversed_by`, `reverse_reason`. Partial unique indexes prevent duplicate active rows per room (whole-game) or per `(room_id, seat)`.
 
 ### Pure logic (`shared/src/`)

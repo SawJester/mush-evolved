@@ -680,10 +680,12 @@ export function playInterval(speed: Speed, gapMs: number | null): number {
 
 // ---- URL ------------------------------------------------------------------------
 
-/** What `?input=<seq>&seat=<seat>&room=<room>&reveal=1&only=1&channel=<id>&end=0` asks for. Junk values are dropped. */
+/** What `?input=<seq>&cycle=<n>&seat=<seat>&room=<room>&reveal=1&only=1&channel=<id>&end=0` asks for. Junk values are dropped. */
 export interface ReplayParams {
   /** The position; missing opens at the launch state. */
   input?: number;
+  /** The game cycle to open at the start of, when there is no `input` (a staff report's link, #961). Read on opening only: the page's own URLs carry `input`. */
+  cycle?: number;
   /** The seat followed; missing is the index's first seat (unless `room` is set). */
   seat: string | null;
   /** The room followed (#654), or null when following a seat. Takes precedence over `seat` if both are present. */
@@ -724,6 +726,8 @@ export function parseReplayParams(search: string | URLSearchParams): ReplayParam
   const params = typeof search === "string" ? new URLSearchParams(search) : search;
   const rawInput = params.get("input");
   const input = rawInput !== null && /^-?\d{1,9}$/.test(rawInput) ? Number(rawInput) : undefined;
+  const rawCycle = params.get("cycle");
+  const cycle = input === undefined && rawCycle !== null && /^\d{1,6}$/.test(rawCycle) ? Number(rawCycle) : undefined;
   const rawRoom = params.get("room");
   const room = rawRoom !== null && ROOM.test(rawRoom) ? rawRoom : null;
   const rawSeat = params.get("seat");
@@ -733,7 +737,16 @@ export function parseReplayParams(search: string | URLSearchParams): ReplayParam
   const rawChannel = params.get("channel");
   const channel = !only && rawChannel !== null && followableChannel(rawChannel) ? rawChannel : null;
   const endClosed = params.get("end") === "0";
-  return { ...(input !== undefined && input >= -1 && { input }), seat, room, allSeeing, only, channel, ...(endClosed && { endClosed }) };
+  return {
+    ...(input !== undefined && input >= -1 && { input }),
+    ...(cycle !== undefined && { cycle }),
+    seat,
+    room,
+    allSeeing,
+    only,
+    channel,
+    ...(endClosed && { endClosed }),
+  };
 }
 
 /** The URL for a moment: `room` or `seat`, `reveal` only when all-seeing, `only` only when on, `channel` only when following one. */

@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffSanction } from "@mush2/shared";
+import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffReportDetail, StaffReportGroupResponse, StaffReportsResponse, StaffSanction } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
 import { FAILED_REPLAY_ID, OLD_REPLAY_ID, REFUSED_SHIP_ID } from "./screens.ts";
@@ -136,6 +136,42 @@ const STAFF_APPEALS: StaffAppealsResponse = {
   next: 2,
 };
 
+const REPORTED_ROOM = "ship-0123456789abcdef0123456789";
+const REPORT_NAMES = { acc_2: "Filler player with a name", acc_3: "Filler moderator" };
+const STAFF_REPORTS: StaffReportsResponse = {
+  ok: true,
+  groups: [{ roomId: REPORTED_ROOM, accountId: "acc_2", count: 2, oldestAt: SANCTIONED_AT, newestAt: SANCTIONED_AT, finished: true }],
+  names: REPORT_NAMES,
+  next: "2:room:acc",
+};
+const report = (id: number): StaffReportDetail => ({
+  id,
+  roomId: REPORTED_ROOM,
+  reporterId: "acc_3",
+  targetKind: "player",
+  reason: "cheating",
+  note: LONG_TEXT,
+  cycle: 12,
+  status: "open",
+  createdAt: SANCTIONED_AT,
+  outcome: null,
+  closedAt: null,
+  closedBy: null,
+  sanctions: [],
+  channel: null,
+  context: null,
+});
+const REPORTED_MESSAGE: StaffReportDetail = {
+  ...report(2),
+  targetKind: "message",
+  channel: "pc-1",
+  context: [
+    { id: 1, channel: "global", seq: 0, from: "p2", character: "chun", at: SANCTIONED_AT, cycle: 12, text: LONG_TEXT },
+    { id: 2, channel: "pc-1", seq: 0, from: "p1", character: "ian", at: SANCTIONED_AT, cycle: 12, text: LONG_TEXT, cited: true },
+  ],
+};
+const STAFF_REPORT_GROUP: StaffReportGroupResponse = { ok: true, reports: [REPORTED_MESSAGE, report(1)], names: REPORT_NAMES, linkable: [{ sanctionId: 7, kind: "inactivity_warning", issuedAt: SANCTIONED_AT }] };
+
 /** A finished game's replay as its routes answer. */
 export interface FakeReplay {
   index: ReplayIndex;
@@ -153,7 +189,7 @@ export interface FakeSite {
   replay?: FakeReplay;
 }
 
-/** Answers `/api/me` (staff only on the staff pages), `/api/games`, the appeals, the matchmaker and the game room. Other messages the client sends get no answer. */
+/** Answers `/api/me` (staff only on the staff pages), `/api/games`, the appeals, the reports, the matchmaker and the game room. Other messages the client sends get no answer. */
 export async function fakeSite(context: BrowserContext, { view, now = Date.now(), nextCycleAt = null, aboard = false, replay }: FakeSite): Promise<void> {
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   const lineup = { waiting: 1, seats: 16, taken: [], unclaimed: [] };
@@ -181,6 +217,8 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
   );
   await context.route("**/api/sanctions/mine", (route) => route.fulfill(json(MY_SANCTIONS)));
   await context.route("**/api/staff/appeals*", (route) => route.fulfill(json(STAFF_APPEALS)));
+  await context.route("**/api/staff/reports?*", (route) => route.fulfill(json(STAFF_REPORTS)));
+  await context.route("**/api/staff/reports/group?*", (route) => route.fulfill(json(STAFF_REPORT_GROUP)));
   await context.route("**/api/games*", (route) => route.fulfill(json({ games: [], next: null })));
   await context.route(`**/api/games/${FAILED_REPLAY_ID}/replay`, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
   await context.route(`**/api/games/${OLD_REPLAY_ID}`, (route) => route.fulfill(json(OLD_GAME)));

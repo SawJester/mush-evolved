@@ -13,6 +13,7 @@ import {
   ADMIN_REVOKE_VOTES,
   AUTH_PROVIDERS,
   CHARACTERS,
+  type ChannelId,
   type CharacterId,
   CYCLE_HOURS,
   type FinishedGame,
@@ -33,7 +34,15 @@ import {
   type StaffAppealsResponse,
   type StaffResolveAppealRequest,
   type StaffResolveAppealResponse,
+  type StaffCloseReportsRequest,
+  type StaffCloseReportsResponse,
+  type StaffReportGroupResponse,
+  type StaffReportsResponse,
   APPEALS_PAGE,
+  MAX_REPORT_IDS,
+  REPORT_GROUPS_PAGE,
+  REPORT_OUTCOMES,
+  REPORT_STATUSES,
   FREE_INACTIVITY_GAMES,
   ISSUE_REFUSALS,
   MAX_PLAYER_MATCHES,
@@ -895,6 +904,7 @@ export const AppealSanctionResponseSchema = named(
 // ---- The staff player pages (#660)
 
 const accountIdSchema = z.string().min(1).max(64);
+const reportIdsSchema = z.array(z.int().positive()).max(MAX_REPORT_IDS);
 const sanctionText = z.string().max(MAX_SANCTION_TEXT_LENGTH * 2);
 
 export const StaffPlayerSearchResponseSchema = named(
@@ -955,6 +965,24 @@ const StaffAppealSchema = z.object({
   resolutionNote: z.string().nullable(),
 });
 
+const StaffReportSchema = z.object({
+  id: z.int(),
+  roomId: z.string(),
+  reporterId: z.string(),
+  targetKind: z.string(),
+  reason: z.string(),
+  note: z.string().nullable(),
+  cycle: z.int().nullable(),
+  status: z.enum(REPORT_STATUSES),
+  createdAt: z.int(),
+  outcome: z.enum(REPORT_OUTCOMES).nullable(),
+  closedAt: z.int().nullable(),
+  closedBy: z.string().nullable(),
+  sanctions: z
+    .array(z.object({ sanctionId: z.int(), kind: z.enum(SANCTION_KINDS), revokedAt: z.int().nullable() }))
+    .meta({ description: "The sanctions it led to; `revokedAt` set: lifted since." }),
+});
+
 export const StaffPlayerResponseSchema = named(
   "StaffPlayerResponse",
   "One account's moderation record (the dossier). Staff only (`view_sanctions`); each read is audited. `names` maps every account ID the record mentions to its current name.",
@@ -968,21 +996,7 @@ export const StaffPlayerResponseSchema = named(
         staffRoles: z.array(StaffRoleSchema),
         nameHistory: z.array(z.object({ oldName: z.string(), newName: z.string(), at: z.int() })),
         activeShip: z.string().nullable(),
-        reports: z.array(
-          z.object({
-            id: z.int(),
-            roomId: z.string(),
-            reporterId: z.string(),
-            targetKind: z.string(),
-            reason: z.string(),
-            note: z.string().nullable(),
-            cycle: z.int().nullable(),
-            status: z.string(),
-            createdAt: z.int(),
-            closedAt: z.int().nullable(),
-            closedBy: z.string().nullable(),
-          }),
-        ),
+        reports: z.array(StaffReportSchema),
         names: z.record(z.string(), z.string()),
         sanctions: z.array(StaffSanctionSchema),
         appeals: z.array(StaffAppealSchema),
@@ -1031,6 +1045,7 @@ export const StaffIssueSanctionRequestSchema = named(
     durationMs: z.int().positive().nullable().optional().meta({ description: "Bans only; omitted or null is permanent." }),
     alsoKick: z.boolean().optional(),
     roomId: z.string().max(64).optional().meta({ description: "The game the violation happened in." }),
+    reportIds: reportIdsSchema.optional().meta({ description: "Reports against the account that it answers: closed as upheld if open, and linked to it (#961)." }),
   }),
 );
 export type StaffIssueSanctionRequestBody = z.infer<typeof StaffIssueSanctionRequestSchema>;
@@ -1129,6 +1144,93 @@ export const StaffResolveAppealResponseSchema = named(
   ]),
 );
 
+// ---- The staff reports queue (#961)
+
+export const StaffReportsResponseSchema = named(
+  "StaffReportsResponse",
+  `At most ${REPORT_GROUPS_PAGE} groups of open or closed reports, by game and reported account. Staff only (\`view_reports\`); each read is audited. \`names\` maps the reported account IDs to their current names.`,
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      groups: z.array(
+        z.object({
+          roomId: z.string(),
+          accountId: z.string(),
+          count: z.int(),
+          oldestAt: z.int(),
+          newestAt: z.int(),
+          finished: z.boolean().meta({ description: "The game has finished, so its replay can be watched." }),
+        }),
+      ),
+      names: z.record(z.string(), z.string()),
+      next: z.string().nullable().meta({ description: "The next page's `cursor`, or null." }),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "rate_limited"]) }),
+  ]),
+);
+
+/** A chat channel. A string to the document, since shared's `ChannelId` is a union of template types; only ever sent, never parsed. */
+const ChannelIdSchema = z.string() as unknown as z.ZodType<ChannelId>;
+
+const ReportContextMessageSchema = z.object({
+  id: z.int(),
+  channel: ChannelIdSchema,
+  seq: z.int(),
+  from: z.string().nullable(),
+  character: CharacterIdSchema.optional(),
+  at: z.int().optional(),
+  cycle: z.int(),
+  text: z.string().meta({ description: "The filtered text. Empty on a system message." }),
+  system: z.boolean().optional(),
+  viaCamera: z.literal(true).optional(),
+  cited: z.literal(true).optional().meta({ description: "The reported message." }),
+});
+
+export const StaffReportGroupResponseSchema = named(
+  "StaffReportGroupResponse",
+  "Every open or closed report against one account in one game, newest first; a message report with its stored chat context. Staff only (`view_reports`); each read is audited.",
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      reports: z.array(
+        StaffReportSchema.extend({
+          channel: ChannelIdSchema.nullable(),
+          context: z.array(ReportContextMessageSchema).nullable(),
+        }),
+      ),
+      names: z.record(z.string(), z.string()),
+      linkable: z.array(z.object({ sanctionId: z.int(), kind: z.enum(SANCTION_KINDS), issuedAt: z.int() })),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffCloseReportsRequestSchema = named(
+  "StaffCloseReportsRequest",
+  "Close reports of one group (`close_reports`): as upheld and linked to `sanctionId`, a sanction of that account that isn't lifted, or as dismissed when it is null. Send the ids that were on screen, so one filed since stays open.",
+  z.object({
+    roomId: z.string().min(1).max(64),
+    accountId: accountIdSchema,
+    reportIds: reportIdsSchema.min(1),
+    sanctionId: z.int().positive().nullable(),
+  }),
+);
+export type StaffCloseReportsRequestBody = z.infer<typeof StaffCloseReportsRequestSchema>;
+
+export function parseStaffCloseReports(value: unknown): StaffCloseReportsRequestBody | null {
+  const result = StaffCloseReportsRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffCloseReportsResponseSchema = named(
+  "StaffCloseReportsResponse",
+  "`closed`: how many were still open. One closed already keeps its first outcome, moderator and time.",
+  z.union([
+    z.object({ ok: z.literal(true), closed: z.int() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "rate_limited"]) }),
+  ]),
+);
+
 // ---- Errors any route may answer
 
 export const SiteBannedSchema = named(
@@ -1190,6 +1292,10 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof StaffAppealsResponseSchema>, StaffAppealsResponse>>,
   Expect<Same<z.infer<typeof StaffResolveAppealRequestSchema>, StaffResolveAppealRequest>>,
   Expect<Same<z.infer<typeof StaffResolveAppealResponseSchema>, StaffResolveAppealResponse>>,
+  Expect<Same<z.infer<typeof StaffReportsResponseSchema>, StaffReportsResponse>>,
+  Expect<Same<z.infer<typeof StaffReportGroupResponseSchema>, StaffReportGroupResponse>>,
+  Expect<Same<z.infer<typeof StaffCloseReportsRequestSchema>, StaffCloseReportsRequest>>,
+  Expect<Same<z.infer<typeof StaffCloseReportsResponseSchema>, StaffCloseReportsResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerSearchResponseSchema>, StaffPlayerSearchResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerResponseSchema>, StaffPlayerResponse>>,
   Expect<Same<z.infer<typeof StaffIssueSanctionRequestSchema>, StaffIssueSanctionRequest>>,

@@ -42,6 +42,7 @@ import {
 } from "@mush2/shared";
 import { nameKey, type SqlDatabase, type SqlGuard, type SqlStatement } from "./accountStore.ts";
 import { NotificationStore } from "./notificationStore.ts";
+import { ReportStore } from "./reportStore.ts";
 import { type AuditFacts, type AuditTicket, StaffStore } from "./staffStore.ts";
 
 export interface IssueSanctionInput {
@@ -58,6 +59,8 @@ export interface IssueSanctionInput {
   kickedRoomId?: string | null;
   /** Bans only: how long; null is permanent. */
   durationMs?: number | null;
+  /** Reports against the account that this sanction answers (#961): closed as upheld if open, and linked to it. */
+  reportIds?: readonly number[];
 }
 
 export type IssueResult =
@@ -231,6 +234,7 @@ const MAX_TRIES = 10;
 export class SanctionStore {
   private readonly notifications: NotificationStore;
   private readonly staff: StaffStore;
+  private readonly reports: ReportStore;
 
   constructor(
     private readonly db: SqlDatabase,
@@ -241,6 +245,7 @@ export class SanctionStore {
   ) {
     this.notifications = new NotificationStore(db);
     this.staff = new StaffStore(db);
+    this.reports = new ReportStore(db);
   }
 
   private audit(ticket: AuditTicket, f: AuditFacts): SqlStatement {
@@ -259,7 +264,9 @@ export class SanctionStore {
   /**
    * Issues a sanction with its notice and audit row in one batch. A name reset also renames the account to a random
    * free name, logs it in the name history and clears the rename lock (owner, 2026-12-08), in the same batch.
-   * Refused (and audited): sanctioning yourself, an unknown kind or rule, a duration on a non-ban or a kicked room on a warning.
+   * The reports it answers are closed and linked in that batch too, so a refused sanction closes none.
+   * Refused (and audited): sanctioning yourself, an unknown kind or rule, a duration on a non-ban, a kicked room on a
+   * warning, or a report that isn't against the account.
    */
   async issueSanction(ticket: AuditTicket, input: IssueSanctionInput): Promise<IssueResult> {
     const { accountId, kind } = input;
@@ -279,6 +286,9 @@ export class SanctionStore {
     if (kind === "kick" && kickedRoomId === null) return refuse("invalid_sanction");
     const account = await this.db.prepare("SELECT 1 AS found FROM accounts WHERE id = ?").bind(accountId).first<{ found: number }>();
     if (!account) return refuse("no_account");
+    const reportIds = input.reportIds ?? [];
+    if (reportIds.length > 0 && !(await this.reports.areAgainst(accountId, reportIds))) return refuse("invalid_sanction");
+    const answers = reportIds.length > 0 ? `; reports ${reportIds.join(", ")}` : "";
 
     const now = ticket.at;
     const expiresAt = isBan && duration !== null ? now + duration : null;
@@ -310,7 +320,7 @@ export class SanctionStore {
           outcome: "sanction_issued",
           targetAccount: accountId,
           targetRoom: kickedRoomId ?? roomId,
-          detail: `${kind} (${input.ruleCode})`,
+          detail: `${kind} (${input.ruleCode})${answers}`,
           detailIdQuery: LATEST_SANCTION,
         }),
       ];
@@ -322,6 +332,7 @@ export class SanctionStore {
           this.db.prepare("UPDATE accounts SET display_name = ?, name_key = ?, renamed_at = NULL WHERE id = ?").bind(resetName, nameKey(resetName), accountId),
         );
       }
+      if (reportIds.length > 0) statements.push(...this.reports.upholdStatements(ticket, accountId, reportIds, LATEST_SANCTION));
       let id: number;
       try {
         id = (await this.db.batch(statements))[0]!.meta.last_row_id;

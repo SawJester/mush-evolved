@@ -493,6 +493,9 @@ describe("URL", () => {
     expect(parseReplayParams("?input=3&seat=p1&end=0")).toMatchObject({ input: 3, endClosed: true });
     expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
     expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?cycle=12")).toMatchObject({ cycle: 12, allSeeing: true });
+    expect(parseReplayParams("?cycle=12&input=3")).not.toHaveProperty("cycle");
+    expect(parseReplayParams("?cycle=x")).not.toHaveProperty("cycle");
     // A room's channel isn't followed (#654 follows a room), nor junk; with "only this player" on, no channel.
     expect(parseReplayParams("?channel=room-BRIDGE").channel).toBeNull();
     expect(parseReplayParams("?channel=pc-x").channel).toBeNull();

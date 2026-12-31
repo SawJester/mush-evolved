@@ -15,6 +15,7 @@
 
 import {
   BAN_KINDS,
+  hasPermission,
   MAX_PLAYER_MATCHES,
   MAX_PLAYER_QUERY_LENGTH,
   MAX_SANCTION_TEXT_LENGTH,
@@ -114,7 +115,7 @@ export async function staffPlayerRoute(rawId: string, deps: StaffSanctionRouteDe
  * `POST /api/staff/sanctions`. A kick, a game ban with `alsoKick` and a site ban remove the player from the ship D1 says
  * they are aboard now. A kick with no ship is refused (`not_aboard`); a game ban with `alsoKick` and no ship is issued
  * without a kick. Then the running ship does its part (`enforceLive`); if it fails, the sanction stands and the answer
- * says `roomActionFailed`, for the retry route.
+ * says `roomActionFailed`, for the retry route. `reportIds` are closed as upheld and linked to it (#961).
  */
 export async function staffIssueSanctionRoute(
   body: StaffIssueSanctionRequestBody | null,
@@ -129,6 +130,9 @@ export async function staffIssueSanctionRoute(
   // i18n-ignore: API reason code
   if (!body) return reply({ ok: false, reason: "invalid" }, 400);
   const { accountId, kind } = body;
+  const reportIds = body.reportIds ?? [];
+  // i18n-ignore: API reason code
+  if (reportIds.length > 0 && !hasPermission(actor.roles ?? [], "close_reports")) return reply({ ok: false, reason: "forbidden" }, 403);
   // i18n-ignore: API reason code
   const refuse = async (reason: "outranked" | "not_aboard" | "invalid") => {
     await deps.staff.audit(actor.ticket, { outcome: `refused:${reason}`, targetAccount: accountId, detail: kind });
@@ -150,6 +154,7 @@ export async function staffIssueSanctionRoute(
     roomId: body.roomId?.trim() || null,
     kickedRoomId,
     durationMs: body.durationMs ?? null,
+    reportIds,
   });
   if (!issued.ok) return reply({ ok: false, reason: issued.reason }, 400);
   const roomActionFailed = !(await applyLive(deps, actor, issued.sanction));

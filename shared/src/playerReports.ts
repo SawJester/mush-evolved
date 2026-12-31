@@ -13,6 +13,7 @@
 //   all-seeing replay at that cycle.
 
 import { chatPageKey, chatPageOf, heardBy } from "./chat.ts";
+import type { CharacterId } from "./characters.ts";
 import { chatSearchSources, type ChatSearchSource } from "./chatSearch.ts";
 import { inReadableBounds } from "./radioPiracy.ts";
 import type { ChannelId, ChatMessage, GameState, PlayerId, PlayerState } from "./types.ts";
@@ -101,7 +102,9 @@ export interface ReportContextMessage {
   channel: ChannelId;
   seq: number;
   from: PlayerId | null;
-  at: number | undefined;
+  /** Who `from` plays, so staff can tell who spoke. Missing on system messages and on reports from before #961. */
+  character?: CharacterId;
+  at?: number;
   cycle: number;
   text: string;
   system?: boolean;
@@ -132,13 +135,14 @@ export interface ReportContextResult {
 
 export type ReportContextScan = Generator<string[], ReportContextResult | null, ReadonlyMap<string, readonly ChatMessage[] | undefined>>;
 
-function toContextMessage(m: Readonly<ChatMessage>, isCited: boolean): ReportContextMessage {
+function toContextMessage(m: Readonly<ChatMessage>, isCited: boolean, character: CharacterId | undefined): ReportContextMessage {
   return {
     id: m.id,
     channel: m.channel,
     seq: m.seq,
     from: m.from,
-    at: m.at,
+    ...(character !== undefined && { character }),
+    ...(m.at !== undefined && { at: m.at }),
     cycle: m.cycle,
     text: m.text,
     ...(m.system && { system: true }),
@@ -167,6 +171,7 @@ export function reportContextScan(
 ): ReportContextScan {
   const sources = chatSearchSources(state, body);
   const held = state.chat.slice();
+  const characterOf = new Map<PlayerId | null, CharacterId>(state.players.map((p) => [p.id, p.character]));
   return (function* () {
     const targetSource = sources.find((s) => s.channel === channel);
     if (!targetSource || !inReadableBounds(targetSource.bounds, seq)) return null;
@@ -334,7 +339,7 @@ export function reportContextScan(
 
     const context = [...inWindow.values()]
       .sort((a, b) => a.id - b.id)
-      .map((m) => toContextMessage(m, m.id === cited.id));
+      .map((m) => toContextMessage(m, m.id === cited.id, characterOf.get(m.from)));
 
     return { cited, context };
   })();

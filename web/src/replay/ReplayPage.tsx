@@ -98,7 +98,7 @@ export default function ReplayPage() {
   const [seat, setSeat] = useState<PlayerId | null>(initial.seat);
   const [room, setRoom] = useState<RoomId | null>(initial.room);
   const [allSeeing, setAllSeeing] = useState(initial.allSeeing);
-  const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, room, allSeeing });
+  const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), ...(initial.cycle !== undefined && { startCycle: initial.cycle }), seat, room, allSeeing });
   const { index, position, start, step, stale, followed, followedRoom, seek, lookAhead, status } = replay;
   const replayChat = useReplayChat(id, replay.full, followed, allSeeing, followedRoom);
   const [playing, setPlaying] = useState(false);

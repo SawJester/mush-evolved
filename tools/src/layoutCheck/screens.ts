@@ -149,6 +149,15 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".staff-resolve").waitFor();
     },
   },
+  // The staff reports queue (#961) with a group open and the step that links a sanction showing.
+  "staff-reports": {
+    at: { path: "/staff/reports", ready: ".staff-reports .staff-card" },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Show the reports" }).click();
+      await page.getByRole("button", { name: "Link to a sanction" }).click();
+      await page.locator(".staff-report-close").waitFor();
+    },
+  },
   picker: {
     open: async (page) => {
       await page.getByRole("button", { name: /English/ }).click();

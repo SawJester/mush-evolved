@@ -286,3 +286,41 @@
   display: grid;
   gap: var(--space-2);
 }
+/* The reports queue (#961, ReportsQueue.tsx), and the reports in the sanction form. */
+.staff-reports .staff-card p {
+  margin: 0;
+}
+.staff-report-sort {
+  margin-bottom: 1rem;
+}
+.staff-report-list,
+.staff-report-context {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.staff-report,
+.staff-report-close {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--panel-rim);
+}
+.staff-report-context {
+  padding-left: var(--space-2);
+}
+.staff-report-text {
+  white-space: pre-wrap;
+}
+.staff-issue-reports {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.staff-issue-reports .staff-audit-check {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

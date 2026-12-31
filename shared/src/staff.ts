@@ -39,6 +39,9 @@ export const STAFF_PERMISSIONS = [
   "view_sanctions",
   "resolve_appeal",
   "disqualify",
+  // The reports queue (#961): reading reports with their chat context, and closing them.
+  "view_reports",
+  "close_reports",
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
@@ -58,13 +61,13 @@ export interface RoleEntry {
 export const ROLE_TABLE: Record<StaffRole, RoleEntry> = {
   admin: {
     rank: 2,
-    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin", "sanction", "view_sanctions", "resolve_appeal", "disqualify"],
+    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin", "sanction", "view_sanctions", "resolve_appeal", "disqualify", "view_reports", "close_reports"],
     grantedWith: null,
     revokedWith: { permission: "vote_revoke_admin", votes: ADMIN_REVOKE_VOTES },
   },
   moderator: {
     rank: 1,
-    permissions: ["view_staff", "view_audit", "view_ships", "sanction", "view_sanctions", "resolve_appeal", "disqualify"],
+    permissions: ["view_staff", "view_audit", "view_ships", "sanction", "view_sanctions", "resolve_appeal", "disqualify", "view_reports", "close_reports"],
     grantedWith: "grant_moderator",
     revokedWith: { permission: "revoke_moderator", votes: 1 },
   },

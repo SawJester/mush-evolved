@@ -51,6 +51,8 @@ const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortEr
 export interface ReplayOptions {
   /** The position to open at (a deep link); -1, the launch state, by default. */
   start?: number;
+  /** The game cycle to open at the start of, instead of `start`. */
+  startCycle?: number;
   /** The seat to follow; the index's first seat when null (and `room` is null). */
   seat: PlayerId | null;
   /** The room to follow (#654); null when following a seat. Takes precedence over `seat`. */
@@ -99,8 +101,8 @@ export interface Replay {
   retry: () => void;
 }
 
-export function useReplay(roomId: string, { start, seat, room = null, allSeeing }: ReplayOptions): Replay {
-  const [state, dispatch] = useReducer(replayReducer, start, initialReplayState);
+export function useReplay(roomId: string, { start, startCycle, seat, room = null, allSeeing }: ReplayOptions): Replay {
+  const [state, dispatch] = useReducer(replayReducer, undefined, () => initialReplayState(start, startCycle));
   const { index, status, retry: pendingRetry } = state;
 
   // The index, again on each token (a retry).

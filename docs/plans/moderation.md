@@ -94,6 +94,7 @@ A banned account may still unlink a login or delete itself ([#310](https://githu
   - On a player's page: the player actions.
   - On the end-game screen: only "disqualify this game".
 - **Language queues:** moderators can act on any language. Their report queue shows their own language, and a checkbox shows the others ([#302](https://github.com/nearbear/mush-evolved/issues/302)).
+- **Reports about running games (owner, 2026-12-30, [#961](https://github.com/nearbear/mush-evolved/issues/961)):** moderators see them in full, with the context from private and Mush channels and no written reason needed, including for games they are playing in.
 - **Conflicts of interest:** moderators may act on reports about games they played in. They are asked not to take reports about friends or other cases where they have a conflict of interest. This is a guideline, not a check in code.
 - **No staff badge in game** (decided earlier in #69). Roles and permissions are [#352](https://github.com/nearbear/mush-evolved/issues/352).
 

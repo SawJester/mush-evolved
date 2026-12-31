@@ -6,6 +6,7 @@
 // resolved something, and the internal staff note, never reach a player: the player-facing shapes below have no field
 // for them.
 
+import type { StaffReportEntry } from "./reportQueue.ts";
 import { maySanction, type StaffRole } from "./staff.ts";
 
 /** Every sanction kind. There is no mute (owner, 2026-12-05). A ban that also kicks is one game_ban/site_ban with a kicked room. */
@@ -354,21 +355,6 @@ export type StaffPlayerSearchResponse =
   | { ok: true; players: StaffPlayerMatch[] }
   | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "rate_limited" };
 
-/** A report against the account (#74), as staff see it on the dossier. */
-export interface StaffReportEntry {
-  id: number;
-  roomId: string;
-  reporterId: string;
-  targetKind: string;
-  reason: string;
-  note: string | null;
-  cycle: number | null;
-  status: string;
-  createdAt: number;
-  closedAt: number | null;
-  closedBy: string | null;
-}
-
 /** One rename in the account's history. */
 export interface StaffNameChange {
   oldName: string;
@@ -400,7 +386,8 @@ export type StaffPlayerResponse =
 /**
  * `POST /api/staff/sanctions`. `alsoKick`: a game ban also removes the player from the ship they are aboard. A kick
  * removes them from it; a site ban always does. `durationMs`: bans only, omitted or null for permanent. `roomId`: the
- * game the violation happened in, if any.
+ * game the violation happened in, if any. `reportIds`: reports against the account that this sanction answers (#961):
+ * open ones are closed as upheld and linked to it, upheld ones are only linked.
  */
 export interface StaffIssueSanctionRequest {
   accountId: string;
@@ -411,6 +398,7 @@ export interface StaffIssueSanctionRequest {
   durationMs?: number | null;
   alsoKick?: boolean;
   roomId?: string;
+  reportIds?: number[];
 }
 
 /** Why issuing was refused. `outranked`: the account ranks at or above the caller. `not_aboard`: a kick, with no ship to kick from. */

@@ -55,6 +55,20 @@ describe("positions", () => {
   });
 });
 
+describe("opening at a cycle (#961)", () => {
+  const openedAt = (cycle: number) => run(initialReplayState(-1, cycle), { type: "index", index: makeIndex(3) });
+  it("opens at the cycle's first input, once", () => {
+    const state = openedAt(2);
+    expect(state).toMatchObject({ position: 10, settled: 10, startCycle: null });
+    // The index fetched again (a retry) doesn't move the position back.
+    expect(run(state, { type: "seek", seq: 25 }, { type: "index", index: makeIndex(3) }).position).toBe(25);
+  });
+
+  it("opens the first cycle at the launch state, and one past the end at the last", () => {
+    expect([openedAt(1).position, openedAt(0).position, openedAt(99).position]).toEqual([-1, -1, 20]);
+  });
+});
+
 describe("look ahead (#653)", () => {
   it("fetches and keeps a searched chunk beyond the ones around the position, without moving", () => {
     let state = run(ready(10), { type: "chunk", n: 0, chunk: makeChunk(0) }, { type: "chunk", n: 1, chunk: makeChunk(1) });

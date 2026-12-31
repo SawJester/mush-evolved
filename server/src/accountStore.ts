@@ -215,8 +215,9 @@ export class AccountStore {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return {};
     const { results } = await this.db
-      .prepare(`SELECT id, display_name FROM accounts WHERE id IN (${unique.map(() => "?").join(", ")})`)
-      .bind(...unique)
+      .prepare("SELECT id, display_name FROM accounts WHERE id IN (SELECT value FROM json_each(?))")
+      // One JSON value: D1 takes at most 100 bound values, and a player can have more reporters than that.
+      .bind(JSON.stringify(unique))
       .all<{ id: string; display_name: string }>();
     return Object.fromEntries(results.map((r) => [r.id, r.display_name]));
   }
