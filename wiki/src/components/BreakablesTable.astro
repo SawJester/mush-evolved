@@ -1,5 +1,5 @@
 ---
-// Everything a breakdown can break (#949): each piece of equipment with its base repair chance and what follows if nobody
+// Everything a breakdown can break (#949): each piece of equipment with its urgency, its base repair chance and what follows if nobody
 // repairs it, then the items. The outcomes share one cell, so the table fits a 360px screen.
 import { incidentWords } from "../incidents.ts";
 import NpcText from "./NpcText.astro";
@@ -25,6 +25,7 @@ const { t, breakables, breakableItems } = incidentWords(lang, Astro.locals.t as 
         <tr>
           <th scope="row">
             <a href={row.href}>{row.name}</a>
+            <span class="wiki-requires">{row.urgency}</span>
             <span class="wiki-requires">{row.repairChance}</span>
           </th>
           <td>

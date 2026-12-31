@@ -3,13 +3,14 @@
 // file's `intro`; a card with bust, profession and difficulty stars; a Personal box floated at the side (portrait, the
 // prose file's `age`, the profession, the game's song, and the line of succession from `SUCCESSION`; always shown); the
 // character's guide file's own `##` sections; the Skills, each with the guide's `skills` line under it; the traits
-// (`config.characterModifiers`, fixed per character); the prose file's body as a Resume; the biography file. Nothing
+// (`config.characterModifiers`, fixed per character); the incidents their skills help with (#949); the prose file's body as a Resume; the biography file. Nothing
 // seeded per game. Every block of the page is a direct child of `.wiki-char`, spaced by one gap (`generated.css`).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { DIFFICULTIES, SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
 import { render } from "astro:content";
 import { STAR_ICON, bustIcon, characterImage, skillIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
 import {
@@ -24,6 +25,7 @@ import {
   traitDescription,
   traitName,
 } from "../../../game.ts";
+import { incidentWords } from "../../../incidents.ts";
 import { optionalEntry } from "../../../optionalEntry.ts";
 
 export function getStaticPaths() {
@@ -35,6 +37,9 @@ const c = character(id)!;
 const traits = characterTraits(id);
 const skillsHeading = gameText(lang, "lobby.characterSkills")!;
 const traitsHeading = Astro.locals.t("wiki.traits");
+const { t: incidentText, ofCharacter } = incidentWords(lang, Astro.locals.t as never);
+const incidents = ofCharacter(id);
+const incidentsHeading = incidentText("characterIncidents");
 // Position in each title's line, counted from 1. Every character is in every line, so indexOf never misses.
 const titleLines = TITLE_IDS.map((title) => ({
   name: gameText(lang, `titles.names.${title}`)!,
@@ -71,6 +76,7 @@ const headings = [
   ...guideHeadings,
   { depth: 2, slug: "skills", text: skillsHeading },
   ...(traits.length > 0 ? [{ depth: 2, slug: "traits", text: traitsHeading }] : []),
+  ...(incidents.length > 0 ? [{ depth: 2, slug: "incidents", text: incidentsHeading }] : []),
   ...(hasProse ? [{ depth: 2, slug: "resume", text: resumeHeading }] : []),
   ...(Biography ? [{ depth: 2, slug: "biography", text: biographyHeading }] : []),
 ];
@@ -166,6 +172,26 @@ const headings = [
                     <RichText text={traitDescription(lang, trait)!} lang={lang} />
                   </dd>
                 )}
+              </>
+            ))}
+          </dl>
+        </section>
+      )
+    }
+
+    {
+      incidents.length > 0 && (
+        <section>
+          <h2 id="incidents">{incidentsHeading}</h2>
+          <p>{incidentText("characterIncidentsDesc", { name: c.given })}</p>
+          <dl>
+            {incidents.map((incident) => (
+              <>
+                <dt><NpcText text={incident.link} lang={lang} /></dt>
+                <dd>
+                  <span class="wiki-requires">{incident.urgency}</span>
+                  <NpcText text={incident.skills} lang={lang} />
+                </dd>
               </>
             ))}
           </dl>

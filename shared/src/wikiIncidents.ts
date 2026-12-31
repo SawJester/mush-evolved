@@ -1,11 +1,10 @@
 // What the wiki's incident pages show (#949): for each incident, who it hits and what the crew sees, plus every piece of
 // equipment and item a breakdown can break. Every chance and amount is read from the config. What happens if nobody responds
 // is worded in `wiki.incident.*` (wiki/src/content/i18n/), with its numbers from `wikiIncidentNumbers`. How to respond is
-// left to the mechanics pages, linked through wikiMechanics.ts. Pure: no state, no RNG.
-//
-// Crew roles and urgency are not here yet: they wait for the owner's role list (#820).
+// left to the mechanics pages, linked through wikiMechanics.ts, except a fire's, on its own page (wikiFire.ts); urgency and the skills that help are in
+// wikiIncidentResponse.ts. Pure: no state, no RNG.
 
-import { INCIDENT_IDS, type IncidentId } from "./incidents.ts";
+import { INCIDENT_IDS, incidentPointsForDay, type IncidentId } from "./incidents.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { GameConfig } from "./types.ts";
@@ -57,6 +56,8 @@ export function wikiIncidentNumbers(config: Config) {
     overloadHp: incidents.electricalOverload.damage,
     panicMorale: incidents.panicAttack.morale,
     deathMorale: death.moraleLoss,
+    rollPoints: incidents.rollPoints,
+    apPerSeat: config.difficulty.apPerSeat,
     plantCooldown: incidents.plantDisease.cooldownCycles,
     plantCycles: botany.diseaseDeathCycles,
     verminMin: incidents.vermin.count[0],
@@ -81,6 +82,17 @@ export function wikiIncidentNumbers(config: Config) {
   };
 }
 export type WikiIncidentNumbers = ReturnType<typeof wikiIncidentNumbers>;
+
+/** The incident points an incident uses up. */
+export const wikiIncidentCost = (config: Config, id: IncidentId): number => config.incidents.catalog[id].cost;
+
+/** The base incident points each cycle change gives, day by day until the growth is steady, then that growth per day. */
+export function wikiIncidentBudget(config: Config) {
+  const lastDay = config.incidents.budget.tier2.fromDay + 1;
+  const days = Array.from({ length: lastDay }, (_, i) => ({ day: i + 1, points: incidentPointsForDay(config, i + 1) }));
+  const growth = incidentPointsForDay(config, lastDay + 1) - incidentPointsForDay(config, lastDay);
+  return { days, lastDay, growth };
+}
 
 /** The diseases, sectors and items an incident draws from or hits. */
 export function wikiIncidentLists(config: Config) {

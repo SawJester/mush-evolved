@@ -1,0 +1,55 @@
+---
+// The fire incident page's own sections (#952): finding a fire, putting it out (a table of the actions, then what else
+// matters), avoiding its damage and what starts one. The words are in src/fire.ts.
+import { DEFAULT_CONFIG, wikiFireActions } from "@mush2/shared";
+import { fireWords } from "../fire.ts";
+import { actionName, percent, priceText, skillLink } from "../game.ts";
+import NpcText from "./NpcText.astro";
+import TextList from "./TextList.astro";
+
+interface Props {
+  lang: string;
+}
+const { lang } = Astro.props;
+const { t, find, putOut, avoid, starts } = fireWords(lang, Astro.locals.t as never);
+const label = (key: string) => Astro.locals.t(key as never) as string;
+const actions = wikiFireActions(DEFAULT_CONFIG);
+---
+
+<h2 id={find.id}>{find.heading}</h2>
+<TextList lines={find.lines} lang={lang} />
+
+<h2 id={putOut.id}>{putOut.heading}</h2>
+<table class="wiki-actions wiki-narrow-cells">
+  <thead>
+    <tr>
+      <th scope="col">{label("wiki.action")}</th>
+      <th scope="col">{t("success")}</th>
+      <th scope="col">{label("wiki.botany.dirty")}</th>
+      <th scope="col">{label("wiki.botany.injured")}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      actions.map(({ action, skill, ap, chance, dirtyChance, injuryChance }) => (
+        <tr>
+          <td>
+            {actionName(lang, action)}
+            <span class="wiki-requires"><NpcText text={priceText({ ap, mp: 0 })} lang={lang} /></span>
+            {skill && <span class="wiki-requires"><NpcText text={skillLink(lang, skill)} lang={lang} /></span>}
+          </td>
+          <td>{percent(lang, chance)}</td>
+          <td>{percent(lang, dirtyChance)}</td>
+          <td>{percent(lang, injuryChance)}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<TextList lines={putOut.lines} lang={lang} />
+
+<h2 id={avoid.id}>{avoid.heading}</h2>
+<TextList lines={avoid.lines} lang={lang} />
+
+<h2 id={starts.id}>{starts.heading}</h2>
+<TextList lines={starts.lines} lang={lang} />
