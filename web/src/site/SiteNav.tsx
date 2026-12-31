@@ -8,6 +8,7 @@ import { useMe } from "../account/api.ts";
 import { CONDUCT_PATH } from "../conduct/path.ts";
 import { Hint } from "../hud/IconButton.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
+import { PRIVACY_PATH } from "../privacy/path.ts";
 import { useMobile } from "../useMobile.ts";
 import { ArtImg } from "../art/ArtImg.tsx";
 import { WIKI_ICON } from "../art/assets.ts";
@@ -56,6 +57,7 @@ function SiteNavShown() {
         {accountButton}
         <NavLinks staff={staff} />
         <LanguageSwitcher inline />
+        <PrivacyLink />
         <BuildInfo />
       </nav>
     );
@@ -80,6 +82,7 @@ function SiteNavShown() {
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
           <LanguageSwitcher inline />
+          <PrivacyLink onNavigate={() => setOpen(false)} />
           <BuildInfo />
         </Dialog.Popup>
       </Dialog.Portal>
@@ -105,6 +108,18 @@ function NotificationsButton({ unread, onNavigate }: { unread: number; onNavigat
         )}
       </NavLink>
     </Hint>
+  );
+}
+
+/** The privacy page's link (#966), small, between the language picker and the build line. */
+function PrivacyLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <p className="site-nav-privacy">
+      <Link to={PRIVACY_PATH} onClick={onNavigate}>
+        {t(($) => $.siteNav.privacy)}
+      </Link>
+    </p>
   );
 }
 

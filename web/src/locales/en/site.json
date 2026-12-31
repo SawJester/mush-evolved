@@ -14,6 +14,7 @@
     "lobby": "Lobby",
     "wiki": "Wiki",
     "conduct": "Rules",
+    "privacy": "Privacy",
     "version": "v{{version}}",
     "source": "GitHub"
   },
@@ -67,7 +68,8 @@
     "signup": {
       "intro": "Welcome aboard. Choose the name other players will know you by.",
       "label": "Your name",
-      "confirm": "Confirm name"
+      "confirm": "Confirm name",
+      "privacy": "What the site stores about you"
     },
     "unclaimed": "Unclaimed",
     "inactiveKick": {

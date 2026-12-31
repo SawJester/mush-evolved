@@ -135,7 +135,16 @@ export const SCREENS: Record<string, Screen> = {
     },
   },
   // The player's sanctions with an appeal form open (#662), and the staff appeals queue with a resolve form open.
-  rules: { at: { path: "/rules", ready: ".conduct-text h3" }, open: stay },
+  rules: { at: { path: "/rules", ready: ".text-page-body h3" }, open: stay },
+  privacy: { at: { path: "/privacy", ready: ".text-page-body h2" }, open: stay },
+  // The lobby's name step after a first sign-in, with its privacy link (#966).
+  signup: {
+    open: async (page) => {
+      await page.route("**/api/me", (route) => route.fulfill({ json: { status: "signup", suggestedName: "Alice" } }));
+      await page.reload();
+      await page.locator(".pod-privacy-link").waitFor();
+    },
+  },
   sanctions: {
     at: { path: "/sanctions", ready: ".sanction-card" },
     open: async (page) => {

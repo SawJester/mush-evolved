@@ -9,6 +9,7 @@ import { CrashBoundary } from "./CrashBoundary.tsx";
 import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
 import { loadGameLocale } from "./i18n/index.ts";
+import { PRIVACY_PATH } from "./privacy/path.ts";
 import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
@@ -39,6 +40,8 @@ const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 const SanctionsPage = lazy(() => import("./sanctions/SanctionsPage.tsx"));
 // The code of conduct (#290), at /rules: also loaded only when first visited.
 const ConductPage = lazy(() => import("./conduct/ConductPage.tsx"));
+// The privacy page (#966), at /privacy: also loaded only when first visited.
+const PrivacyPage = lazy(() => import("./privacy/PrivacyPage.tsx"));
 // The account's site notifications (#665).
 const NotificationsPage = lazy(() => import("./notifications/NotificationsPage.tsx"));
 
@@ -64,6 +67,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />
                 <Route path={CONDUCT_PATH} element={<ConductPage />} />
+                <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
                 {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}

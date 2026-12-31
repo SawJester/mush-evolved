@@ -165,6 +165,21 @@ a.site-nav-notifications:focus-visible {
   margin-top: auto;
   width: 100%;
 }
+/* The privacy page's link under the language picker: small, but with room for a thumb. */
+.site-nav-privacy {
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.site-nav-privacy a {
+  display: block;
+  padding: var(--space-1);
+  color: #fff;
+}
+.site-nav-privacy a:hover,
+.site-nav-privacy a:focus-visible {
+  color: var(--gold-mid);
+}
 /* The version, build and GitHub link under the language picker: a small, dim subtitle. */
 .site-nav-build {
   margin: calc(-1 * var(--space-1)) 0 0;

@@ -44,6 +44,7 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 - `ops/deploy.md`: the three deployments and deploying test from CI.
 - `ops/rollback.md`: rolling back a bad deploy (Worker, static assets, D1, and `STATE_VERSION` checks).
 - `ops/sign-in.md`: OAuth apps, secrets and sessions.
+- `ops/data-requests.md`: answering a request for a copy, correction or deletion by hand, and removing posted personal details ([#966](https://github.com/nearbear/mush-evolved/issues/966)).
 - `ops/r2.md`: the replay buckets, what a finished game's copy holds, and inspecting one.
 - `ops/backfill-from-replays.md`: filling a new D1 column for old games from their R2 replays (the 0018 glory backfill script).
 - `ops/observability.md`: Workers Logs, the log events and what must never be logged; the running-ships table and `npm run ships`.

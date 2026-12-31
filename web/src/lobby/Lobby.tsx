@@ -9,6 +9,7 @@ import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { matchmakerSocket, type SeatTicket } from "../net.ts";
 import logoUrl from "../../../Mush/www/img/design/logo_welcome.png?url";
 import "./lobby.css";
+import { PRIVACY_PATH } from "../privacy/path.ts";
 import { hasWebGL2 } from "./webgl.ts";
 import type { Intro } from "../WakeUp.tsx";
 import { showSuccess, showWarning } from "../Toasts.tsx";
@@ -323,7 +324,12 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                     {t(($) => $.account.cancel)}
                   </button>
                 }
-              />
+              >
+                {/* A new tab, so the name typed so far stays. */}
+                <a className="pod-privacy-link" href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">
+                  {t(($) => $.lobby.signup.privacy)}
+                </a>
+              </NameForm>
             )}
           </div>
           <div className="pod-state" inert={step !== "ship"}>

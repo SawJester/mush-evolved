@@ -635,6 +635,11 @@ button.pod-skill:focus-visible {
 .pod-state .name-form-buttons {
   justify-content: center;
 }
+.pod-privacy-link {
+  align-self: center;
+  color: inherit;
+  font-size: 0.85rem;
+}
 /* Room in the footer for the maker's sticker, which the pod's canvas draws over it (podArt.ts). */
 .pod-sticker-slot {
   grid-column: 3;

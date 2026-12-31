@@ -35,13 +35,18 @@ Durable Object storage (every `GameRoom` and `Matchmaker`) is **not** rolled bac
 - **Renames** after T are lost, along with their `name_history` rows; the old names are taken again.
 - **Site notifications** (#22) written after T are gone, and notices marked read after T are unread again. A sanction and its notice are written in one batch (#76), so they roll back together.
 
+- **Removed data** is back: accounts deleted on request and personal details cleaned since T (`docs/ops/data-requests.md`).
+
 ### Repair
 
 1. Rebuild the open `account_ships` rows: end every open row, then ask each live `GameRoom` for its seats' account IDs and board each one again. **Not built yet:** this needs a `GameRoom` RPC listing its seats' account IDs, and a list of live rooms, once seats carry account IDs (#285).
 2. Seats whose account ID no longer exists: decide case by case (re-link the seat to the player's new account if they ask, or leave the character inactive). No tooling yet.
-3. Nothing to repair for sessions or renames; tell affected players to sign in again or rename again.
+3. Repeat every removal made since T, from the list of requests kept outside the database (`docs/ops/data-requests.md`).
+4. Nothing to repair for sessions or renames; tell affected players to sign in again or rename again.
 
 ## Deleting rows
+
+For a player who asks for their data to be deleted, follow `docs/ops/data-requests.md`, which blanks the account instead.
 
 Foreign keys are enforced (D1 always enforces them), and none cascades but `notifications.account_id` (#22: notices go with their account, which #310 keeps nothing of), by choice; `account_id` on `sanctions`, `sanction_appeals` and `disqualifications` is `ON DELETE SET NULL` (#658), so deleting an account detaches its moderation records instead of losing them (#310): what account deletion keeps (name history and moderation records especially) is a retention decision, #132. Until then, deleting an account means deleting its rows children first: `sessions`, `identities`, `name_history`, `account_ships`, then `accounts`, in one batch. Adding `ON DELETE CASCADE` later means rebuilding each child table in a migration, since SQLite can't alter a foreign key.
 

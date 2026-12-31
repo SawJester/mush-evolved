@@ -24,7 +24,7 @@ Adding a key to `LogFields` is a leak-review change: run the `leak-check` skill.
 
 ### Invocation logs: on (owner, 2026-11-14)
 
-Each request the Worker runs gets an automatic entry. Checked on staging: Cloudflare redacts the `cookie` and `sec-websocket-key` headers. It keeps the client's IP (`cf-connecting-ip`, `x-real-ip`), its city, postal code, rough coordinates, network, user agent and TLS fingerprints, for the log retention period. That is personal data (IPs count under GDPR), kept briefly for security and abuse. The privacy notice (Public beta readiness) must say so. If a future entry shows a cookie, an `Authorization` header or a `?token=` in a URL, turn invocation logs off (`"logs": { "invocation_logs": false }`) until it is fixed.
+Each request the Worker runs gets an automatic entry. Checked on staging: Cloudflare redacts the `cookie` and `sec-websocket-key` headers. It keeps the client's IP (`cf-connecting-ip`, `x-real-ip`), its city, postal code, rough coordinates, network, user agent and TLS fingerprints, for the log retention period. That is personal data (IPs count under GDPR), kept briefly for security and abuse. The privacy page (`web/src/privacy/`, #966) says so, with the 7 days Workers Logs keeps them (Cloudflare's docs, read 2026-12-30). If a future entry shows a cookie, an `Authorization` header or a `?token=` in a URL, turn invocation logs off (`"logs": { "invocation_logs": false }`) until it is fixed.
 
 ### Issues view: on, as a backstop (owner, 2026-11-14)
 
@@ -54,7 +54,7 @@ What it forwards, and nothing else:
 | Logs Cloudflare cut (`truncated`) | `warn` | `event: "logs_truncated"` and the entrypoint |
 | Each cron run | `info` | `event: "heartbeat"` and Cloudflare's outcome (`ok`, `exception`) |
 
-**Never forwarded:** IPs, URLs, headers, account IDs, any other console output, an exception's message or stack. `tests/tail.test.ts` covers this. Nothing personal leaves Cloudflare; invocation logs stay on in Cloudflare as before. The privacy notice (Public beta readiness) must say that operational logs, with no personal data, are processed by Grafana Labs (EU).
+**Never forwarded:** IPs, URLs, headers, account IDs, any other console output, an exception's message or stack. `tests/tail.test.ts` covers this. Nothing personal leaves Cloudflare; invocation logs stay on in Cloudflare as before. The privacy page (`web/src/privacy/`, #966) says that Grafana Labs gets error logs with no personal data.
 
 A refused push throws, which shows in the Tail Worker's own Issues view; the missing heartbeat then raises the alert. Without `GRAFANA_USER` and `GRAFANA_TOKEN` it forwards nothing (`config.md`).
 
