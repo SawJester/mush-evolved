@@ -14,6 +14,7 @@ import { PLANET_IMAGES } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { Hint } from "./IconButton.tsx";
+import { ShareIcon } from "./ShareButton.tsx";
 import { SharedSectors } from "./SharedSectors.tsx";
 import { Thread } from "./Thread.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
@@ -123,6 +124,7 @@ export function PlanetCardList({
               <img className="shared-planet-picture" src={PLANET_IMAGES[planetPicture(e)]} alt="" />
               <div className="shared-planet-body">
                 <p className="shared-planet-title">
+                  {e.by !== null && <ShareIcon />}
                   <span className="shared-planet-name">{e.name}</span>
                   {unread?.(e.id)}
                 </p>

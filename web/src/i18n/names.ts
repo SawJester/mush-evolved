@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, type CharacterId, type DeathCause, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, type CharacterId, type DeathCause, hybridParents, type IncidentId, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -11,37 +11,52 @@ import { ACTION_NAME_KEYS } from "./actionNames.ts";
 import { dynamicKey } from "./dynamicKey.ts";
 import { genderContext, logGenderContext } from "./logContext.ts";
 
-/** One piece of a rendered log line: plain or bold text, or an emote token. */
-export type LogPiece = { text: string; bold?: true } | { token: string };
+/** How a piece of text is drawn; a key is absent when off. */
+type TextStyle = { bold?: true; italic?: true };
+/** One piece of a rendered log line: text (plain, bold or italic), or an emote token. */
+export type LogPiece = ({ text: string } & TextStyle) | { token: string };
 /** What a log line or system message carries for its text: a NERON announcement may also have a mood line and quips (#555). */
 export type LogLike = Pick<LogEntry, "key" | "params" | "maskedActor"> & Pick<SystemMessage, "line" | "quips">;
 
 /** Log params that hold a player or item name and render bold in log lines. */
 const BOLD_LOG_PARAMS = new Set(["name", "target", "body", "item", "plant", "cat", "drone"]);
 
-type ParamValue = { text: string; bold?: true } | readonly LogPiece[];
+type ParamValue = ({ text: string } & TextStyle) | readonly LogPiece[];
 
 /**
  * Splits a translated log line into pieces (#521). String params go in as `\uE000<n>\uE001` markers, so the
  * template's text can be told apart from them: only template text is searched for `:tokens:`, and each param comes
  * back as literal text (bold for player and item names), so a custom name like `:mush:` can never draw an emote.
+ * Template text in `<b>` is bold and in `<i>` italic (#957), and they nest; a tag typed in a param stays as typed.
  */
+const STYLE_TAG = /(<\/?[bi]>)/;
 const PARAM_MARK = /\uE000(\d+)\uE001/g;
 function logPiecesOf(line: string, values: readonly ParamValue[]): LogPiece[] {
   const pieces: LogPiece[] = [];
-  const text = (t: string, bold?: true) => {
+  const text = (t: string, { bold, italic }: TextStyle) => {
     if (!t) return;
     const last = pieces[pieces.length - 1];
-    if (last && "text" in last && Boolean(last.bold) === Boolean(bold)) last.text += t;
-    else pieces.push(bold ? { text: t, bold: true } : { text: t });
+    if (last && "text" in last && last.bold === bold && last.italic === italic) last.text += t;
+    else pieces.push({ text: t, ...(bold && { bold }), ...(italic && { italic }) });
   };
+  // The template tags open at this point; a param inside them takes their style on top of its own.
+  const style: TextStyle = {};
   const pushValue = (value: ParamValue | undefined) => {
     if (!value) return;
-    if ("text" in value) text(value.text, value.bold);
-    else for (const p of value) "token" in p ? pieces.push(p) : text(p.text, p.bold);
+    if ("text" in value) text(value.text, { ...style, ...value });
+    else for (const p of value) "token" in p ? pieces.push(p) : text(p.text, { ...style, ...p });
+  };
+  const templateText = (t: string) => {
+    for (const p of tokenize(t, (token) => emoteFor(token) !== undefined)) "token" in p ? pieces.push(p) : text(p.text, style);
   };
   const template = (t: string) => {
-    for (const p of tokenize(t, (token) => emoteFor(token) !== undefined)) "token" in p ? pieces.push(p) : text(p.text);
+    for (const part of t.split(STYLE_TAG)) {
+      if (part === "<b>") style.bold = true;
+      else if (part === "</b>") delete style.bold;
+      else if (part === "<i>") style.italic = true;
+      else if (part === "</i>") delete style.italic;
+      else templateText(part);
+    }
   };
   let start = 0;
   for (const m of line.matchAll(PARAM_MARK)) {
@@ -130,6 +145,7 @@ export function useNames() {
     name === undefined ? t(dynamicKey(`hostiles.kinds.${kind}`), { defaultValue: kind }) : hostileName(kind, name);
   const research = (id: string): string => t(dynamicKey(`research.names.${id}`), { defaultValue: id });
   const project = (id: string): string => t(dynamicKey(`projects.names.${id}`), { defaultValue: id });
+  const incident = (id: IncidentId): string => t(($) => $.incidents.names[id]);
   const title = (id: string) => t(dynamicKey(`titles.names.${id}`), { defaultValue: id });
   const gloryCause = (id: string) => t(dynamicKey(`glory.causes.${id}`), { defaultValue: id });
   const rebelBase = (id: string) => t(dynamicKey(`comms.rebels.${id}.name`), { defaultValue: id });
@@ -226,5 +242,5 @@ export function useNames() {
   /** A cause of death (#416), agreeing with who died. One with no label (renamed, or not yet translated) reads Unknown. */
   const deathCause = (cause: DeathCause, who: CharacterId) =>
     i18n.exists(`deathCause.${cause}`) ? t(($) => $.deathCause[cause], { context: genderContext(who) }) : t(($) => $.gameOver.causeUnknown);
-  return { deathCause, room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, minigame, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  return { deathCause, room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, incident, title, gloryCause, rebelBase, minigame, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

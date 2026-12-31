@@ -11,7 +11,7 @@ export function useTabRowHeight(cardRef: RefObject<HTMLDivElement | null>) {
   const watched = useRef<{ list: Element; ro: ResizeObserver } | null>(null);
   useLayoutEffect(() => {
     const card = cardRef.current;
-    const list = card?.querySelector(":scope > .terminal-body > .settings-tabs > .settings-tab-list") ?? null;
+    const list = card?.querySelector(":scope > .terminal-body > .terminal-tabs > .terminal-tab-list") ?? null;
     if (watched.current?.list === list) return;
     watched.current?.ro.disconnect();
     watched.current = null;

@@ -52,7 +52,7 @@ async function openTerminal(page: Page, phone: boolean, name: string) {
 async function shoot(page: Page, file: string) {
   await page.screenshot({ path: resolve(out, `${file}.png`) });
   // Scrolled halfway, to see more rows: the body scrolls, or in a tabbed terminal the open panel.
-  for (const el of await page.locator(".terminal-body:not(:has(> .settings-tabs)), .terminal-body [role=tabpanel]:not([hidden])").all()) {
+  for (const el of await page.locator(".terminal-body:not(:has(> .terminal-tabs)), .terminal-body [role=tabpanel]:not([hidden])").all()) {
     await el.evaluate((node) => void (node.scrollTop = node.scrollHeight / 2));
   }
   await page.waitForTimeout(200);

@@ -2,8 +2,8 @@
 // `docs` collection, which the generated pages are not in, so this appends one group per section, listed from the
 // same `shared` tables the pages are made from: a new character, skill or item shows up with no list to edit.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
-import { WIKI_ACTION_VISIBILITY_PAGE, WIKI_INCIDENTS, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiMushSkillsUrl, wikiNpcsUrl, wikiPlantsUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
-import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, itemPageTitle, itemPages, mushSkills, npcName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
+import { REBEL_BASES, WIKI_ACTION_VISIBILITY_PAGE, WIKI_INCIDENTS, WIKI_NPC_IDS, WIKI_RESEARCH_IDS, WIKI_SECTORS, WIKI_TITLE_PAGES, wikiDiseasesUrl, wikiIncidentsUrl, wikiLanguage, wikiMushSkillsUrl, wikiNpcsUrl, wikiPlantsUrl, wikiRebelBasesUrl, wikiRebelBaseUrl, wikiResearchSlug, wikiResearchUrl, wikiRoomsUrl, wikiSectorsUrl, wikiTitlesUrl, wikiUrl, type WikiSection } from "@mush2/shared";
+import { characters, DISEASE_GROUPS, diseaseFacts, diseaseName, diseasePages, equipmentName, equipmentPages, gameText, incidentName, itemPageTitle, itemPages, mushSkills, npcName, rebelBaseName, researchName, roomName, roomPages, skillName, skills, titleName } from "./game.ts";
 import { sectionLabel } from "./sections.ts";
 import { sectorName } from "./sectors.ts";
 
@@ -61,9 +61,15 @@ export const onRequest = defineRouteMiddleware((context) => {
   const research = sectionGroup("research", WIKI_RESEARCH_IDS.map((id) => ({ id: wikiResearchSlug(id), label: researchName(lang, id) })));
   const researchOverview = wikiResearchUrl(lang);
   research.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: researchOverview, isCurrent: path === researchOverview, badge: undefined, attrs: {} });
-  const incidents = sectionGroup("incidents", WIKI_INCIDENTS.map((id) => ({ id, label: t(`wiki.incident.name.${id}`) })));
+  const incidents = sectionGroup("incidents", WIKI_INCIDENTS.map((id) => ({ id, label: incidentName(lang, id) })));
   const incidentsOverview = wikiIncidentsUrl(lang);
   incidents.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: incidentsOverview, isCurrent: path === incidentsOverview, badge: undefined, attrs: {} });
+  const rebels = sectionGroup("rebel_bases", REBEL_BASES.map((id) => ({ id: id.toLowerCase(), label: rebelBaseName(lang, id) })));
+  // In the order they call, not by name.
+  const callingOrder = REBEL_BASES.map((id) => wikiRebelBaseUrl(lang, id));
+  rebels.entries.sort((a, b) => callingOrder.indexOf(a.href) - callingOrder.indexOf(b.href));
+  const rebelsOverview = wikiRebelBasesUrl(lang);
+  rebels.entries.unshift({ type: "link", label: t("wiki.diseasesOverview"), href: rebelsOverview, isCurrent: path === rebelsOverview, badge: undefined, attrs: {} });
   route.sidebar.push(
     { type: "link", label: gameText(lang, "minimap.title")!, href: map, isCurrent: path === map, badge: undefined, attrs: {} },
     sectionGroup("characters", characters.map((c) => ({ id: c.id, label: c.name }))),
@@ -77,6 +83,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     sectionGroup("equipment", equipmentPages.map(({ slug, type }) => ({ id: slug, label: equipmentName(lang, type) }))),
     rooms,
     sectors,
+    rebels,
     npcs,
     // Diseases, disorders and injuries share the diseases section, one group each, open only on its own pages.
     ...diseaseGroups,

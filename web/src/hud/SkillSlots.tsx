@@ -17,7 +17,7 @@ import { isMushSkill, legalIn, MUSH_SKILL_SLOTS, SKILL_SLOTS, type Action, type 
 import { GOLD_PLUS_ICON, MUSH_ICON, skillIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { SkillCard, SkillPopover } from "./SkillPopover.tsx";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 
 export function SkillSlots({

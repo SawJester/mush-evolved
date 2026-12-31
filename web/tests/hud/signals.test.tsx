@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { addSignal, type GameState, viewFor } from "@mush2/shared";
+import { addSignal, type GameState, viewFor, XYLOPH_IDS } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -101,6 +101,25 @@ describe("garble", () => {
   });
 });
 
+describe("Xyloph tab's badge", () => {
+  const badge = () => screen.getByRole("tab", { name: /^Xyloph/ }).querySelector(".tab-badge")!;
+
+  it("counts the entries left in amber, then shows a plain tick once all are found", () => {
+    const { s, ui } = comms(false);
+    s.comms.xyloph = XYLOPH_IDS.slice(2);
+    const { rerender } = render(ui(s));
+    expect(screen.getByRole("tab", { name: "Xyloph 2 entries left" })).toBeTruthy();
+    expect(badge().textContent).toBe("2");
+    expect(badge().classList.contains("warning")).toBe(true);
+
+    s.comms.xyloph = [...XYLOPH_IDS];
+    rerender(ui(s));
+    expect(screen.getByRole("tab", { name: "Xyloph All entries found" })).toBeTruthy();
+    expect(badge().textContent).toBe("✓");
+    expect(badge().classList.contains("info")).toBe(true);
+  });
+});
+
 describe("Signals tab", () => {
   it("shows a non-officer one line and no count", () => {
     const { s, ui } = comms(false);
@@ -114,7 +133,7 @@ describe("Signals tab", () => {
     vi.useFakeTimers();
     const { s, signal, ui } = comms(true);
     const { rerender } = render(ui(s));
-    fireEvent.click(screen.getByRole("tab", { name: "Signals (1)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Signals 1 signal waiting" }));
     const hailing = screen.getByText("Hailing");
     expect(hailing.classList.contains("signal-entry-status")).toBe(true);
     expect(screen.getByText("Leaves in 4 cycles.").closest(".signal-entry-main")).toBeTruthy();
@@ -160,7 +179,7 @@ describe("Signals tab", () => {
     signal.status = "lost";
     signal.feed.push({ from: "system", at: s.cycle, key: "signals.lost", closes: true });
     render(ui(s));
-    fireEvent.click(screen.getByRole("tab", { name: "Signals" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Signals No signal waiting" }));
     expect(screen.getByText("Inactive")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open the conversation with Transport" }));
     expect(screen.getByText(/surplus of antifreeze/)).toBeTruthy();
@@ -176,7 +195,7 @@ describe("Signals tab", () => {
       { from: "signal", at: s.cycle, key: "signals.rebel.message.WOLF", params: { progress: 40 } },
     );
     render(ui(s));
-    fireEvent.click(screen.getByRole("tab", { name: "Signals (1)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Signals 1 signal waiting, from a rebel base" }));
     expect(screen.getByText("40% decoded. Lost in 5 cycles.")).toBeTruthy();
     expect(screen.getByText("Black Mages of Sirius")).toBeTruthy();
     expect(screen.getByText("Next signal in 8 cycles.")).toBeTruthy();
@@ -195,7 +214,7 @@ describe("Signals tab", () => {
     call.status = "reached";
     call.feed.push({ from: "signal", at: s.cycle, key: "signals.rebel.message.WOLF", params: { progress: 100 }, closes: true });
     render(ui(s));
-    fireEvent.click(screen.getByRole("tab", { name: "Signals" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Signals No signal waiting" }));
     const decoded = screen.getByText("Decoded");
     expect(decoded.classList.contains("signal-entry-status")).toBe(true);
     expect(decoded.closest("button.signal-entry")?.querySelector(".signal-entry-caption")).toBeNull();

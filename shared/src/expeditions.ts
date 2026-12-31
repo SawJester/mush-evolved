@@ -52,7 +52,7 @@ import { soil } from "./dirt.ts";
 import { rebelContacted } from "./comms.ts";
 import { contaminate } from "./infection.ts";
 import { addDisease } from "./diseases.ts";
-import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
+import { CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, type ItemTypeId, REBEL_BLASTER_ITEM } from "./itemIds.ts";
 import { isWorking, itemParams, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { grantGlory } from "./glory.ts";
 import { findSpore } from "./mushLedger.ts";
@@ -73,7 +73,7 @@ import { shipMax } from "./ship.ts";
 import { recordGroupStat, recordShipStat, recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
 import { isImmune } from "./statuses.ts";
-import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
+import type { ActiveExpedition, CreatureLoot, DeepReadonly, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameConfig, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
 export const LANDING = "LANDING";
@@ -985,6 +985,9 @@ const artifact = (state: GameState): ItemTypeId => {
   return list[rollInt(state, list.length)]!;
 };
 
+/** The weapons that add `centauri.bonus` strength each once Centauri is contacted: every kind of blaster. */
+export const centauriBlasters = (config: DeepReadonly<GameConfig>): readonly ItemTypeId[] => [config.expedition.centauri.item, CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM];
+
 /**
  * A fight against a creature (owner, 2026-11-08, #357). The crew's strength is 1 per living member plus each carried
  * weapon's `expoStrength`; a gun counts only with a charge left. Grenades (`consumed` weapons) are used up one at a
@@ -1016,7 +1019,10 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
     const owner = item.owner === undefined ? undefined : state.players.find((p) => p.id === item.owner);
     if (owner) recordBlasterUse(state, owner, item);
   }
-  if (rebelContacted(state, "CENTAURI")) crew += counted.filter((i) => i.type === rules.centauri.item || i.type === "customized_blaster" || i.type === "rebel_blaster").length * rules.centauri.bonus;
+  if (rebelContacted(state, "CENTAURI")) {
+    const boosted = centauriBlasters(state.config);
+    crew += counted.filter((i) => boosted.includes(i.type)).length * rules.centauri.bonus;
+  }
   const withAllGrenades = crew + grenades.reduce((sum, g) => sum + weapons[g.type]!.expoStrength, 0);
   let used = 0;
   for (const grenade of grenades) {

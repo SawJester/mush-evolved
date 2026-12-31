@@ -29,6 +29,11 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+/* The words a tip must not let you miss (a rebel base's name, the tab to open). */
+.tip-key {
+  color: var(--warning);
+  font-style: italic;
+}
 .tip-where {
   color: var(--muted);
 }

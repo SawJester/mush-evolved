@@ -319,6 +319,34 @@
       "acknowledge": "La he leído",
       "failed": "No se ha podido guardar. Inténtalo de nuevo."
     },
+    "appeal": {
+      "start": "Apelar",
+      "listLabel": "Tus apelaciones de esta sanción",
+      "status": {
+        "open": "Tu apelación está pendiente de respuesta.",
+        "accepted": "Tu apelación fue aceptada.",
+        "rejected": "Tu apelación fue rechazada.",
+        "closed": "Tu apelación se cerró porque la sanción se levantó."
+      },
+      "sent": "Enviada el {{time}}",
+      "answered": "Respondida el {{time}}",
+      "note": "Respuesta: {{note}}",
+      "cooldown": "Podrás volver a apelar esta sanción a partir del {{time}}.",
+      "message": "¿Por qué debería levantarse esta sanción?",
+      "hint": "Solo el equipo puede leer tu mensaje. Responde un moderador distinto del que impuso la sanción.",
+      "send": "Enviar la apelación",
+      "cancel": "Cancelar",
+      "errors": {
+        "signed_out": "Inicia sesión primero.",
+        "invalid": "Escribe un mensaje primero.",
+        "not_found": "No se encontró esa sanción.",
+        "already_revoked": "Esa sanción ya se levantó.",
+        "already_open": "Tu apelación de esta sanción ya está pendiente de respuesta.",
+        "appeal_cooldown": "Todavía no puedes volver a apelar esta sanción.",
+        "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+        "network": "No se pudo conectar con el servidor. Inténtalo de nuevo."
+      }
+    },
     "renameBanned": "Tu cuenta está bloqueada en el sitio, así que no puedes cambiar de nombre."
   },
   "games": {
@@ -492,6 +520,7 @@
       "roster": "Equipo",
       "ships": "Naves en curso",
       "players": "Jugadores",
+      "appeals": "Apelaciones",
       "audit": "Registro de auditoría"
     },
     "loading": "Cargando el equipo…",
@@ -593,6 +622,40 @@
       "already_voted": "Ya has votado.",
       "rate_limited": "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
       "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
+    },
+    "appeals": {
+      "showLabel": "Apelaciones que mostrar",
+      "showOpen": "Abiertas",
+      "showResolved": "Resueltas",
+      "loading": "Cargando las apelaciones…",
+      "loadError": "No se pudieron cargar las apelaciones. Inténtalo más tarde.",
+      "noneOpen": "Ninguna apelación abierta.",
+      "noneResolved": "Ninguna apelación resuelta.",
+      "deletedAccount": "Cuenta eliminada",
+      "pagingLabel": "Páginas de apelaciones",
+      "previous": "Anteriores",
+      "next": "Siguientes",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "acceptHint": "Aceptar levanta la sanción y avisa al jugador.",
+      "rejectHint": "Rechazar mantiene la sanción y avisa al jugador, que podrá volver a apelar después de 7 días.",
+      "reverseDisqualifications_one": "Anular también la descalificación vinculada a esta sanción",
+      "reverseDisqualifications_many": "Anular también las {{count}} descalificaciones vinculadas a esta sanción",
+      "reverseDisqualifications_other": "Anular también las {{count}} descalificaciones vinculadas a esta sanción",
+      "note": "Respuesta que verá el jugador (opcional)",
+      "accepted": "Se aceptó la apelación y se levantó la sanción.",
+      "rejected": "Se rechazó la apelación.",
+      "errors": {
+        "signed_out": "Inicia sesión primero.",
+        "forbidden": "No puedes hacer eso.",
+        "invalid": "Revisa los campos e inténtalo de nuevo.",
+        "not_found": "No se encontró esa apelación.",
+        "not_open": "Esa apelación ya se resolvió.",
+        "not_independent": "Impusiste esta sanción o es tuya, así que otro moderador debe responder a la apelación.",
+        "outranked": "Solo puedes responder a apelaciones de jugadores de un rango inferior al tuyo.",
+        "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+        "network": "No se pudo conectar con el servidor. Inténtalo de nuevo."
+      }
     },
     "players": {
       "searchLabel": "Nombre o ID de cuenta",

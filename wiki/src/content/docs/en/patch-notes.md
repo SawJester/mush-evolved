@@ -3,6 +3,21 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.30
+
+### Gameplay
+
+- Your log now tells you privately when a disease is over, when a drug is treating a disease you have, and when a drug had no effect on you.
+- PILGRED repairs are no longer blocked after a stage: progress holds until the next cycle, extra repairs are banked and applied one stage per cycle, and NERON announces the countdown.
+
+### UI/UX
+
+- **Replays**: With All-seeing off, replays now stop only on what the followed player or room could notice. The "Only this player" filter is now called "Only this player's actions". The "Skip quiet steps" option is gone because quiet steps are always skipped.
+- The communications terminal now shows a tip about what needs the link with Sol while it is down.
+- The communications terminal now tells the Comms Officer when a rebel base is transmitting, which one it is, and to decode its signal in the Signals tab first.
+- The communications terminal's tabs now have badges: Xyloph shows how many entries are left, and Signals shows the Comms Officer how many signals are waiting (in red while a rebel base is transmitting, and amber for merchants not yet contacted).
+- The buttons that share planets, plants, PILGRED, NERON projects and trades now look the same, big and centred at the bottom of the screen, with a message icon that also marks shared planets, projects and trades.
+
 ## 2026.12.28.2
 
 ### Gameplay

@@ -68,7 +68,7 @@ A refused push throws, which shows in the Tail Worker's own Issues view; the mis
 
 ### Trying it: `POST /admin/test-errors`
 
-With the deployment's `ADMIN_TOKEN` (`npm run retire-ships -- --init` sets it):
+With the deployment's `ADMIN_TOKEN` (`npm run init-admin-token -- --env <env>` sets it):
 
 ```bash
 curl -X POST https://<worker>/admin/test-errors -H "Authorization: Bearer $(cat ~/.config/mush2/admin-token-staging)" \

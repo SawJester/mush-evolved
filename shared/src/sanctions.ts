@@ -6,7 +6,7 @@
 // resolved something, and the internal staff note, never reach a player: the player-facing shapes below have no field
 // for them.
 
-import type { StaffRole } from "./staff.ts";
+import { maySanction, type StaffRole } from "./staff.ts";
 
 /** Every sanction kind. There is no mute (owner, 2026-12-05). A ban that also kicks is one game_ban/site_ban with a kicked room. */
 export const SANCTION_KINDS = ["warning", "inactivity_warning", "name_reset", "game_ban", "site_ban", "kick"] as const;
@@ -276,6 +276,38 @@ export interface StaffAppeal {
   resolutionNote: string | null;
 }
 
+/** What the pure appeal functions need from an appeal. */
+export type AppealFacts = Pick<StaffAppeal, "sanctionId" | "status" | "resolvedAt">;
+
+/**
+ * When the player may appeal the sanction again, while a rejected appeal of it still holds them back (owner,
+ * 2026-12-08); null once they may, or if none was rejected.
+ */
+export function appealCooldownUntil(appeals: readonly AppealFacts[], sanctionId: number, now: number): number | null {
+  const rejections = appeals.filter((a) => a.sanctionId === sanctionId && a.status === "rejected");
+  const lastRejectedAt = Math.max(0, ...rejections.map((a) => a.resolvedAt ?? 0));
+  if (lastRejectedAt === 0) return null;
+  const until = lastRejectedAt + APPEAL_COOLDOWN_MS;
+  return now < until ? until : null;
+}
+
+/**
+ * Why a staff member may not resolve an appeal. `not_independent`: they issued the sanction, or it is against them.
+ * `outranked`: the player ranks at or above them, so they couldn't lift the sanction either (`maySanction`).
+ */
+export type AppealBlock = "not_independent" | "outranked";
+
+/** `actor` null is the operator, the break-glass fallback (owner, 2026-12-08), who may resolve any appeal. */
+export function appealBlock(
+  actor: { accountId: string; roles: readonly StaffRole[] } | null,
+  sanction: Pick<StaffSanction, "issuedBy" | "accountId">,
+  targetRoles: readonly StaffRole[],
+): AppealBlock | null {
+  if (actor === null) return null;
+  if (actor.accountId === sanction.issuedBy || actor.accountId === sanction.accountId) return "not_independent";
+  return maySanction(actor.roles, targetRoles) ? null : "outranked";
+}
+
 /** A disqualification as staff see it. `seat` null: the whole game. */
 export interface StaffDisqualification {
   id: number;
@@ -406,6 +438,43 @@ export type StaffRetryRoomResponse =
   | { ok: true; roomActionFailed: boolean }
   | { ok: false; reason: "signed_out" | "forbidden" | "outranked" | "not_found" | "revoked" | "ended" | "renamed" | "rate_limited" };
 
+// ---- The staff appeals queue (#662): GET /api/staff/appeals and POST /api/staff/appeals/<id>/resolve.
+
+/** Appeals in one page of the queue. */
+export const APPEALS_PAGE = 25;
+
+/** An appeal in the queue, with the sanction it is about. */
+export interface StaffAppealEntry extends StaffAppeal {
+  sanction: StaffSanction;
+  /** Active disqualifications linked to the sanction, which accepting can reverse. */
+  activeDisqualifications: number;
+  /** Why the reader may not resolve it; null if they may (or it is resolved already). */
+  blocked: AppealBlock | null;
+}
+
+/**
+ * `GET /api/staff/appeals?show=open|resolved&cursor=`: open ones oldest first, resolved ones newest first. `next` is the
+ * cursor of the next page, or null. `names` maps every account ID the appeals mention to its current name.
+ */
+export type StaffAppealsResponse =
+  | { ok: true; appeals: StaffAppealEntry[]; names: Record<string, string>; next: number | null }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "rate_limited" };
+
+/**
+ * `POST /api/staff/appeals/<id>/resolve`. `note` is shown to the player. `reverseDisqualifications` (default true):
+ * accepting also reverses the active disqualifications linked to the sanction.
+ */
+export interface StaffResolveAppealRequest {
+  decision: "accept" | "reject";
+  note?: string;
+  reverseDisqualifications?: boolean;
+}
+
+/** `not_open`: resolved already, or closed because the sanction was lifted. */
+export type StaffResolveAppealResponse =
+  | { ok: true; status: "accepted" | "rejected" }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "not_found" | "not_open" | "rate_limited" | AppealBlock };
+
 // ---- The player's own standing and record over the site API (#659). Nothing here names a staff member.
 
 /** An active ban as the player sees it: the rule and reason it cites and when it ends (`until` null: permanent). */
@@ -436,7 +505,7 @@ export interface AccountStanding {
   pendingWarnings: PendingWarning[];
 }
 
-/** The player's own appeal: its message and status, never who resolved it or their note. */
+/** The player's own appeal: its message, status and the note staff wrote for the player, never who resolved it. */
 export interface PlayerAppeal {
   id: number;
   sanctionId: number;
@@ -444,6 +513,8 @@ export interface PlayerAppeal {
   status: AppealStatus;
   createdAt: number;
   resolvedAt: number | null;
+  /** Written for the player when it was accepted or rejected. Null on a `closed` one, whose stored note is staff-only. */
+  resolutionNote: string | null;
 }
 
 /** `GET /api/sanctions/mine`: the caller's own sanctions (newest first) and appeals. */
@@ -451,6 +522,16 @@ export type MySanctionsResponse = { ok: true; sanctions: PlayerSanction[]; appea
 
 /** `POST /api/sanctions/:id/acknowledge`. `not_found`: not one of the caller's warnings, or already acknowledged or revoked. */
 export type AcknowledgeWarningResponse = { ok: true } | { ok: false; reason: "signed_out" | "not_found" };
+
+/** `POST /api/sanctions/:id/appeal`: 1 to MAX_SANCTION_TEXT_LENGTH characters once trimmed; never chat-filtered. */
+export interface AppealSanctionRequest {
+  message: string;
+}
+
+/** `not_found`: not one of the caller's sanctions. `appeal_cooldown`: too soon after a rejection (`appealCooldownUntil`). */
+export type AppealSanctionResponse =
+  | { ok: true; appealId: number }
+  | { ok: false; reason: "signed_out" | "invalid" | "not_found" | "already_revoked" | "already_open" | "appeal_cooldown" | "rate_limited" };
 
 /** Why a site-banned account's request was refused (403): every mutating route outside the allowlist, and staff routes. */
 export interface SiteBannedResponse {

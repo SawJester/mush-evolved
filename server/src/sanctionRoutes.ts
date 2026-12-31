@@ -2,13 +2,21 @@
 //
 //   GET  /api/sanctions/mine                  MySanctionsResponse: the caller's own sanctions and appeals
 //   POST /api/sanctions/<id>/acknowledge       acknowledges one of the caller's own warnings
+//   POST /api/sanctions/<id>/appeal { message }  appeals one of the caller's own sanctions (#662)
 //
-// Both stay open to a site-banned account (the guard's allowlist): a banned player can read why, and acknowledge.
+// All stay open to a site-banned account (the guard's allowlist): a banned player can read why, acknowledge and appeal.
 // Nothing here names a staff member or carries a staff note (sanctionStore.ts builds the player's projection).
 //
 // The site-ban guard is here too: which requests a site-banned account is refused (`siteBanGuarded`).
 
-import type { AcknowledgeWarningResponse, MySanctionsResponse, SiteBannedResponse } from "@mush2/shared";
+import {
+  type AcknowledgeWarningResponse,
+  type AppealSanctionResponse,
+  MAX_SANCTION_TEXT_LENGTH,
+  type MySanctionsResponse,
+  type SiteBannedResponse,
+} from "@mush2/shared";
+import type { AppealSanctionRequestBody } from "./apiSchemas.ts";
 import type { currentSession } from "./auth.ts";
 import { json, type JsonResponse } from "./http.ts";
 import type { SanctionStore } from "./sanctionStore.ts";
@@ -48,6 +56,28 @@ export async function acknowledgeWarningRoute(rawId: string, deps: SanctionRoute
     return json({ ok: false, reason: "not_found" } satisfies AcknowledgeWarningResponse, 404, cookies);
   }
   return json({ ok: true } satisfies AcknowledgeWarningResponse, 200, cookies);
+}
+
+/**
+ * `POST /api/sanctions/<id>/appeal`: `not_found` for an id that isn't one of the caller's sanctions, so another account's
+ * ids tell nothing. The message is stored as written, not chat-filtered: it may quote what the sanction is about.
+ */
+export async function appealSanctionRoute(
+  rawId: string,
+  body: AppealSanctionRequestBody | null,
+  deps: SanctionRouteDeps,
+): Promise<JsonResponse<AppealSanctionResponse, 200 | 400 | 401 | 404 | 409>> {
+  const session = await deps.session();
+  if (!session) return json({ ok: false, reason: "signed_out" } satisfies AppealSanctionResponse, 401);
+  const reply = (r: AppealSanctionResponse, status: 200 | 400 | 404 | 409) => json(r, status, cookiesOf(session));
+  const message = body?.message.trim() ?? "";
+  // i18n-ignore: API reason code
+  if (!message || message.length > MAX_SANCTION_TEXT_LENGTH) return reply({ ok: false, reason: "invalid" }, 400);
+  const id = parseId(rawId);
+  if (id === null) return reply({ ok: false, reason: "not_found" }, 404);
+  const result = await deps.sanctions.createAppeal(session.accountId, id, message, deps.now);
+  if (result.ok) return reply(result, 200);
+  return reply(result, result.reason === "not_found" ? 404 : 409);
 }
 
 /**

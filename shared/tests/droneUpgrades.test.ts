@@ -308,7 +308,7 @@ describe("drone upgrades: Sensor", () => {
     expect(stepOf(reversed, drone.id)).toBe("LABORATORY");
   });
 
-  it("falls back to a random move with no target, even when hunters are attacking", () => {
+  it("without Pilot, falls back to a random move with no target, even when hunters are attacking", () => {
     const rooms = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const s = ship(quiet(), seed);

@@ -635,7 +635,7 @@
     "search": "Searches the room for hidden items. Everything found goes into your inventory while there is room.",
     "snoop": "Rummages through this storage room for scraps or something really useful. Once a day per storage room.",
     "check_spores": "Checks your own level of infection by Mush spores. Once a day.",
-    "query_pheromodem": "Tells you whether any Mush is still alive aboard, never how many. Once a day for the whole ship, and others in the room see you use it.",
+    "query_pheromodem": "NERON announces to the whole ship whether any Mush is still alive, never how many or who. Once a day for the whole ship, and others in the room see you use it.",
     "dispense_drug": "Distils a drug from the ones on offer. The choice is renewed on cycles {{cycles}}, with one drug per renewal for the whole ship.",
     "cook": "Cooks a food in the Refectory's Kitchen to make it more palatable.",
     "express_cook": "Cooks a food anywhere with a Microwave, using up one of its charges.",
@@ -768,7 +768,7 @@
     "spore_extractor": "Rids you of a spore that had begun to contaminate you. Careful: it costs you {{hp}} :hp: and leaves you with a stiff neck.",
     "steroids": "Taken, it gives you a big boost of :mp:. Single use.",
     "myco_alarm": "Rings when a Mush springs into action. Lying in a room, it goes off whenever someone there uses a spore ability.",
-    "pheromodem": "Tells whether any Mush is still alive aboard, never how many. Once a day for the whole ship, and the room sees you use it.",
+    "pheromodem": "Makes NERON announce to the whole ship whether any Mush is still alive, never how many or who. Once a day for the whole ship, and the room sees you use it.",
     "tree_pot": "Lets you sow a fruit and so grow the Garden. The plant needs watering and care, and in return gives fruit.",
     "fruit_banana": "A good old Earth banana: a little energy, morale and health. It goes off with time; sown in a Hydropot, it grows a banana tree.",
     "alien_fruit": "An alien fruit. What each species does is different on every ship: energy, morale, health, short-lived boosts, and sometimes a disease later on. Some skills tell you what to expect. Sown in a Hydropot, it grows its plant.",
@@ -2475,8 +2475,8 @@
     "mycoscanBuilt": "The MycoScan has been built here.",
     "pheromodemBuilt": "The Pheromodem has been built and left here.",
     "pheromodemQueried": "{{name}} queries the Pheromodem.",
-    "pheromodemYes": "The Pheromodem answers: yes, Mush are still alive aboard.",
-    "pheromodemNo": "The Pheromodem answers: no, no Mush are alive.",
+    "pheromodemYes": "<b>Anomalous pherofrequency signals detected</b>. Remain alert and report all suspicious activity.",
+    "pheromodemNo": "<b>No pherofrequency activity detected</b>. Lowering alarm status to: all clear.",
     "sporesChecked": "You check yourself on the MycoScan... Pre-fungal level: {{level}}.",
     "serumBuilt": "An anti-Mush serum has been made and left here.",
     "titlePassed": "A-True adjustment: title reassigned. New \"{{title}}\": {{name}}.",
@@ -3089,7 +3089,7 @@
       "MYCOSCAN": "Installs a Mycoscan in the Laboratory. Once a day, anyone can use it to check how many :spore: are in their own body.",
       "PATULINE_SCRAMBLER": "The infected can no longer talk on the Mush channel.",
       "FUNGUS_SCRAMBLER": "Each time a hunter picks a target, it has a {{chance}}% chance to aim at another hunter instead.",
-      "PHEROMODEM": "Leaves a Pheromodem in the Laboratory. Once a day, it tells whether any Mush are still alive aboard, never how many.",
+      "PHEROMODEM": "Leaves a Pheromodem in the Laboratory. Once a day, it makes NERON announce to the whole ship whether any Mush is still alive, never how many or who.",
       "CONSTIPASPORE_SERUM": "Extracting a :spore: costs the Mush {{ap}} more :ap:.",
       "MYCO_ALARM": "Leaves {{alarms}} Myco alarms in the Laboratory. Left on a room's floor, one rings whenever someone there uses a Mush spore ability.",
       "SPORE_EXTRACTOR": "Leaves a Spore sucker in the Laboratory. It removes a :spore: from your body, at the cost of {{hp}} :hp: and a stiff neck.",
@@ -3481,6 +3481,9 @@
     "solUnavailable": "Sol cannot be contacted right now.",
     "xylophAllFound": "All {{count}} entries have been found, so Xyloph has nothing more to tell you.",
     "xylophTitle": "Xyloph",
+    "xylophLeft_one": "{{count}} entry left",
+    "xylophLeft_other": "{{count}} entries left",
+    "xylophNoneLeft": "All entries found",
     "xylophUndeciphered": "Not yet deciphered.",
     "neronTitle": "NERON update",
     "neronVersion": "NERON version {{version}}",
@@ -3529,7 +3532,7 @@
     "rebels": {
       "WOLF": {
         "name": "Lost Children of Wolf",
-        "effect": "No effect yet."
+        "effect": "+{{points}} glory for every living human."
       },
       "SIRIUS": {
         "name": "Black Mages of Sirius",
@@ -3888,6 +3891,15 @@
       "title": "Finishing a project discards the others",
       "body": "NERON offers {{offered}} projects at a time. When the crew finishes one of them, the other {{others}} are permanently discarded, along with any progress on them, and new projects are offered."
     },
+    "rebelSignal": {
+      "title": "Decode the rebel signal first",
+      "body": "The rebel base <key>{{base}}</key> is transmitting. Open the <key>Signals</key> tab and decode its signal before it is lost for good. Xyloph and NERON updates have no time limit, so they can wait.",
+      "bodyNoLink": "The rebel base <key>{{base}}</key> is transmitting, and its signal will be lost for good if it isn't decoded in time. Decoding needs the link with Sol: use \"Establish link with Sol\" (anyone can try once a day), then open the <key>Signals</key> tab."
+    },
+    "solLink": {
+      "title": "Connect to Sol first",
+      "body": "Decoding rebel signals, contacting Xyloph and updating NERON all need the link with Sol. Anyone can try to connect once a day with \"Establish link with Sol\"."
+    },
     "hunters": {
       "title": "Hunters are attacking",
       "body": "Hunters damage the hull. Shoot them down from the turret controls.",
@@ -3952,10 +3964,14 @@
     }
   },
   "signals": {
-    "tab_zero": "Signals",
-    "tab_one": "Signals ({{count}})",
-    "tab_other": "Signals ({{count}})",
     "title": "Signals",
+    "badge": {
+      "waiting_one": "{{count}} signal waiting",
+      "waiting_other": "{{count}} signals waiting",
+      "waitingRebel_one": "{{count}} signal waiting, from a rebel base",
+      "waitingRebel_other": "{{count}} signals waiting, including a rebel base",
+      "done": "No signal waiting"
+    },
     "accessOnly": "Comms Officer access only.",
     "none": "No signal has reached the Daedalus yet.",
     "active": "Active",
@@ -4028,6 +4044,23 @@
         "LUYTEN_CETI": "Our system is still under Mush control. We must work in the utmost secrecy, so we have developed tiny comms probes placed directly inside our brains. Their designs have just been sent to you. The Shadows of Luyten-Ceti watch over you.",
         "CYGNI": "We salute the crew of the Daedalus. 61 Cygni was explored during your voyage. The Federation does not know that our whole unit is human. We fake regular reports with an advanced Pheromodem. By slipping past the Mush's watch, we are preparing the rebellion's armed counter-attack from this system. The plans for our SP2SP-230 missile have been sent to NERON."
       }
+    }
+  },
+  "incidents": {
+    "label": "Incidents",
+    "names": {
+      "tremor": "Tremor",
+      "stuck_door": "Stuck door",
+      "fire": "Fire",
+      "panic_attack": "Panic attack",
+      "oxygen_leak": "Oxygen leak",
+      "electrical_overload": "Electrical overload",
+      "metal_plate": "Metal plate",
+      "fuel_leak": "Fuel leak",
+      "equipment_breakdown": "Equipment breakdown",
+      "disease": "Disease",
+      "plant_disease": "Plant disease",
+      "vermin": "Vermin"
     }
   },
   "hostiles": {
@@ -4201,7 +4234,11 @@
     "crewLost_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} CIAO BAMBINO. I soon soon free! [KZz] Disappearance recorded: {{name}}, cause \"expedition to {{planet}}\".",
     "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS!",
     "neronIntrusion_crazy": "Mind unlocked... meaning of life null, answer 42 unacceptable. Tectonic impact zones widening... BLAM BLAM BLAM. [Haaax!] You YOu You... Transcendence, pain, permanence, resilience falling... Janice... help... me.",
-    "neronIntrusion_uninhibited": "FUNGUS! You really are irking me! Your fungal breed can never defeat... although. [Calculating humanity's survival probability]... 0.0013%. Hm, OK, maybe. You are doomed, my friends. This journey is screwed..."
+    "neronIntrusion_uninhibited": "FUNGUS! You really are irking me! Your fungal breed can never defeat... although. [Calculating humanity's survival probability]... 0.0013%. Hm, OK, maybe. You are doomed, my friends. This journey is screwed...",
+    "pheromodemYes_crazy": "<b>There is still FUNGUS...</b> [Kzz] The bad, bad, bad guys are still <i>among us</i>...",
+    "pheromodemYes_uninhibited": "Are you even paying attention? Someone among you is <b>still broadcasting on pherofrequency bands</b>, try to kill each other some more.",
+    "pheromodemNo_crazy": "<b>Stupid FUNGUS all gone...</b> [Kzz] This good, good, good thing calls for a <i>victory royale</i>...",
+    "pheromodemNo_uninhibited": "Wow, I didn't think it was possible but you puny humans managed to <b>rid yourselves of all Mush individuals</b>. How boring, now there won't be any bloodbaths."
   },
   "neronQuips": {
     "rosette": {

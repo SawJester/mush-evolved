@@ -1,5 +1,5 @@
 /* The report dialog (#74), inside FramedDialog: layout only; colours come from the card's tokens (cut-card.css).
-   Layered above EndScreen (z-index 20 / 21), matching ConfirmPanel (settings.css). */
+   Layered above EndScreen (z-index 20 / 21), matching ConfirmPanel (popPanel.css). */
 .modal-backdrop.report-dialog-backdrop {
   z-index: 22;
 }

@@ -529,7 +529,7 @@
 /* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
    speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
    its tail pointing left at the sprite. Announcements (a general one, or NERON's beside his eye) are bubbles too, in
-   their own colours (itrackie.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
+   their own colours (announcements.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
    same white card round its title and body, without the tail. */
 .feed > li.entry.entry-speech {
   grid-template-areas: "marker bubble";
@@ -687,6 +687,30 @@
 .entry-name > strong {
   font-family: var(--font-display);
   font-weight: 400;
+}
+/* The wiki page of a NERON announcement (NeronWikiLink.tsx), an icon at the right of his name. The colour is only
+   the focus outline's: the bubble's own dark text, which reads better on its pink than the accent does. */
+.neron-wiki-link {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: inherit;
+}
+/* A larger area to tap. */
+.neron-wiki-link::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.neron-wiki-link > img {
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+.neron-wiki-link:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
 }
 /* The message's "⋯" menu button. With a mouse it shows only while the message is hovered or focused, or its menu is
    open; touch screens can't hover, so there it always shows. */
@@ -1072,7 +1096,7 @@ button.chat-to-latest {
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
-/* A chip's unread count, drawn as the iTrackie tab badges (itrackie.css .tab-badge): the unread marker's amber tint in
+/* A chip's unread count, drawn as the iTrackie tab badges (tabs.css .tab-badge): the unread marker's amber tint in
    the unread bar's #ac3f22 border, or NERON's red in #790108 while an unread danger line or mention is among them, both
    with black text. Inline beside the label rather than floating over the chip. */
 .log-chip-count {

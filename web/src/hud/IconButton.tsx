@@ -70,7 +70,7 @@ export function IconTab({ value, icon, src, label, className, badge, badgeAlert,
   return (
     <Tooltip.Provider delay={300}>
       <Tooltip.Root>
-        <Tooltip.Trigger className={className ? `itrackie-tab kit-minitab ${className}` : "itrackie-tab kit-minitab"} aria-label={label} render={<Tabs.Tab value={value} />}>
+        <Tooltip.Trigger className={className ? `icon-tab kit-minitab ${className}` : "icon-tab kit-minitab"} aria-label={label} render={<Tabs.Tab value={value} />}>
           {src ? artFit ? <ArtImg className="tab-icon" src={src} fit={artFit} /> : <img className="tab-icon" src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
           {badge ? (
             <span className={badgeAlert ? "tab-badge alert" : "tab-badge"} aria-hidden="true">

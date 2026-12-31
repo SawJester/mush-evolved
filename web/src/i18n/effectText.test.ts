@@ -183,6 +183,8 @@ describe.each(Object.entries(LOCALES))("effect text (%s)", (lang, locale) => {
         "tips.hurt.body room",
         "tips.noMp.body ap",
         "tips.noMp.body mp",
+        "tips.rebelSignal.body base",
+        "tips.rebelSignal.bodyNoLink base",
         "tips.where.patrolThere count",
         "tips.where.patrolThere room",
         "tips.where.there count",

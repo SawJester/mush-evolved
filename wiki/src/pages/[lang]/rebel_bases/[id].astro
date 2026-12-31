@@ -1,0 +1,64 @@
+---
+// A rebel base's page (#900), generated at build time from `shared` for every language, at the lower-cased id
+// (`/rebel_bases/luyten_ceti/`): art, place in the calling order, what reaching it gives and for how long, what that
+// affects, and its whole message, then any hand-written prose (src/content/prose/<lang>/rebel_bases/<id>.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { DEFAULT_CONFIG, REBEL_BASES, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemUrl, wikiRebelBases, wikiRebelBasesUrl, type WikiRebelBase } from "@mush2/shared";
+import { REBEL_BASE_ICONS } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { equipmentName, itemIcon, itemName, npcLink, rebelBaseEffect, rebelBaseMessage, rebelBaseName } from "../../../game.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  const bases = wikiRebelBases(DEFAULT_CONFIG);
+  return WIKI_LANGUAGES.flatMap((lang) => bases.map((base) => ({ params: { lang, id: base.id.toLowerCase() }, props: { base } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: string };
+const { base } = Astro.props as { base: WikiRebelBase };
+const raw = { interpolation: { escapeValue: false } };
+const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.rebel.${key}` as never, { ...values, ...raw } as never) as string;
+
+const effect = rebelBaseEffect(lang, base.id);
+const affected = [
+  ...base.items.map((type) => ({ href: wikiItemUrl(lang, type), icon: itemIcon(type), name: itemName(lang, type) })),
+  ...base.equipment.map((type) => ({ href: wikiEquipmentUrl(lang, type), icon: undefined, name: equipmentName(lang, type) })),
+];
+const overview = npcLink(wikiRebelBasesUrl(lang), Astro.locals.t("wiki.rebel_bases" as never) as string);
+---
+
+<StarlightPage frontmatter={{ title: rebelBaseName(lang, base.id), description: pageDescription(lang, [effect]), tableOfContents: false }}>
+  <div class="wiki-card">
+    <img class="wiki-rebel-base" src={REBEL_BASE_ICONS[base.id]} alt="" />
+    <p>{t("order", { order: base.order, count: REBEL_BASES.length })}</p>
+  </div>
+  <p><NpcText text={t("seeOverview", { page: overview })} lang={lang} /></p>
+
+  <h2 id="bonus">{t("bonus")}</h2>
+  <p><strong><RichText text={effect} lang={lang} /></strong></p>
+  <p>{t(`lasts.${base.lasts}`)}</p>
+
+  {
+    affected.length > 0 && (
+      <>
+        <h2 id="affects">{t("affects")}</h2>
+        <ul class="wiki-list">
+          {affected.map(({ href, icon, name }) => (
+            <li>
+              {icon && <img src={icon} alt="" />}
+              <a href={href}>{name}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <h2 id="message">{t("message")}</h2>
+  <p class="wiki-flavour">{rebelBaseMessage(lang, base.id)}</p>
+
+  <Prose lang={lang} section="rebel_bases" id={id} />
+</StarlightPage>

@@ -18,6 +18,7 @@ import { fromCamera, senderName } from "./chatSender.ts";
 import { FeedScroller } from "./FeedScroller.tsx";
 import { useChatRange, type ChatRange } from "./chatRange.ts";
 import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
+import { NeronWikiLink } from "./NeronWikiLink.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { continuesEntry } from "./continuesEntry.ts";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
@@ -602,6 +603,7 @@ export function MessageEntry({
           layout="speech"
           marker={<NeronAvatar />}
           name={<NeronName />}
+          tools={<NeronWikiLink message={m.system} />}
           at={m.at}
           className={[className, "entry-neron-announcement"].filter(Boolean).join(" ")}
           seq={seq}

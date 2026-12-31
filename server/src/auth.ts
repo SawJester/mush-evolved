@@ -21,7 +21,8 @@
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
 //        /api/staff/sanctions/<id>/retry-room   staff player search, dossier and sanction commands (#660), in staffSanctionRoutes.ts
-//   GET  /api/sanctions/mine, POST /api/sanctions/<id>/acknowledge   the player's own sanctions (#659), in sanctionRoutes.ts
+//   GET  /api/staff/appeals, POST /api/staff/appeals/<id>/resolve   the staff appeals queue (#662), in staffAppealRoutes.ts
+//   GET  /api/sanctions/mine, POST /api/sanctions/<id>/acknowledge, /api/sanctions/<id>/appeal   the player's own sanctions (#659), in sanctionRoutes.ts
 //   GET  /api/openapi.json, /api/docs      the OpenAPI document and its docs page (#324), where cheats are on
 //
 // A site-banned account (#659) is refused (403 `site_banned`) on every staff route and every mutating /api route but
@@ -79,6 +80,8 @@ import {
   parseStaffRetireShip,
   parseStaffRevoke,
   parseStaffRevokeSanction,
+  parseStaffResolveAppeal,
+  parseAppealSanction,
   parseSubmitReport,
 } from "./apiSchemas.ts";
 import { listNotificationsRoute, markNotificationsReadRoute, type NotificationRouteDeps, testNotificationRoute } from "./notificationRoutes.ts";
@@ -87,9 +90,10 @@ import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
 import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRoute } from "./reportRoutes.ts";
 import type { ReportStore } from "./reportStore.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
-import { acknowledgeWarningRoute, mySanctionsRoute, SITE_BANNED, type SanctionRouteDeps, siteBanGuarded } from "./sanctionRoutes.ts";
+import { acknowledgeWarningRoute, appealSanctionRoute, mySanctionsRoute, SITE_BANNED, type SanctionRouteDeps, siteBanGuarded } from "./sanctionRoutes.ts";
 import type { LiveRoomDeps } from "./sanctionEnforcement.ts";
 import type { SanctionStore } from "./sanctionStore.ts";
+import { type StaffAppealRouteDeps, staffAppealsRoute, staffResolveAppealRoute } from "./staffAppealRoutes.ts";
 import {
   type StaffSanctionRouteDeps,
   staffIssueSanctionRoute,
@@ -114,7 +118,7 @@ export const SIGNUP_MS = 60 * 60 * 1000;
 const MAX_BODY = 1024;
 /** Largest JSON body accepted by /api/staff/* (carries a staff reason, up to 2 KB like /admin/staff/*). */
 const MAX_STAFF_BODY = 2048;
-/** Largest JSON body accepted by /api/staff/sanctions/* (a player-facing reason and a staff note, up to 1000 characters each). */
+/** Largest JSON body accepted by /api/staff/sanctions/* (a player-facing reason and a staff note, up to 1000 characters each) and the appeal routes. */
 const MAX_SANCTION_BODY = 8192;
 
 export interface AuthDeps {
@@ -445,6 +449,12 @@ const staffSanctionDeps = (request: Request, bindings: ApiBindings): StaffSancti
   live: bindings.deps.liveRooms ?? NO_LIVE_ROOMS,
 });
 
+/** The staff appeals queue's view of a request (staffAppealRoutes.ts, #662). */
+const staffAppealDeps = (request: Request, bindings: ApiBindings): StaffAppealRouteDeps => ({
+  ...staffDeps(request, bindings),
+  sanctions: bindings.deps.sanctions,
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -537,6 +547,14 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/staff/sanctions/:id/revoke", methodNotAllowed)
   .post("/api/staff/sanctions/:id/retry-room", (c) => staffRetryRoomRoute(c.req.param("id"), staffSanctionDeps(c.req.raw, c.env)))
   .all("/api/staff/sanctions/:id/retry-room", methodNotAllowed)
+  .get("/api/staff/appeals", (c) =>
+    staffAppealsRoute({ show: c.req.query("show"), cursor: c.req.query("cursor") }, staffAppealDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/appeals", methodNotAllowed)
+  .post("/api/staff/appeals/:id/resolve", jsonBody(MAX_SANCTION_BODY, parseStaffResolveAppeal), (c) =>
+    staffResolveAppealRoute(c.req.param("id"), c.req.valid("json").body, staffAppealDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/appeals/:id/resolve", methodNotAllowed)
   .get("/api/setups", (c) => listSetups(setupDeps(c.req.raw, c.env)))
   .post("/api/setups", jsonBody(MAX_SETUP_BODY, parsePostSetup), (c) => postSetup(c.req.valid("json").body, setupDeps(c.req.raw, c.env)))
   .all("/api/setups", methodNotAllowed)
@@ -583,6 +601,10 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/sanctions/mine", methodNotAllowed)
   .post("/api/sanctions/:id/acknowledge", (c) => acknowledgeWarningRoute(c.req.param("id"), sanctionDeps(c.req.raw, c.env)))
   .all("/api/sanctions/:id/acknowledge", methodNotAllowed)
+  .post("/api/sanctions/:id/appeal", jsonBody(MAX_SANCTION_BODY, parseAppealSanction), (c) =>
+    appealSanctionRoute(c.req.param("id"), c.req.valid("json").body, sanctionDeps(c.req.raw, c.env)),
+  )
+  .all("/api/sanctions/:id/appeal", methodNotAllowed)
   // Cheats only: 404 like an unknown path elsewhere, whatever the method.
   .post("/api/notifications/test", (c) => testNotificationRoute(notificationDeps(c.req.raw, c.env)))
   .all("/api/notifications/test", (c) => (c.env.env.ALLOW_CHEATS === "true" ? methodNotAllowed() : json({ error: "not_found" }, 404)))

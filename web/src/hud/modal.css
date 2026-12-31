@@ -1,4 +1,4 @@
-/* The frame every modal shares: backdrop, popup, title bar (DialogHeader.tsx) and close button. Imported by settings.css.
+/* The frame every modal shares: backdrop, popup, title bar (DialogHeader.tsx) and close button. Imported by dialogs.css.
    A window changes its size by setting the tokens on .modal-popup, not by repeating the width and height sums:
    --modal-width (its widest) and, if it must differ, --modal-margin. terminal.css adds the terminal frame. */
 
@@ -97,4 +97,13 @@ button.dialog-header-close:active:not(:disabled, .action-disabled) {
 .modal-title {
   margin: 0;
   font-size: 1.1rem;
+}
+
+/* One option in a dialog: its label and its control, on one line while they fit. */
+.option-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }

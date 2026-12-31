@@ -40,26 +40,26 @@ export function SuperkubeOpener({ view, onKube, onSpawnBot }: { view: PlayerView
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger>{t(($) => $.kube.open)}</Dialog.Trigger>
       <FramedDialog heading={t(($) => $.kube.title)} closeLabel={t(($) => $.kube.close)} className="kube-popup">
-        <Tabs.Root className="settings-tabs" defaultValue={onSpawnBot ? "crew" : "health"}>
+        <Tabs.Root className="terminal-tabs" defaultValue={onSpawnBot ? "crew" : "health"}>
           <TerminalTabList>
             {onSpawnBot && (
-              <Tabs.Tab className="settings-tab" value="crew">
+              <Tabs.Tab className="terminal-tab" value="crew">
                 {t(($) => $.kube.tabs.crew)}
               </Tabs.Tab>
             )}
             {GROUPS.map((group) => (
-              <Tabs.Tab key={group} className="settings-tab" value={group}>
+              <Tabs.Tab key={group} className="terminal-tab" value={group}>
                 {t(($) => $.kube.tabs[group])}
               </Tabs.Tab>
             ))}
           </TerminalTabList>
           {onSpawnBot && (
-            <Tabs.Panel className="settings-panel" value="crew">
+            <Tabs.Panel className="terminal-tab-panel" value="crew">
               <KubeBotPicker view={view} onSpawnBot={onSpawnBot} />
             </Tabs.Panel>
           )}
           {GROUPS.map((group) => (
-            <Tabs.Panel key={group} className="settings-panel" value={group}>
+            <Tabs.Panel key={group} className="terminal-tab-panel" value={group}>
               {OPS.filter((op) => KUBE_OPS[op].group === group).map((op) =>
                 KUBE_OPS[op].arg === "item" ? (
                   <KubeItemPicker key={op} op={op} source={source} onKube={onKube} />
@@ -108,7 +108,7 @@ function KubeRow({ op, view, source, onKube }: { op: KubeOpId; view: PlayerView;
   const parsed = Number(number);
   const valid = kind !== "number" || (number !== "" && Number.isInteger(parsed) && parsed >= 0);
   return (
-    <div className="settings-row kube-row">
+    <div className="option-row kube-row">
       <label htmlFor={id}>{label}</label>
       {kind === "number" ? (
         <input id={id} type="number" inputMode="numeric" min={0} step={1} value={number} onChange={(e) => setNumber(e.target.value)} />
@@ -151,7 +151,7 @@ function KubeItemPicker({ op, source, onKube }: { op: KubeOpId; source: KubeChoi
   const shown = words.length === 0 ? items : items.filter((it) => words.every((w) => it.key.includes(w)));
   return (
     <section className="kube-items" aria-label={t(($) => $.kube.ops[op])}>
-      <div className="settings-row kube-row">
+      <div className="option-row kube-row">
         <label htmlFor={searchId}>{t(($) => $.kube.search)}</label>
         <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" disabled={picked === null} onClick={() => picked && onKube(op, picked)}>
@@ -186,7 +186,7 @@ function KubeBotPicker({ view, onSpawnBot }: { view: PlayerView; onSpawnBot: Spa
   const current = picked && !taken.has(picked) ? picked : null;
   return (
     <section className="kube-items" aria-label={t(($) => $.kube.tabs.crew)}>
-      <div className="settings-row kube-row">
+      <div className="option-row kube-row">
         <button type="button" disabled={current === null} onClick={() => current && onSpawnBot(current)}>
           {current ? t(($) => $.kube.spawnBotAs, { name: characterGivenName(current) }) : t(($) => $.kube.spawnBot)}
         </button>

@@ -1,5 +1,5 @@
 /* The player's standing and sanctions (#661): the ban banner (StandingBanner.tsx), the warnings to acknowledge in the
-   lobby (WarningGate.tsx), and the /sanctions page (SanctionsPage.tsx). All sit on dark panels. */
+   lobby (WarningGate.tsx), and the /sanctions page (SanctionsPage.tsx, Appeals.tsx). All sit on dark panels. */
 
 .standing-banner,
 .warning-gate {
@@ -78,4 +78,37 @@
 }
 .sanction-status {
   font-weight: bold;
+}
+
+/* A sanction's appeals and the form for a new one (#662). */
+.appeal-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.appeal {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--panel-rim);
+}
+.appeal-message {
+  white-space: pre-wrap;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--panel-rim);
+}
+.appeal-form {
+  display: grid;
+  gap: var(--space-2);
+}
+.appeal-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+.appeal-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

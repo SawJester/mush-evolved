@@ -327,6 +327,11 @@ export const WIKI_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/book.png", { eager: true, query: "?url", import: "default" }),
 )["book"]!;
 
+/** A message (the original's), on every share button and shared report's title (owner, 2026-12-29). */
+export const SHARE_ICON = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/msg.png", { eager: true, query: "?url", import: "default" }),
+)["msg"]!;
+
 /** A flame (the original's), on the notice that your room is on fire. */
 export const FIRE_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/fire.png", { eager: true, query: "?url", import: "default" }),

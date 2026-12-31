@@ -51,7 +51,6 @@ import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { useDialogBack } from "./backButton.ts";
-import { DoublePressButton } from "./DoublePress.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
@@ -69,10 +68,11 @@ import { TipCard } from "./TipCard.tsx";
 import { PlanetList } from "./PlanetList.tsx";
 import { ProgressButton, ProgressWork, TallProgressBar } from "./ProgressWork.tsx";
 import { SkillIcon } from "./SkillIcon.tsx";
+import { ShareButton } from "./ShareButton.tsx";
 import { SkillPopover } from "./SkillPopover.tsx";
 import { PlantTerminal } from "./PlantTerminal.tsx";
 import { CommandTerminal } from "./CommandTerminal.tsx";
-import "./settings.css";
+import "./dialogs.css";
 import "./terminal.css";
 import "./projectTiles.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
@@ -419,23 +419,13 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
   // Shown whenever a project is on offer, at the end of the Active tab; disabled with the reason when you
   // can't share (no iTrackie).
   const share = terminal && onShareProjects && Object.keys(view.relay.projects).length > 0 && (
-    <div className="project-share-actions">
-      {view.canShareProjects ? (
-        // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
-        <DoublePressButton className="big" onPress={onShareProjects}>{t(($) => $.projects.share)}</DoublePressButton>
-      ) : (
-        <Popover.Root>
-          <Popover.Trigger openOnHover delay={200} className="action-disabled big" aria-disabled="true" render={<button type="button" />}>
-            {t(($) => $.projects.share)}
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner sideOffset={6}>
-              <Popover.Popup className="tooltip">{t(($) => $.errors.projects_share_forbidden)}</Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
-      )}
-    </div>
+    // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
+    <ShareButton
+      label={t(($) => $.projects.share)}
+      onShare={onShareProjects}
+      postsAtOnce
+      forbidden={view.canShareProjects ? undefined : t(($) => $.errors.projects_share_forbidden)}
+    />
   );
   return (
     <ProgressList
@@ -602,22 +592,7 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
       <div className="pilgred-relay">
         <RelayDetails target={view.relay.pilgred ?? undefined} view={view} />
       </div>
-      {onSharePilgred && view.canSharePilgred && (
-        <div className="pilgred-share-actions">
-          <button
-            type="button"
-            ref={(el) => {
-              if (el && refocusShare.current) {
-                refocusShare.current = false;
-                el.focus();
-              }
-            }}
-            onClick={() => setSharing(true)}
-          >
-            {t(($) => $.pilgred.share)}
-          </button>
-        </div>
-      )}
+      {onSharePilgred && view.canSharePilgred && <ShareButton label={t(($) => $.pilgred.share)} onShare={() => setSharing(true)} refocus={refocusShare} />}
     </div>
   );
 }
@@ -1015,10 +990,10 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
     );
   }
   return (
-    <Tabs.Root className="settings-tabs" value={current} onValueChange={(value) => setTab(value as ProgressTab)}>
+    <Tabs.Root className="terminal-tabs" value={current} onValueChange={(value) => setTab(value as ProgressTab)}>
       <TerminalTabList className={unimplemented ? "progress-tab-list unimplemented-tab-list" : "progress-tab-list"} aria-label={label}>
         {shown.map((key) => (
-          <Tabs.Tab key={key} className="settings-tab" value={key}>
+          <Tabs.Tab key={key} className="terminal-tab" value={key}>
             {tabLabel(key)}
           </Tabs.Tab>
         ))}

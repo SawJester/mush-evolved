@@ -17,12 +17,12 @@
   /* Urgent orange: alarm equipment on the minimap (minimap.css) and warning buttons (buttons.css's .warning). */
   --urgent: #ff7a00;
   /* Typography */
-  --chat-font-size: 0.85rem; /* the chat and log feeds (chat.css), and the pop-up box's buttons (settings.css) */
+  --chat-font-size: 0.85rem; /* the chat and log feeds (chat.css), and the pop-up box's buttons (popPanel.css) */
   --font-body: "Kanit", system-ui, sans-serif;
   --font-display: "Days One", "Kanit", system-ui, sans-serif;
   --font-pixel: "Jersey 10", monospace;
   /* Terminal colors */
-  --terminal-bg: #c2f3fc; /* also the iTrackie card (itrackie.css) */
+  --terminal-bg: #c2f3fc; /* every tabbed view's card (tabs.css) */
   --terminal-header-bg: #a6eefb; /* a terminal's title bar, down to the tab line (terminal.css) */
   --terminal-rule: rgb(23 27 92 / 0.12); /* the line between a feed's rows within one cycle (itrackie.css); the stat chips' and portrait's edge */
   --terminal-font: consola, monospace;

@@ -103,7 +103,7 @@ const tracker = (name: string, ready: string): Screen => ({
 
 const row = (name: string) => async (page: Page) => {
   await page.locator(".thread-row", { hasText: name }).filter({ visible: true }).click();
-  await page.locator(".itrackie-title", { hasText: name }).waitFor();
+  await page.locator(".tabbed-title", { hasText: name }).waitFor();
 };
 
 /** Selects something in the room through the screen reader's list, which needs no canvas. */
@@ -132,6 +132,21 @@ export const SCREENS: Record<string, Screen> = {
     open: async (page) => {
       await page.getByRole("button", { name: "Results" }).click();
       await page.locator(".replay-summary .games-card").waitFor();
+    },
+  },
+  // The player's sanctions with an appeal form open (#662), and the staff appeals queue with a resolve form open.
+  sanctions: {
+    at: { path: "/sanctions", ready: ".sanction-card" },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Appeal", exact: true }).and(page.locator(":enabled")).click();
+      await page.locator(".appeal-form").waitFor();
+    },
+  },
+  "staff-appeals": {
+    at: { path: "/staff/appeals", ready: ".staff-appeals .staff-card" },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Accept" }).and(page.locator(":enabled")).click();
+      await page.locator(".staff-resolve").waitFor();
     },
   },
   picker: {

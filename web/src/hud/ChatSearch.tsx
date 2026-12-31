@@ -2,7 +2,7 @@
 // channel the seat reads, each under the place and cycle it was posted. Picking one goes to the message (the iTrackie
 // opens its channel; chatJump.ts). Mounted while hidden, like every tab, so the rows are memoized.
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, characterName, chatSearchFilter, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
 import { announce } from "../announce.ts";
@@ -177,6 +177,9 @@ interface SearchHitProps {
  * One hit: a row naming where and when it was posted, which goes to the message, then the message as chat draws it.
  * Clicking the message goes there too; the row is the keyboard's way.
  */
+/** The click was on a link inside the message (a NERON announcement's wiki page), which opens by itself. */
+const onLink = (e: MouseEvent) => e.target instanceof Element && e.target.closest("a") !== null;
+
 const SearchHit = memo(
   function SearchHit({ message: m, place, when, character, mine, onOpen }: SearchHitProps) {
     const { t } = useTranslation();
@@ -203,7 +206,7 @@ const SearchHit = memo(
     }
     return (
       // biome-ignore lint/a11y/useKeyWithClickEvents: a mouse shortcut; the row's button is the keyboard's way.
-      <li className="chat-search-hit" onClick={(e) => onOpen(m, e.detail === 0)}>
+      <li className="chat-search-hit" onClick={(e) => !onLink(e) && onOpen(m, e.detail === 0)}>
         <button type="button" className="list-row chat-search-place" aria-label={t(($) => $.itrackie.search.goTo, { place: spokenText(place, t), when })}>
           {where}
         </button>

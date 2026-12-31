@@ -11,7 +11,7 @@ import { ActionLabel } from "./ActionLabel.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
-import "./terminal.css";
+import "./dialogs.css";
 
 interface Props {
   terminal: EquipmentView;

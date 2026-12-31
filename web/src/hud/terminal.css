@@ -69,58 +69,30 @@
 }
 /* A tabbed terminal: the tabs sit on the tab line and only the open panel scrolls. */
 /* clip, not hidden: a hidden box can still be scrolled (by focus, or a script), which would slide the tabs away. */
-.terminal-body:has(> .settings-tabs) {
+.terminal-body:has(> .terminal-tabs) {
   padding: 0;
   overflow: clip;
 }
-.terminal-body > .settings-tabs {
+.terminal-body > .terminal-tabs {
   flex: 1;
   min-height: 0;
   gap: 0;
 }
-.terminal-body > .settings-tabs > .settings-tab-list {
+.terminal-body > .terminal-tabs > .terminal-tab-list {
   flex: none;
   /* Above the title bar, so the tabs draw over the terminal's icon where they meet. The row's colour is a shadow of
      .terminal-top's (below), since a background here would hide the icon. */
   z-index: 2;
   padding-inline: var(--card-inset);
 }
-.terminal-top:has(+ .terminal-body > .settings-tabs) {
+.terminal-top:has(+ .terminal-body > .terminal-tabs) {
   box-shadow: 0 var(--tab-row) 0 var(--terminal-header-bg);
 }
-.terminal-body > .settings-tabs > [role="tabpanel"] {
+.terminal-body > .terminal-tabs > [role="tabpanel"] {
   flex: 1;
   min-height: 0;
   padding: var(--card-inset);
   overflow-y: auto;
-}
-
-/* The gold outline is TabOutline's SVG (as on the iTrackie), from the tab line down, so the card's own lines are off,
-   and so are the tab list's rule and the selected tab's own outline: the selected tab is just the card's colour, cut
-   like the kit tab, and opens into the card through the gap the outline leaves in the rim. */
-.terminal-outlined.cut-card {
-  background: var(--terminal-bg);
-}
-.terminal-outlined.cut-card::after {
-  content: none;
-}
-.terminal-outlined .settings-tab-list {
-  background: none;
-}
-.terminal-outlined .settings-tab[data-active]::before {
-  border: 0;
-  border-image: none;
-  background: var(--terminal-bg);
-  clip-path: polygon(0 100%, 0 13px, 13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%);
-}
-.terminal-popup .tab-outline {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
 }
 
 /* The status pills are tinted for dark panels; darken them for the light card. */
@@ -182,52 +154,6 @@
   --terminal-icon: url("../../../Mush/www/img/design/nav_bg.png");
 }
 
-/* The Command terminal's steering (ShipNavigation). Rows wrap so the buttons fit a phone-width window. */
-.ship-navigation-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-block: 6px;
-}
-.ship-navigation-row > button {
-  flex: 1;
-}
-.ship-navigation-turns {
-  flex-wrap: nowrap;
-}
-.ship-navigation-turns > button {
-  min-width: 0;
-  font-size: 1rem;
-}
-/* A flat compass: the heading in the middle, the directions either side of it fading out. */
-.ship-compass {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  margin-block: 6px;
-  padding-block: 4px;
-  border-block: 1px solid currentColor;
-  text-align: center;
-  font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
-  font-size: 0.85em;
-  opacity: 0.9;
-}
-.ship-compass > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0.55;
-}
-.ship-compass > span:nth-child(1),
-.ship-compass > span:nth-child(5) {
-  opacity: 0.3;
-}
-.ship-compass > .ship-compass-heading {
-  opacity: 1;
-  font-weight: bold;
-  font-size: 1.15em;
-}
-
 /* The shared title bar (TerminalFrame, and the settings window). The settings window: title on the left, close on the right. */
 .terminal-header {
   flex-wrap: wrap;
@@ -266,7 +192,7 @@
   margin-right: calc(-0.3rem - var(--card-pad));
   margin-bottom: calc(-1 * var(--header-gap) - var(--card-pad));
 }
-.terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon {
+.terminal-top:has(+ .terminal-body > .terminal-tabs) .terminal-icon {
   /* And past the tab row, stopping above its 3px gold rule. */
   margin-bottom: calc(-1 * var(--header-gap) - var(--card-pad) - var(--tab-row) + 3px);
 }
@@ -277,7 +203,7 @@
   right: calc(3px - 0.3rem);
   bottom: calc(-1 * var(--card-pad));
 }
-.terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon::before {
+.terminal-top:has(+ .terminal-body > .terminal-tabs) .terminal-icon::before {
   bottom: calc(-1 * var(--card-pad) - var(--tab-row) + 3px);
 }
 .terminal-title,
@@ -308,50 +234,6 @@
     margin-right: calc(-1 * var(--card-pad));
     font-size: 0.75rem;
   }
-}
-
-/* The Command terminal's Intergalactic tab: one big button per destination, each across the whole row. */
-.command-destinations {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.command-destinations button.big {
-  width: 100%;
-}
-
-/* PILGRED's terminal, top to bottom: the progress bar, the repair as one big button, the card in the middle of its row
-   (its description in its tooltip), relay tokens, and the share button. */
-.pilgred-repair {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.pilgred-repair > .project-card {
-  flex: none;
-  align-self: center;
-}
-.pilgred-relay:empty {
-  display: none;
-}
-.project-share-actions {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--modal-pad);
-}
-.pilgred-share-actions {
-  display: flex;
-  justify-content: center;
-}
-.share-pilgred-percent {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9em;
-}
-.share-pilgred-percent input {
-  width: 4.5rem;
 }
 
 /* Collapsible caption/section inside a terminal (TerminalCollapsible.tsx): uses the terminal header's deeper cyan
@@ -415,48 +297,6 @@
   margin-top: 0;
 }
 
-/* The Command terminal's launch keys (#480): three vertical switches side by side above the destinations. Each is the
-   BIOS switch (settings.css) turned a quarter so up is in; the slot reserves its rotated size and a 44px tap target. */
-.launch-keys {
-  margin-bottom: 1rem;
-}
-.launch-keys h3 {
-  margin: 0 0 0.25rem;
-}
-.launch-key-list {
-  display: flex;
-  justify-content: space-around;
-  gap: 0.5rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.launch-key {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  text-align: center;
-}
-.launch-key-slot {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 64px;
-}
-.launch-key-slot button.bios-switch {
-  rotate: -90deg;
-}
-.launch-key-name {
-  overflow-wrap: anywhere;
-}
-.launch-key-state {
-  font-size: 0.85em;
-  opacity: 0.8;
-}
-
 /* The inventory opened from a terminal (TerminalDialog): the room view's dark inventory panel, over the terminal's body
    just inside the card's outline. TerminalFrame sets `top` to the tab line; the rest stays clear of the cut corners. */
 .terminal-overlay {
@@ -491,181 +331,4 @@
 .terminal-body :is(button[data-action], button.action-disabled):not(.big) {
   height: 1.875rem;
   font-size: calc(0.8rem + 4px);
-}
-
-/* Comms Officer minigames (#742): type picker in the Com center and body slot in the iTrackie panel. */
-.minigame-type-list {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.minigame-type-list legend {
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-.minigame-type-option {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-/* On the light panel: the page's dark scheme draws an unselected radio as a solid dark dot. */
-.minigame-type-option input {
-  color-scheme: light;
-}
-.minigame-body {
-  min-height: 4rem;
-}
-/* Hangman minigame (#745): HP bar, masked word slots, A-Z keyboard, whole-word guess form. */
-.hangman-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.hangman-status-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.hangman-outcome {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-}
-.hangman-word {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding: 0.4rem 0;
-}
-.hangman-word-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-.hangman-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.4rem;
-  height: 1.8rem;
-  border-bottom: 2px solid currentColor;
-  font-weight: 700;
-  font-size: 1.05rem;
-  text-transform: uppercase;
-}
-.hangman-keyboard {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-.hangman-key {
-  min-width: 2rem;
-  height: 2rem;
-  padding: 0 0.35rem;
-  font-weight: 600;
-}
-/* A guessed letter's button is always disabled: the extra class outranks `button:disabled`. */
-.hangman-key.hangman-key-hit {
-  opacity: 1;
-  text-decoration: underline;
-}
-.hangman-key.hangman-key-miss {
-  opacity: 0.35;
-  text-decoration: line-through;
-}
-.hangman-word-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-.hangman-word-input {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  flex: 1 1 11rem;
-}
-/* Ship naming minigame (#743): submission form and vertical feed of anonymous speech entries. */
-.ship-naming-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.ship-naming-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-.ship-naming-input {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  flex: 1 1 11rem;
-}
-.ship-naming-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.ship-naming-list > li.entry {
-  border-bottom: 0;
-  padding: 0;
-}
-.ship-naming-list .entry-marker > .unknown-figure {
-  display: inline-flex;
-  zoom: var(--ui-art-1-up);
-}
-.ship-naming-you,
-.ship-naming-points,
-.ship-naming-winner-badge {
-  margin-left: 0.4rem;
-  font-size: 0.8em;
-  font-weight: 600;
-  opacity: 0.85;
-}
-.ship-naming-outcome {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-}
-.ship-naming-ranks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.35rem;
-}
-.ship-naming-rank-btn {
-  min-width: 2rem;
-  height: 1.85rem;
-  padding: 0 0.4rem;
-  font-size: 1rem;
-  line-height: 1;
-}
-.ship-naming-rank-btn[aria-pressed="true"] {
-  font-weight: 700;
-  --btn-left: url("../../../Mush/www/img/design/butleft_on.gif");
-  --btn-mid: url("../../../Mush/www/img/design/butbg_on.gif");
-  --btn-right: url("../../../Mush/www/img/design/butright_on.gif");
-}
-.ship-naming-votes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.5rem;
-  margin-top: 0.35rem;
-  font-size: 0.85em;
-  opacity: 0.9;
-}
-.ship-naming-vote-chip {
-  white-space: nowrap;
-}
-.ship-naming-ballot-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
 }

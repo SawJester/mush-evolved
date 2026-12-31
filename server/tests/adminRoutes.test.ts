@@ -22,6 +22,7 @@ function fakeDeps(rows: string[], open: string[], retire: (id: string) => Promis
     retire,
     recheckLobbies: rechecked,
     staff: {} as AdminDeps["staff"],
+    sanctions: {} as AdminDeps["sanctions"],
   };
   return { deps, rechecked };
 }

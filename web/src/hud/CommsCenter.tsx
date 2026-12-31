@@ -5,7 +5,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { type Action, type EquipmentView, isActiveSignal, type MinigameType, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
+import { type Action, type EquipmentView, type MinigameType, type PlayerView, REBEL_BASES, type RebelBaseId, type RebelStatuses, XYLOPH_IDS } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
@@ -17,11 +17,13 @@ import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ProgressButton, ProgressWork } from "./ProgressWork.tsx";
 import { gainHint } from "./RelayDetails.tsx";
 import { Signals } from "./Signals.tsx";
+import { SignalsBadge } from "./SignalsBadge.tsx";
+import { TabBadge } from "./TabBadge.tsx";
 import { CommsMinigames } from "./CommsMinigames.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
-import "./settings.css";
+import "./dialogs.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
@@ -54,12 +56,18 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, onSchedule
   if (!screen) return null;
   const db = solDb(screen.solChance);
   return (
-    <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
-      <TerminalTabList className="progress-tab-list comms-tab-list" aria-label={names.equipment(terminal.type)}>
-        <Tabs.Tab className="settings-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="xyloph">{t(($) => $.comms.xylophTitle)}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="signals">{t(($) => $.signals.tab, { count: screen.signals?.filter(isActiveSignal).length ?? 0 })}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="minigames">{t(($) => $.minigames.tab)}</Tabs.Tab>
+    <Tabs.Root className="terminal-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
+      <TerminalTabList className="progress-tab-list comms-tab-list badged-tab-list" aria-label={names.equipment(terminal.type)}>
+        <Tabs.Tab className="terminal-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="xyloph">
+          {t(($) => $.comms.xylophTitle)}
+          <XylophBadge left={screen.xylophLeft} />
+        </Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="signals">
+          {t(($) => $.signals.title)}
+          {screen.signals && <SignalsBadge signals={screen.signals} />}
+        </Tabs.Tab>
+        <Tabs.Tab className="terminal-tab" value="minigames">{t(($) => $.minigames.tab)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="overview">
         <div className="research-list">
@@ -152,6 +160,13 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, onSchedule
       </Tabs.Panel>
     </Tabs.Root>
   );
+}
+
+/** How many Xyloph entries are left to find, in amber (owner, 2026-12-29), or a blue tick once all are found. */
+function XylophBadge({ left }: { left: number }) {
+  const { t } = useTranslation();
+  if (left === 0) return <TabBadge tone="info" text="✓" label={t(($) => $.comms.xylophNoneLeft)} />;
+  return <TabBadge tone="warning" text={left} label={t(($) => $.comms.xylophLeft, { count: left })} />;
 }
 
 /** The Comms tracker's sections, in order. */

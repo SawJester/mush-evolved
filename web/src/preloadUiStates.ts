@@ -1,6 +1,6 @@
 // Preloads CSS :hover / :active sprite images in the background after startup so the first
 // hover or press doesn't flash transparent while the browser fetches and decodes them.
-// Keep in sync with styles/buttons.css, hud/modal.css, hud/settings.css and hud/tips.css.
+// Keep in sync with styles/buttons.css, styles/tabs.css, hud/modal.css and hud/tips.css.
 
 import chatButtonOver from "../../Mush/derived/ui/chat-button-over.png?url";
 import but2BgOver from "../../Mush/www/img/design/but2bgover.png?url";
@@ -13,8 +13,8 @@ import butLeftOver from "../../Mush/www/img/design/butleftover.png?url";
 import butRightOn from "../../Mush/www/img/design/butright_on.gif?url";
 import butRightOver from "../../Mush/www/img/design/butrightover.png?url";
 import closeOver from "../../Mush/www/img/icons/ui/close_over.png?url";
-import tabActive from "./hud/tab-active.svg?url";
-import tabHover from "./hud/tab-hover.svg?url";
+import tabActive from "./styles/tab-active.svg?url";
+import tabHover from "./styles/tab-hover.svg?url";
 
 export const UI_STATE_IMAGE_URLS: readonly string[] = [
   butLeftOver,

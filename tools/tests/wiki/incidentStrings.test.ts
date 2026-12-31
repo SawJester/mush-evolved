@@ -18,7 +18,7 @@ describe("the wiki's incident strings", () => {
     it(`word every incident (${lang})`, () => {
       for (const id of WIKI_INCIDENTS) {
         const { affects, mush, seen } = wikiIncident(id);
-        for (const part of ["name", "what", "short", "now", "later"]) has(`${part}.${id}`);
+        for (const part of ["what", "short", "now", "later"]) has(`${part}.${id}`);
         has(`affects.${affects}`);
         has(`mush.${mush}`);
         for (const line of seen) has(`seen.${line}`);

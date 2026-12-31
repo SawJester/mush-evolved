@@ -45,8 +45,8 @@ export interface StaffSanctionRouteDeps extends StaffDeps {
 
 const cookiesOf = (session: CurrentSession | null) => (session?.renewedCookie ? [session.renewedCookie] : []);
 
-/** A sanction's player-facing reason or staff note: trimmed and capped; null when empty. Line breaks are kept. */
-function cleanText(raw: unknown): string | null {
+/** A sanction's player-facing reason or staff note, or an appeal's note: trimmed and capped; null when empty. Line breaks are kept. */
+export function cleanText(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   return raw.trim().slice(0, MAX_SANCTION_TEXT_LENGTH).trim() || null;
 }

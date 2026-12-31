@@ -10,7 +10,7 @@ import { SkillPopover } from "../hud/SkillPopover.tsx";
 import { UnknownFigure } from "../hud/UnknownFigure.tsx";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
-import "../hud/settings.css";
+import "../hud/dialogs.css";
 import { TerminalTabList } from "../hud/TerminalTabList.tsx";
 
 const LEVEL = { 1: "easy", 2: "medium", 3: "hard" } as const satisfies Record<Difficulty, string>;
@@ -143,7 +143,7 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
       <Tabs.Root className="pod-tabs" defaultValue={tiers[0]?.difficulty}>
         <TerminalTabList>
           {tiers.map(({ difficulty }) => (
-            <Tabs.Tab key={difficulty} className="settings-tab pod-tab" value={difficulty}>
+            <Tabs.Tab key={difficulty} className="terminal-tab pod-tab" value={difficulty}>
               <Stars difficulty={difficulty} />
               {t(($) => $.lobby.difficulty[LEVEL[difficulty]])}
             </Tabs.Tab>

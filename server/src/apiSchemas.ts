@@ -28,6 +28,12 @@ import {
   APPEAL_STATUSES,
   type AcknowledgeWarningResponse,
   type MySanctionsResponse,
+  type AppealSanctionRequest,
+  type AppealSanctionResponse,
+  type StaffAppealsResponse,
+  type StaffResolveAppealRequest,
+  type StaffResolveAppealResponse,
+  APPEALS_PAGE,
   FREE_INACTIVITY_GAMES,
   ISSUE_REFUSALS,
   MAX_PLAYER_MATCHES,
@@ -836,7 +842,15 @@ const PlayerSanctionSchema = named(
 const PlayerAppealSchema = named(
   "PlayerAppeal",
   "One of the caller's own appeals: never who resolved it.",
-  z.object({ id: z.int(), sanctionId: z.int(), message: z.string(), status: z.enum(APPEAL_STATUSES), createdAt: z.int(), resolvedAt: z.int().nullable() }),
+  z.object({
+    id: z.int(),
+    sanctionId: z.int(),
+    message: z.string(),
+    status: z.enum(APPEAL_STATUSES),
+    createdAt: z.int(),
+    resolvedAt: z.int().nullable(),
+    resolutionNote: z.string().nullable().meta({ description: "The note staff wrote for the player, if any." }),
+  }),
 );
 
 export const MySanctionsResponseSchema = named(
@@ -852,6 +866,30 @@ export const AcknowledgeWarningResponseSchema = named(
   "AcknowledgeWarningResponse",
   "`not_found`: not one of the caller's warnings, or already acknowledged or revoked.",
   z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "not_found"]) })]),
+);
+
+export const AppealSanctionRequestSchema = named(
+  "AppealSanctionRequest",
+  "Appeal a sanction. The message is seen only by staff and its author, and is not chat-filtered.",
+  z.object({ message: z.string().max(MAX_SANCTION_TEXT_LENGTH * 2).meta({ description: `1 to ${MAX_SANCTION_TEXT_LENGTH} characters once trimmed.` }) }),
+);
+export type AppealSanctionRequestBody = z.infer<typeof AppealSanctionRequestSchema>;
+
+export function parseAppealSanction(value: unknown): AppealSanctionRequestBody | null {
+  const result = AppealSanctionRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const AppealSanctionResponseSchema = named(
+  "AppealSanctionResponse",
+  "`not_found`: not one of the caller's sanctions. `already_revoked`: lifted already. `already_open`: an appeal of it is waiting. `appeal_cooldown`: less than 7 days since an appeal of it was rejected.",
+  z.union([
+    z.object({ ok: z.literal(true), appealId: z.int() }),
+    z.object({
+      ok: z.literal(false),
+      reason: z.enum(["signed_out", "invalid", "not_found", "already_revoked", "already_open", "appeal_cooldown", "rate_limited"]),
+    }),
+  ]),
 );
 
 // ---- The staff player pages (#660)
@@ -905,6 +943,18 @@ const StaffSanctionSchema = named(
   }),
 );
 
+const StaffAppealSchema = z.object({
+  id: z.int(),
+  sanctionId: z.int(),
+  accountId: z.string().nullable(),
+  message: z.string(),
+  status: z.enum(APPEAL_STATUSES),
+  createdAt: z.int(),
+  resolvedBy: z.string().nullable(),
+  resolvedAt: z.int().nullable(),
+  resolutionNote: z.string().nullable(),
+});
+
 export const StaffPlayerResponseSchema = named(
   "StaffPlayerResponse",
   "One account's moderation record (the dossier). Staff only (`view_sanctions`); each read is audited. `names` maps every account ID the record mentions to its current name.",
@@ -935,19 +985,7 @@ export const StaffPlayerResponseSchema = named(
         ),
         names: z.record(z.string(), z.string()),
         sanctions: z.array(StaffSanctionSchema),
-        appeals: z.array(
-          z.object({
-            id: z.int(),
-            sanctionId: z.int(),
-            accountId: z.string().nullable(),
-            message: z.string(),
-            status: z.enum(APPEAL_STATUSES),
-            createdAt: z.int(),
-            resolvedBy: z.string().nullable(),
-            resolvedAt: z.int().nullable(),
-            resolutionNote: z.string().nullable(),
-          }),
-        ),
+        appeals: z.array(StaffAppealSchema),
         disqualifications: z.array(
           z.object({
             id: z.int(),
@@ -1041,6 +1079,56 @@ export const StaffRetryRoomResponseSchema = named(
   ]),
 );
 
+// ---- The staff appeals queue (#662)
+
+export const StaffAppealsResponseSchema = named(
+  "StaffAppealsResponse",
+  `At most ${APPEALS_PAGE} appeals with their sanctions: open ones oldest first, resolved ones newest first. Staff only (\`view_sanctions\`); each read is audited. \`names\` maps every account ID mentioned to its current name.`,
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      appeals: z.array(
+        StaffAppealSchema.extend({
+          sanction: StaffSanctionSchema,
+          activeDisqualifications: z.int().meta({ description: "Active disqualifications linked to the sanction, which accepting can reverse." }),
+          blocked: z.enum(["not_independent", "outranked"]).nullable().meta({ description: "Why the caller may not resolve it, if they may not." }),
+        }),
+      ),
+      names: z.record(z.string(), z.string()),
+      next: z.int().nullable().meta({ description: "The next page's `cursor`, or null." }),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffResolveAppealRequestSchema = named(
+  "StaffResolveAppealRequest",
+  "Accept or reject an open appeal (`resolve_appeal`). Accepting lifts the sanction.",
+  z.object({
+    decision: z.enum(["accept", "reject"]),
+    note: sanctionText.optional().meta({ description: `Shown to the player; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.` }),
+    reverseDisqualifications: z.boolean().optional().meta({ description: "Accepting also reverses the disqualifications linked to the sanction; default true." }),
+  }),
+);
+export type StaffResolveAppealRequestBody = z.infer<typeof StaffResolveAppealRequestSchema>;
+
+export function parseStaffResolveAppeal(value: unknown): StaffResolveAppealRequestBody | null {
+  const result = StaffResolveAppealRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffResolveAppealResponseSchema = named(
+  "StaffResolveAppealResponse",
+  "`not_independent`: the caller issued the sanction, or it is against them. `outranked`: the player ranks at or above the caller. `not_open`: resolved already, or closed because the sanction was lifted.",
+  z.union([
+    z.object({ ok: z.literal(true), status: z.enum(["accepted", "rejected"]) }),
+    z.object({
+      ok: z.literal(false),
+      reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "not_open", "not_independent", "outranked", "rate_limited"]),
+    }),
+  ]),
+);
+
 // ---- Errors any route may answer
 
 export const SiteBannedSchema = named(
@@ -1097,6 +1185,11 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof MarkNotificationsReadResponseSchema>, MarkNotificationsReadResponse>>,
   Expect<Same<z.infer<typeof TestNotificationResponseSchema>, TestNotificationResponse>>,
   Expect<Same<z.infer<typeof MySanctionsResponseSchema>, MySanctionsResponse>>,
+  Expect<Same<z.infer<typeof AppealSanctionRequestSchema>, AppealSanctionRequest>>,
+  Expect<Same<z.infer<typeof AppealSanctionResponseSchema>, AppealSanctionResponse>>,
+  Expect<Same<z.infer<typeof StaffAppealsResponseSchema>, StaffAppealsResponse>>,
+  Expect<Same<z.infer<typeof StaffResolveAppealRequestSchema>, StaffResolveAppealRequest>>,
+  Expect<Same<z.infer<typeof StaffResolveAppealResponseSchema>, StaffResolveAppealResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerSearchResponseSchema>, StaffPlayerSearchResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerResponseSchema>, StaffPlayerResponse>>,
   Expect<Same<z.infer<typeof StaffIssueSanctionRequestSchema>, StaffIssueSanctionRequest>>,

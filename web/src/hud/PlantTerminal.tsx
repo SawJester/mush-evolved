@@ -3,6 +3,7 @@
 
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { useDialogBack } from "./backButton.ts";
+import { ShareButton } from "./ShareButton.tsx";
 import { SubmitError } from "./SubmitError.tsx";
 import {
   DEFAULT_CONFIG,
@@ -251,22 +252,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
           })}
         </ul>
       )}
-      {onShare && view.canSharePlants && (
-        <div className="plant-terminal-actions">
-          <button
-            type="button"
-            ref={(el) => {
-              if (el && refocusShare.current) {
-                refocusShare.current = false;
-                el.focus();
-              }
-            }}
-            onClick={() => setSharing(true)}
-          >
-            {t(($) => $.botanyTerminal.share)}
-          </button>
-        </div>
-      )}
+      {onShare && view.canSharePlants && <ShareButton label={t(($) => $.botanyTerminal.share)} onShare={() => setSharing(true)} refocus={refocusShare} />}
     </div>
   );
 }

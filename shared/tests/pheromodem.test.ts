@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AT_CAPACITY } from "../src/actions/action.ts";
 import { ACTIONS } from "../src/actions.ts";
 import { isCriticalItem } from "../src/critical.ts";
-import { PHEROMODEM_ITEM } from "../src/itemIds.ts";
+import { ITRACKIE_ITEM, PHEROMODEM_ITEM } from "../src/itemIds.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { spawnInRoom } from "../src/items.ts";
 import { RESEARCH_COMPLETE, researchStatus } from "../src/research.ts";
@@ -11,7 +11,9 @@ import type { Action, GameConfig, GameState, PlayerId } from "../src/types.ts";
 import { clone, costOf, makeSeats, mustApply, nextDay, offered, option, player, setProgress, stockLab, testConfig } from "./support.ts";
 
 const LAB = "LABORATORY";
-const base: GameConfig = testConfig({ research: { spoilChance: 0 } });
+// Announcements are read on an iTrackie. NERON is never crazy here, so an answer is its key alone (moods: neronMood.test.ts).
+const calm = testConfig({ research: { spoilChance: 0 }, startInventory: [ITRACKIE_ITEM] });
+const base: GameConfig = { ...calm, bios: { ...calm.bios, crazyChance: 0 } };
 
 /** p0 human, p1 Mush, p2 human, all in the lab; p3 human in the refectory. `modem`: the Pheromodem is on the lab floor. */
 function ship(modem = true): GameState {
@@ -32,6 +34,22 @@ const modemId = (s: GameState) => s.items.find((i) => i.type === PHEROMODEM_ITEM
 const query = (s: GameState): Action => ({ type: "query_pheromodem", item: modemId(s) });
 const offersQuery = (s: GameState, id: PlayerId) => offered(s, id).some((a) => a.type === "query_pheromodem");
 const keys = (s: GameState, id: PlayerId) => viewFor(s, id).log.map((e) => e.key);
+const isAnswer = (key: string | undefined) => key === "pheromodemYes" || key === "pheromodemNo";
+/** The Pheromodem's answers among the announcements `id` reads. */
+const answers = (s: GameState, id: PlayerId) =>
+  viewFor(s, id).chat.filter((m) => m.channel === "announcements" && isAnswer(m.system?.key)).map((m) => m.system);
+/** What the whole ship is told when `by` queries: the one answer, the same for everyone. */
+function answerFor(state: GameState, by: PlayerId): string {
+  const after = mustApply(clone(state), by, query(state));
+  const [answer] = answers(after, by);
+  // The key alone: no count, no name of a Mush or of who asked.
+  expect(answer).toEqual({ key: answer!.key });
+  for (const p of after.players) {
+    expect(answers(after, p.id)).toEqual([answer]);
+    expect(keys(after, p.id).some(isAnswer)).toBe(false);
+  }
+  return answer!.key;
+}
 
 describe("Pheromodem", () => {
   it("pins the confirmed numbers", () => {
@@ -51,37 +69,34 @@ describe("Pheromodem", () => {
     expect(researchStatus("PHEROMODEM")).toBe("full");
   });
 
-  it("answers yes to a human while a Mush lives, privately; the use is public in the room", () => {
+  it("costs its AP, and only the room sees who used it", () => {
     const s = ship();
     expect(costOf(s, "p0", query(s))).toEqual({ ap: base.queryPheromodem.cost.ap, mp: 0 });
     const after = mustApply(s, "p0", query(s));
     expect(player(after, "p0").ap).toBe(10 - base.queryPheromodem.cost.ap);
-    expect(keys(after, "p0")).toContain("pheromodemYes");
-    // Roommates see the use, not the answer; someone elsewhere sees neither.
-    for (const id of ["p1", "p2"]) {
-      expect(keys(after, id)).toContain("pheromodemQueried");
-      const view = JSON.stringify(viewFor(after, id));
-      expect(view).not.toContain("pheromodemYes");
-      expect(view).not.toContain("pheromodemNo");
-      expect(view).not.toContain("pheromodemUsedToday");
-    }
+    for (const id of ["p0", "p1", "p2"]) expect(keys(after, id)).toContain("pheromodemQueried");
     expect(keys(after, "p3")).not.toContain("pheromodemQueried");
-    expect(JSON.stringify(viewFor(after, "p3"))).not.toContain("pheromodemYes");
+    for (const id of ["p1", "p2", "p3"]) expect(JSON.stringify(viewFor(after, id))).not.toContain("pheromodemUsedToday");
   });
 
-  it("gives a Mush the true answer", () => {
+  it("has NERON tell the whole ship the true answer, whoever asks and however many Mush live (#957)", () => {
     const s = ship();
-    expect(keys(mustApply(s, "p1", query(s)), "p1")).toContain("pheromodemYes");
+    expect(answerFor(s, "p0")).toBe("pheromodemYes");
+    expect(answerFor(s, "p1")).toBe("pheromodemYes"); // a Mush asking
+    player(s, "p3").role = "mush";
+    expect(answerFor(s, "p0")).toBe("pheromodemYes");
   });
 
   it("counts a converted human as Mush, and answers no once no Mush lives", () => {
     const s = ship();
     player(s, "p1").role = "human";
-    expect(keys(mustApply(clone(s), "p0", query(s)), "p0")).toContain("pheromodemNo");
+    expect(answerFor(s, "p0")).toBe("pheromodemNo");
     player(s, "p2").role = "mush"; // converted
-    expect(keys(mustApply(clone(s), "p0", query(s)), "p0")).toContain("pheromodemYes");
+    expect(answerFor(s, "p0")).toBe("pheromodemYes");
     player(s, "p2").alive = false; // a dead Mush doesn't count
-    expect(keys(mustApply(clone(s), "p0", query(s)), "p0")).toContain("pheromodemNo");
+    expect(answerFor(s, "p0")).toBe("pheromodemNo");
+    player(s, "p2").deathUnknown = true; // nor one whose death the crew doesn't know of (accepted, owner, 2026-12-27)
+    expect(answerFor(s, "p0")).toBe("pheromodemNo");
   });
 
   it("works once a day for the whole ship, shown disabled until the next day", () => {

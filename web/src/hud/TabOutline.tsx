@@ -10,9 +10,9 @@ import { useLayoutEffect, useRef } from "react";
 import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import { useUiScale } from "../uiScale.ts";
 
-/** The selected tab's top corner radius (itrackie.css's .itrackie-tab border-radius). */
+/** The selected tab's top corner radius (tabs.css's .icon-tab border-radius). */
 const TAB_RADIUS = 8;
-/** The terminals' tabs' cut top corners (settings.css's .settings-tab, from kit.css's .kit-tab). */
+/** The terminals' tabs' cut top corners (tabs.css's .terminal-tab, from kit.css's .kit-tab). */
 const TAB_CUT = 13;
 
 /** The selected tab's top corners: the iTrackie's are rounded, the terminals' (kit big tabs) cut at 45°. */
@@ -74,6 +74,22 @@ export function outlinePath(card: Box, tab: Box | null, cut: number, radius: num
   return p.join("");
 }
 
+/**
+ * A clip-path that hides the outline behind `badge`, a rounded pill, and shows it everywhere else. A terminal's card is
+ * its own stacking context under the outline, so a badge on the selected tab can't be raised over the line instead.
+ */
+export function badgeGap(badge: Box): string {
+  const r = (badge.bottom - badge.top) / 2;
+  const f = (n: number) => +n.toFixed(2);
+  const all = "M-9999 -9999H9999V9999H-9999Z";
+  const arc = `A${f(r)} ${f(r)} 0 0 1`;
+  const top = `M${f(badge.left + r)} ${f(badge.top)}H${f(badge.right - r)}`;
+  const right = `${arc} ${f(badge.right - r)} ${f(badge.bottom)}`;
+  const bottom = `H${f(badge.left + r)}`;
+  const left = `${arc} ${f(badge.left + r)} ${f(badge.top)}Z`;
+  return `path(evenodd, "${all}${top}${right}${bottom}${left}")`;
+}
+
 interface Props {
   shape?: TabShape;
   /**
@@ -108,7 +124,7 @@ export function TabOutline({ shape = "round", line }: Props) {
       // Tabs are as wide as their labels, a fraction of a pixel; snap their sides to device pixels so those lines stay crisp.
       const px = window.devicePixelRatio || 1;
       const snap = (x: number, origin: number) => Math.round(x * px) / px - origin;
-      // A tab row that scrolls sideways (settings.css, the notes) can hide part of the selected tab: outline only what shows.
+      // A tab row that scrolls sideways (tabs.css, the notes) can hide part of the selected tab: outline only what shows.
       const clip = selected?.closest('[role="tablist"]');
       const strip = clip && clip.scrollWidth <= clip.clientWidth ? clip.parentElement : clip;
       const tab = selected && (() => {
@@ -134,6 +150,8 @@ export function TabOutline({ shape = "round", line }: Props) {
       // cut-card.css's --c: the panel's cut less the padding's share of it, to a whole pixel; none when the panel is square (phones).
       const cut = Math.max(0, Math.round(parseFloat(panel.getPropertyValue("--cut")) - parseFloat(panel.getPropertyValue("--pad")) * 0.5858));
       const radius = parseFloat(getComputedStyle(card).borderTopRightRadius) || 0;
+      const badge = shape === "cut" && tab ? selected?.querySelector(".tab-badge") : null;
+      svg.style.clipPath = badge ? badgeGap(rel(badge)) : "";
       const d = outlinePath(box, tab, cut, radius, shape, unit);
       edge?.setAttribute("d", d);
       edge?.setAttribute("stroke-width", String(3 * unit));
@@ -146,7 +164,7 @@ export function TabOutline({ shape = "round", line }: Props) {
       resized.disconnect();
       resized.observe(root);
       resized.observe(card);
-      for (const tab of root.querySelectorAll('[role="tab"]')) resized.observe(tab);
+      for (const tab of root.querySelectorAll('[role="tab"], [role="tab"] > .tab-badge')) resized.observe(tab);
       const top = line ? root.querySelector(line) : null;
       if (top) resized.observe(top);
       measure();

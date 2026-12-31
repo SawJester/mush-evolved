@@ -274,3 +274,12 @@ button:active:not(:disabled) > .icon-small > *,
 button:active:not(:disabled) > .icon-regular > * {
   top: 1px;
 }
+
+/* Square-ish emoji button; the label lives in the tooltip. */
+.icon-button {
+  flex: none;
+  min-width: 32px;
+  padding: 0 var(--space-2);
+  font-size: 0.95rem;
+  line-height: 21px;
+}
