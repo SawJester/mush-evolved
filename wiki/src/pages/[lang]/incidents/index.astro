@@ -1,9 +1,9 @@
 ---
-// The incidents overview page (#949), for every language: when incidents strike, then every incident in one paragraph: who
-// it hits, what happens to them and what follows, so two can be compared here. The words are in src/incidents.ts. Urgency and crew roles
-// wait for the owner's list (#820).
+// The incidents overview page (#949), for every language: when incidents strike, how incident points work, then every incident in one paragraph: who
+// it hits, what happens to them and what follows, with its urgency, its incident points and the skills that help, so two can be compared here.
+// Most urgent first. The words are in src/incidents.ts.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { WIKI_LANGUAGES } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiIncidentBudget } from "@mush2/shared";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
@@ -17,6 +17,7 @@ export function getStaticPaths() {
 
 const { lang } = Astro.params as { lang: string };
 const { t, overview, patchUp } = incidentWords(lang, Astro.locals.t as never);
+const budget = wikiIncidentBudget(DEFAULT_CONFIG);
 const title = gameText(lang, "incidents.label")!;
 ---
 
@@ -24,7 +25,32 @@ const title = gameText(lang, "incidents.label")!;
   <p><NpcText text={t("intro")} lang={lang} /></p>
   <p><NpcText text={patchUp} lang={lang} /></p>
 
+  <h2 id="points">{t("points")}</h2>
+  <p>{t("pointsGain")}</p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{t("col.day")}</th>
+        <th scope="col">{t("col.gain")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        budget.days.map(({ day, points }) => (
+          <tr>
+            <th scope="row">{day}</th>
+            <td>{points}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <p>{t("pointsGrowth", { lastDay: budget.lastDay, growth: budget.growth })}</p>
+  <p><NpcText text={t("pointsActivity")} lang={lang} /></p>
+  <p>{t("pointsSpend")}</p>
+
   <h2 id="incidents">{t("all")}</h2>
+  <p>{t("urgencyDesc")}</p>
   <p><NpcText text={t("tanks")} lang={lang} /></p>
   <table class="wiki-actions wiki-outcomes">
     <thead>
@@ -37,8 +63,15 @@ const title = gameText(lang, "incidents.label")!;
       {
         overview().map((row) => (
           <tr>
-            <th scope="row"><NpcText text={row.link} lang={lang} /></th>
-            <td><NpcText text={row.short} lang={lang} /></td>
+            <th scope="row">
+              <NpcText text={row.link} lang={lang} />
+              <span class="wiki-requires">{row.urgency}</span>
+              <span class="wiki-requires">{row.cost}</span>
+            </th>
+            <td>
+              <p><NpcText text={row.short} lang={lang} /></p>
+              <p><NpcText text={row.skills} lang={lang} /></p>
+            </td>
           </tr>
         ))
       }

@@ -1,7 +1,7 @@
 // The incident pages' words (#949): every incident and every piece of equipment that can break has its outcomes in every
 // language, and the three languages fill in the same values. A new incident or breakable type fails here until it is worded.
 
-import { DEFAULT_CONFIG, WIKI_INCIDENTS, wikiBreakables, wikiIncident } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_INCIDENTS, WIKI_INCIDENT_URGENCIES, wikiBreakables, wikiIncident } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import en from "../../../wiki/src/content/i18n/en.json";
 import es from "../../../wiki/src/content/i18n/es.json";
@@ -23,6 +23,10 @@ describe("the wiki's incident strings", () => {
         has(`mush.${mush}`);
         for (const line of seen) has(`seen.${line}`);
       }
+    });
+
+    it(`word every urgency (${lang})`, () => {
+      for (const urgency of WIKI_INCIDENT_URGENCIES) has(`urgency.${urgency}`);
     });
 
     it(`give every piece of equipment that can break its outcomes (${lang})`, () => {

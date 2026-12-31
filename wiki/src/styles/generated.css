@@ -195,6 +195,10 @@
 .wiki-actions th {
   vertical-align: middle;
 }
+/* Less side padding, for a table whose longest words would not fit a 360px screen. */
+.wiki-narrow-cells :is(td, th) {
+  padding-inline: 0.5rem;
+}
 /* An outcomes table: prose beside each name, so the names sit at the top of their rows. */
 .wiki-outcomes td,
 .wiki-outcomes th[scope="row"] {

@@ -1,14 +1,16 @@
 ---
 // An incident's page (#949), generated at build time from `shared` for every language: what happens, who it affects, what the
-// crew sees and what follows if nobody responds, then any hand-written prose (src/content/prose/<lang>/incidents/<id>.md).
+// crew sees and what follows if nobody responds, how urgent it is and which skills help, then any hand-written prose (src/content/prose/<lang>/incidents/<id>.md).
 // How to respond is left to the mechanics pages, which it links to (`wikiIncidentMechanics`). The equipment breakdown's page also lists everything that can break
-// (components/BreakablesTable.astro). The words are in src/incidents.ts. Who responds waits for the crew roles (#820).
+// (components/BreakablesTable.astro), and the fire page also explains how to fight one (components/FireSections.astro, #952). The words are in src/incidents.ts.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { WIKI_INCIDENTS, WIKI_LANGUAGES, type IncidentId } from "@mush2/shared";
 import "../../../styles/generated.css";
 import BreakablesTable from "../../../components/BreakablesTable.astro";
+import FireSections from "../../../components/FireSections.astro";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
+import { fireWords } from "../../../fire.ts";
 import { BREAKABLES_ANCHOR, incidentWords } from "../../../incidents.ts";
 import { pageDescription } from "../../../pageText.ts";
 
@@ -21,12 +23,18 @@ const words = incidentWords(lang, Astro.locals.t as never);
 const { t, seeOverview } = words;
 const page = words.page(id);
 const listsBreakables = id === "equipment_breakdown";
+const isFire = id === "fire";
+const fire = fireWords(lang, Astro.locals.t as never);
+const fireSections = [fire.find, fire.putOut, fire.avoid, fire.starts];
+const fireHeadings = fireSections.map(({ id: slug, heading }) => ({ depth: 2, slug, text: heading }));
 const headings = [
   { depth: 2, slug: "what", text: t("what") },
   { depth: 2, slug: "who", text: t("who") },
   { depth: 2, slug: "seen", text: t("seen") },
   { depth: 2, slug: "ignored", text: t("ignored") },
+  { depth: 2, slug: "responders", text: t("responders") },
   ...(listsBreakables ? [{ depth: 2, slug: BREAKABLES_ANCHOR, text: t("breakables") }] : []),
+  ...(isFire ? fireHeadings : []),
 ];
 ---
 
@@ -47,8 +55,13 @@ const headings = [
     <dd><NpcText text={page.now} lang={lang} /></dd>
     <dt>{t("later")}</dt>
     <dd><NpcText text={page.later} lang={lang} /></dd>
+    <dt>{t("urgency")}</dt>
+    <dd>{page.urgency}</dd>
   </dl>
   {page.tanks && <p><NpcText text={page.tanks} lang={lang} /></p>}
+
+  <h2 id="responders">{t("responders")}</h2>
+  {page.responders.map((line) => <p><NpcText text={line} lang={lang} /></p>)}
   {page.respond && <p><NpcText text={page.respond} lang={lang} /></p>}
   <p><NpcText text={seeOverview} lang={lang} /></p>
 
@@ -60,6 +73,8 @@ const headings = [
       </>
     )
   }
+
+  {isFire && <FireSections lang={lang} />}
 
   <Prose lang={lang} section="incidents" id={id} />
 </StarlightPage>

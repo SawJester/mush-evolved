@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { breakEquipment } from "../src/breakage.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import { INCIDENT_IDS } from "../src/incidents.ts";
+import { INCIDENT_IDS, incidentPointsForDay } from "../src/incidents.ts";
 import type { GameConfig } from "../src/types.ts";
 import { wikiIncidentsUrl, wikiUrl } from "../src/wiki.ts";
 import { wikiEquipmentPage, wikiItemPage, wikiProbeShip } from "../src/wikiCatalog.ts";
-import { WIKI_INCIDENTS, wikiBreakables, wikiIncidentLists, wikiIncidentNumbers } from "../src/wikiIncidents.ts";
+import { WIKI_INCIDENTS, wikiBreakables, wikiIncidentBudget, wikiIncidentCost, wikiIncidentLists, wikiIncidentNumbers } from "../src/wikiIncidents.ts";
 
 const editedConfig = () => structuredClone(DEFAULT_CONFIG) as GameConfig;
 
@@ -22,6 +22,19 @@ describe("wiki incident pages (#949)", () => {
     config.fire.spreadChance = 0.77;
     config.repair.oxygenLeak = 6;
     expect(wikiIncidentNumbers(config)).toMatchObject({ tremorMin: 5, tremorMax: 9, oxygenLeak: 6, chances: { spread: 0.77 } });
+  });
+
+  it("reads each incident's points and the daily budget from the config", () => {
+    const config = editedConfig();
+    config.incidents.catalog.fire.cost = 7;
+    expect(wikiIncidentCost(config, "fire")).toBe(7);
+
+    const { days, lastDay, growth } = wikiIncidentBudget(config);
+    expect(days[0]).toEqual({ day: 1, points: incidentPointsForDay(config, 1) });
+    expect(days).toHaveLength(lastDay);
+    for (const later of [1, 2, 5, 10]) {
+      expect(incidentPointsForDay(config, lastDay + later)).toBe(days.at(-1)!.points + later * growth);
+    }
   });
 
   it("lists everything that can break, each with a page, and no door", () => {
