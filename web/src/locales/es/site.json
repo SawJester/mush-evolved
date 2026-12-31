@@ -136,6 +136,7 @@
     "planet_not_found": "Ese planeta no es uno de los tuyos.",
     "share_text_invalid": "Un texto compartido debe tener como máximo 500 caracteres y 20 líneas, y no estar vacío.",
     "item_name_invalid": "El nombre debe tener como máximo 24 caracteres en una sola línea.",
+    "plant_name_character": "Una planta no puede llevar el nombre de pila de un personaje.",
     "not_owner": "Solo el propietario puede renombrar esto.",
     "cant_rename": "Debes poder alcanzar este objeto para renombrarlo.",
     "share_sectors_invalid": "Los sectores que compartes deben coincidir con los del planeta, uno por cada uno.",

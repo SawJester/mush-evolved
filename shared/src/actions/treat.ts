@@ -47,7 +47,7 @@ export class TreatAction extends Action<TreatActionData> {
       delete pot.plant.sickCycles;
     }
     if (pot.owner === undefined) pot.owner = player.id;
-    if (pot.customName) logPublic(state, player.room, "treatedNamedPlant", { name: player.character, plant: pot.customName });
+    if (pot.customName) logPublic(state, player.room, "treatedNamedPlant", { name: player.character, plant: pot.customName, item: pot.plant!.species });
     else logPublic(state, player.room, "treatedPlant", { name: player.character, item: pot.plant!.species });
   }
 }

@@ -5,7 +5,7 @@
 import { neronAnnounce } from "./chat.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { TREE_POT_ITEM, type ItemTypeId } from "./itemIds.ts";
-import { produceItem, spawnInRoom } from "./items.ts";
+import { produceItem, spawnInRoom, plantParams } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { projectActive } from "./projects.ts";
 import { rollFloat } from "./rng.ts";
@@ -116,14 +116,14 @@ export function botanyCycle(state: GameState): void {
     if (recovered) {
       plant.sick = false;
       delete plant.sickCycles;
-      for (const t of thumbs) logPrivate(state, t.id, "plantRecovered", { item: plant.species });
+      for (const t of thumbs) logPrivate(state, t.id, "plantRecovered", plantParams(plant.species, pot.customName));
       continue;
     }
     plant.sickCycles = (plant.sickCycles ?? 0) + 1;
     if (plant.sickCycles > botany.diseaseDeathCycles) {
       const { species } = plant;
       delete (pot as ItemState).plant;
-      logPublic(state, room, "plantDied", { item: species });
+      logPublic(state, room, "plantDied", plantParams(species, pot.customName));
     }
   }
 }
@@ -167,7 +167,7 @@ export function botanyDay(state: GameState): void {
     const garden = inGarden(state, pot);
     if (plant.age !== null && plant.age >= growCyclesFor(state, plant.species)) {
       plant.age = null;
-      if (pot.customName) logPublic(state, room, "namedPlantMatured", { plant: pot.customName });
+      if (pot.customName) logPublic(state, room, "namedPlantMatured", { plant: pot.customName, item: plant.species });
       else logPublic(state, room, "plantMatured", { item: plant.species });
     }
     if (plant.age === null && plant.thirst === 0 && !plant.sick) {
@@ -175,11 +175,11 @@ export function botanyDay(state: GameState): void {
       if (oxygen) state.ship.oxygen = Math.min(ship.oxygen.max, state.ship.oxygen + botany.oxygenPerPlant);
       produceFruit(state, pot);
       // The line says oxygen only when the plant made some (owner, 2026-12-15).
-      if (pot.customName) logPublic(state, room, oxygen ? "namedPlantProduced" : "namedPlantProducedFruit", { plant: pot.customName });
+      if (pot.customName) logPublic(state, room, oxygen ? "namedPlantProduced" : "namedPlantProducedFruit", { plant: pot.customName, item: plant.species });
       else logPublic(state, room, oxygen ? "plantProduced" : "plantProducedFruit", { item: plant.species });
       if (heatLamp && garden && rollFloat(state) < project.heatLamp.extraFruitChance) {
         produceFruit(state, pot);
-        if (pot.customName) logPublic(state, room, "namedPlantExtraFruit", { plant: pot.customName });
+        if (pot.customName) logPublic(state, room, "namedPlantExtraFruit", { plant: pot.customName, item: plant.species });
         else logPublic(state, room, "plantExtraFruit", { item: plant.species });
       }
     }

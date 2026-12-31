@@ -1,6 +1,6 @@
 import { Action, IN_PRESELECTION, type ActionVisibility } from "./action.ts";
 import { recordStat } from "../stats.ts";
-import { hasSpace } from "../items.ts";
+import { hasSpace, namedItemParams } from "../items.ts";
 import { logSecret } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -42,7 +42,7 @@ export class SearchAction extends Action<SearchActionData> {
     for (const item of found) {
       delete item.hiddenBy;
       if (hasSpace(state, mine)) item.at = mine;
-      logSecret(state, player.id, "foundHidden", { name: player.character, item: item.type });
+      logSecret(state, player.id, "foundHidden", { name: player.character, ...namedItemParams(item) });
     }
   }
 }

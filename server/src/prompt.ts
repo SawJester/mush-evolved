@@ -58,9 +58,16 @@ function roomNamer(rooms: Readonly<Record<string, unknown>>, language: LobbyLang
   return (text) => text.replace(pattern, (id) => roomName(language, id));
 }
 
+/** Log params that may hold a name a player typed (`ItemState.customName`): quoted, as chat is. */
+const PLAYER_NAMED_PARAMS: ReadonlySet<string> = new Set(["itemName", "plant", "drone", "cat"]);
+
 /** A log entry as plain text: the message id plus its data, with rooms named (`named`). */
 export function describeLogEntry(e: LogLine, named: (text: string) => string = (text) => text): string {
-  const params = Object.entries(e.params ?? {}).map(([k, v]) => `${k}=${typeof v === "string" ? named(v) : v}`);
+  const valueOf = (key: string, value: string | number): string | number => {
+    if (typeof value !== "string") return value;
+    return PLAYER_NAMED_PARAMS.has(key) ? quote(value) : named(value);
+  };
+  const params = Object.entries(e.params ?? {}).map(([key, value]) => `${key}=${valueOf(key, value)}`);
   const text = `[cycle ${e.cycle}${e.room ? `, ${named(e.room)}` : ""}] ${e.key}${params.length ? ` (${params.join(", ")})` : ""}`;
   return text.length > MAX_CHAT_LENGTH ? `${text.slice(0, MAX_CHAT_LENGTH - 1)}…` : text;
 }

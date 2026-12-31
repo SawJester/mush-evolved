@@ -41,7 +41,7 @@ export class WaterAction extends Action<WaterActionData> {
     if (isPlanted(pot)) pot.plant.thirst = 0;
     recordStat(state, player, "plants_watered");
     if (pot.owner === undefined) pot.owner = player.id;
-    if (pot.customName) logPublic(state, player.room, "wateredNamedPlant", { name: player.character, plant: pot.customName });
+    if (pot.customName) logPublic(state, player.room, "wateredNamedPlant", { name: player.character, plant: pot.customName, item: pot.plant!.species });
     else logPublic(state, player.room, "wateredPlant", { name: player.character, item: pot.plant!.species });
   }
 }

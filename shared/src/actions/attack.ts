@@ -10,7 +10,7 @@ import { damage } from "../death.ts";
 import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
 import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
 import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
-import { itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
+import { itemsIn, removeItem, removeItemIfPresent, isWorking, namedItemParams } from "../items.ts";
 import { logPublic, withLogAggressive } from "../log.ts";
 import { absorbHit, weaponOutcomeWeight } from "../modifiers.ts";
 import { pickWeighted, roll, rollFloat, rollInt, rollWeighted } from "../rng.ts";
@@ -119,14 +119,14 @@ export class AttackAction extends Action<AttackActionData> {
     let victim: PlayerState | undefined;
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;
     if (stats.area) {
-      logPublic(state, player.room, outcome.log, { name: player.character, item: type });
+      logPublic(state, player.room, outcome.log, { name: player.character, ...namedItemParams(weapon) });
       const range = adjustedDamageRange(stats.damage, effects);
       for (const c of splash) {
         const hit = roll(state, range);
         hurt(state, c, combatantArmor(state, c, hit, !!outcome.critical), player);
       }
     } else if (hostile) {
-      logPublic(state, player.room, "attackedHostile", { name: player.character, ...hostileWho(hostile), item: type });
+      logPublic(state, player.room, "attackedHostile", { name: player.character, ...hostileWho(hostile), ...namedItemParams(weapon) });
       if (effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp, player);
       else {
         // Its Plastenite Armor takes some off, but not off a critical hit, as for a player.
@@ -137,7 +137,7 @@ export class AttackAction extends Action<AttackActionData> {
       }
     } else {
       victim = state.players.find((o) => o.id === (target as { target: string }).target)!; // checked, so it exists
-      const params = { name: player.character, target: victim.character, item: type };
+      const params = { name: player.character, target: victim.character, ...namedItemParams(weapon) };
       if (effects?.instantKill === "target") {
         logPublic(state, player.room, outcome.log, params);
         damage(state, victim, victim.hp, "assassinated", player);
@@ -172,13 +172,13 @@ export class AttackAction extends Action<AttackActionData> {
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;
     const victim = "target" in target && !hostile ? state.players.find((o) => o.id === target.target)! : undefined;
     if (hostile) {
-      logPublic(state, player.room, "attackMissedHostile", { name: player.character, ...hostileWho(hostile), item: type });
+      logPublic(state, player.room, "attackMissedHostile", { name: player.character, ...hostileWho(hostile), ...namedItemParams(weapon) });
       if (outcome.effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp, player);
     } else if (victim) {
-      logPublic(state, player.room, outcome.log, { name: player.character, target: victim.character, item: type });
+      logPublic(state, player.room, outcome.log, { name: player.character, target: victim.character, ...namedItemParams(weapon) });
       if (outcome.effects?.instantKill === "target") damage(state, victim, victim.hp, "assassinated", player);
     } else {
-      logPublic(state, player.room, outcome.log, { name: player.character, item: type });
+      logPublic(state, player.room, outcome.log, { name: player.character, ...namedItemParams(weapon) });
     }
     const targetCombatant = victim ? asPlayer(victim) : hostile ? asHostile(hostile) : undefined;
     applyOutcomeEffects(state, weapon, charged, { attacker: asPlayer(player), target: targetCombatant, splash }, outcome.effects);

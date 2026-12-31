@@ -3,7 +3,7 @@ import { Action, type ActionVisibility, isString } from "./action.ts";
 import { breakEquipment, breakItem, isBreakable } from "../breakage.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "../equipment.ts";
 import { ITEM_TYPES, itemTypeOf } from "../itemTypes.ts";
-import { canReachItem, isWorking } from "../items.ts";
+import { canReachItem, isWorking, namedItemParams } from "../items.ts";
 import { logSecret } from "../log.ts";
 import { isFortified } from "./reinforce.ts";
 import { recordStat } from "../stats.ts";
@@ -67,7 +67,7 @@ export class SabotageAction extends Action<SabotageActionData> {
   override apply(state: GameState, player: PlayerState, target: SabotageActionData): void {
     if ("item" in target) {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
-      logSecret(state, player.id, "sabotagedItem", { name: player.character, item: item.type });
+      logSecret(state, player.id, "sabotagedItem", { name: player.character, ...namedItemParams(item) });
       breakItem(state, item);
       grantGlory(state, "SABOTAGE", player.id);
       recordStat(state, player, "sabotages");
@@ -81,7 +81,7 @@ export class SabotageAction extends Action<SabotageActionData> {
   }
 
   override fail(state: GameState, player: PlayerState, target: SabotageActionData): void {
-    if ("item" in target) logSecret(state, player.id, "sabotageFailedItem", { name: player.character, item: state.items.find((i) => i.id === target.item)!.type });
+    if ("item" in target) logSecret(state, player.id, "sabotageFailedItem", { name: player.character, ...namedItemParams(state.items.find((i) => i.id === target.item)!) });
     else logSecret(state, player.id, "sabotageFailed", { name: player.character, equipment: state.equipment[player.room]!.find((e) => e.id === target.equipment)!.type });
   }
 }

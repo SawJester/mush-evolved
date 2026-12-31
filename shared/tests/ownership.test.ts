@@ -180,6 +180,25 @@ describe("renaming owned items", () => {
     expect(cat.customName).toBeUndefined();
   });
 
+  it("refuses a plant exactly a character's given name, and nothing looser (owner, 2026-12-30)", () => {
+    const s = ship({ startRoom: "HYDROPONIC_CENTER" });
+    const pot = s.items.find((i) => i.type === TREE_POT_ITEM && i.plant && i.at.kind === "room" && i.at.id === "HYDROPONIC_CENTER")!;
+    pot.owner = "p0";
+    const rename = (name: string) => renameItem(s, "p0", pot.id, name);
+    // Roland isn't aboard: every character counts.
+    expect(s.players.some((p) => p.character === "roland")).toBe(false);
+    const refused = ["Terrence", "terrence", " Térrence ", "Jin  Su", "Roland"];
+    for (const name of refused) expect(rename(name)).toEqual({ ok: false, error: "plant_name_character" });
+    const allowed = ["Terrence Jr.", "Archer", "Terrence Archer", "Kim Jin Su", "Su", "Ianto"];
+    for (const name of allowed) expect(must(rename(name)).items.find((i) => i.id === pot.id)!.customName).toBe(name);
+
+    // Only plants: a drone may be called Terrence.
+    const drone = s.items.find((i) => i.type === SUPPORT_DRONE_ITEM)!;
+    drone.owner = "p0";
+    drone.at = { kind: "room", id: "HYDROPONIC_CENTER" };
+    expect(renameItem(s, "p0", drone.id, "Terrence").ok).toBe(true);
+  });
+
   it("uses custom names in drone and plant logs", () => {
     // Drone log: custom name without serial.
     let s = ship();
@@ -237,7 +256,11 @@ describe("renaming owned items", () => {
     // Carried by p0: p1 in the same room no longer sees it.
     s = mustApply(s, "p0", { type: "take", item: drone.id });
     expect(viewFor(s, "p0").inventory.find((i) => i.id === drone.id)).toMatchObject({ owner: "p0", customName: "SecretBot" });
-    expect(JSON.stringify(viewFor(s, "p1"))).not.toContain("SecretBot");
+    // p1 saw it picked up, and the line names it (#965); nothing else in the view does.
+    const { log, ...rest } = viewFor(s, "p1");
+    expect(log.map((e) => e.params?.itemName)).toEqual(["SecretBot"]);
+    expect(JSON.stringify(rest)).not.toContain("SecretBot");
+    expect(JSON.stringify(viewFor(s, "p2"))).not.toContain("SecretBot");
     expect(viewFor(s, "p1").roomItems.some((i) => i.id === drone.id)).toBe(false);
   });
 

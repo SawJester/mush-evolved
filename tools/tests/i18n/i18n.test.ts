@@ -107,6 +107,21 @@ describe("checkCatalog: gendered variants (#505)", () => {
   });
 });
 
+describe("checkCatalog: named variants (#965)", () => {
+  const en: Catalog = { dropped: "{{name}} dropped the {{item}}.", dropped_named: "{{name}} dropped {{item}}." };
+
+  it("lets a language leave out a _named variant, or have one English lacks", () => {
+    expect(checkCatalog(en, { dropped: "{{name}} a lâché : {{item}}." }, "fr")).toEqual([]);
+    expect(checkCatalog({ dropped: en.dropped! }, en, "fr")).toEqual([]);
+    expect(checkCatalog(en, { ...en, dropped_named_female: "{{name}} dropped {{item}}." }, "fr")).toEqual([]);
+  });
+
+  it("requires a plain key and the same placeholders", () => {
+    expect(checkCatalog(en, { ...en, dropped_named: "Dropped {{item}}." }, "fr")).toHaveLength(1);
+    expect(checkCatalog(en, { dropped_named: en.dropped_named! }, "fr")).toContain('missing key "dropped"');
+  });
+});
+
 describe("flatten and usedKeys", () => {
   it("joins nested keys with dots", () => {
     expect(flatten({ a: { b: "x", c: { d: "y" } }, e: "z" })).toEqual({ "a.b": "x", "a.c.d": "y", e: "z" });
@@ -314,6 +329,28 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     const types = Object.keys(ACTIONS).sort();
     const described = Object.keys((en["actionDescriptions"] ?? {}) as Catalog).sort();
     expect({ missing: types.filter((t) => !described.includes(t)), extra: described.filter((t) => !types.includes(t)) }).toEqual({ missing: [], extra: [] });
+  });
+
+  // "Zap the Blaster" can't follow an article (#965): such a line needs a `_named` wording, or a reason here why its item never has a name.
+  it("every English log line with an article before an item has a _named wording without one", () => {
+    const ARTICLE = /\b(?:the|an?)(?: \w+)? \{\{item\}\}/i;
+    const NEVER_NAMED = new Set([
+      ...["tubeInstalled", "tubeUninstalled"], // nobody owns a tube
+      ...["tookFrom", "tookFromKnocked", "printedBlueprint"], // just made
+      ...["expressCooked", "hyperfrozen", "hostileAte", "fireDestroyedItem"], // food, books and drugs
+      ...["attackAreaMissed", "hostileAttackArea", "hostileAttackAreaMissed"], // grenades and rocket launchers
+      ...["wateredPlant", "treatedPlant", "plantMatured", "plantExtraFruit"], // a named plant has its own line
+      "sowedPlant", // a new plant
+      "droneUpgradedUnnamed", // the drone's type, on purpose
+    ]);
+    // Blasters are the only weapons that can be renamed.
+    const OTHER_WEAPON = /^(?:KNIFE|STUN_STICK|STUN_GUN|NATAMY_RIFLE|LIZARO_JUNGLE|OLD_FAITHFUL|ROCKET_LAUNCHER|GRENADE)_/;
+    const lines = flatten(en["logEvent"] as Catalog);
+    const plain = Object.keys(lines).filter((key) => !key.endsWith("_named"));
+    const withArticle = plain.filter((key) => ARTICLE.test(lines[key]!) && !OTHER_WEAPON.test(key));
+    expect(withArticle.filter((key) => !NEVER_NAMED.has(key) && !(`${key}_named` in lines))).toEqual([]);
+    expect(Object.keys(lines).filter((key) => key.endsWith("_named") && ARTICLE.test(lines[key]!))).toEqual([]);
+    expect([...NEVER_NAMED].filter((key) => !withArticle.includes(key))).toEqual([]);
   });
 
   // Names come only from the catalogs (#88): the derived map data has no labels and an unknown id shows as itself, so a

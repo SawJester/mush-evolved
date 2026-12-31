@@ -1,7 +1,7 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "../equipment.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canReachItem, removeItem } from "../items.ts";
+import { canReachItem, removeItem, namedItemParams } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
@@ -71,12 +71,14 @@ export class ReinforceAction extends Action<ReinforceActionData> {
     removeItem(state, scrap.id);
     thing.shield = Math.min(max, (thing.shield ?? 0) + gain[scrap.type]!);
     recordStat(state, player, "doors_reinforced");
-    if ("item" in target) logPrivate(state, player.id, "reinforcedItem", { item: thing.type, shield: thing.shield });
-    else logPrivate(state, player.id, "reinforced", { equipment: thing.type, shield: thing.shield });
+    if ("item" in target) {
+      const item = state.items.find((i) => i.id === target.item)!;
+      logPrivate(state, player.id, "reinforcedItem", { ...namedItemParams(item), shield: thing.shield });
+    } else logPrivate(state, player.id, "reinforced", { equipment: thing.type, shield: thing.shield });
   }
 
   override fail(state: GameState, player: PlayerState, target: ReinforceActionData): void {
-    if ("item" in target) logPrivate(state, player.id, "reinforceFailedItem", { item: state.items.find((i) => i.id === target.item)!.type });
+    if ("item" in target) logPrivate(state, player.id, "reinforceFailedItem", namedItemParams(state.items.find((i) => i.id === target.item)!));
     else logPrivate(state, player.id, "reinforceFailed", { equipment: state.equipment[player.room]!.find((e) => e.id === target.equipment)!.type });
   }
 }

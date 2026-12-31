@@ -13,7 +13,7 @@ import { isEquipmentEnabled } from "./equipment.ts";
 import { INVERTEBRATE_SHELL_ITEM } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { shellExplodes } from "./invertebrateShell.ts";
-import { itemsIn, removeItem } from "./items.ts";
+import { itemsIn, removeItem, namedItemParams } from "./items.ts";
 import { rollShuffle } from "./rng.ts";
 import { loseOxygen, PLASMA_SHIELD } from "./ship.ts";
 import type { Equipment, GameState, ItemState, RoomId } from "./types.ts";
@@ -57,8 +57,8 @@ export function breakItem(state: GameState, item: ItemState, announce = false): 
   if (item.broken || !type?.canBreak || !state.items.some((i) => i.id === item.id)) return;
   if (type.isDestroyedWhenBroken) removeItem(state, item.id);
   else item.broken = true;
-  // NERON names the item, not where it was or why, like an equipment breakdown.
-  if (announce) neronAnnounce(state, "itemBroken", { item: item.type });
+  // NERON names the item, by its own name if it has one (#965), not where it was or why, like an equipment breakdown.
+  if (announce) neronAnnounce(state, "itemBroken", namedItemParams(item));
   if (item.type === INVERTEBRATE_SHELL_ITEM) shellExplodes(state, item);
 }
 

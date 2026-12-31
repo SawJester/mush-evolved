@@ -6,7 +6,7 @@
 // also gets a private notice in the craft. Neither flag protects an item from breaking, sabotage or dismantling.
 
 import { ITEM_TYPES } from "./itemTypes.ts";
-import { itemsIn } from "./items.ts";
+import { itemsIn, namedItemParams } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "./types.ts";
 
@@ -56,12 +56,12 @@ export function leaveBehind(state: GameState, player: Readonly<PlayerState>, roo
   for (const item of left) {
     delete item.hiddenBy;
     item.at = { kind: "room", id: room };
-    logPublic(state, room, "leftBehind", { name: player.character, item: item.type });
+    logPublic(state, room, "leftBehind", { name: player.character, ...namedItemParams(item) });
   }
   return left;
 }
 
 /** The private notice, once the player is in the craft, for each item `leaveBehind` left in `room`. */
 export function noticeLeftBehind(state: GameState, player: Readonly<PlayerState>, room: RoomId, left: readonly ItemState[]): void {
-  for (const item of left) logPrivate(state, player.id, "youLeftBehind", { item: item.type, room });
+  for (const item of left) logPrivate(state, player.id, "youLeftBehind", { ...namedItemParams(item), room });
 }

@@ -18,7 +18,7 @@ import { repairEquipment } from "./gravity.ts";
 import { isBreakable } from "./breakage.ts";
 import { isOnFire } from "./fire.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
-import { itemsIn } from "./items.ts";
+import { itemsIn, namedItemParams } from "./items.ts";
 import { logPublic } from "./log.ts";
 import { newDrone } from "./droneIdentity.ts";
 import { damageHunter, shootingHunters } from "./hunters.ts";
@@ -91,7 +91,7 @@ function repair(state: GameState, item: ItemState, drone: DroneState, room: Room
     });
     return true;
   }
-  const what: LogParams = "equipment" in target ? { equipment: target.equipment.type } : { item: target.item.type };
+  const what: LogParams = "equipment" in target ? { equipment: target.equipment.type } : namedItemParams(target.item);
   const key = "equipment" in target ? (success ? "droneRepaired" : "droneRepairFailed") : success ? "droneRepairedItem" : "droneRepairFailedItem";
   // A repaired turret gets its charges back on its own (hunters.ts reads `broken`), as with Repair.
   if (success) {

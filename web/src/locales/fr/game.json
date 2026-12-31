@@ -2134,6 +2134,13 @@
     "notePlaceholder": "Ajouter une note pour l'équipage…",
     "sharePost": "Partager"
   },
+  "namedThing": {
+    "cat": "{{name}} le Chat",
+    "drone": "{{name}} le Drone de soutien",
+    "plant": "{{name}} le Plant ({{species}})",
+    "blaster": "{{name}} le Blaster",
+    "other": "{{name}} ({{item}})"
+  },
   "logEvent": {
     "summonArrived": "Vous avez été convoqué(e) : {{room}}. Vous y êtes.",
     "summonStopped": "Vous avez été convoqué(e) : {{room}}, mais n'avez pas pu y arriver ; vous vous êtes arrêté(e) en chemin.",
@@ -2814,8 +2821,11 @@
     "shellExploded": "Le Cartouche Invertébré explose dans une gerbe de flammes... qui se propagent dans toute la pièce. Au feu !",
     "shellExplodedCritical": "Le Cartouche Invertébré explose dans une gerbe de flammes... qui se propagent dans toute la pièce. Au feu ! Quelle boucherie !",
     "fireKilledPlant": "Le feu a tué le plant : {{item}}... snif !",
+    "fireKilledPlant_named": "Le feu a tué {{item}}... snif !",
     "plantDied": "Le plant : {{item}} a succombé à sa maladie...",
+    "plantDied_named": "{{item}} a succombé à sa maladie...",
     "plantRecovered": "Le plant : {{item}} s'est remis de sa maladie.",
+    "plantRecovered_named": "{{item}} s'est remis de sa maladie.",
     "foodDestroyedByNeron": "Une denrée a été détruite par NERON en accord avec sa programmation : {{item}}.",
     "repaired": "Félicitations {{name}}. L'équipement « {{equipment}} » fonctionne à nouveau.",
     "repairFailed": "{{equipment}} ou pas {{equipment}}... Telle est la question... et les réparations échouent.",
@@ -2845,7 +2855,8 @@
     "droneLanded": "Le {{room}} de {{drone}} vient d'atterrir.",
     "droneLandedShip": "L'appareil de {{drone}} vient d'atterrir.",
     "dronePatrolKill": "{{drone}} émet une trille de bonheur ! Un {{hunter}} de moins, bli bli blip !",
-    "droneUpgraded": "{{name}} s'acharne un peu sur ce pauvre {{drone}}. Mais c'est pour son bien. {{drone}} reçoit l'amélioration {{upgrade}}.",
+    "droneUpgraded": "{{name}} s'acharne un peu sur ce pauvre {{drone}}. Mais c'est pour son bien. {{droneShort}} reçoit l'amélioration {{upgrade}}.",
+    "droneUpgradedUnnamed": "{{name}} s'acharne un peu sur ce pauvre {{item}}. Mais c'est pour son bien. Il reçoit l'amélioration {{upgrade}}.",
     "itemRepairFailed": "Malgré votre ténacité, vos tentatives de réparation restent infructueuses : {{item}}.",
     "fireExtinguished": "{{name}} a éteint l'incendie !",
     "extinguishFailed": "Vous n'avez pas réussi à éteindre l'incendie.",
