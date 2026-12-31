@@ -1,4 +1,4 @@
-// What the replay page needs from a finished game's history (#367, docs/plans/replay-viewer.md, story 1), kept out of
+// What the replay page needs from a finished game's history (#367), kept out of
 // components (architecture rule 3): the all-seeing view, the event marks a playback stops on, the step that wrote a
 // line, and who plays whom.
 //
@@ -28,7 +28,6 @@ import { clone, dayOf } from "./helpers.ts";
 import { huntersView } from "./hunters.ts";
 import { ALL_ITEM_SIGHT, PUBLIC_ITEM_SIGHT } from "./itemView.ts";
 import { activitySeen, inLogWindow, privateLogWindow, seesLine } from "./log.ts";
-import { moderateName } from "./moderation.ts";
 import { withItemsFrozen } from "./modifiers.ts";
 import { navigationView, orbitName } from "./navigation.ts";
 import { isSpacePlace, lostSeen } from "./patrol.ts";
@@ -50,6 +49,7 @@ import { sharedProjectsView } from "./sharedProjects.ts";
 import { finalTrackersView } from "./finalTrackers.ts";
 import { humansLeftView } from "./humansLeft.ts";
 import { shipView } from "./ship.ts";
+import { type SeatName, type SeatNames, seatNameOf, withCrewNames } from "./finishedGames.ts";
 import { deathKnown, livingAlphaMushSeen, otherPlayerView, placePeople, seemingAlive, publicLogLine, roomContentsView, type Sight } from "./sight.ts";
 import { titlesView } from "./titles.ts";
 import { crewRevealView } from "./victory.ts";
@@ -121,10 +121,14 @@ export interface SeatReveal {
   max: { hp: number; morale: number; ap: number; mp: number };
   inventorySlots: number;
   /**
-   * The account's name through `moderateName`, as the end screen shows it; null when nothing of it survives. A replay
-   * may show it (owner, 2026-11-05): hiding names matters only while a game runs.
+   * The account's current name, as the end screen shows it. A replay may show it (owner, 2026-11-05): hiding names
+   * matters only while a game runs. The frames hold none (#968): `withSeatNames` puts it in, and it is missing until
+   * the game's summary has loaded.
    */
-  name: string | null;
+  name?: string | null;
+  /** The account no longer exists. */
+  deleted?: true;
+  isBot: boolean;
   /** Hidden from its owner in the live game; 0 for a Mush or a clean human. */
   contamination: number;
 }
@@ -258,7 +262,7 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
       inventory: own.inventory,
       max: { hp: own.maxHp, morale: own.maxMorale, ap: own.maxAp, mp: own.maxMp },
       inventorySlots: own.inventorySlots,
-      name: moderateName(p.name),
+      isBot: p.isBot,
       contamination: full.contamination[p.id] ?? 0,
     };
   }
@@ -284,9 +288,18 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
 /** Sentinel id for the observer's placeholder `you` in `roomViewFor`. Never matches any real `PlayerId`. */
 export const OBSERVER_ID: PlayerId = "__observer__";
 
-/** Moderated player names by body id (`null` for bots or when nothing survives), for replay UIs without `Reveal` (#652). */
-export function replayPlayerNames(full: Readonly<FullView>): Record<PlayerId, string | null> {
-  return Object.fromEntries(full.players.map((p) => [p.id, p.isBot ? null : moderateName(p.name)]));
+/** Player names by body id (a null name for bots), for replay UIs without `Reveal` (#652). `names` comes from the game's summary (#968). */
+export function replayPlayerNames(full: Readonly<FullView>, names: SeatNames): Record<PlayerId, SeatName> {
+  return Object.fromEntries(full.players.map((p) => [p.id, p.isBot ? { name: null } : seatNameOf(names, p.mind)]));
+}
+
+/** A replay view with the players' names put in, by seat: the ended game's crew and the all-seeing reveal (#968). */
+export function withSeatNames<T extends { view: SeatView; reveal: Reveal | null }>(shown: T, full: Readonly<FullView>, names: SeatNames): T {
+  const { view, reveal } = shown;
+  const crew = view.crew && withCrewNames(view.crew, full.players, names);
+  if (!reveal) return { ...shown, view: { ...view, crew } };
+  const seats = Object.fromEntries(Object.entries(reveal.seats).map(([id, seat]) => [id, { ...seat, ...names[seat.seat] }]));
+  return { ...shown, view: { ...view, crew }, reveal: { ...reveal, seats } };
 }
 
 /** Public channels readable by a room-public observer (#652, #654): room chat plus public ship-wide channels. */

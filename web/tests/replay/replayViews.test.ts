@@ -2,9 +2,11 @@ import { type FullView, fullViewFor, type GameState, historyStep, pushLog, rebui
 import { describe, expect, it } from "vitest";
 import { sampleState } from "../../src/designKit/sampleView.ts";
 import { type LoadedChunk, stepAt } from "../../src/replay/replayState.ts";
-import { readableChunk, stepView } from "../../src/replay/replayViews.ts";
+import { readableChunk, roomStepView, stepView } from "../../src/replay/replayViews.ts";
 
 const BUILD = { stateVersion: STATE_VERSION, rulesVersion: "test" };
+/** Each seat's name, as the summary gives it. */
+const NAMES = { p0: { name: "Ann" }, p1: { name: null, deleted: true as const } };
 const at = (frames: LoadedChunk["frames"]) => frames.map((_, i) => i);
 
 // Two chunks from a real launched ship. In chunk 0, a line in p0's room that only p1 saw is written; at the cycle copy
@@ -42,24 +44,35 @@ describe("stepView", () => {
     const { chunks, index, firstInputs, follower, hidden } = game();
     const step = stepAt(index, chunks, 1)!;
     const ids = (v: { view: { log: { id: number }[] } }) => v.view.log.map((e) => e.id);
-    expect(ids(stepView(step, follower, true, chunks, firstInputs))).toContain(hidden);
-    expect(ids(stepView(step, follower, false, chunks, firstInputs))).not.toContain(hidden);
+    expect(ids(stepView(step, follower, true, chunks, firstInputs, NAMES))).toContain(hidden);
+    expect(ids(stepView(step, follower, false, chunks, firstInputs, NAMES))).not.toContain(hidden);
     // Without the chunk before, only what the frame itself still holds.
-    expect(ids(stepView(step, follower, true, { 1: chunks[1]! }, firstInputs))).not.toContain(hidden);
+    expect(ids(stepView(step, follower, true, { 1: chunks[1]! }, firstInputs, NAMES))).not.toContain(hidden);
   });
 
   it("gives the seat's own view no reveal, and all-seeing every seat's hidden side", () => {
     const { chunks, index, firstInputs, follower } = game();
     const step = stepAt(index, chunks, -1)!;
-    expect(stepView(step, follower, false, chunks, firstInputs).reveal).toBeNull();
-    expect(Object.keys(stepView(step, follower, true, chunks, firstInputs).reveal!.seats)).toHaveLength(16);
+    expect(stepView(step, follower, false, chunks, firstInputs, NAMES).reveal).toBeNull();
+    expect(Object.keys(stepView(step, follower, true, chunks, firstInputs, NAMES).reveal!.seats)).toHaveLength(16);
+  });
+
+  it("takes names from the summary, never from the frames (#968)", () => {
+    const { chunks, index, firstInputs, follower } = game();
+    const step = stepAt(index, chunks, 1)!;
+    expect(JSON.stringify(chunks)).not.toContain("Sample 0");
+    const { seats } = stepView(step, follower, true, chunks, firstInputs, NAMES).reveal!;
+    expect(seats.p0).toMatchObject({ name: "Ann" });
+    expect(seats.p1).toMatchObject({ name: null, deleted: true });
+    const { playerNames } = roomStepView(step, step.view.players[0]!.room, false, chunks, firstInputs, NAMES);
+    expect(playerNames).toMatchObject({ p0: { name: "Ann" }, p1: { name: null, deleted: true } });
   });
 
   it("reads each entry once, so showing a step again keeps its entries' identity", () => {
     const { chunks, index, firstInputs, follower } = game();
     const step = stepAt(index, chunks, 1)!;
-    const a = stepView(step, follower, true, chunks, firstInputs).view.log;
-    const b = stepView(step, follower, true, chunks, firstInputs).view.log;
+    const a = stepView(step, follower, true, chunks, firstInputs, NAMES).view.log;
+    const b = stepView(step, follower, true, chunks, firstInputs, NAMES).view.log;
     expect(b[0]).toBe(a[0]);
   });
 });

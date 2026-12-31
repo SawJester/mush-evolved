@@ -47,31 +47,15 @@ The account row is **blanked, not deleted**. `setups.owner_id` and `reports.repo
 SELECT room_id FROM account_ships WHERE account_id = '<ACCOUNT>' AND ended_at IS NULL;
 SELECT id, kind, issued_at, expires_at, revoked_at FROM sanctions WHERE account_id = '<ACCOUNT>';
 SELECT kind FROM grants WHERE account_id = '<ACCOUNT>' AND revoked_at IS NULL;
-SELECT g.room_id, g.single_player, g.ended_at, p.seat, p.name
+SELECT g.room_id, g.single_player, g.ended_at, p.seat
   FROM game_players p JOIN games g ON g.room_id = p.room_id WHERE p.account_id = '<ACCOUNT>';
 ```
 
-- **Aboard a ship:** wait until the game has ended, since the room writes their name to D1 and the replay at the end. If that would take too long, a moderator can kick them (this leaves a sanction), and the steps for that game are done after it ends.
+- **Aboard a ship:** wait until the game has ended, since the room writes their account to D1 at the end. If that would take too long, a moderator can kick them (this leaves a sanction), and the steps for that game are done after it ends.
 - **A game that ended less than 49 hours ago:** the room still holds its own copy (see [The first 48 hours](#the-first-48-hours-after-a-game-ends)). Wait, or do the steps now and check that game again later.
 - **Staff:** revoke the role first (`npm run staff`).
 
-### 2. Take their name out of the replays
-
-For each multiplayer game, [download the files](#cleaning-a-games-files), and replace the name the game has for them (`p.name` above), only where it is a name:
-
-```sh
-printf '%s' 'the name' > old.txt
-OLD="$(cat old.txt)"; export OLD
-for f in cleaned/chunk-*.json.gz; do
-  gunzip -c "$f" | perl -pe 's/"name":(\{"k":"s","v":)?"\Q$ENV{OLD}\E"/"name":$1"[deleted]"/g' | gzip > "$f.new" && mv "$f.new" "$f"
-done
-```
-
-If the name is also a character's ID (`derek`, `chun`), don't run this: log lines use the same field. Edit the `players` entries by hand. Names that other players typed in chat stay, unless the person asks for specific text to be removed.
-
-Then upload the files.
-
-### 3. Delete their single-player games
+### 2. Delete their single-player games
 
 Only they could see them. Once the game ended 49 hours ago or more, delete every file of the game (`index.json` lists how many chunks there are) with `npx wrangler r2 object delete mush2-replays-production/replays/<ROOM>/<file> --remote`, then the rows:
 
@@ -81,7 +65,7 @@ DELETE FROM game_players WHERE room_id = '<ROOM>';
 DELETE FROM games WHERE room_id = '<ROOM>';
 ```
 
-### 4. Blank the account
+### 3. Blank the account
 
 Put this in a file and run it with `--file`:
 
@@ -90,11 +74,13 @@ DELETE FROM sessions WHERE account_id = '<ACCOUNT>';
 DELETE FROM name_history WHERE account_id = '<ACCOUNT>';
 DELETE FROM notifications WHERE account_id = '<ACCOUNT>';
 DELETE FROM account_ships WHERE account_id = '<ACCOUNT>';
-UPDATE game_players SET name = '[deleted]' WHERE account_id = '<ACCOUNT>';
+UPDATE game_players SET account_id = NULL WHERE account_id = '<ACCOUNT>';
 UPDATE accounts SET display_name = '[deleted ' || lower(hex(randomblob(4))) || ']', public_id = lower(hex(randomblob(12))),
   renamed_at = NULL, join_cooldown_until = NULL, double_mush_odds = 0 WHERE id = '<ACCOUNT>';
 UPDATE accounts SET name_key = display_name WHERE id = '<ACCOUNT>';
 ```
+
+Their finished games and replays then show "[deleted]": those hold no names, and look them up from the account (#968). That is only true of older games once this deployment has been cleaned. Check with `npm run clean-replay-names -- --env production`: it must find no names, in chunks or in `game_players`. If it finds any, follow [Cleaning names from older copies](r2.md#cleaning-names-from-older-copies-968) before closing the request. Names that other players typed in chat stay, unless the person asks for specific text to be removed.
 
 The new `public_id` makes links to the old profile stop working.
 
@@ -110,7 +96,7 @@ DELETE FROM reports WHERE target_account_id = '<ACCOUNT>' AND status = 'closed'
 
 Check open reports about them before closing the request. Reports they sent stay, linked to the blanked account; clear `note` if it says who they are.
 
-### 5. Search for what is left
+### 4. Search for what is left
 
 The old name can still be in text that staff or players wrote. Search the columns under [Clean D1](#4-clean-d1). Then reply, and say that backups keep the old data for up to 30 days.
 
@@ -172,7 +158,7 @@ SELECT id FROM reports WHERE instr(lower(context_json), lower('the text')) OR in
 | Table | Columns that can hold typed text |
 |---|---|
 | `reports` | `context_json`, `note` |
-| `game_players` | `commentary`, `name` |
+| `game_players` | `commentary` |
 | `accounts` | `display_name` |
 | `name_history` | `old_name`, `new_name`, `old_key` |
 | `sanctions` | `reason`, `staff_note`, `reset_name`, `revoke_reason` |

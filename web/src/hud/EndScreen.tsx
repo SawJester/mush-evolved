@@ -40,6 +40,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { characterImage, DEAD_ICON, ENDING_ART, SHIP_RESOURCE_ICONS, STAR_ICON, TITLE_ICONS, TRIUMPH_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { playerName } from "../i18n/playerName.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { CharacterFigure } from "./CharacterFigure.tsx";
@@ -453,6 +454,14 @@ export type UpvoteSpot =
   | { kind: "mine"; upvoted: boolean }
   | { kind: "total"; count: number };
 
+/** Who played a seat. Nothing for a finished game's bot (its row has an AI tag), or before a replay's names have loaded (#968). */
+function CrewPlayerName({ member }: { member: CrewReveal }) {
+  const { t } = useTranslation();
+  const { name, deleted, isBot } = member;
+  if (name === undefined || (isBot && name === null)) return null;
+  return <span className="end-crew-player">{playerName(t, { name, isBot, ...(deleted && { deleted }) })}</span>;
+}
+
 /** One seat as a full-width row (#749): a header line, then the portrait (glory on it) beside or above the details. */
 export function PostGameRow({
   character,
@@ -493,12 +502,8 @@ export function PostGameRow({
     <li className={you ? "end-row you" : "end-row"} data-alive={member ? String(member.alive) : undefined} data-upvoted={upvoted ? "true" : undefined}>
       <div className="end-row-head">
         {upvote && <UpvoteSpotView spot={upvote} characterName={characterName} fmt={fmt} disabled={upvoteDisabled} onToggle={onToggleUpvote} />}
-        {member && (
-          <span className="end-crew-player">
-            {/* Player names are never translated. Plain text until profiles exist. */}
-            {member.name ?? t(($) => $.gameOver.nameHidden)}
-          </span>
-        )}
+        {/* Plain text until profiles exist. */}
+        {member && <CrewPlayerName member={member} />}
         <span className="end-crew-character">{characterName}</span>
         {member?.isBot && <span className="end-crew-ai">{t(($) => $.common.ai)}</span>}
         {you && <span className="end-crew-you">{t(($) => $.gameOver.you)}</span>}

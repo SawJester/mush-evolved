@@ -232,9 +232,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.games-ai {
-  color: var(--muted);
-}
 
 .games-scores {
   display: flex;

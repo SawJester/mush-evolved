@@ -122,6 +122,7 @@ export { clone } from "./helpers.ts";
 export * from "./liveView.ts";
 export * from "./viewHistory.ts";
 export * from "./replayChunks.ts";
+export * from "./replayNames.ts";
 export * from "./replayView.ts";
 export * from "./publicSpectator.ts";
 export * from "./singlePlayer.ts";

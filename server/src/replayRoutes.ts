@@ -43,7 +43,9 @@ import {
   rebuildHistory,
   type ReplayIndex,
   replayKeys,
+  seatNamesOf,
   stateOfFull,
+  withCrewNames,
 } from "@mush2/shared";
 import type { GameStore } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
@@ -76,9 +78,9 @@ const CHUNK_NUMBER = /^\d{1,6}$/;
 
 /** A public chunk never changes. */
 const IMMUTABLE = "public, max-age=31536000, immutable";
-/** A public index (and stats, and end): it doesn't change either, but a shorter life leaves room for retention (#132) to remove a copy. */
+/** A public index (and stats): it doesn't change either, but a shorter life leaves room for retention (#132) to remove a copy. */
 const INDEX_CACHE = "public, max-age=3600";
-/** A public summary: asked for again each time, as staff can disqualify the game or reverse that (#663). */
+/** A public summary (and end): asked for again each time, as players rename (#968) and staff disqualify games (#663). */
 const SUMMARY_CACHE = "public, no-cache";
 
 type NotFound = JsonResponse<{ error: "not_found" }, 404>;
@@ -154,9 +156,10 @@ export async function gameStatsRoute(roomId: string, deps: ReplayRouteDeps): Pro
  * Read from the replay's last frame, the game's ended state (D1 keeps only the summary and the stats), so it needs a
  * confirmed copy like the replay (409 `not_ready` until then). Only the end screen's own fields leave: the crew reveal
  * (`crewRevealView`), the ship's stats, the final trackers and the rebel bases, every one of which the ended page shows
- * every seat. D1's commentary and upvotes are merged in, as they may change after the copy. A frame this build can't
+ * every seat. D1's commentary and upvotes are merged in, as they may change after the copy, and the accounts' current
+ * names, which the replay doesn't hold (#968). A frame this build can't
  * read (an older shape), a staff-retired ship (no crew reveal) or a last frame that hasn't ended answers 409
- * `end_unreadable`, and the page falls back to the game's summary. Never changes once the game ends: cached like the index.
+ * `end_unreadable`, and the page falls back to the game's summary. Not cached, as names change.
  */
 export async function gameEndRoute(roomId: string, deps: ReplayRouteDeps): Promise<JsonResponse<FinishedGameEnd> | NotFound | NotReady | Unreadable> {
   const opened = await openReplay(roomId, deps);
@@ -182,7 +185,7 @@ export async function gameEndRoute(roomId: string, deps: ReplayRouteDeps): Promi
       ending: state.ending,
       cycle: state.cycle,
       cyclesPerDay: state.config.cyclesPerDay,
-      crew,
+      crew: withCrewNames(crew, state.players, seatNamesOf(game.crew)),
       shipStats: structuredClone(state.shipStats),
       finalTrackers,
       rebels: rebelStatuses(state),
@@ -195,7 +198,7 @@ export async function gameEndRoute(roomId: string, deps: ReplayRouteDeps): Promi
     return unreadable();
   }
   const response = json<FinishedGameEnd>({ ...end, postGame: game.singlePlayer ? null : postGameOf(game, bodies), singlePlayer: game.singlePlayer });
-  if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
+  if (opened.isPublic) response.headers.set("Cache-Control", SUMMARY_CACHE);
   return response;
 }
 

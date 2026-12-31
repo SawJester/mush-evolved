@@ -20,6 +20,7 @@ import {
   moderateName,
   type PlayerId,
   type PostGameSubmission,
+  type SeatName,
   type SeatStart,
   type Role,
   SINGLE_PLAYER_HUMAN,
@@ -34,9 +35,8 @@ export interface FinishedUpvote {
   toSeat: PlayerId;
 }
 
-/** A seat as it is written: the name as it was, moderated only when read (`listFinished`). */
-export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name" | "upvotes"> {
-  name: string;
+/** A seat as it is written: its account, never a name (#968). The name is the account's current one, read with the game (`crews`). */
+export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name" | "deleted" | "upvotes"> {
   accountId: string | null;
   /** The seat's whole stats map (#568), or null for a staff-retired ship. */
   stats: StoredStats | null;
@@ -99,7 +99,6 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
     return {
       seat,
       accountId: ctx.accounts[seat] ?? null,
-      name: body.name,
       isBot: body.isBot,
       startCharacter: start.character,
       endCharacter: body.character,
@@ -202,7 +201,8 @@ const GAME_COLUMNS = `room_id AS id, language, single_player AS singlePlayer, st
 interface PlayerRow {
   roomId: string;
   seat: string;
-  name: string;
+  /** The account's current name; null for a seat with no account, or one that no longer exists. */
+  name: string | null;
   isBot: number;
   startCharacter: string;
   endCharacter: string;
@@ -217,6 +217,13 @@ interface UpvoteCountRow {
   roomId: string;
   seat: string;
   count: number;
+}
+
+/** Whose account played a seat. A person's seat without an account row is one whose account was deleted (#968). */
+function seatName(row: PlayerRow): SeatName {
+  if (row.isBot === 1) return { name: null };
+  if (row.name === null) return { name: null, deleted: true };
+  return { name: moderateName(row.name) };
 }
 
 /** A game row and its crew as the API sends them. */
@@ -267,17 +274,17 @@ export class GameStore {
           record.rulesVersion,
           record.shipStats === null ? null : JSON.stringify(record.shipStats),
         ),
+      // `name` held the name at the time; blank until the column is dropped (docs/ops/d1-runbook.md: expand, then contract).
       ...record.crew.map((p) =>
         this.db
           .prepare(
             `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary, stats, glory)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             record.id,
             p.seat,
             p.accountId,
-            p.name,
             p.isBot ? 1 : 0,
             p.startCharacter,
             p.endCharacter,
@@ -515,7 +522,7 @@ export class GameStore {
    */
   async recomputeRankings(_roomId: string): Promise<void> {}
 
-  /** The seats of these games, in seat order, without account IDs or who upvoted whom. */
+  /** The seats of these games, in seat order, with their accounts' current names, without account IDs or who upvoted whom. */
   private async crews(roomIds: string[]): Promise<Map<string, FinishedCrewMember[]>> {
     const crews = new Map<string, FinishedCrewMember[]>();
     if (roomIds.length === 0) return crews;
@@ -523,9 +530,9 @@ export class GameStore {
     const [{ results }, { results: upvoteRows }] = await Promise.all([
       this.db
         .prepare(
-          `SELECT room_id AS roomId, seat, name, is_bot AS isBot, start_character AS startCharacter, end_character AS endCharacter,
+          `SELECT room_id AS roomId, seat, accounts.display_name AS name, is_bot AS isBot, start_character AS startCharacter, end_character AS endCharacter,
              start_role AS startRole, end_role AS endRole, alive, commentary, glory
-           FROM game_players WHERE room_id IN (${placeholders})`,
+           FROM game_players LEFT JOIN accounts ON accounts.id = game_players.account_id WHERE room_id IN (${placeholders})`,
         )
         .bind(...roomIds)
         .all<PlayerRow>(),
@@ -545,7 +552,7 @@ export class GameStore {
       const crew = crews.get(row.roomId) ?? [];
       crew.push({
         seat: row.seat,
-        name: moderateName(row.name),
+        ...seatName(row),
         isBot: row.isBot === 1,
         startCharacter: row.startCharacter as CharacterId,
         endCharacter: row.endCharacter as CharacterId,

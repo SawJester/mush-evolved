@@ -1,6 +1,6 @@
 // The public list of finished games (#155), at /games: newest first, a page at a time (`GET /api/games`). Each game
 // is a row over its ending art: how it ended, how long it ran and when, then its humans and its Mush, each player with
-// their name at the time, the character they ended in (alpha or beta for a Mush), whether they survived, their glory and
+// their account's current name (#968), the character they ended in (alpha or beta for a Mush), whether they survived, their glory and
 // their upvotes. Post-game commentary is not shown here. Single-player games are never here. Each entry links to its
 // replay (#372).
 
@@ -12,6 +12,7 @@ import { api, throwIfRateLimited } from "../account/api.ts";
 import { DEAD_ICON, ENDING_ART, STAR_ICON, TRIUMPH_ICONS, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/verdict.ts";
 import { useNames } from "../i18n/names.ts";
+import { playerName } from "../i18n/playerName.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./games.css";
@@ -186,9 +187,7 @@ function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.Num
       </span>
       <span className="games-names">
         <span className="games-player">
-          {/* Player names are never translated. */}
-          {member.name ?? t(($) => $.gameOver.nameHidden)}
-          {member.isBot && <span className="games-ai"> · {t(($) => $.common.ai)}</span>}
+          {playerName(t, member)}
         </span>
         <span className="sub games-character">
           {names.character(member.endCharacter)}

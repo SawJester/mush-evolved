@@ -25,7 +25,6 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 - `plans/on-call.md`: channel plans and on-call summons (`shared` and server built; UI [#315](https://github.com/nearbear/mush2/issues/315) and bots [#316](https://github.com/nearbear/mush2/issues/316) remaining).
 - `plans/performance.md`: state cloning (`cloneState`, `fullViewFor`, `sendChat` COW), `config` mutation guards, and test speedups (not built).
 - `plans/project-buffs.md`: ideas for reworked and new NERON projects (draft).
-- `plans/replay-viewer.md`: replay viewer page, split into stories ([#156](https://github.com/nearbear/mush2/issues/156); stories 1–4 and 6 built, story 5 [#371](https://github.com/nearbear/mush2/issues/371) remaining).
 - `plans/sanctions.md`: violations, sanctions, appeals, and disqualifications, split into stories ([#658](https://github.com/nearbear/mush-evolved/issues/658)–[#663](https://github.com/nearbear/mush-evolved/issues/663) under [#48](https://github.com/nearbear/mush-evolved/issues/48), built; [#967](https://github.com/nearbear/mush-evolved/issues/967) is not).
 
 ## Code map

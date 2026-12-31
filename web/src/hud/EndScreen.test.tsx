@@ -38,6 +38,15 @@ describe("PostGameRow (#749)", () => {
     for (const absent of ["end-crew-player", "end-crew-glory", "end-crew-death", "end-crew-role", "end-upvote-total"]) expect(html).not.toContain(absent);
   });
 
+  it("shows no player name until a replay's names have loaded, then a hidden or deleted one (#968)", () => {
+    const { name: _name, ...unnamed } = base;
+    const html = render(unnamed);
+    expect(html).toContain("Zhong Chun");
+    expect(html).not.toContain("end-crew-player");
+    expect(render({ ...base, name: null })).toContain('<span class="end-crew-player">Name hidden</span>');
+    expect(render({ ...base, name: null, deleted: true })).toContain('<span class="end-crew-player">[deleted]</span>');
+  });
+
   it("before the end shows Mush where the view already says so", () => {
     expect(early({ faction: "mush" })).toContain('<span class="end-crew-role mush">Mush</span>');
   });

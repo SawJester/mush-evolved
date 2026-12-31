@@ -525,7 +525,8 @@ export const FinishedGameSchema = named(
     crew: z.array(
       z.object({
         seat: z.string().meta({ description: "The player's seat; a Transfer moves a player to another character, not another seat." }),
-        name: z.string().nullable().meta({ description: "The player's name at the time of the game; null if it fails today's name moderation." }),
+        name: z.string().nullable().meta({ description: "The player's current name; null if it fails name moderation, for a bot, and for a deleted account." }),
+        deleted: z.literal(true).optional().meta({ description: "The player's account no longer exists." }),
         isBot: z.boolean(),
         startCharacter: CharacterIdSchema,
         endCharacter: CharacterIdSchema,

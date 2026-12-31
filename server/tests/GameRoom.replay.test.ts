@@ -743,6 +743,24 @@ describe("GameRoom storage reclamation (#339)", () => {
     await send(room, conn, { type: "kube", op: "returnToSol" });
   }
 
+  it("copies no account name to the public files, even from entries recorded before #968", async () => {
+    const { room, storage, bucket, tokens } = await launchedShip();
+    // As an older build recorded the first join: its views held the name.
+    const first = storage.data.get("input:000000000") as RecordedInput;
+    const views = JSON.stringify(first.history).replaceAll('"name":""', '"name":"Ann"');
+    expect(views).toContain('"name":"Ann"');
+    storage.data.set("input:000000000", { ...first, history: JSON.parse(views) });
+    await endViaKube(room, connect(room, tokens[0]!));
+    const publicKeys = [...bucket!.objects.keys()].filter((key) => !key.endsWith("moderation.json"));
+    expect(publicKeys.some((key) => key.includes("chunk-"))).toBe(true);
+    for (const key of publicKeys) {
+      const raw = new Response((await bucket!.get(key))!.body);
+      const text = key.endsWith(".gz") ? await new Response(raw.body!.pipeThrough(new DecompressionStream("gzip"))).text() : await raw.text();
+      // As a field or a change to one: the config's list of NPC names has a "Bob" too.
+      expect(text).not.toMatch(/"(name|v)":"(Ann|Bob|Cy)"/);
+    }
+  });
+
   it("waits until both listed and replayReady are true, then waits 48 hours before deleting", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     // Case 1: listed is false (no D1), replayReady is true -> no reclaimAt scheduled, nothing deleted even after 48h.

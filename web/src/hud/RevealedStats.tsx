@@ -6,16 +6,17 @@
 import type { SeatReveal } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { AP_PIP, CONTAMINATED_ICON, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, SPORE_ICON } from "../art/assets.ts";
+import { playerName } from "../i18n/playerName.ts";
 import { PipBar } from "./PipBar.tsx";
 
 export function RevealedStats({ seat }: { seat: SeatReveal }) {
   const { t } = useTranslation();
-  const { you, max } = seat;
+  const { you, max, name, deleted, isBot } = seat;
   const mush = you.role === "mush";
   return (
     <div className="replay-revealed">
-      {/* Player names are never translated. */}
-      <p className="replay-account">{seat.name ?? t(($) => $.gameOver.nameHidden)}</p>
+      {/* Missing until the game's summary loads: say nothing, not that the name is hidden. */}
+      {name !== undefined && <p className="replay-account">{playerName(t, { name, isBot, ...(deleted && { deleted }) })}</p>}
       <PipBar label={t(($) => $.stat.hp)} value={you.hp} max={max.hp} pip={HP_PIP} icon={HP_ICON} bigIcon thin plainIcon />
       <PipBar label={t(($) => $.stat.morale)} value={you.morale} max={max.morale} pip={MORALE_PIP} icon={MORALE_ICON} bigIcon thin plainIcon />
       <PipBar label={t(($) => $.stat.ap)} value={you.ap} max={max.ap} pip={AP_PIP} />

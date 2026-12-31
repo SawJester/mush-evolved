@@ -121,8 +121,10 @@ export interface CrewTitle {
 /** One seat as the end screen shows it, once the game has ended (#191). Everyone, you included, in seat order. */
 export interface CrewReveal {
   id: PlayerId;
-  /** The account's name after moderation (`moderateName`); null when nothing of it survives. */
-  name: string | null;
+  /** The account's name after moderation (`moderateName`); null when nothing of it survives. In a finished game, its name now; missing in a replay until the summary has loaded (#968). */
+  name?: string | null;
+  /** The account no longer exists (finished games only, #968). */
+  deleted?: true;
   isBot: boolean;
   botKind?: BotKind;
   character: CharacterId;

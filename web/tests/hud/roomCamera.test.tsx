@@ -6,7 +6,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fullViewFor, roomViewFor, replayPlayerNames, seatStarts, startGame, DEFAULT_CONFIG, type GameSetup, type PlayerView, type Reveal } from "@mush2/shared";
+import { fullViewFor, roomViewFor, replayPlayerNames, seatStarts, startGame, DEFAULT_CONFIG, type GameSetup, type PlayerView, type Reveal, withSeatNames } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -71,8 +71,9 @@ function makeRoomCamera(room: string, allSeeing: boolean) {
       },
     ],
   };
-  const { view, reveal } = roomViewFor(placed, room, allSeeing);
-  const playerNames = replayPlayerNames(placed);
+  const names = Object.fromEntries(setup.seats.map((s) => [s.id, { name: s.name }]));
+  const { view, reveal } = withSeatNames(roomViewFor(placed, room, allSeeing), placed, names);
+  const playerNames = replayPlayerNames(placed, names);
   const replayHud: ReplayHud = {
     reveal,
     playerNames,

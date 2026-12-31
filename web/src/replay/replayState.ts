@@ -1,4 +1,4 @@
-// Loading a replay (#369, docs/plans/replay-viewer.md, story 3): the bookkeeping behind `useReplay`, as a pure reducer
+// Loading a replay (#369): the bookkeeping behind `useReplay`, as a pure reducer
 // so it is tested without React or a network. The hook does the fetching and the timers; this decides what to fetch,
 // what to keep, when to retry, and which frame is on screen.
 //
@@ -204,6 +204,15 @@ export function retryDelay(failure: Failure, attempt: number): number | null {
   if (failure.kind === "rateLimited") return failure.retryAfterMs ?? BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
   if (failure.kind === "notReady") return BACKOFF_MS[attempt] ?? null;
   return null;
+}
+
+/**
+ * The wait before asking for the summary again, or null to stop. Unlike the replay it has no Retry button, so an error
+ * is tried again too, until the backoff ends. A game that isn't there won't appear.
+ */
+export function summaryRetryDelay(failure: Failure, attempt: number): number | null {
+  if (failure.kind === "error") return BACKOFF_MS[attempt] ?? null;
+  return retryDelay(failure, attempt);
 }
 
 /** Whether a frame was recorded by another build than this one: a small badge, since it may be shown wrong. */

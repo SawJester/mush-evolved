@@ -1,6 +1,7 @@
 // The public list of finished games (#155): what `GET /api/games` sends. The server writes an entry to D1 when a game
 // ends (server/src/gameStore.ts), so a game that hasn't ended is never listed. Single-player games are never on it
-// (#332 lists them to their own player). An entry never holds an account ID: `name` is the player's name at the time.
+// (#332 lists them to their own player). An entry never holds an account ID: `name` is the
+// account's name now, looked up when the entry is read (#968).
 
 import type { CharacterId } from "./characters.ts";
 import type { RebelStatuses } from "./comms.ts";
@@ -13,15 +14,21 @@ export const MAX_GAMES_PAGE = 20;
 /** Longest `before` cursor accepted: a time, a colon, and a room ID. */
 export const MAX_GAMES_CURSOR_LENGTH = 100;
 
-/** One seat of a finished game. */
-export interface FinishedCrewMember {
+/** Whose account played a seat, as a finished game shows it (#968). */
+export interface SeatName {
+  /** The account's current name after moderation (`moderateName`). Null when nothing of it survives, for a bot, and with `deleted`. */
+  name: string | null;
+  /** The account no longer exists. */
+  deleted?: true;
+}
+
+/** Each seat's name, by seat (the player, not the body). */
+export type SeatNames = Readonly<Record<PlayerId, SeatName>>;
+
+/** One seat of a finished game. Its name is never translated. */
+export interface FinishedCrewMember extends SeatName {
   /** The seat (the player, not the body: a Transfer moves a player to another character). */
   seat: PlayerId;
-  /**
-   * The player's name when the game was played, or null if it fails today's name moderation (as on the end screen;
-   * checked when the list is read, so a filter update covers games already stored). Never translated.
-   */
-  name: string | null;
   isBot: boolean;
   /** The character the player started in, and the one they ended in (they differ after a Transfer). */
   startCharacter: CharacterId;
@@ -118,6 +125,29 @@ export interface FinishedGameEnd {
 export interface FinishedGamesResponse {
   games: FinishedGame[];
   next: string | null;
+}
+
+/** The names a finished game's viewers show, by seat, from its crew (`GET /api/games/<id>`). */
+export function seatNamesOf(crew: readonly FinishedCrewMember[]): SeatNames {
+  return Object.fromEntries(crew.map(({ seat, name, deleted }) => [seat, { name, ...(deleted && { deleted }) }]));
+}
+
+/**
+ * `crew` (an ended game's reveal, keyed by body) with each player's name from `names`, by the seat playing the body.
+ * A seat not in `names` gets no name at all, not a hidden one: the replay's names may still be loading.
+ */
+export function withCrewNames(crew: readonly CrewReveal[], bodies: readonly { id: PlayerId; mind: PlayerId }[], names: SeatNames): CrewReveal[] {
+  const seatOf = new Map(bodies.map((b) => [b.id, b.mind]));
+  return crew.map(({ name: _recorded, ...member }) => {
+    const seat = seatOf.get(member.id);
+    const known = seat === undefined ? undefined : names[seat];
+    return { ...member, ...known };
+  });
+}
+
+/** A seat's name, or a hidden one when it isn't known. */
+export function seatNameOf(names: SeatNames, seat: PlayerId | undefined): SeatName {
+  return (seat !== undefined && names[seat]) || { name: null };
 }
 
 /** What the list shows for a role: Mush from the start, converted during the game, or human at the end. */

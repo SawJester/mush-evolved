@@ -1,4 +1,4 @@
-// What the HUD adds in a replay (#371, docs/plans/replay-viewer.md, story 5), read through one context so the live
+// What the HUD adds in a replay (#371), read through one context so the live
 // game passes nothing down: `GameView` provides it only when given a `replayHud`, which only the replay page builds.
 // Live, `useReplayHud()` is null and every overlay here draws nothing.
 //
@@ -6,7 +6,7 @@
 //   inventory in the inspect panel, and on every line or message that wasn't public a badge saying who saw it.
 // - Any replay: on each log line and message, an item in its ⋯ menu (`MessageMenu`) that jumps to the step that wrote it.
 
-import type { ChannelId, CharacterId, LogLine, PlayerId, Reveal, SeatReveal } from "@mush2/shared";
+import type { ChannelId, CharacterId, LogLine, PlayerId, Reveal, SeatName, SeatReveal } from "@mush2/shared";
 import { characterGivenName, logLineKey, MUSH_CHANNEL } from "@mush2/shared";
 import { Popover } from "@base-ui/react/popover";
 import { createContext, useContext } from "react";
@@ -19,7 +19,7 @@ export interface ReplayHud {
   /** All-seeing's extra data; null in a seat's own view or room-public view. */
   reveal: Reveal | null;
   /** Moderated player names by body id (`null` for bots or when nothing survives), for room-public occupant rows (#652). */
-  playerNames?: Readonly<Record<PlayerId, string | null>> | undefined;
+  playerNames?: Readonly<Record<PlayerId, SeatName>> | undefined;
   /** Every private channel at this step, for naming a message's channel. */
   channels: readonly { id: ChannelId; name: string; members: readonly PlayerId[]; day: number; cycleOfDay: number }[];
   /** Each body's character at this step, for naming an unnamed channel by its members. */

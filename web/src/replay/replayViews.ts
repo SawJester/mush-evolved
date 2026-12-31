@@ -4,7 +4,7 @@
 // All-seeing needs every log line and message seen so far (the streams, shared/src/replayView.ts): the full view drops
 // old ones (the room log trim, sealed chat pages). They are gathered from the loaded chunks only: the run of loaded
 // chunks that ends at the step's, so with the cache (2 chunks each side) a step sees at least 2 cycles back. Older lines
-// need older chunks, which load when the reader pages back to them (story 5).
+// need older chunks, which load when the reader pages back to them.
 
 import {
   type ChatMessage,
@@ -22,8 +22,11 @@ import {
   revealFor,
   type RoomId,
   roomViewFor,
+  type SeatName,
+  type SeatNames,
   type SeatView,
   type Streams,
+  withSeatNames,
 } from "@mush2/shared";
 import type { LoadedChunk, Step } from "./replayState.ts";
 
@@ -93,12 +96,13 @@ function readStreams(streams: Streams): Streams {
 export interface StepView {
   view: SeatView;
   reveal: Reveal | null;
-  /** Moderated player names by body id (`null` for bots), for room-public observer rows (#652). */
-  playerNames?: Record<PlayerId, string | null>;
+  /** Player names by body id, for room-public observer rows (#652). */
+  playerNames?: Record<PlayerId, SeatName>;
 }
 
 /**
  * The view of `step` for `seat`: all-seeing (`revealFor` with the loaded streams) or the seat's own (`perspective`).
+ * The frames hold no account names: `names` has them by seat, from the game's summary (#968).
  * Throws `HistoryError` for a frame this build can't read (the page shows the summary instead).
  */
 export function stepView(
@@ -107,10 +111,13 @@ export function stepView(
   allSeeing: boolean,
   chunks: Readonly<Record<number, LoadedChunk>>,
   firstInputs: readonly number[],
+  names: SeatNames,
 ): StepView {
   const full: FullView = readFrame(step);
-  if (!allSeeing) return { view: perspective(full, seat), reveal: null };
-  return revealFor(full, seat, readStreams(streamsAt(chunks, firstInputs, step)));
+  const shown: StepView = allSeeing
+    ? revealFor(full, seat, readStreams(streamsAt(chunks, firstInputs, step)))
+    : { view: perspective(full, seat), reveal: null };
+  return withSeatNames(shown, full, names);
 }
 
 /**
@@ -123,10 +130,11 @@ export function roomStepView(
   allSeeing: boolean,
   chunks: Readonly<Record<number, LoadedChunk>>,
   firstInputs: readonly number[],
+  names: SeatNames,
 ): StepView {
   const full: FullView = readFrame(step);
   const res = allSeeing ? roomViewFor(full, room, true, readStreams(streamsAt(chunks, firstInputs, step))) : roomViewFor(full, room, false);
-  return { ...res, playerNames: replayPlayerNames(full) };
+  return { ...withSeatNames(res, full, names), playerNames: replayPlayerNames(full, names) };
 }
 
 /**

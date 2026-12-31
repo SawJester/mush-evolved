@@ -74,7 +74,6 @@ describe("finishedEntry", () => {
     // Seat p0 (alpha) now plays p2's character; seat p2 (a bot) plays p0's body, which died.
     expect(bySeat.p0).toMatchObject({
       accountId: "acc-0",
-      name: "Player 0",
       startCharacter: CHARACTERS[0]!.id,
       endCharacter: CHARACTERS[2]!.id,
       startRole: "mush",
@@ -139,15 +138,29 @@ describe("GameStore", () => {
     expect(third.next).toBeNull();
   });
 
-  it("moderates names when listed, as the end screen does", async () => {
-    const g = game();
-    endGame(g, "humans", "sol");
+  it("shows each account's current name, moderated, and never stores the name at the time (#968)", async () => {
     const raw = "visit http://spam.example";
-    g.players[1]!.name = raw;
-    await store.recordFinished(finishedEntry(g, context(g))!);
-    const [listed] = (await store.listFinished()).games;
+    const ann = await account("Ann");
+    await record("g1", 1, false, { p0: ann, p1: await account(raw) });
+    const crew = async () => (await store.listFinished()).games[0]!.crew.map(({ name, deleted, isBot }) => ({ name, deleted, isBot }));
     expect(moderateName(raw)).not.toBe(raw);
-    expect(listed!.crew.map((c) => c.name)).toEqual(["Player 0", moderateName(raw), "Player 2"]);
+    // p2 is a bot: no name, and not a deleted account.
+    const others = [
+      { name: moderateName(raw), deleted: undefined, isBot: false },
+      { name: null, deleted: undefined, isBot: true },
+    ];
+    expect(await crew()).toEqual([{ name: "Ann", deleted: undefined, isBot: false }, ...others]);
+    expect(await accounts.rename(ann, "Zoe", 5)).toBe("ok");
+    expect(await crew()).toEqual([{ name: "Zoe", deleted: undefined, isBot: false }, ...others]);
+    const { results } = await db.prepare("SELECT DISTINCT name FROM game_players").bind().all<{ name: string }>();
+    expect(results).toEqual([{ name: "" }]);
+  });
+
+  it("marks a seat whose account no longer exists as deleted, and gives it no name (#968)", async () => {
+    const ann = await account("Ann");
+    await record("g1", 1, false, { p0: ann });
+    await db.prepare("UPDATE game_players SET account_id = NULL WHERE account_id = ?").bind(ann).run();
+    expect((await store.finished("g1"))!.crew[0]).toMatchObject({ seat: "p0", name: null, deleted: true });
   });
 
   it("caps the page size", async () => {

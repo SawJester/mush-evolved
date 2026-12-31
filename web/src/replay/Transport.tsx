@@ -1,4 +1,4 @@
-// The replay's playback controls (#370, docs/plans/replay-viewer.md, story 4), in GameView's `transport` slot. A
+// The replay's playback controls (#370), in GameView's `transport` slot. A
 // desktop bar with every control, or a phone strip (the timeline over step back, play, step forward, the switcher and
 // the channel picker as an icon) with the rest (All-seeing among them) in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
 

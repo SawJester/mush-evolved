@@ -45,7 +45,7 @@ export interface ReplayChunk {
   entries: ChunkEntry[];
 }
 
-/** A seat in the index: who it was when the Mush were chosen. No names (the viewer moderates the full view's). */
+/** A seat in the index: who it was when the Mush were chosen. No names, here or in the chunks: the viewer looks up the account's current one by seat (#968). */
 export interface IndexSeat extends SeatStart {
   seat: PlayerId;
 }

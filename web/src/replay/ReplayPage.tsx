@@ -1,4 +1,4 @@
-// The replay page, /replay/:id (#370, docs/plans/replay-viewer.md, story 4): a finished game in GameView, read-only,
+// The replay page, /replay/:id (#370): a finished game in GameView, read-only,
 // with the transport. `useReplay` loads it; transport.ts decides where each control goes; this holds the playback
 // state (playing, speed, the seat followed), the timer and the keyboard, and keeps the URL on the moment shown.
 //

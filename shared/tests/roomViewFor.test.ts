@@ -5,7 +5,6 @@ import { publicEquipmentView } from "../src/equipmentView.ts";
 import { fullViewFor, seatStarts, stateOfFull, type FullView } from "../src/fullView.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { publicItemView } from "../src/itemView.ts";
-import { moderateName } from "../src/moderation.ts";
 import { startGame, type GameSetup } from "../src/replay.ts";
 import { seatViewFor } from "../src/rules.ts";
 import {
@@ -303,13 +302,14 @@ describe("roomViewFor (#652)", () => {
     expect(view.log).toEqual(seat.log);
   });
 
-  it("replayPlayerNames returns moderated names for humans and null for bots", () => {
+  it("replayPlayerNames gives each body its seat's name, and bots none", () => {
     const full = richFull();
-    const names = replayPlayerNames(full);
+    const bySeat = Object.fromEntries(full.players.map((p) => [p.mind, { name: `Name of ${p.mind}` }]));
+    const names = replayPlayerNames(full, bySeat);
     const livingMush = full.players.find((p) => p.room === "HYDRO_GARDEN")!;
     const deadBot = full.players.find((p) => !p.alive)!;
-    expect(names[livingMush.id]).toBe(moderateName("Alice"));
-    expect(names[deadBot.id]).toBeNull();
+    expect(names[livingMush.id]).toEqual({ name: `Name of ${livingMush.mind}` });
+    expect(names[deadBot.id]).toEqual({ name: null });
   });
 
   describe("roomPublicStep (#654)", () => {

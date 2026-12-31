@@ -1,4 +1,4 @@
-// Loading a replay (#369, docs/plans/replay-viewer.md, story 3): the index, the game's summary, and the chunks around
+// Loading a replay (#369): the index, the game's summary, and the chunks around
 // the position on screen, with the view of the step shown. The bookkeeping is the pure reducer in replayState.ts; this
 // hook adds the network and the timers.
 //
@@ -10,7 +10,7 @@
 // - `409 not_ready` retries the index after 1, 2, 4, 8 and 15 s, then offers Retry; `429` retries after `Retry-After`.
 // - The view is computed only for the step on screen, memoized, and shares unchanged parts with the last one.
 
-import { type ChunkEntry, type FinishedGame, type FullView, HistoryError, type PlayerId, type ReplayIndex, type RoomId, readFrame, rebuildHistory, type SeatAt, seatsAt } from "@mush2/shared";
+import { type ChunkEntry, type FinishedGame, type FullView, HistoryError, type PlayerId, type ReplayIndex, type RoomId, readFrame, rebuildHistory, type SeatAt, type SeatNames, seatNamesOf, seatsAt } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { api } from "../account/api.ts";
 import { shareUnchanged } from "../shareView.ts";
@@ -24,6 +24,7 @@ import {
   replayReducer,
   type ReplayStatus,
   SETTLE_MS,
+  summaryRetryDelay,
   type Step,
   wantedChunks,
 } from "./replayState.ts";
@@ -31,6 +32,9 @@ import { readableChunk, roomStepView, type StepView, stepView } from "./replayVi
 
 /** The build this client is (`RULES_VERSION`, web/vite.config.ts): frames recorded by another get a badge. */
 const CURRENT_BUILD = __RULES_VERSION__;
+
+/** Until the summary loads, no name is known, and none is shown. */
+const NO_NAMES: SeatNames = {};
 
 /** Seconds from a 429's Retry-After, as milliseconds, or null if it's missing or odd. */
 function retryAfterMs(headers: Headers): number | null {
@@ -101,6 +105,36 @@ export interface Replay {
   retry: () => void;
 }
 
+/** Loads the game's summary, trying again after a failure (`summaryRetryDelay`): the replay's only source of names (#968). */
+export function useSummary(roomId: string, onSummary: (summary: FinishedGame) => void): void {
+  useEffect(() => {
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async (attempt: number): Promise<void> => {
+      let failure: Failure = { kind: "error" };
+      try {
+        const response = await api.api.games[":id"].$get({ param: { id: roomId } }, { init: { signal: abort.signal } });
+        if (response.ok) {
+          const summary = (await response.json()) as FinishedGame;
+          if (!abort.signal.aborted) onSummary(summary);
+          return;
+        }
+        failure = failureOf(response);
+      } catch {
+        // No answer, or one cut short: an error, unless the page has gone.
+      }
+      const delayMs = summaryRetryDelay(failure, attempt);
+      if (abort.signal.aborted || delayMs === null) return;
+      timer = setTimeout(() => void load(attempt + 1), delayMs);
+    };
+    void load(0);
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+    };
+  }, [roomId, onSummary]);
+}
+
 export function useReplay(roomId: string, { start, startCycle, seat, room = null, allSeeing }: ReplayOptions): Replay {
   const [state, dispatch] = useReducer(replayReducer, undefined, () => initialReplayState(start, startCycle));
   const { index, status, retry: pendingRetry } = state;
@@ -119,17 +153,9 @@ export function useReplay(roomId: string, { start, startCycle, seat, room = null
     return () => abort.abort();
   }, [roomId, state.indexToken]);
 
-  // The summary, once: the header, and what a game too old to read shows. Without it the notice shows alone.
-  useEffect(() => {
-    const abort = new AbortController();
-    api.api.games[":id"].$get({ param: { id: roomId } }, { init: { signal: abort.signal } }).then(
-      async (response) => {
-        if (response.ok) dispatch({ type: "summary", summary: (await response.json()) as FinishedGame });
-      },
-      () => {},
-    );
-    return () => abort.abort();
-  }, [roomId]);
+  // The summary: the header, the players' names, and what a game too old to read shows. Without it the notice shows alone.
+  const onSummary = useCallback((summary: FinishedGame) => dispatch({ type: "summary", summary }), []);
+  useSummary(roomId, onSummary);
 
   // A scheduled retry.
   useEffect(() => {
@@ -225,18 +251,20 @@ export function useReplay(roomId: string, { start, startCycle, seat, room = null
   const firstInputs = useMemo(() => index?.chunks.map((c) => c.firstInput) ?? [], [index]);
   // All-seeing reads the loaded chunks (its streams); a seat's own view or room-public view doesn't, so prefetches don't recompute it.
   const streamChunks = allSeeing ? state.chunks : null;
+  const { summary } = state;
+  const names = useMemo(() => (summary ? seatNamesOf(summary.crew) : NO_NAMES), [summary]);
   const last = useRef<StepView | null>(null);
   const computed = useMemo((): StepView | HistoryError | null => {
     if (!step || status !== "ready") return null;
     try {
-      if (followedRoom !== null) return roomStepView(step, followedRoom, allSeeing, streamChunks ?? {}, firstInputs);
+      if (followedRoom !== null) return roomStepView(step, followedRoom, allSeeing, streamChunks ?? {}, firstInputs, names);
       if (followed === null) return null;
-      return stepView(step, followed, allSeeing, streamChunks ?? {}, firstInputs);
+      return stepView(step, followed, allSeeing, streamChunks ?? {}, firstInputs, names);
     } catch (e) {
       if (e instanceof HistoryError) return e;
       throw e;
     }
-  }, [step, followed, followedRoom, allSeeing, streamChunks, firstInputs, status]);
+  }, [step, followed, followedRoom, allSeeing, streamChunks, firstInputs, names, status]);
   const unreadable = computed instanceof HistoryError;
   useEffect(() => {
     if (unreadable) dispatch({ type: "tooOld" });

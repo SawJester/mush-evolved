@@ -6,6 +6,7 @@ import type { PlayerView, Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { knownName } from "../i18n/playerName.ts";
 import { roleKey, useReplayHud } from "./replayHud.tsx";
 
 export function RoomOccupants({
@@ -39,7 +40,8 @@ export function RoomOccupants({
             if (reveal && seat) {
               const role = roleKey(seat);
               const roleLabel = t(($) => $.replay.role[role]);
-              const playerName = p.isBot ? null : seat.name;
+              const { name = null, deleted } = seat;
+              const playerName = p.isBot ? null : knownName(t, { name, ...(deleted && { deleted }) });
               const top = playerName ?? charName;
               const label =
                 playerName !== null && playerName !== charName
@@ -62,7 +64,8 @@ export function RoomOccupants({
                 </li>
               );
             }
-            const playerName = p.isBot ? null : (hud?.playerNames?.[p.id] ?? null);
+            const shownName = hud?.playerNames?.[p.id];
+            const playerName = p.isBot || !shownName ? null : knownName(t, shownName);
             return (
               <li key={p.id}>
                 <button

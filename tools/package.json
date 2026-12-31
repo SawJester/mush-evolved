@@ -38,6 +38,7 @@
     "init-admin-token": "node src/ops/initAdminToken.ts",
     "retire-ships": "node src/ops/retireShips.ts",
     "staff": "node src/ops/staff.ts",
+    "clean-replay-names": "node src/ops/cleanReplayNames.ts",
     "housekeeping": "node src/housekeeping/housekeeping.ts"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-// The replay page's transport (#370, docs/plans/replay-viewer.md, story 4), as pure functions so it is tested
+// The replay page's transport (#370), as pure functions so it is tested
 // without React or a DOM: where step, moment and cycle buttons go, the cycle label, the playback speed, the URL,
 // and which keys the page binds. The page (ReplayPage.tsx) and the bar (Transport.tsx) only call these.
 //

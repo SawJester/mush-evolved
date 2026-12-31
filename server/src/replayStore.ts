@@ -7,6 +7,7 @@
 // and the index goes last: a copy without one is incomplete.
 
 import {
+  blankStepNames,
   ChunkBuilder,
   HISTORY_VERSION,
   replayIndex,
@@ -97,7 +98,9 @@ export async function copyReplay(
     for (const [key, value] of page) {
       const seq = Number(key.slice(INPUT_PREFIX.length));
       const recorded = value as RecordedInput;
-      await flush(builder.add(seq, recorded));
+      // Entries recorded before #968 still hold account names, and the files are public.
+      const history = recorded.history && blankStepNames(recorded.history);
+      await flush(builder.add(seq, { at: recorded.at, history }));
       if (recorded.input.type === "join") firstJoins[recorded.input.seat.id] ??= { seq, at: recorded.at };
       if (recorded.raw !== undefined) {
         if (recorded.chatId !== undefined) raw[recorded.chatId] = recorded.raw;

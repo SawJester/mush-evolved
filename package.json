@@ -22,6 +22,7 @@
     "ships": "npm run ships -s -w tools --",
     "init-admin-token": "npm run init-admin-token -s -w tools --",
     "retire-ships": "npm run retire-ships -s -w tools --",
+    "clean-replay-names": "npm run clean-replay-names -s -w tools --",
     "staff": "npm run staff -s -w tools --",
     "test": "npm run test -w shared -w tools -w web -w server",
     "test:browser": "npm run test:browser -w tools",

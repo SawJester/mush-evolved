@@ -392,14 +392,14 @@ function chunksOf(state: GameState): ChunkEntry[][] {
 }
 
 describe("GET /api/games/<id>/end (#792)", () => {
-  it("serves a listed multiplayer game's end to anyone, cacheable, with D1's commentary and upvotes", async () => {
+  it("serves a listed multiplayer game's end to anyone, asked for again each time, with D1's commentary and upvotes", async () => {
     const ann = await signedIn("Ann");
     const g = await list("room-1", false, { p0: ann.id });
     await games.recordPostGame("room-1", "p1", { commentary: "gg", upvotes: ["p0"] });
     await copy("room-1", true, true, chunksOf(g));
     const response = await get("/api/games/room-1/end");
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    expect(response.headers.get("Cache-Control")).toBe("public, no-cache");
     const text = await response.text();
     expect(text).not.toContain(ann.id);
     const body = FinishedGameEndSchema.parse(JSON.parse(text));
@@ -411,6 +411,26 @@ describe("GET /api/games/<id>/end (#792)", () => {
     expect(body.postGame).toEqual({ p0: { commentary: null, upvotes: 1 }, p1: { commentary: "gg", upvotes: 0 }, p2: { commentary: null, upvotes: 0 } });
     // Only the end screen's fields: nothing of the state itself (rooms, items, the RNG, the log).
     expect(Object.keys(body).sort()).toEqual(["crew", "cycle", "cyclesPerDay", "ending", "finalTrackers", "humansLeft", "postGame", "rebels", "shipStats", "singlePlayer", "winner"]);
+  });
+
+  it("shows each account's current name by the seat playing the body, and a deleted account as deleted (#968)", async () => {
+    const ann = await signedIn("Ann");
+    const bob = await signedIn("Bob");
+    const g = createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" });
+    // Ann's mind (p0) ends in body p1, and Bob's (p1) in body p0.
+    swapMinds(g, g.players.find((p) => p.id === "p0")!, g.players.find((p) => p.id === "p1")!);
+    endGame(g, "mush", "humans_dead");
+    const accountsBySeat = { p0: ann.id, p1: bob.id };
+    await games.recordFinished(finishedEntry(g, { roomId: "room-1", language: "en", singlePlayer: false, startedAt: 1, endedAt: 2, rulesVersion: "test", starts: seatStarts(g), accounts: accountsBySeat })!);
+    await copy("room-1", true, true, chunksOf(g));
+    expect(await accounts.rename(ann.id, "Zoe", 5)).toBe("ok");
+    const text = await (await get("/api/games/room-1/end")).text();
+    expect(text).not.toContain("Ann");
+    expect(text).not.toContain("Player ");
+    const crew = Object.fromEntries(FinishedGameEndSchema.parse(JSON.parse(text)).crew.map((c) => [c.id, c]));
+    expect(crew.p1).toMatchObject({ name: "Zoe" });
+    expect(crew.p0).toMatchObject({ name: "Bob" });
+    expect(crew.p2).toMatchObject({ name: null, deleted: true });
   });
 
   it("keys commentary and upvotes by body after a Transfer, and leaves out bots", async () => {

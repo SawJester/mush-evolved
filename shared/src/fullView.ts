@@ -10,6 +10,7 @@ import type { CharacterId } from "./characters.ts";
 import { clone } from "./helpers.ts";
 import { songAt } from "./jukebox.ts";
 import { bodyOf } from "./mind.ts";
+import { blankPlayerNames } from "./replayNames.ts";
 import { seatViewFor } from "./rules.ts";
 import type { TheListState } from "./theList.ts";
 import type { DeepReadonly, GameConfig, GameCore, GameState, PlayerId, Role, SeatView } from "./types.ts";
@@ -44,6 +45,7 @@ export function seatStarts(state: Readonly<GameState>): SeatStarts {
 /**
  * The full view of `state`: mutable fields are copied while `config` is shared by reference (never mutated).
  * `starts` is what the server noted when the Mush were chosen (`seatStarts`); the state doesn't keep it.
+ * Every player's `name` is blank (#968): a replay holds no account names, and its viewer looks them up by seat.
  */
 export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatStarts> | null): FullView {
   // The outbox only carries copies of pages already in the history, on their way to storage. The NPCs' queue lists
@@ -52,7 +54,8 @@ export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatSta
   const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: list, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, keyMoments: _keyMoments, chatOutbox: _outbox, ...rest } = state;
   const theList = { selectedAt: list.selectedAt, printed: list.printed };
   const jukeboxSong = songAt(state)?.id;
-  return { ...clone({ ...rest, starts, theList, ...(jukeboxSong !== undefined && { jukeboxSong }) }), config } as FullView;
+  const copied = clone({ ...rest, starts, theList, ...(jukeboxSong !== undefined && { jukeboxSong }) });
+  return { ...copied, players: blankPlayerNames(copied.players), config } as FullView;
 }
 
 /**

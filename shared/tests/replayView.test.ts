@@ -3,7 +3,6 @@ import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { fullViewFor, perspective, seatStarts, type FullView, type SeatStarts } from "../src/fullView.ts";
 import { swapMinds } from "../src/mind.ts";
-import { moderateName } from "../src/moderation.ts";
 import { applyInput, stampEntries, startGame, type GameSetup } from "../src/replay.ts";
 import { chunkHistory, type ReplayIndex } from "../src/replayChunks.ts";
 import { roomChannel } from "../src/chat.ts";
@@ -246,7 +245,9 @@ describe("revealFor", () => {
       expect(r.inventory).toEqual(own.inventory);
       expect(r.max).toEqual({ hp: own.maxHp, morale: own.maxMorale, ap: own.maxAp, mp: own.maxMp });
       expect(r.inventorySlots).toBe(own.inventorySlots);
-      expect(r.name).toBe(moderateName(p.name));
+      // The frames hold no names (#968).
+      expect(p.name).toBe("");
+      expect(r).not.toHaveProperty("name");
     }
     const mush = full.players.filter((p) => p.role === "mush").map((p) => p.id);
     for (const m of full.chat.filter((c) => c.channel === "mush")) expect(reveal.seenBy.chat[m.id]).toEqual(mush);
