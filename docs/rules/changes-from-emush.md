@@ -111,6 +111,7 @@ In both games, NERON doesn't announce a death if death announcements are off in 
 | 🟠 | **Chun's Immunity** | Spores never stay on Chun. The Spore Sucker is unusable for her. | Chun still never turns Mush, but **she carries the spores she receives**, with no limit. Each Do the Thing or Spend Time Together with another human passes one of them on, whoever starts it. She never receives spores that way. The Spore Sucker works on her, and Body Transfer can't target her. |
 | 🟠 | **Finola's Lost Analysis** | Always marks Chun negative. | **Chun is rolled like any other non-Mush character.** At Mush selection, the analysis marks some non-Mush characters negative: 2.5 per starting Mush, rounded down in total. |
 | 🟡 | **Clean Extraction** | Extracting a spore always makes the Mush dirty. | The starting Mush share up to 2 **Clean extraction** stacks, by the number of humans per Mush when the Mush are chosen: none under 5.5, 1 from 5.5, 2 from 7 (a full ship of 16 with 2 Mush: 1 each). Each extraction uses a stack automatically and then doesn't make the Mush dirty. Only the holder sees them. Mush converted later get none. |
+| 🟡 | **Dirt at Mush Selection** | Players who got dirty during pre-selection stay dirty when the Mush are chosen. | **Everyone is cleaned** when the Mush are chosen, so no Mush starts with dirt that hides a spore extraction. |
 
 ### Room Log Changes
 

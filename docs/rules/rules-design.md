@@ -8,6 +8,7 @@ The record of answered rule decisions and the design for the rules that are not 
 
 ## Decisions received
 
+- **Everyone is clean at Mush selection** (2026-12-30, owner; built the same day): when the Mush are chosen, everyone's dirty status is removed, so a new Mush who was already dirty has no free chance to extract spores without it showing.
 - **Unknown deaths** (2026-12-06, 2026-12-22 and 2026-12-27, owner, [#464](https://github.com/nearbear/mush-evolved/issues/464); phase 1a built 2026-12-27): a death is known when NERON announces it as it happens, when someone reports the body ([#643](https://github.com/nearbear/mush-evolved/issues/643), built 2026-12-27), or when the BIOS switches death announcements back on, which announces every unknown death in exact order of death, deaths without a body included.
   - **Reporting a body** (2026-12-06, owner, [#643](https://github.com/nearbear/mush-evolved/issues/643)): any living player, Mush included, can report a body in their room or their own inventory whose death isn't known yet. Free, instant, always succeeds, and a Defacer doesn't block it. The room sees who reported whom, then NERON announces the death as usual. Each body once; not offered once the death is known.
   - A trade is always announced at once, like a quarantine; replaces the BIOS and Defacer rule of 2026-12-01.

@@ -75,6 +75,23 @@ describe("a ship in pre-selection", () => {
     expect(t.players.map((p) => p.ap)).toEqual([7, 7]);
   });
 
+  it("cleans everyone when the Mush are chosen, and nobody before", () => {
+    const dirty = (state: GameState) => state.players.filter((p) => p.statuses.includes("dirty")).map((p) => p.id);
+    let s = ship(3);
+    for (const p of s.players) p.statuses.push("dirty");
+    s = nextCycle(s);
+    expect(dirty(s)).toEqual(["p0", "p1", "p2"]);
+    s = must(joinShip(s, makeSeats(4)[3]!));
+    expect(s.preselection).toBe(false);
+    expect(dirty(s)).toEqual([]);
+    // At the deadline too.
+    let t = ship(2);
+    for (const p of t.players) p.statuses.push("dirty");
+    t = toDeadline(t);
+    expect(t.preselection).toBe(false);
+    expect(dirty(t)).toEqual([]);
+  });
+
   it("refuses a character already aboard, a seat id already taken, and leaves the state alone", () => {
     const s = ship(2);
     const before = JSON.stringify(s);
