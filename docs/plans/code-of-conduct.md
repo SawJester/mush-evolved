@@ -141,9 +141,9 @@ Don't purposefully do anything that would result in a disadvantage for the human
 
 During pre-selection:
 
-- You may not secretly carry weapons, even if the argument is that you will safekeep the weapon as a human. Announcing a weapon and holding onto it is acceptable.
-- You may not sabotage in any shape or form, for example it would be against the rules to uninstall a camera right before the mush are chosen.
-- You may not hide items with the intent to have access to them before anyone else.
+- You may not withhold an item's location with the intent to hinder anyone's access to it. Players with the immune trait (Chun) are exempt from this rule.
+- You may not purposefully sabotage in any shape or form. For example, it would be against the rules to uninstall a camera right before the mush are chosen.
+- This rule is subject to expand in the future as players find new ways to break the spirit of the rule.
 
 ### 2.5. Keep your double Mush odds setting private
 
