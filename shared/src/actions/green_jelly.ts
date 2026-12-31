@@ -1,3 +1,4 @@
+import { namedItemParams } from "../items.ts";
 import { grantGlory } from "../glory.ts";
 import { Action, type ActionVisibility, isString } from "./action.ts";
 import { sabotageableEquipment, sabotageableItems } from "./sabotage.ts";
@@ -57,7 +58,7 @@ export class GreenJellyAction extends Action<GreenJellyActionData> {
     if ("item" in target) {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
       item.jelly = cycles;
-      logSecret(state, player.id, "greenJellyItem", { name: player.character, item: item.type, cycles });
+      logSecret(state, player.id, "greenJellyItem", { name: player.character, ...namedItemParams(item), cycles });
       return;
     }
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!;

@@ -7,7 +7,7 @@ import { inGarden, isPlanted, plantControllerWorking } from "./botany.ts";
 import { breakEquipment, breakItem, workingBreakable } from "./breakage.ts";
 import { isFireproof } from "./drones.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
-import { isWorking, itemsIn } from "./items.ts";
+import { isWorking, itemsIn, namedItemParams, plantParams } from "./items.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { shipInvincible } from "./cheats.ts";
 import { neronAnnounce } from "./chat.ts";
@@ -102,7 +102,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
       if (!isWorking(item) || !state.items.includes(item)) continue;
       if (rollFloat(state) >= config.breakChance) continue;
       breakItem(state, item);
-      logPublic(state, room, ITEM_TYPES[item.type]!.isDestroyedWhenBroken ? "fireDestroyedItem" : "fireBrokeItem", { item: item.type });
+      logPublic(state, room, ITEM_TYPES[item.type]!.isDestroyedWhenBroken ? "fireDestroyedItem" : "fireBrokeItem", namedItemParams(item));
     }
     if (state.phase !== "playing") return;
     // Hydropots (`tree_pot`) are immune to fire and breakage, but fire kills the plant inside (leaving an empty pot)
@@ -112,7 +112,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
       if (rollFloat(state) >= config.breakChance) continue;
       const { species } = pot.plant;
       delete (pot as ItemState).plant;
-      logPublic(state, room, "fireKilledPlant", { item: species });
+      logPublic(state, room, "fireKilledPlant", plantParams(species, pot.customName));
     }
     if (rollFloat(state) < config.hullChance) {
       const loss = roll(state, config.hullDamage);

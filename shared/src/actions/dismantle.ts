@@ -1,7 +1,7 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { EQUIPMENT_TYPES } from "../equipment.ts";
 import { ITEM_TYPES, itemTypeOf } from "../itemTypes.ts";
-import { canReachItem, removeItem, spawnInRoom } from "../items.ts";
+import { canReachItem, removeItem, spawnInRoom, namedItemParams } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { getUp } from "./lie_down.ts";
 import { isFortified } from "./reinforce.ts";
@@ -75,7 +75,7 @@ export class DismantleAction extends Action<DismantleActionData> {
     if ("equipment" in target) {
       const type = state.equipment[player.room]!.find((e) => e.id === target.equipment)!.type; // checked, so it exists
       logPrivate(state, player.id, "dismantleEquipmentFailed", { equipment: type });
-    } else logPrivate(state, player.id, "dismantleFailed", { item: state.items.find((i) => i.id === target.item)!.type });
+    } else logPrivate(state, player.id, "dismantleFailed", namedItemParams(state.items.find((i) => i.id === target.item)!));
   }
 
   override apply(state: GameState, player: PlayerState, target: DismantleActionData): void {
@@ -87,9 +87,9 @@ export class DismantleAction extends Action<DismantleActionData> {
       scraps = EQUIPMENT_TYPES[type]!.dismantle!;
       logPublic(state, player.room, "dismantledEquipment", { name: player.character, equipment: type });
     } else {
-      const { type } = removeItem(state, target.item);
-      scraps = ITEM_TYPES[type]!.dismantle!;
-      logPublic(state, player.room, "dismantled", { name: player.character, item: type });
+      const item = removeItem(state, target.item);
+      scraps = ITEM_TYPES[item.type]!.dismantle!;
+      logPublic(state, player.room, "dismantled", { name: player.character, ...namedItemParams(item) });
     }
     spawnInRoom(state, player.room, "metal_scraps", scraps.metal);
     spawnInRoom(state, player.room, "plastic_scraps", scraps.plastic);

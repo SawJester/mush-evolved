@@ -1,6 +1,6 @@
 import { Action, isString } from "./action.ts";
 import { BLUEPRINTS } from "../blueprints.ts";
-import { canReachItem, itemsIn, produceItem, visibleItemsIn, isWorking } from "../items.ts";
+import { canReachItem, itemsIn, produceItem, visibleItemsIn, isWorking, namedItemParams } from "../items.ts";
 import { BLUEPRINT_ITEM, MASTER_BLUEPRINT_ITEM, SUPPORT_DRONE_ITEM } from "../itemIds.ts";
 import { logPublic } from "../log.ts";
 import { initNpc } from "../npcs.ts";
@@ -108,7 +108,7 @@ export class BuildAction extends Action<BuildActionData> {
       initNpc(state, built);
       if (built.type === SUPPORT_DRONE_ITEM) built.owner = player.id;
       recordStat(state, player, "items_built");
-      logPublic(state, player.room, "builtItem", { name: player.character, item: makes.item });
+      logPublic(state, player.room, "builtItem", { name: player.character, ...namedItemParams(built) });
     }
   }
 }

@@ -1,8 +1,8 @@
 // Checks on translation catalogs (web/src/locales/<lang>/{site,game}.json merged with shared/src/locales/names.<lang>.json, i18next JSON v4).
 // English is the reference; every other language must have the same keys, the
 // same placeholders, and every plural form its language needs. Gendered variants
-// (`key_female`, `key_male`, #505) are optional per language, but each needs a
-// plain key to fall back to.
+// (`key_female`, `key_male`, #505) and named ones (`key_named`, #965) are optional
+// per language, but each needs a plain key to fall back to.
 
 export type Catalog = { [key: string]: string | Catalog };
 
@@ -26,10 +26,13 @@ export function flatten(catalog: Catalog, prefix = ""): Record<string, string> {
 
 export const baseKey = (key: string) => key.replace(PLURAL_SUFFIX, "");
 
-/** The gender context i18next puts before any plural suffix: `entered_female`, `crew_male_one`. */
-const GENDER_SUFFIX = /_(male|female)(?=(_(zero|one|two|few|many|other))?$)/;
-/** `entered_female` -> `entered`, `crew_male_one` -> `crew_one`; other keys unchanged. */
-export const withoutGender = (key: string) => key.replace(GENDER_SUFFIX, "");
+/**
+ * What a key's variants add before any plural suffix: the gender context i18next adds (`entered_female`, `crew_male_one`),
+ * and `_named`, a log line's wording for a named thing (`pickedUp_named`, #965; web/src/i18n/names.ts), itself maybe gendered.
+ */
+const VARIANT_SUFFIX = /(?:_named(?:_(?:male|female))?|_(?:male|female))(?=(_(zero|one|two|few|many|other))?$)/;
+/** `entered_female` -> `entered`, `pickedUp_named` -> `pickedUp`, `crew_male_one` -> `crew_one`; other keys unchanged. */
+export const withoutVariant = (key: string) => key.replace(VARIANT_SUFFIX, "");
 const pluralForm = (key: string) => PLURAL_SUFFIX.exec(key)?.[1];
 
 /** Everything a translation must carry over unchanged: placeholders and Trans tags. */
@@ -68,17 +71,17 @@ const union = (group: Group) => {
 /** Problems with `catalog` for `locale`, judged against the `reference` catalog. Empty = fine. */
 export function checkCatalog(reference: Catalog, catalog: Catalog, locale: string): string[] {
   const problems: string[] = [];
-  const plain = (flat: Record<string, string>) => Object.fromEntries(Object.entries(flat).filter(([k]) => !GENDER_SUFFIX.test(k)));
+  const plain = (flat: Record<string, string>) => Object.fromEntries(Object.entries(flat).filter(([k]) => !VARIANT_SUFFIX.test(k)));
   const ownFlat = flatten(catalog);
   const ref = groupByBase(plain(flatten(reference)));
   const own = groupByBase(plain(ownFlat));
   const needed = pluralCategories(locale);
 
-  // Gendered variants: a language may have them or not, but each needs a plain key (gender-free
+  // Gendered and named variants: a language may have them or not, but each needs a plain key (gender-free
   // wording) to fall back to, and must carry the same placeholders and plural shape as that key.
-  const gendered = groupByBase(Object.fromEntries(Object.entries(ownFlat).filter(([k]) => GENDER_SUFFIX.test(k))));
+  const gendered = groupByBase(Object.fromEntries(Object.entries(ownFlat).filter(([k]) => VARIANT_SUFFIX.test(k))));
   for (const [variant, group] of gendered) {
-    const base = withoutGender(variant);
+    const base = withoutVariant(variant);
     const plainGroup = own.get(base);
     if (!plainGroup) {
       problems.push(`"${variant}" has no plain key "${base}" to fall back to (it must hold gender-free wording)`);

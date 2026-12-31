@@ -137,6 +137,7 @@
     "planet_not_found": "That planet isn't one of yours.",
     "share_text_invalid": "Shared text needs to be up to 500 characters and 20 lines, and not empty.",
     "item_name_invalid": "Name must be at most 24 characters on one line.",
+    "plant_name_character": "A plant can't have a character's first name.",
     "not_owner": "Only the owner can rename this.",
     "cant_rename": "You need to be able to reach this to rename it.",
     "share_sectors_invalid": "The sectors you share must match the planet's sectors, one for each.",

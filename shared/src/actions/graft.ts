@@ -1,7 +1,7 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { growCyclesFor, isPlanted, paidWithGardenPoint } from "../botany.ts";
 import { ALIEN_FRUIT_ITEMS, hybridOf } from "../itemIds.ts";
-import { canReachItem, removeItem } from "../items.ts";
+import { canReachItem, removeItem, plantParams } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { revealHybrid } from "../fruits.ts";
 import { hasSkill } from "../skills.ts";
@@ -78,10 +78,11 @@ export class GraftAction extends Action<GraftActionData> {
     const hybrid = hybridOf(fruit.type, plant.species)!;
     if (player.statuses.includes("dirty") || plant.thirst > 0 || plant.sick) {
       // "Something must have contaminated the operation": the fruit and the plant are lost, the pot stays.
+      const lost = plantParams(plant.species, pot.customName);
       delete pot.plant;
       delete pot.owner;
       delete pot.customName;
-      logPublic(state, player.room, "graftFailed", { name: player.character, item: plant.species });
+      logPublic(state, player.room, "graftFailed", { name: player.character, ...lost });
       return;
     }
     revealHybrid(state, hybrid);

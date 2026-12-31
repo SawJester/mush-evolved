@@ -283,7 +283,7 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   document: { reach: "filtered", test: "lostAnalysis.test.ts", note: "A printed document's rows (characters and marks), to whoever can see the item (#394)." },
   drone: { reach: "filtered", test: "drones.test.ts", note: "Name, serial and upgrades go with the item to whoever can see it; the failure counts and the ship it flies (`flight`, dronePilot.test.ts) never leave the server (#411, #415)." },
   owner: { reach: "filtered", test: "ownership.test.ts", note: "The player who owns this friendly NPC, plant, customized blaster or iTrackie (#916, publicITrackies.test.ts); goes with the item to whoever can see it." },
-  customName: { reach: "filtered", test: "ownership.test.ts", note: "Custom name set by the item's owner; goes with the item to whoever can see it." },
+  customName: { reach: "filtered", test: "ownership.test.ts", note: "Custom name set by the item's owner; goes with the item to whoever can see it, with log lines about it (namedThings.test.ts: by type only when a ninja acts, or when it is hidden and fire or disease hits it), and with NERON's itemBroken (#965)." },
   mush: { reach: "filtered", test: "schrodinger.test.ts", note: "Mush only (living): whether Schrödinger has been infected." },
   sporedBy: { reach: "never", test: "glory.test.ts", note: "The minds that spiked the food, one per spore, for their glory (#543). Never sent (leaks.test.ts)." },
   mushBy: { reach: "never", test: "glory.test.ts", note: "The mind that infected Schrödinger, for their glory (#543). Never sent (leaks.test.ts)." },

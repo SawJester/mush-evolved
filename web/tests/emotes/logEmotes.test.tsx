@@ -25,7 +25,7 @@ describe("log line emotes", () => {
     i18n.addResource("en", "translation", "logEvent.emoteTest", "{{cat}} hands you 2 :ap:.");
     const out = html({ key: "emoteTest", params: { cat: "Mr :mush: :ap:" } });
     expect(emotes(out)).toEqual(["ap"]);
-    expect(out).toContain("<strong>Mr :mush: :ap:</strong> hands you 2 <img");
+    expect(out).toContain("<strong>Mr :mush: :ap:</strong> the Cat hands you 2 <img");
   });
 
   it("bolds player and item names without bolding rooms, equipment or plain text", async () => {
@@ -49,10 +49,10 @@ describe("log line emotes", () => {
       "<strong>Chun</strong> lovingly waters <strong>Fernie</strong>.",
     );
     expect(html({ key: "catLeft", params: { room: "COMMAND_CENTER" } })).toBe(
-      "<strong>Schrödinger</strong> left for: Bridge.",
+      "<strong>Schrödinger</strong> the Cat left for: Bridge.",
     );
     expect(html({ key: "droneRepairedItem", params: { drone: "Robbie", serial: 42, item: "wrench" } })).toBe(
-      "<strong>Robbie #42</strong>&#x27;s latest attempt to repair the <strong>Adjustable Wrench</strong> paid off.",
+      "<strong>Robbie #42</strong> the Support Drone&#x27;s latest attempt to repair the <strong>Adjustable Wrench</strong> paid off.",
     );
     // Examine's flavour text (#574) is plain text after the line, and nothing when the type has none or the entry predates it.
     expect(html({ key: "examineItem", params: { item: "wrench", flavour: "items.wrench" } })).toBe(

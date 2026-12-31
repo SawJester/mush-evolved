@@ -1,7 +1,7 @@
 import { Action, IN_PRESELECTION, type ActionVisibility, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { seesItem } from "../items.ts";
+import { seesItem, namedItemParams } from "../items.ts";
 import { patrolShip } from "../patrol.ts";
 import { IN_PATROL_SHIP } from "./transfer.ts";
 import { logSecret } from "../log.ts";
@@ -53,6 +53,6 @@ export class HideAction extends Action<HideActionData> {
     item.at = { kind: "room", id: player.room };
     item.hiddenBy = player.id;
     recordStat(state, player, "items_hidden");
-    logSecret(state, player.id, "hid", { name: player.character, item: item.type });
+    logSecret(state, player.id, "hid", { name: player.character, ...namedItemParams(item) });
   }
 }

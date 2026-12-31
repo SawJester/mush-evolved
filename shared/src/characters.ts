@@ -81,6 +81,18 @@ export function characterGivenName(id: string): string {
   return CHARACTERS.find((c) => c.id === id)?.given ?? id;
 }
 
+/** `text` ignoring case, accents and extra spaces. */
+function foldName(text: string): string {
+  const withoutAccents = text.normalize("NFD").replace(/\p{M}/gu, "");
+  return withoutAccents.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** Whether `text` is exactly some character's given name (aboard or not), ignoring case, accents and extra spaces. */
+export function isCharacterGivenName(text: string): boolean {
+  const folded = foldName(text);
+  return CHARACTERS.some((c) => foldName(c.given) === folded);
+}
+
 /** A crew member's grammatical gender for log lines. `neutral` for one the list doesn't know, so text never misgenders. */
 export function characterGender(id: string): Gender {
   return CHARACTERS.find((c) => c.id === id)?.gender ?? "neutral";

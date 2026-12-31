@@ -15,7 +15,7 @@ import { wasAttacked } from "../../preoccupation.ts";
 import { asHostile, asPlayer, combatantArmor, hurt, type Combatant } from "../../combatant.ts";
 import { damage } from "../../death.ts";
 import { damageHostile } from "../../hostiles.ts";
-import { isWorking } from "../../items.ts";
+import { isWorking, namedItemParams } from "../../items.ts";
 import { logPublic } from "../../log.ts";
 import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
 import { absorbHit } from "../../modifiers.ts";
@@ -80,13 +80,13 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const outcome = stats.hitOutcomes[rollWeighted(state, stats.hitOutcomes.map((o) => o.weight))]!;
     const effects = outcome.effects;
     const who = hostileWho(self);
-    const item = weapon.type;
+    const item = namedItemParams(weapon);
     const people = peopleNear(state, self);
     const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
     const splash: Combatant[] = [...people.map(asPlayer), ...others.map(asHostile)];
     let victim: PlayerState | undefined;
     if (!("target" in data)) {
-      logPublic(state, self.room, "hostileAttackArea", { ...who, item });
+      logPublic(state, self.room, "hostileAttackArea", { ...who, ...item });
       const range = adjustedDamageRange(stats.damage, effects);
       for (const c of splash) {
         const hit = roll(state, range);
@@ -95,7 +95,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       for (const v of people) wasAttacked(state, v);
     } else {
       victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
-      const params = { ...who, target: victim.character, item };
+      const params = { ...who, target: victim.character, ...item };
       if (effects?.instantKill === "target") {
         logPublic(state, self.room, "hostileAttackHit", params);
         damage(state, victim, victim.hp, "assassinated");
@@ -117,16 +117,16 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const stats = state.config.weapons.types[weapon.type]!;
     const outcome = stats.missOutcomes[rollWeighted(state, stats.missOutcomes.map((o) => o.weight))]!;
     const who = hostileWho(self);
-    const item = weapon.type;
+    const item = namedItemParams(weapon);
     const people = peopleNear(state, self);
     const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
     const splash: Combatant[] = [...people.map(asPlayer), ...others.map(asHostile)];
     const victim = "target" in data ? state.players.find((p) => p.id === data.target)! : undefined;
     if (victim) {
-      logPublic(state, self.room, "hostileAttackMissed", { ...who, target: victim.character, item });
+      logPublic(state, self.room, "hostileAttackMissed", { ...who, target: victim.character, ...item });
       if (outcome.effects?.instantKill === "target") damage(state, victim, victim.hp, "assassinated");
     } else {
-      logPublic(state, self.room, "hostileAttackAreaMissed", { ...who, item });
+      logPublic(state, self.room, "hostileAttackAreaMissed", { ...who, ...item });
       for (const v of people) wasAttacked(state, v);
     }
     applyOutcomeEffects(state, weapon, charged, { attacker: asHostile(self), target: victim ? asPlayer(victim) : undefined, splash }, outcome.effects);

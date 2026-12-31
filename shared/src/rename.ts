@@ -3,6 +3,8 @@
 // Free, instant, unlimited, silent (no room log). Free-form text, so it is a direct input moderated by the server
 // before reaching the rules (like chat/threads), not an enumerable Action.
 
+import { isPot } from "./botany.ts";
+import { isCharacterGivenName } from "./characters.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
@@ -33,6 +35,8 @@ export function canRenameItem(state: Readonly<GameState>, player: Readonly<Playe
 /**
  * Sets or clears an owned item's custom name. Expects text already moderated by the server (`GameRoom.ts`); an empty
  * string clears the custom name so the item reverts to its default name. Silent (no room log).
+ * A plant can't have exactly a character's given name, which log lines would confuse with the crew member; a surname,
+ * a full name or "Terrence Jr." is fine (owner, 2026-12-30).
  */
 export function renameItem(state: GameState, playerId: PlayerId, itemId: ItemId, rawName: string): ActionResult {
   if (state.phase !== "playing") return fail("game_ended");
@@ -47,6 +51,7 @@ export function renameItem(state: GameState, playerId: PlayerId, itemId: ItemId,
   if (!canReachItem(state, player, item)) return fail("cant_rename");
   const name = rawName.replace(/\s+/g, " ").trim();
   if (name.length > MAX_ITEM_NAME_LENGTH) return fail("item_name_invalid");
+  if (isPot(item) && isCharacterGivenName(name)) return fail("plant_name_character");
   const next = cloneState(state);
   const target = next.items.find((i) => i.id === itemId)!;
   if (name) target.customName = name;

@@ -16,6 +16,7 @@
 import type { ActionVisibility } from "./actions/action.ts";
 import type { CharacterId } from "./characters.ts";
 import { inRanges, withSeq } from "./chat.ts";
+import { SUPPORT_DRONE_ITEM } from "./itemIds.ts";
 import { CAMERA_EQUIPMENT, hasCamera } from "./equipment.ts";
 import { bodyOf } from "./mind.ts";
 import { rollFloat } from "./rng.ts";
@@ -30,9 +31,9 @@ export { DELOGGED_KEY, SOMEONE };
 
 /** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
 export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "cycle">): void {
-  const masked = ninjaMasked(state, entry);
+  const masked = withoutCustomNames(ninjaMasked(state, entry));
   const swallowed = masked.room !== undefined && isDefaced(state, masked.room);
-  if (masked !== entry && ninjaActorId !== null) {
+  if (masked.maskedActor !== entry.maskedActor && ninjaActorId !== null) {
     const ninja = state.players.find((p) => p.id === ninjaActorId);
     if (ninja) recordStat(state, ninja, "ninja_dodges");
     if (!swallowed && !ninjaActionMasked) {
@@ -300,11 +301,50 @@ export function withoutActor<T>(fn: () => T): T {
   return withLogActor(null, () => withLogAggressive(false, () => withNimbleActor(null, () => withNinjaActor(null, fn))));
 }
 
+/** A log line as its writer has it, before `pushLog` numbers it. */
+type NewEntry = Omit<LogEntry, "id" | "seq" | "cycle">;
+
+/** Whether a ninja is acting and `entry` is a room line someone else may see. */
+function hidesNinja(entry: NewEntry): boolean {
+  if (ninjaActorId === null || entry.room === undefined) return false;
+  return entry.visibleTo === "all" || entry.visibleTo.some((id) => id !== ninjaActorId);
+}
+
+/** The key for the same line without the custom name of the plant or drone it is about. */
+const UNNAMED_KEYS: Readonly<Record<string, string>> = {
+  wateredNamedPlant: "wateredPlant",
+  treatedNamedPlant: "treatedPlant",
+  droneUpgraded: "droneUpgradedUnnamed",
+};
+
+/**
+ * `entry` with a renamed thing called by its type only, in a line that hides an acting ninja: the name could give away
+ * who acted (owner, 2026-12-30, #965). A drone's own name and number stay, as nobody chose them.
+ */
+function withoutCustomNames(entry: NewEntry): NewEntry {
+  if (!entry.params || !hidesNinja(entry)) return entry;
+  let { key } = entry;
+  const params = { ...entry.params };
+  delete params.cat;
+  if (params.itemName !== undefined && params.itemSerial === undefined) {
+    delete params.itemName;
+    delete params.itemSpecies;
+  }
+  const unnamedKey = UNNAMED_KEYS[key];
+  const renamedDrone = params.drone !== undefined && params.serial === undefined;
+  if (unnamedKey && (renamedDrone || params.plant !== undefined)) {
+    key = unnamedKey;
+    if (renamedDrone) params.item = SUPPORT_DRONE_ITEM;
+    delete params.drone;
+    delete params.plant;
+  }
+  return { ...entry, key, params };
+}
+
 /** `entry` with the acting ninja's character params replaced by `SOMEONE`, when it is a room line someone else may see. */
-function ninjaMasked(state: Readonly<GameState>, entry: Omit<LogEntry, "id" | "seq" | "cycle">): Omit<LogEntry, "id" | "seq" | "cycle"> {
-  if (ninjaActorId === null || entry.room === undefined || !entry.params) return entry;
+function ninjaMasked(state: Readonly<GameState>, entry: NewEntry): NewEntry {
+  if (!entry.params || !hidesNinja(entry)) return entry;
   const actor = ninjaActorId;
-  if (entry.visibleTo !== "all" && entry.visibleTo.every((id) => id === actor)) return entry;
   const character = state.players.find((p) => p.id === actor)?.character;
   if (!character || !CHARACTER_PARAMS.some((k) => entry.params![k] === character)) return entry;
   const params = { ...entry.params };

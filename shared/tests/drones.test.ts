@@ -272,7 +272,7 @@ describe("support drones: breaking", () => {
     startFire(s, HERE);
     const after = nextCycle(s);
     expect(find(after, drone.id).broken).toBe(true);
-    expect(lines(after, "fireBrokeItem")).toContainEqual(expect.objectContaining({ params: { item: SUPPORT_DRONE_ITEM } }));
+    expect(lines(after, "fireBrokeItem")).toContainEqual(expect.objectContaining({ params: { item: SUPPORT_DRONE_ITEM, itemName: "Robbie", itemSerial: 42 } }));
   });
 
   it("an electrical overload breaks drones on the floor of the room, not carried ones", () => {

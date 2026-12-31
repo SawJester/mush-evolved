@@ -3,7 +3,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { isBreakable } from "../breakage.ts";
 import { doorOtherRoom, doorsOf, repairDoor } from "../doors.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canReachItem, isWorking } from "../items.ts";
+import { canReachItem, isWorking, namedItemParams } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { repairEquipment } from "../gravity.ts";
@@ -83,7 +83,7 @@ export class RepairAction extends Action<RepairActionData> {
       removeStatus(player, "genius");
       grantGlory(state, "REPAIR", player.id);
       recordStat(state, player, "repairs_completed");
-      logPublic(state, player.room, "itemRepaired", { name: player.character, item: item.type });
+      logPublic(state, player.room, "itemRepaired", { name: player.character, ...namedItemParams(item) });
       return;
     }
     if ("door" in target) {
@@ -104,7 +104,7 @@ export class RepairAction extends Action<RepairActionData> {
 
   override fail(state: GameState, player: PlayerState, target: RepairActionData): void {
     if ("item" in target) {
-      logPrivate(state, player.id, "itemRepairFailed", { item: state.items.find((i) => i.id === target.item)!.type });
+      logPrivate(state, player.id, "itemRepairFailed", namedItemParams(state.items.find((i) => i.id === target.item)!));
       return;
     }
     if ("door" in target) {

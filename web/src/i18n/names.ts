@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, type CharacterId, type DeathCause, hybridParents, type IncidentId, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, CAT_ITEM, CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM, SUPPORT_DRONE_ITEM, TREE_POT_ITEM, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, type CharacterId, type DeathCause, hybridParents, type IncidentId, itemDescriptionKey, neronLinePools, type SystemMessage, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type LogParams, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -19,7 +19,10 @@ export type LogPiece = ({ text: string } & TextStyle) | { token: string };
 export type LogLike = Pick<LogEntry, "key" | "params" | "maskedActor"> & Pick<SystemMessage, "line" | "quips">;
 
 /** Log params that hold a player or item name and render bold in log lines. */
-const BOLD_LOG_PARAMS = new Set(["name", "target", "body", "item", "plant", "cat", "drone"]);
+const BOLD_LOG_PARAMS = new Set(["name", "target", "body", "item", "plant", "cat", "drone", "droneShort"]);
+
+/** The items a renamed one of which is called "Zap the Blaster". */
+const BLASTERS: ReadonlySet<string> = new Set([CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM]);
 
 type ParamValue = ({ text: string } & TextStyle) | readonly LogPiece[];
 
@@ -165,7 +168,32 @@ export function useNames() {
     return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
   };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hunter` a hunter's kind, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
+  /**
+   * A thing with a name in a log line (#965): its name in bold, then what it is, "Bob the Banana Plant". `type` is its
+   * item type, and `species` its plant's.
+   */
+  const namedThing = (name: string, type: string, species?: string): LogPiece[] => {
+    const { marked, values } = markParams({ name });
+    const nameMark = { name: String(marked.name) };
+    const phrase = (): string => {
+      if (species !== undefined) return t(($) => $.namedThing.plant, { ...nameMark, species: item(species) });
+      if (type === SUPPORT_DRONE_ITEM) return t(($) => $.namedThing.drone, nameMark);
+      if (type === CAT_ITEM) return t(($) => $.namedThing.cat, nameMark);
+      if (BLASTERS.has(type)) return t(($) => $.namedThing.blaster, nameMark);
+      return t(($) => $.namedThing.other, { ...nameMark, item: item(type) });
+    };
+    return logPiecesOf(phrase(), values);
+  };
+  /** The named thing a line's `item` params are about, or undefined when it has no name (or the entry predates #965). */
+  const namedItem = ({ item: type, itemName, itemSerial, itemSpecies }: LogParams): LogPiece[] | undefined => {
+    if (typeof type !== "string") return undefined;
+    if (type === CAT_ITEM && itemName === undefined) return namedThing(lookup("items", CAT_ITEM), CAT_ITEM);
+    if (typeof itemName !== "string") return undefined;
+    const name = typeof itemSerial === "number" ? drone(itemName, itemSerial) : itemName;
+    return namedThing(name, type, typeof itemSpecies === "string" ? itemSpecies : undefined);
+  };
+
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `itemName`, `itemSerial` and `itemSpecies` name the `item` ("Bob the Banana Plant", #965); `drone` and `serial` make a drone's name (`droneShort` in a template is the name alone), `plant` is a named plant's name and `item` its species, and `upgrade` is a drone upgrade, `hunter` a hunter's kind, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
   const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
@@ -176,6 +204,10 @@ export function useNames() {
     // A door's far side (`doorReported`, shared/src/actions/report.ts).
     if (typeof params.other === "string") resolved.other = room(params.other);
     if (typeof params.item === "string") resolved.item = item(params.item, typeof params.builds === "string" ? params.builds : undefined, typeof params.owner === "string" ? params.owner : undefined);
+    const named = namedItem(params);
+    if (named) resolved.item = named;
+    // A named plant's own lines: its name, and its species as `item` (missing on older entries, which show the name alone).
+    if (typeof params.plant === "string" && typeof params.item === "string") resolved.plant = namedThing(params.plant, TREE_POT_ITEM, params.item);
     if (typeof params.research === "string") resolved.research = research(params.research);
     if (typeof params.project === "string") resolved.project = project(params.project);
     if (typeof params.equipment === "string") resolved.equipment = equipment(params.equipment);
@@ -188,11 +220,15 @@ export function useNames() {
     if (typeof params.merchant === "string") resolved.merchant = t(dynamicKey(`comms.merchants.kinds.${params.merchant}`), { defaultValue: params.merchant });
     if (typeof params.direction === "string") resolved.direction = t(dynamicKey(`astro.directions.${params.direction}`), { defaultValue: params.direction });
     // A drone's `drone` (its name) and `serial` (shared/src/drones.ts) come together as one name.
-    if (typeof params.drone === "string" && typeof params.serial === "number") resolved.drone = drone(params.drone, params.serial);
+    if (typeof params.drone === "string") {
+      const droneName = typeof params.serial === "number" ? drone(params.drone, params.serial) : params.drone;
+      resolved.drone = namedThing(droneName, SUPPORT_DRONE_ITEM);
+      resolved.droneShort = droneName;
+    }
     if (typeof params.upgrade === "string") resolved.upgrade = droneUpgrade(params.upgrade);
     if (typeof params.hunter === "string") resolved.hunter = t(dynamicKey(`turret.kinds.${params.hunter}`), { defaultValue: params.hunter });
     // Schrödinger's name defaults to the localized item name unless renamed (`params.cat`).
-    if (typeof params.cat !== "string") resolved.cat = lookup("items", "body_cat");
+    resolved.cat = namedThing(typeof params.cat === "string" ? params.cat : lookup("items", CAT_ITEM), CAT_ITEM);
     // A hostile NPC's kind (shared/src/hostiles.ts), with its article: "the intruder".
     if (typeof params.hostile === "string") resolved.hostile = hostile(params.hostile, typeof params.hostileName === "string" ? params.hostileName : undefined);
     // A second hostile's kind in the same line: a vermin's mate (owner, 2026-12-08).
@@ -224,7 +260,10 @@ export function useNames() {
       });
     }
     const { marked, values } = markParams(resolved);
-    const line: string = t(dynamicKey(moodKey ?? `logEvent.${key}`), { ...marked, context: logGenderContext(key, params), defaultValue: key });
+    // A line with an article before `{{item}}` ("the {{item}}") has a `_named` wording without it, for a named thing (#965).
+    const namedKey = `logEvent.${key}_named`;
+    const lineKey = named && i18n.exists(namedKey) ? namedKey : `logEvent.${key}`;
+    const line: string = t(dynamicKey(moodKey ?? lineKey), { ...marked, context: logGenderContext(key, params), defaultValue: key });
     const pieces = logPiecesOf(line, values);
     // Examine's flavour text (#574; a path under `examineFlavour`, by type only) follows the line when the type has one.
     const flavour = typeof params.flavour === "string" ? t(dynamicKey(`examineFlavour.${params.flavour}`), { defaultValue: "" }) : "";
