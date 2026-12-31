@@ -44,6 +44,7 @@ export class TellJokeAction extends Action<TellJokeActionData> {
     recordStat(state, player, "jokes_told");
     const joke: Joke = { id: newJokeId(state), text: action.text, tellerMind: player.mind, heard: [player.id], retellers: [] };
     state.jokes.push(joke);
+    state.chatOutbox.texts.push({ kind: "joke", id: joke.id, writer: player.mind, cycle: state.cycle }); // for reports (#978)
     logPublic(state, player.room, "toldJoke", { name: player.character, target: listener.character });
     hearJoke(state, player, listener, joke);
   }

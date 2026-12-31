@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
 import { BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, bustIcon, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, WIKI_ICON, hostileSprite } from "../art/assets.ts";
+import { BROKEN_ICON, bustIcon, CHARGES_ICON, characterImage, SHIELD_ICON, WIKI_ICON, hostileSprite } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/useDevicePixelRatio.ts";
 import { isIntegerDpr } from "../hudPixels.ts";
@@ -41,7 +41,7 @@ import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleIcon, useReplayHud } from "./replayHud.tsx";
-import { useReportActions } from "./ReportDialog.tsx";
+import { ReportIconButton, useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, sameTarget, wikiPageOf, type Resolved } from "./targets.ts";
 import { sameViewExceptSpots } from "./viewCompare.ts";
@@ -181,31 +181,25 @@ export const InspectPanel = memo(function InspectPanel({
         {/* The target's wiki page, right after the name; a new tab, so the game stays open. */}
         {wikiPage && targetName && (
           <Hint label={t(($) => $.inspect.wiki, { name: targetName })}>
-            <a className="inspect-head-icon" href={wikiPage} target="_blank" rel="noopener noreferrer" aria-label={t(($) => $.inspect.wiki, { name: targetName })}>
+            <a className="title-icon" href={wikiPage} target="_blank" rel="noopener noreferrer" aria-label={t(($) => $.inspect.wiki, { name: targetName })}>
               <img src={WIKI_ICON} alt="" />
             </a>
           </Hint>
         )}
         {/* Report sits after a (human) player's name and wiki link, not with the actions. */}
         {canReportPlayer && resolved?.kind === "player" && (
-          <Hint label={t(($) => $.report.reportPlayer)}>
-            <button
-              type="button"
-              className="inspect-head-icon"
-              aria-label={t(($) => $.report.reportPlayer)}
-              onClick={() =>
-                reportActions.reportPlayer({
-                  target: resolved.person.id,
-                  targetBy: "body",
-                  label: names.character(resolved.person.character),
-                  maxCycle: view.cycle,
-                  cyclesPerDay: view.config.cyclesPerDay,
-                })
-              }
-            >
-              <img src={WARNING_ICON} alt="" />
-            </button>
-          </Hint>
+          <ReportIconButton
+            label={t(($) => $.report.reportPlayer)}
+            onClick={() =>
+              reportActions.reportPlayer({
+                target: resolved.person.id,
+                targetBy: "body",
+                label: names.character(resolved.person.character),
+                maxCycle: view.cycle,
+                cyclesPerDay: view.config.cyclesPerDay,
+              })
+            }
+          />
         )}
         {onDeselect && !showsYou && (
           <button type="button" className="dialog-header-close" aria-label={t(($) => $.inspect.deselect)} onClick={onDeselect} />
@@ -227,7 +221,7 @@ export const InspectPanel = memo(function InspectPanel({
       )}
       {(options.length > 0 || doc || kube || canRename || announce || canOpenMinigame) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
-          {doc && <DocumentReader document={doc} />}
+          {doc && resolved?.kind === "item" && <DocumentReader document={doc} item={resolved.item.id} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
           {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
           {canOpenMinigame && <MinigameButton view={view} handlers={minigameHandlers} />}

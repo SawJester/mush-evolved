@@ -118,7 +118,7 @@ export function createGame(
     chat: [],
     nextChatId: 1,
     chatSeq: {},
-    chatOutbox: { sealed: [], dropped: [] },
+    chatOutbox: { sealed: [], dropped: [], texts: [] },
     chatMarks: {},
     channels: [],
     nextChannelId: 1,

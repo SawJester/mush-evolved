@@ -269,6 +269,10 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   // A plan goes to its channel's members only (plans.ts).
   s.plans.push({ id: "plan-1", channel: "pc-1", author: "p1", room: str("planRoom", ["p1", "p3"]), purpose: "meal", slots: [{ kind: "onCall", holder: "p3" }], status: "open", postedDay: 1 });
   s.nextPlanId = num("nextPlanId", []);
+  // Who wrote a joke or a post-it (#978) goes to the server's storage only.
+  s.chatOutbox.texts.push({ kind: "joke", id: str("writtenJoke", []), writer: str("jokeWriter", []) as PlayerId, cycle: s.cycle });
+  s.chatOutbox.texts.push({ kind: "post_it", id: "note", writer: str("postItWriter", []) as PlayerId, cycle: s.cycle });
+  s.chatOutbox.texts.push({ kind: "heard", line: 1, joke: str("heardJokeId", []) });
   // A joke's text reaches only those who may still retell it (p2 here); who told it first, who heard it, and its id's day, nobody (jokes.ts).
   s.jokes.push({ id: str("jokeId", ["p2"]), text: str("jokeText", ["p2"]), tellerMind: str("jokeTellerMind", []) as PlayerId, heard: ["p0", str("jokeHeard", []) as PlayerId], retellers: ["p2"] });
   s.players.find((p) => p.id === "p0")!.jokeToldToday = true;

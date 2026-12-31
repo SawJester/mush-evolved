@@ -54,6 +54,8 @@ export function newJokeId(state: Readonly<GameState>): string {
 export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listener: PlayerState, joke: Joke): void {
   joke.heard.push(listener.id);
   joke.retellers.push(listener.id);
+  // Which joke this line tells goes to the server's storage, not on the line (#978).
+  state.chatOutbox.texts.push({ kind: "heard", line: state.nextLogId, joke: joke.id });
   logPrivate(state, listener.id, "heardJoke", { name: teller.character, text: joke.text });
   const { disorderPauseCycles, morale } = state.config.tellJoke;
   const active = listener.modifiers.filter((id) => state.config.diseases.allDisorders.includes(id) && (listener.calmedDisorders?.[id] ?? 0) <= 0);

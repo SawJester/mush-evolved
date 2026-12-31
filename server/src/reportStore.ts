@@ -1,5 +1,5 @@
-// Player and message reports in D1 (#74), and the staff queue that reviews and closes them (#961). The schema is
-// server/migrations/0010_reports.sql and 0021_report_outcomes.sql.
+// Player, message, joke and post-it reports in D1 (#74, #978), and the staff queue that reviews and closes them (#961). The schema is
+// server/migrations/0010_reports.sql, 0021_report_outcomes.sql and 0023_text_reports.sql.
 //
 // Each report is stored as one row and grouped on read by `(room_id, target_account_id)`: a message report counts
 // toward its sender's group. A repeat report from the same reporter on the same target is dropped silently and does
@@ -54,7 +54,23 @@ export interface NewMessageReport {
   context: ReportContextMessage[];
 }
 
-export type NewReport = NewPlayerReport | NewMessageReport;
+/** A joke or a post-it (#978), credited to whoever wrote it, with its text as it was. */
+export interface NewTextReport {
+  roomId: string;
+  reporterAccountId: string;
+  targetKind: "joke" | "post_it";
+  targetAccountId: string;
+  targetSeat: PlayerId;
+  textId: string;
+  text: string;
+  writtenAt: number;
+  reason: ReportReason;
+  note: string | null;
+  /** The cycle it was written in. */
+  cycle: number;
+}
+
+export type NewReport = NewPlayerReport | NewMessageReport | NewTextReport;
 
 export type SubmitStoreResult = { outcome: "created" } | { outcome: "duplicate" } | { outcome: "daily_limit" };
 
@@ -75,6 +91,8 @@ interface ReportRow {
   note: string | null;
   cycle: number | null;
   context_json: string | null;
+  text: string | null;
+  text_at: number | null;
   status: ReportStatus;
   created_at: number;
   outcome: ReportOutcome | null;
@@ -82,7 +100,9 @@ interface ReportRow {
   closed_by: string | null;
 }
 
-const reportEntry = (r: Omit<ReportRow, "channel" | "context_json">, sanctions: ReportSanctionLink[]): StaffReportEntry => ({
+type ReportEntryRow = Omit<ReportRow, "channel" | "context_json" | "text" | "text_at">;
+
+const reportEntry = (r: ReportEntryRow, sanctions: ReportSanctionLink[]): StaffReportEntry => ({
   id: r.id,
   roomId: r.room_id,
   reporterId: r.reporter_account_id,
@@ -122,6 +142,17 @@ export class ReportStore {
         .first<{ hit: number }>();
       return row !== null;
     }
+    if (report.targetKind !== "message") {
+      const row = await this.db
+        .prepare(
+          `SELECT 1 AS hit FROM reports
+           WHERE room_id = ? AND reporter_account_id = ? AND target_kind = ? AND text_id = ?
+           LIMIT 1`,
+        )
+        .bind(report.roomId, report.reporterAccountId, report.targetKind, report.textId)
+        .first<{ hit: number }>();
+      return row !== null;
+    }
     const row = await this.db
       .prepare(
         `SELECT 1 AS hit FROM reports
@@ -131,6 +162,15 @@ export class ReportStore {
       .bind(report.roomId, report.reporterAccountId, report.messageId)
       .first<{ hit: number }>();
     return row !== null;
+  }
+
+  /** Whether the account has used up its reports for the day, as `submit` counts them. */
+  async isAtDailyLimit(accountId: string, now: number): Promise<boolean> {
+    const row = await this.db
+      .prepare("SELECT COUNT(*) AS n FROM reports WHERE reporter_account_id = ? AND created_at > ?")
+      .bind(accountId, now - REPORT_DAY_WINDOW_MS)
+      .first<{ n: number }>();
+    return (row?.n ?? 0) >= MAX_REPORTS_PER_DAY;
   }
 
   /**
@@ -145,14 +185,15 @@ export class ReportStore {
     const channel = report.targetKind === "message" ? report.channel : null;
     const messageSeq = report.targetKind === "message" ? report.messageSeq : null;
     const contextJson = report.targetKind === "message" ? JSON.stringify(report.context) : null;
+    const writing = report.targetKind === "joke" || report.targetKind === "post_it" ? report : null;
 
     const result = await this.db
       .prepare(
         `INSERT OR IGNORE INTO reports (
            room_id, reporter_account_id, target_kind, target_account_id, target_seat,
-           message_id, channel, message_seq, reason, note, cycle, context_json, status, created_at
+           message_id, channel, message_seq, reason, note, cycle, context_json, text_id, text, text_at, status, created_at
          )
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?
          WHERE (
            SELECT COUNT(*) FROM reports
            WHERE reporter_account_id = ? AND created_at > ?
@@ -171,6 +212,9 @@ export class ReportStore {
         report.note,
         report.cycle,
         contextJson,
+        writing?.textId ?? null,
+        writing?.text ?? null,
+        writing?.writtenAt ?? null,
         now,
         report.reporterAccountId,
         windowStart,
@@ -192,7 +236,7 @@ export class ReportStore {
          FROM reports WHERE target_account_id = ? ORDER BY created_at DESC, id DESC`,
       )
       .bind(accountId)
-      .all<Omit<ReportRow, "channel" | "context_json">>();
+      .all<ReportEntryRow>();
     const links = await this.sanctionLinks(results.map((r) => r.id));
     return results.map((r) => reportEntry(r, links.get(r.id) ?? []));
   }
@@ -270,6 +314,7 @@ export class ReportStore {
       ...reportEntry(r, links.get(r.id) ?? []),
       channel: r.channel,
       context: r.context_json === null ? null : (JSON.parse(r.context_json) as ReportContextMessage[]),
+      writing: r.text === null || r.text_at === null ? null : { text: r.text, at: r.text_at },
     }));
   }
 

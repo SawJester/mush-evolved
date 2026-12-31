@@ -51,11 +51,19 @@ export interface StaffReportEntry {
   sanctions: ReportSanctionLink[];
 }
 
-/** A report with the message it cites. `channel` and `context` are null on a player report. */
+/** The text of a reported joke or post-it (#978), as it was, and when it was written. */
+export interface ReportedWriting {
+  text: string;
+  at: number;
+}
+
+/** A report with what it cites. `channel` and `context` are null except on a message report. */
 export interface StaffReportDetail extends StaffReportEntry {
   channel: ChannelId | null;
   /** The filtered text stored with the report, in order, with the reported message marked `cited`. */
   context: ReportContextMessage[] | null;
+  /** Null except on a joke or post-it report. */
+  writing: ReportedWriting | null;
 }
 
 /** One account's reports in one game, all open or all closed. */

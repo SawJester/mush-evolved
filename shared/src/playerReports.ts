@@ -1,7 +1,8 @@
 // Player & message reporting (#74): shared constants, API types, and pure message-context extraction.
 //
 // Decisions (owner, 2026-11-13 / 2026-12-06):
-// - Targets: `player` and `message` to start; schema leaves room for `game` later.
+// - Targets: `player` and `message` to start, then a `joke` you were told or a `post_it` you can see (#978); schema
+//   leaves room for `game` later.
 // - No reports in single player. Dead players and players who left the ship can still report.
 // - Note is capped at 500 characters and NOT put through the chat filter (only moderators read it).
 // - 10 reports per account per day. A repeat report on the same target is dropped silently and does not count toward
@@ -17,7 +18,7 @@ import type { CharacterId } from "./characters.ts";
 import { chatSearchSources, type ChatSearchSource } from "./chatSearch.ts";
 import type { ConductRule } from "./conductRules.ts";
 import { inReadableBounds } from "./radioPiracy.ts";
-import type { ChannelId, ChatMessage, GameState, PlayerId, PlayerState } from "./types.ts";
+import type { ChannelId, ChatMessage, GameState, ItemId, PlayerId, PlayerState } from "./types.ts";
 
 /**
  * A short list of groups of code-of-conduct rules (owner, 2026-12-30): a player picks one of these, not one of every
@@ -80,7 +81,26 @@ export interface SubmitMessageReportRequest {
   note?: string;
 }
 
-export type SubmitReportRequest = SubmitPlayerReportRequest | SubmitMessageReportRequest;
+/** Names a joke by the line of your log that told it: a line has no id in a view (#978). */
+export interface ReportedJoke {
+  targetKind: "joke";
+  /** The body whose log it is. Your own, or the report is refused: a Transfer since would make `seq` another line. */
+  body: PlayerId;
+  /** The private line's `LogLine.seq`. */
+  seq: number;
+}
+
+export interface ReportedPostIt {
+  targetKind: "post_it";
+  item: ItemId;
+}
+
+/** What a player names to report a joke or a post-it (#978). */
+export type ReportedText = ReportedJoke | ReportedPostIt;
+
+export type SubmitTextReportRequest = ReportedText & { roomId: string; reason: ReportReason; note?: string };
+
+export type SubmitReportRequest = SubmitPlayerReportRequest | SubmitMessageReportRequest | SubmitTextReportRequest;
 
 /**
  * Response from `POST /api/reports`. Both a newly stored report and a silently dropped repeat return `{ ok: true }`,

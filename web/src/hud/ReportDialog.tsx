@@ -1,12 +1,13 @@
-// Player & message reporting dialog and context (#74).
+// Player, message, joke and post-it reporting dialog and context (#74, #978).
 //
 // `ReportProvider` mounts one modal `ReportDialog` for a game (live, finished, or replay) and exposes `useReportActions`
-// so `MessageMenu`, `InspectPanel`, `EndScreen`, and `ReplayPage` can open it without threading props.
+// so `MessageMenu`, `RoomLog`, `InspectPanel`, `DocumentDialog`, `EndScreen`, and `ReplayPage` can open it without threading props.
 //
 // Rules enforced here (and authoritatively on the server):
 // - Reasons come from `REPORT_REASONS`, each with the code-of-conduct rules it covers (#290).
 // - Note is capped at `MAX_REPORT_NOTE_LENGTH` (500) and NOT filtered client- or server-side.
 // - Player reports include an optional Day & Cycle picker defaulting to "Not applicable" (`null`).
+// - A joke or post-it report never says who wrote it: the reporter isn't told (#978).
 // - No "ignore this player" option.
 // - On success (including a silently dropped repeat), the reporter sees only "Report sent".
 
@@ -17,18 +18,22 @@ import {
   REPORT_REASON_RULES,
   REPORT_REASONS,
   type PlayerId,
+  type ReportedText,
   type ReportReason,
   type ReportTargetBy,
   type SubmitReportRequest,
   type SubmitReportResponse,
 } from "@mush2/shared";
+import type { TFunction } from "i18next";
 import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../account/api.ts";
 import { showSuccess } from "../Toasts.tsx";
+import { WARNING_ICON } from "../art/assets.ts";
 import { CONDUCT_PATH } from "../conduct/path.ts";
 import { DIALOG_LAYER } from "./backButton.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
+import { Hint } from "./IconButton.tsx";
 import "./reportDialog.css";
 
 export interface ReportPlayerTarget {
@@ -57,19 +62,40 @@ export interface ReportMessageTarget {
   excerpt: string;
 }
 
-export type ReportTarget = ReportPlayerTarget | ReportMessageTarget;
+/** A joke in your log or a post-it you can see (#978). */
+export interface ReportTextTarget {
+  kind: "text";
+  roomId: string;
+  text: ReportedText;
+  /** What it says. */
+  excerpt: string;
+}
+
+export type ReportTarget = ReportPlayerTarget | ReportMessageTarget | ReportTextTarget;
 
 export interface ReportActions {
   /** Whether a player (by body id in the view shown) may be reported here: false for your own seat. */
   canReportPlayer: (target: PlayerId) => boolean;
   reportPlayer: (target: Omit<ReportPlayerTarget, "kind" | "roomId"> & { roomId?: string }) => void;
   reportMessage?: (target: Omit<ReportMessageTarget, "kind" | "roomId"> & { roomId?: string }) => void;
+  reportText?: (text: ReportedText, excerpt: string) => void;
 }
 
 const ReportContext = createContext<ReportActions | null>(null);
 
 export function useReportActions(): ReportActions | null {
   return useContext(ReportContext);
+}
+
+/** The report icon beside a title: the inspect panel's name and a post-it's window. */
+export function ReportIconButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Hint label={label}>
+      <button type="button" className="title-icon" aria-label={label} onClick={onClick}>
+        <img src={WARNING_ICON} alt="" />
+      </button>
+    </Hint>
+  );
 }
 
 const RATE_LIMITED = 429;
@@ -89,6 +115,26 @@ async function postReport(body: SubmitReportRequest): Promise<SubmitReportRespon
   return (await response.json()) as SubmitReportResponse;
 }
 
+/** Tells one target from another, so the form starts over for a new one. */
+function keyOf(target: ReportTarget): string {
+  if (target.kind === "player") return `p:${target.roomId}:${target.target}`;
+  if (target.kind === "message") return `m:${target.roomId}:${target.channel}:${target.seq}`;
+  return `t:${target.roomId}:${JSON.stringify(target.text)}`;
+}
+
+/** The request for `target`, with the form's reason, note and cycle. */
+function requestFor(target: ReportTarget, reason: ReportReason, note: string, cycle: number | null): SubmitReportRequest {
+  const form = { roomId: target.roomId, reason, ...(note.length > 0 && { note }) };
+  switch (target.kind) {
+    case "player":
+      return { ...form, targetKind: "player", target: target.target, targetBy: target.targetBy, cycle };
+    case "message":
+      return { ...form, targetKind: "message", channel: target.channel, seq: target.seq };
+    case "text":
+      return { ...form, ...target.text };
+  }
+}
+
 /**
  * Provides `useReportActions()` to a subtree and mounts the shared `ReportDialog`.
  */
@@ -96,6 +142,7 @@ export function ReportProvider({
   roomId,
   enabled = true,
   allowMessages = true,
+  allowTexts = false,
   minCycle,
   maxCycle,
   resolvePlayerTarget,
@@ -105,6 +152,8 @@ export function ReportProvider({
   enabled?: boolean;
   /** Whether message reporting is offered (true in live games; false in replays). */
   allowMessages?: boolean;
+  /** Whether jokes and post-its can be reported: only in a running multiplayer game, from your own eyes (#978). */
+  allowTexts?: boolean;
   /** Overrides the Day & Cycle picker's bounds (e.g. a replay's full game span instead of the current frame's cycle). */
   minCycle?: number | undefined;
   maxCycle?: number | undefined;
@@ -150,14 +199,24 @@ export function ReportProvider({
     [roomId],
   );
 
+  const reportText = useCallback<NonNullable<ReportActions["reportText"]>>(
+    (text, excerpt) => {
+      if (roomId) setActive({ kind: "text", roomId, text, excerpt });
+    },
+    [roomId],
+  );
+
   const canReportPlayer = useCallback(
     (target: PlayerId) => !resolvePlayerTarget || resolvePlayerTarget(target, "body") !== null,
     [resolvePlayerTarget],
   );
 
   const value = useMemo<ReportActions | null>(
-    () => (enabled ? { canReportPlayer, reportPlayer, ...(allowMessages && { reportMessage }) } : null),
-    [enabled, allowMessages, canReportPlayer, reportPlayer, reportMessage],
+    () =>
+      enabled
+        ? { canReportPlayer, reportPlayer, ...(allowMessages && { reportMessage }), ...(allowTexts && { reportText }) }
+        : null,
+    [enabled, allowMessages, allowTexts, canReportPlayer, reportPlayer, reportMessage, reportText],
   );
 
   return (
@@ -180,6 +239,20 @@ function ReasonRulesNote({ reason }: { reason: ReportReason }) {
   return <span className="sub">{text}</span>;
 }
 
+/** The dialog's title, and the line saying what is reported. */
+function reportWording(t: TFunction, target: ReportTarget): { heading: string; summary: string } {
+  if (target.kind === "player") {
+    return { heading: t(($) => $.report.titlePlayer), summary: t(($) => $.report.reportingPlayer, { name: target.label }) };
+  }
+  if (target.kind === "message") {
+    return { heading: t(($) => $.report.titleMessage), summary: t(($) => $.report.reportingMessage, { name: target.authorLabel }) };
+  }
+  if (target.text.targetKind === "joke") {
+    return { heading: t(($) => $.report.titleJoke), summary: t(($) => $.report.reportingJoke) };
+  }
+  return { heading: t(($) => $.report.titlePostIt), summary: t(($) => $.report.reportingPostIt) };
+}
+
 export function ReportDialog({
   target,
   open,
@@ -198,7 +271,7 @@ export function ReportDialog({
   const [lastKey, setLastKey] = useState<string | null>(null);
   const requestId = useRef(0);
 
-  const targetKey = target ? (target.kind === "player" ? `p:${target.roomId}:${target.target}` : `m:${target.roomId}:${target.channel}:${target.seq}`) : null;
+  const targetKey = target ? keyOf(target) : null;
   if (targetKey !== lastKey) {
     setLastKey(targetKey);
     setReason("harassment");
@@ -237,26 +310,7 @@ export function ReportDialog({
     if (busy) return;
     setBusy(true);
     setError(null);
-    const trimmed = note.trim();
-    const body: SubmitReportRequest =
-      target.kind === "player"
-        ? {
-            roomId: target.roomId,
-            targetKind: "player",
-            target: target.target,
-            targetBy: target.targetBy,
-            reason,
-            ...(trimmed.length > 0 && { note: trimmed }),
-            cycle: cycle === "" ? null : Number(cycle),
-          }
-        : {
-            roomId: target.roomId,
-            targetKind: "message",
-            channel: target.channel,
-            seq: target.seq,
-            reason,
-            ...(trimmed.length > 0 && { note: trimmed }),
-          };
+    const body = requestFor(target, reason, note.trim(), cycle === "" ? null : Number(cycle));
 
     const reqId = ++requestId.current;
     postReport(body)
@@ -285,21 +339,20 @@ export function ReportDialog({
     onOpenChange(next);
   };
 
+  const { heading, summary } = reportWording(t, target);
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <FramedDialog
         className="report-dialog"
         backdropClassName="report-dialog-backdrop"
         backLayer={DIALOG_LAYER.confirm}
-        heading={t(($) => (target.kind === "player" ? $.report.titlePlayer : $.report.titleMessage))}
+        heading={heading}
         closeLabel={t(($) => $.terminal.close)}
       >
           <Dialog.Description className="sub report-target-summary">
-            {target.kind === "player"
-              ? t(($) => $.report.reportingPlayer, { name: target.label })
-              : t(($) => $.report.reportingMessage, { name: target.authorLabel })}
+            {summary}
           </Dialog.Description>
-          {target.kind === "message" && <blockquote className="report-excerpt">{target.excerpt}</blockquote>}
+          {target.kind !== "player" && <blockquote className="report-excerpt">{target.excerpt}</blockquote>}
 
           <form className="report-form" onSubmit={submit}>
             <fieldset className="report-reasons">

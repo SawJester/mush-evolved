@@ -158,7 +158,8 @@ function handFilled() {
   game.hunters.list.push({ id: "h1", hp: 2, hitChance: 0.4, target: { kind: "ship" }, type: "dice", countdown: null });
   game.relay.projects.p = { batches: [{ room: "NEXUS_ROOM", status: "open", holders: [a.id], tokens: [{ by: a.id, base: 6, roll: 0.2, cycle: 1 }] }, { room: "SICK_BAY", status: "waiting", holders: [], tokens: [{ by: b.id, base: 6, roll: 0.4, flat: 1, unpenalized: true }] }] };
   game.relay.research.r = { tokens: [{ by: a.id, base: 3, roll: 0.5, batch: 1 }], pending: [{ by: b.id, base: 2, roll: 0.1, contaminatedBy: b.id }], batches: [{ cycle: 1, spoiled: [{ by: b.id }] }] };
-  game.chatOutbox = { sealed: [{ channel: "global", page: 0, messages: [game.chat.at(-1)!] }], dropped: [{ channel: "pc-2", pages: 1 }] };
+  game.chatOutbox = { sealed: [{ channel: "global", page: 0, messages: [game.chat.at(-1)!] }], dropped: [{ channel: "pc-2", pages: 1 }], texts: [] };
+  game.chatOutbox.texts.push({ kind: "joke", id: "d1.0", writer: a.mind, cycle: 1 }, { kind: "post_it", id: "i9", writer: b.mind, cycle: 1 }, { kind: "heard", line: 77, joke: "d1.0" });
   return { game, overrides };
 }
 

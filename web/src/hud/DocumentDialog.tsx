@@ -4,19 +4,20 @@
 // writer gave (actions/write_post_it.ts).
 
 import { Dialog } from "@base-ui/react/dialog";
-import type { CharacterId, DocumentState } from "@mush2/shared";
-import { type ReactNode, useState } from "react";
+import type { CharacterId, DocumentState, ItemId } from "@mush2/shared";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
+import { ReportIconButton, useReportActions } from "./ReportDialog.tsx";
 
 /**
  * The Read button (in the Inspect panel's action list, styled like the actions) and the window it opens, framed like a
  * terminal (terminal.css: the pale card under the deeper cyan title bar, the ID card's stock). Opening is single-click: it
  * spends nothing.
  */
-export function DocumentReader({ document }: { document: DocumentState }) {
+export function DocumentReader({ document, item }: { document: DocumentState; item: ItemId }) {
   const { t } = useTranslation();
   const names = useNames();
   const [open, setOpen] = useState(false);
@@ -24,11 +25,7 @@ export function DocumentReader({ document }: { document: DocumentState }) {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger>{t(($) => $.document.read)}</Dialog.Trigger>
       {document.kind === "post_it" ? (
-        <FramedDialog className="document-popup" heading={t(($) => $.document.postItTitle)} closeLabel={t(($) => $.document.close)}>
-          <Dialog.Description className={document.text ? "document-headline post-it-text" : "document-headline sub"}>
-            {document.text || t(($) => $.document.postItBlank)}
-          </Dialog.Description>
-        </FramedDialog>
+        <PostItWindow text={document.text} item={item} />
       ) : document.kind === "lost_analysis" ? (
         <FramedDialog className="document-popup" heading={t(($) => $.document.lostAnalysisTitle)} closeLabel={t(($) => $.document.close)}>
           <Dialog.Description className="document-headline">{t(($) => $.document.lostAnalysisHeadline)}</Dialog.Description>
@@ -59,6 +56,30 @@ export function DocumentReader({ document }: { document: DocumentState }) {
         </FramedDialog>
       )}
     </Dialog.Root>
+  );
+}
+
+/** A post-it's window, with Report beside its title; a blank one has nothing to report (#978). */
+function PostItWindow({ text, item }: { text: string; item: ItemId }) {
+  const { t } = useTranslation();
+  const reportText = useReportActions()?.reportText;
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const report = reportText && text !== "" && (
+    <ReportIconButton label={t(($) => $.report.titlePostIt)} onClick={() => reportText({ targetKind: "post_it", item }, text)} />
+  );
+  return (
+    // The text takes the focus, or Report would, as the window's first control.
+    <FramedDialog
+      className="document-popup"
+      heading={t(($) => $.document.postItTitle)}
+      closeLabel={t(($) => $.document.close)}
+      actions={report}
+      initialFocus={textRef}
+    >
+      <Dialog.Description ref={textRef} tabIndex={-1} className={text ? "document-headline post-it-text" : "document-headline sub"}>
+        {text || t(($) => $.document.postItBlank)}
+      </Dialog.Description>
+    </FramedDialog>
   );
 }
 

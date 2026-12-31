@@ -266,12 +266,22 @@ export interface SealedChatPage {
 }
 
 /**
- * What the rules hand the server to store (#355): pages that sealed, and private channels deleted with how many pages
- * they had stored. The server empties it after every input (`takeChatOutbox`); the rules never read storage.
+ * Who wrote a joke or a post-it, and which joke a log line told (#978), so a report reaches the writer. `writer` is a
+ * mind (`PlayerState.mind`) and `line` a `LogEntry.id`. For the server's storage only: never in a view or a replay.
+ */
+export type WrittenText =
+  | { kind: "joke"; id: string; writer: PlayerId; cycle: number }
+  | { kind: "post_it"; id: string; writer: PlayerId; cycle: number }
+  | { kind: "heard"; line: number; joke: string };
+
+/**
+ * What the rules hand the server to store (#355): pages that sealed, private channels deleted with how many pages
+ * they had stored, and who wrote the jokes and post-its (#978). The server empties it after every input (`takeChatOutbox`); the rules never read storage.
  */
 export interface ChatOutbox {
   sealed: SealedChatPage[];
   dropped: { channel: ChannelId; pages: number }[];
+  texts: WrittenText[];
 }
 
 /** A run of a channel's messages by position, `from` inclusive to `to` exclusive (`ChatMessage.seq`). */

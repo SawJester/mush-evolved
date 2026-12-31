@@ -52,7 +52,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   nextChatId: { reach: "never", test: "leaks.test.ts", note: "Game-wide, like message ids, which never go out: a gap would show posts you can't read (#355)." },
   chatSeq: { reach: "filtered", test: "leaks.test.ts", note: "As `chatCounts`, for your read channels only." },
   chatMarks: { reach: "never", test: "chatPages.test.ts", note: "Checklist ticks: drawn into the text of the messages each view carries, never sent as entries (#355, leaks.test.ts too)." },
-  chatOutbox: { reach: "never", test: "leaks.test.ts", note: "Sealed pages on their way to storage; read through `chatPage` (#355)." },
+  chatOutbox: { reach: "never", test: "leaks.test.ts", note: "Sealed pages on their way to storage, read through `chatPage` (#355), and who wrote each joke and post-it, for reports (#978)." },
   channels: { reach: "filtered", test: "leaks.test.ts", note: "Private channels you are a member of." },
   nextChannelId: { reach: "never", test: "leaks.test.ts", note: "Not secret (channel ids show it), just not sent." },
   plans: { reach: "filtered", test: "leaks.test.ts", note: "Plans of the private channels you are a member of (plans.test.ts too); a summoned holder's stop reason is only in their own log." },

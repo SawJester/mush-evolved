@@ -44,7 +44,7 @@ describe("chat pages", () => {
     expect(sealed!.messages.map((m) => m.seq)).toEqual(Array.from({ length: CHAT_PAGE }, (_, i) => i));
     // The sealed page stays as the tail until the next seal.
     expect(state.chat).toHaveLength(CHAT_PAGE + 1);
-    expect(state.chatOutbox).toEqual({ sealed: [], dropped: [] });
+    expect(state.chatOutbox).toEqual({ sealed: [], dropped: [], texts: [] });
   });
 
   it("drop the old tail from the state once the next page seals, keeping the rest for the views", () => {
@@ -122,7 +122,7 @@ describe("checklist ticks (phase 2)", () => {
       const state = listThen(after);
       takeChatOutbox(state);
       const ticked = must(toggleCheckbox(state, "p0", "global", 0, 1));
-      expect(ticked.chatOutbox).toEqual({ sealed: [], dropped: [] });
+      expect(ticked.chatOutbox).toEqual({ sealed: [], dropped: [], texts: [] });
       expect(ticked.chat).toEqual(state.chat);
       expect(ticked.chatMarks["global:0"]!.checked).toEqual([1, 2]);
     }

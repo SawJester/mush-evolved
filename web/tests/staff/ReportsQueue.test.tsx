@@ -29,6 +29,7 @@ const report = (id: number, over: Partial<StaffReportDetail> = {}): StaffReportD
   sanctions: [],
   channel: null,
   context: null,
+  writing: null,
   ...over,
 });
 
@@ -95,6 +96,22 @@ describe("ReportsQueue (#961)", () => {
     expect(within(message).getByText(/Mush channel/)).toBeTruthy();
     expect(within(screen.getByText("hello").closest("li")!).queryByText("Reported message")).toBeNull();
     expect(screen.getAllByRole("link", { name: "Watch the replay at this cycle" })[0]!.getAttribute("href")).toBe("/replay/ship-1?cycle=5");
+  });
+
+  it("shows a reported joke's or post-it's text, which it is, and when it was written (#978)", async () => {
+    const writing = (text: string) => ({ text, at: SENT_AT });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const names = { acc: "Alice", ann: "Ann" };
+      if (!urlOf(input).pathname.endsWith("/group")) return jsonResponse({ ok: true, groups: [group(false)], names, next: null });
+      const reports = [report(3, { targetKind: "joke", writing: writing("bad joke") }), report(4, { targetKind: "post_it", writing: writing("bad note") })];
+      return jsonResponse({ ok: true, reports, names, linkable: [] });
+    });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Show the reports" }));
+    const joke = (await screen.findByText("bad joke")).parentElement!;
+    expect(within(joke).getByText("Reported joke")).toBeTruthy();
+    expect(within(joke).getByText(/^Written /)).toBeTruthy();
+    expect(within(screen.getByText("bad note").parentElement!).getByText("Reported post-it")).toBeTruthy();
   });
 
   it("has no replay link while the game runs", async () => {

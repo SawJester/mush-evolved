@@ -600,9 +600,10 @@
   max-width: 100%;
 }
 /* The bare icons right after the target's name, no button sprite (like the close ×): the wiki link (book.png), then a
-   player's Report (att.png), each with an invisible hit-area expansion for touch, no wider than half the gap between
-   them so they don't overlap. They never shrink; a long name is cut short instead. */
-.inspect-head > .inspect-head-icon {
+   player's Report (att.png), which a post-it's window has beside its title too. Each has an invisible hit-area expansion
+   for touch, no wider than half the gap between them so they don't overlap. They never shrink; a long name is cut short
+   instead. */
+:is(.inspect-head, .dialog-header) > .title-icon {
   position: relative;
   flex: none;
   display: flex;
@@ -612,26 +613,26 @@
   border: 0;
   background: none;
 }
-.inspect-head > .inspect-head-icon::before {
+:is(.inspect-head, .dialog-header) > .title-icon::before {
   content: "";
   position: absolute;
   inset: -8px calc(var(--space-3) / -2);
 }
-.inspect-head > .inspect-head-icon > img {
+:is(.inspect-head, .dialog-header) > .title-icon > img {
   display: block;
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
-.inspect-head > .inspect-head-icon:focus-visible {
+:is(.inspect-head, .dialog-header) > .title-icon:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .inspect-head > .inspect-head-icon:hover > img {
+  :is(.inspect-head, .dialog-header) > .title-icon:hover > img {
     filter: brightness(1.25);
   }
 }
-.inspect-head > .inspect-head-icon:active > img {
+:is(.inspect-head, .dialog-header) > .title-icon:active > img {
   filter: brightness(1.25);
 }
 

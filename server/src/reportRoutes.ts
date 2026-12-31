@@ -1,6 +1,6 @@
 // Player & message reporting routes (#74), routed by auth.ts after its rate limits.
 //
-//   POST /api/reports                 SubmitReportResponse: files a player or message report
+//   POST /api/reports                 SubmitReportResponse: files a player, message, joke or post-it report
 //   GET  /api/reports/seats?rooms=... ReportSeatsResponse: the signed-in account's own seat in each finished
 //                                     multiplayer room it participated in (for /games and /replay/<id>)
 //
@@ -125,44 +125,30 @@ export async function submitReportRoute(
     } else {
       resolved = await resolveViaRoom({ targetKind: "player", target: body.target, targetBy, cycle });
     }
-  } else {
+  } else if (body.targetKind === "message") {
     resolved = await resolveViaRoom({
       targetKind: "message",
       channel: body.channel,
       seq: body.seq,
     });
+  } else if (body.targetKind === "joke") {
+    resolved = await resolveViaRoom({ targetKind: "joke", body: body.body, seq: body.seq });
+  } else {
+    resolved = await resolveViaRoom({ targetKind: "post_it", item: body.item });
   }
 
+  const isText = body.targetKind === "joke" || body.targetKind === "post_it";
+  if (!resolved.ok && resolved.reason === "bot_target" && isText) {
+    // Nobody may learn who wrote a joke or a post-it (#978), so a bot's is answered like anyone's, and dropped.
+    const isOverLimit = await deps.reports.isAtDailyLimit(session.accountId, deps.now);
+    return isOverLimit ? replySubmit({ ok: false, reason: "daily_limit" }, 429, cookies) : replySubmit({ ok: true }, 200, cookies);
+  }
   if (!resolved.ok) {
     return replySubmit({ ok: false, reason: resolved.reason }, statusForFailure(resolved.reason), cookies);
   }
 
-  const newReport: NewReport =
-    resolved.targetKind === "player"
-      ? {
-          roomId: body.roomId,
-          reporterAccountId: session.accountId,
-          targetKind: "player",
-          targetAccountId: resolved.targetAccountId,
-          targetSeat: resolved.targetSeat,
-          reason: body.reason,
-          note,
-          cycle: resolved.cycle,
-        }
-      : {
-          roomId: body.roomId,
-          reporterAccountId: session.accountId,
-          targetKind: "message",
-          targetAccountId: resolved.targetAccountId,
-          targetSeat: resolved.targetSeat,
-          messageId: resolved.messageId,
-          channel: resolved.channel,
-          messageSeq: resolved.messageSeq,
-          reason: body.reason,
-          note,
-          cycle: resolved.cycle,
-          context: resolved.context,
-        };
+  const { ok: _ok, ...target } = resolved;
+  const newReport: NewReport = { ...target, roomId: body.roomId, reporterAccountId: session.accountId, reason: body.reason, note };
 
   const stored = await deps.reports.submit(newReport, deps.now);
   if (stored.outcome === "daily_limit") {

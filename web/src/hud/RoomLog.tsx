@@ -8,7 +8,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chatPageOf, jsonEqual, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type RoomId, type SeqRange } from "@mush2/shared";
+import { chatPageOf, jsonEqual, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type ReportedText, type RoomId, type SeqRange } from "@mush2/shared";
 import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -27,6 +27,7 @@ import { useFeedReading } from "./useFeedReading.ts";
 import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
+import { useReportActions } from "./ReportDialog.tsx";
 import { HeadTools } from "./itrackieHead.tsx";
 import { entryId, logRowPos, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 import { sameRoster } from "./viewCompare.ts";
@@ -95,6 +96,14 @@ function logRowClass(e: LogLine): string | undefined {
   return e.visibleTo === "all" ? undefined : "private";
 }
 
+/** The joke a line of your log told you, as a report names it (#978). A private line is visible to its reader alone. */
+function toldJoke(e: LogLine): { target: ReportedText; text: string } | null {
+  const text = e.params?.text;
+  if (e.key !== "heardJoke" || e.visibleTo === "all" || typeof text !== "string") return null;
+  const body = e.visibleTo[0];
+  return body === undefined ? null : { target: { targetKind: "joke", body, seq: e.seq }, text };
+}
+
 /**
  * One room log line, memoized by content: the log tab stays mounted, so every new view would otherwise redraw each
  * line and its time popover (web/CLAUDE.md "Render cost"). `onRead` must be stable (a state setter).
@@ -120,6 +129,9 @@ const LogRow = memo(
     // A replay (#371): every line's ⋯ menu jumps to its step; in all-seeing, every line that wasn't public says who saw it,
     // badged as private when it has no kind of its own (a defaced line, or one recorded before kinds).
     const id = entryId(e);
+    const reportText = useReportActions()?.reportText;
+    const joke = toldJoke(e);
+    const onReport = reportText && joke ? () => reportText(joke.target, joke.text) : undefined;
     const seenBy = useLogSeenBy(id);
     const allSeeing = !!useReplayHud()?.reveal;
     const kind = e.kind ?? (allSeeing && e.visibleTo !== "all" ? "private" : undefined);
@@ -139,9 +151,9 @@ const LogRow = memo(
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
-        {id !== undefined && (
-          <span className="replay-tools">
-            <MessageMenu jump={{ kind: "log", id, at: e.at }} />
+        {(id !== undefined || onReport) && (
+          <span className="log-tools">
+            <MessageMenu onReport={onReport} jump={id === undefined ? undefined : { kind: "log", id, at: e.at }} />
           </span>
         )}
         {canRead && (

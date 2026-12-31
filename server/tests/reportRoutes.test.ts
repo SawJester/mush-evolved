@@ -1,4 +1,4 @@
-import { baseLineup, createGame, DEFAULT_CONFIG, endGame, MAX_REPORTS_PER_DAY, MUSH_CHANNEL, type Seat } from "@mush2/shared";
+import { baseLineup, createGame, DEFAULT_CONFIG, endGame, MAX_REPORTS_PER_DAY, MUSH_CHANNEL, POST_IT_BLOCK_ITEM, POST_IT_ITEM, viewFor, type Action, type Input, type ReportedText, type Seat } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SanctionStore } from "../src/sanctionStore.ts";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
@@ -209,6 +209,121 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     expect(res?.status).toBe(200);
     const rows = await db.prepare("SELECT target_account_id FROM reports WHERE room_id = ?").bind("room-1").all<{ target_account_id: string }>();
     expect(rows.results.map((r) => r.target_account_id)).toEqual([bob.id]);
+  });
+
+  describe("a joke or a post-it (#978)", () => {
+    const JOKE = "a nasty joke";
+    const NOTE = "a nasty note";
+
+    /** Alice, Bob, Cara, Dan and a bot in one room. Bob, an Optimist, has told Alice a joke and left a post-it on the floor. */
+    async function texts() {
+      const people = [await createUser("Alice"), await createUser("Bob"), await createUser("Cara"), await createUser("Dan")] as const;
+      const [alice, bob, cara, dan] = people;
+      const storage = new FakeStorage();
+      const room = asRoom(storage);
+      const lineup = baseLineup(DEFAULT_CONFIG);
+      const seat = (i: number, isBot: boolean) => ({ id: `p${i}`, name: `Seat ${i}`, isBot, character: lineup[i]! });
+      const seats = [seat(0, false), seat(1, false), seat(2, false), seat(3, false), seat(4, true)];
+      await room.setup(seats, { t0: "p0", t1: "p1", t2: "p2", t3: "p3" }, { p0: "human", p1: "human", p2: "human", p3: "human", p4: "mush" });
+      (room as unknown as { accounts: Record<string, string> }).accounts = Object.fromEntries(people.map((p, i) => [`p${i}`, p.id]));
+      for (const [i, p] of people.entries()) await storage.put(`account:p${i}`, p.id);
+      await ships.launched({ roomId: "room-1", language: "en", singlePlayer: false, seats: 5, launchedAt: 1000 });
+
+      const game = gameOf(room);
+      for (const p of game.players) {
+        p.room = p.id === "p3" ? "LABORATORY" : "REFECTORY";
+        p.ap = 8;
+      }
+      game.items.push({ id: "block", type: POST_IT_BLOCK_ITEM, at: { kind: "room", id: "REFECTORY" } });
+      const act = async (by: string, action: Action) => {
+        const run = room as unknown as { act(input: Input): Promise<string | null> };
+        expect(await run.act({ type: "action", by, action, at: Date.now() })).toBeNull();
+        // An action takes a moment: run the bar out.
+        if (gameOf(room).players.some((p) => p.current)) expect(await run.act({ type: "tick", at: Date.now() + 3_600_000 } as Input)).toBeNull();
+      };
+      gameOf(room).players.find((p) => p.id === "p1")!.skills = ["optimistic"];
+      await act("p1", { type: "tell_joke", target: "p0", text: JOKE });
+      await act("p1", { type: "write_post_it", item: "block", text: NOTE });
+      const note = gameOf(room).items.find((i) => i.type === POST_IT_ITEM)!;
+      note.at = { kind: "room", id: "REFECTORY" };
+
+      const report = async (by: { cookie: string }, target: ReportedText, now = 10_000) => {
+        const res = await handleAuth(jsonReq("/api/reports", { roomId: "room-1", reason: "harassment", ...target }, by.cookie), ENV, {
+          store: accounts,
+          sanctions,
+          games,
+          reports,
+          now,
+          resolveInRoom: (_roomId: string, id: string, input: never) => room.resolveReport(id, input),
+        } as never);
+        return res?.json();
+      };
+      const heard = (body: string): ReportedText => {
+        const line = viewFor(gameOf(room), body).log.find((l) => l.key === "heardJoke")!;
+        return { targetKind: "joke", body, seq: line.seq };
+      };
+      const rows = async () => (await db.prepare("SELECT * FROM reports ORDER BY id").all<Record<string, unknown>>()).results;
+      return { room, storage, alice, bob, cara, dan, act, report, heard, rows, postIt: { targetKind: "post_it", item: note.id } as const };
+    }
+
+    const OK = { ok: true };
+    const NOT_FOUND = { ok: false, reason: "not_found" };
+
+    it("credits the first teller of a retold joke, and stores its text and when it was told", async () => {
+      const { room, alice, bob, cara, act, report, heard, rows } = await texts();
+      await act("p0", { type: "retell_joke", target: "p2", joke: gameOf(room).jokes[0]!.id });
+      expect(await report(cara, heard("p2"))).toEqual(OK);
+      const [row, ...rest] = await rows();
+      expect(rest).toEqual([]);
+      expect(row).toMatchObject({ target_kind: "joke", target_account_id: bob.id, target_seat: "p1", text: JOKE, reporter_account_id: cara.id });
+      expect(typeof row!.text_at).toBe("number");
+      expect(row!.target_account_id).not.toBe(alice.id);
+    });
+
+    it("credits a post-it's writer after a Transfer, whoever holds it, and drops a repeat", async () => {
+      const { room, alice, bob, report, rows, postIt } = await texts();
+      const game = gameOf(room);
+      game.players.find((p) => p.id === "p1")!.mind = "p2";
+      game.players.find((p) => p.id === "p2")!.mind = "p1";
+      game.items.find((i) => i.id === postIt.item)!.at = { kind: "player", id: "p0" };
+      expect(await report(alice, postIt)).toEqual(OK);
+      expect(await report(alice, postIt, 11_000)).toEqual(OK);
+      expect((await rows()).map((r) => [r.target_kind, r.target_account_id, r.text])).toEqual([["post_it", bob.id, NOTE]]);
+    });
+
+    it("credits who held the seat when it was written", async () => {
+      const { room, storage, alice, bob, dan, report, rows, postIt } = await texts();
+      await storage.put("holder:000000099", { seat: "p1", accountId: dan.id, at: Date.now() + 60_000 });
+      (room as unknown as { accounts: Record<string, string> }).accounts.p1 = dan.id;
+      expect(await report(alice, postIt)).toEqual(OK);
+      expect((await rows())[0]!.target_account_id).toBe(bob.id);
+    });
+
+    it("answers what the reporter can't read like something that doesn't exist", async () => {
+      const { alice, dan, report, heard, rows, postIt } = await texts();
+      expect(await report(dan, postIt)).toEqual(NOT_FOUND);
+      expect(await report(dan, { targetKind: "post_it", item: "nope" })).toEqual(NOT_FOUND);
+      expect(await report(dan, heard("p0"))).toEqual(NOT_FOUND);
+      expect(await report(alice, { targetKind: "joke", body: "p0", seq: 999 })).toEqual(NOT_FOUND);
+      expect(await rows()).toEqual([]);
+    });
+
+    it("doesn't say that a bot wrote it, below or at the daily limit", async () => {
+      const { alice, act, report, rows, room } = await texts();
+      await act("p4", { type: "write_post_it", item: "block", text: "from a bot" });
+      const note = gameOf(room).items.find((i) => i.type === POST_IT_ITEM && i.document?.kind === "post_it" && i.document.text === "from a bot")!;
+      note.at = { kind: "room", id: "REFECTORY" };
+      const target: ReportedText = { targetKind: "post_it", item: note.id };
+      expect(await report(alice, target)).toEqual(OK);
+      expect(await rows()).toEqual([]);
+      vi.spyOn(reports, "isAtDailyLimit").mockResolvedValue(true);
+      expect(await report(alice, target)).toEqual({ ok: false, reason: "daily_limit" });
+    });
+
+    it("refuses only your own, which you know you wrote", async () => {
+      const { bob, report, postIt } = await texts();
+      expect(await report(bob, postIt)).toEqual({ ok: false, reason: "self_report" });
+    });
   });
 
   it("blocks a departed player from probing channels of their old seat via message reports, while allowing player reports", async () => {

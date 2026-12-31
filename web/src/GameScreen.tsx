@@ -234,6 +234,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     [ownBodyId],
   );
 
+  // Bots' texts can't be reported, and single player has nobody else. A watched teammate's log isn't yours to report.
+  const hasOtherPlayers = view?.players.some((p) => p.id !== ownBodyId && !p.isBot) ?? false;
+  const canReportTexts = view?.phase === "playing" && !view.spectating && hasOtherPlayers;
+
   if (!view) return <ConnectingPanel />;
   return (
     <GameTransportProvider value={transport}>
@@ -244,7 +248,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <ChatReadProvider value={chatRead}>
     <LogReadProvider value={view.spectating ? null : logRead}>
     <NotesProvider value={notes}>
-    <ReportProvider roomId={ticket.roomId} resolvePlayerTarget={resolveReportTarget}>
+    <ReportProvider roomId={ticket.roomId} resolvePlayerTarget={resolveReportTarget} allowTexts={canReportTexts}>
     <RenderWatch id={WATCH_ID}>
     <GameView
       view={view}

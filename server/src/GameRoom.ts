@@ -101,7 +101,7 @@ import { clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
 import { countRateLimited, loadRateLimited } from "./seatHolders.ts";
-import { resolveRoomReport, senderKey, type ResolveReportInput, type ResolveReportResult } from "./roomReport.ts";
+import { resolveRoomReport, senderKey, writtenTextEntries, type ResolveReportInput, type ResolveReportResult } from "./roomReport.ts";
 import { RequestDeduplicator, type AckedId, type ActHooks } from "./requestDedup.ts";
 import { ChatReads } from "./chatReads.ts";
 import { SeatSidecarStore } from "./seatSidecarStore.ts";
@@ -240,6 +240,8 @@ interface StoredRoom {
 //   "sender:<id>"   the seat that sent player message `<id>` (#74), written with its input, so a report credits the
 //                   sender even after a Transfer moved the body to another seat. Never sent to a client or copied to
 //                   the replay.
+//   "text:<kind>:<id>" WrittenBy: who wrote a joke or a post-it, and when (#978), kept like `sender:<id>`.
+//   "heard:<line>"  the joke that log line `<line>` told (#978), so its hearer can report it. Never sent, like the above.
 
 /** Close code for a ship whose snapshot this build can't read (#384): kept for a later build, distinct from 4001. */
 const UNAVAILABLE_CLOSE = 4002;
@@ -749,7 +751,7 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Resolves a player or message report against this room's authoritative state and chat pages (#74).
+   * Resolves a player, message, joke or post-it report against this room's authoritative state and chat pages (#74).
    * Server-only RPC called by `POST /api/reports`; never sends hidden state back to a client.
    */
   async resolveReport(reporterAccountId: string, request: ResolveReportInput): Promise<ResolveReportResult> {
@@ -1702,6 +1704,7 @@ export class GameRoom extends Server<Env> {
       const seat = before.players.find((p) => p.id === m.from)?.mind;
       if (seat !== undefined) entries[senderKey(m.id)] = seat;
     }
+    Object.assign(entries, writtenTextEntries(outbox.texts, now));
     for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
     const deletes = outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page)));
     // Each bot's memory is taken once, here, and saved with the game (#440).

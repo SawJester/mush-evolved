@@ -39,7 +39,9 @@ export class WritePostItAction extends Action<WritePostItActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, action: WritePostItActionData): void {
-    produceItem(state, player, POST_IT_ITEM).item.document = { kind: "post_it", text: action.text };
+    const { item } = produceItem(state, player, POST_IT_ITEM);
+    item.document = { kind: "post_it", text: action.text };
+    state.chatOutbox.texts.push({ kind: "post_it", id: item.id, writer: player.mind, cycle: state.cycle }); // for reports (#978)
     recordStat(state, player, "post_its_written");
     logPublic(state, player.room, "wrotePostIt", { name: player.character });
   }

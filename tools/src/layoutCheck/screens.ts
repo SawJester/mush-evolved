@@ -17,7 +17,7 @@ const CORE = "NERON's core";
 const COMS = "Communications center";
 
 /** Whose view of the made-up game (fakeGame.ts) a screen shows. */
-export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended" | "comms" | "scheduled" | "hangman" | "hangmanWon" | "namingSubmit" | "namingVote" | "namingWon";
+export type Seat = "human" | "mush" | "dead" | "watchman" | "watching" | "projects" | "session" | "ended" | "texts" | "comms" | "scheduled" | "hangman" | "hangmanWon" | "namingSubmit" | "namingVote" | "namingWon";
 /** A seat's view, or a spectator's (#846). */
 export type Viewer = Seat | "spectator";
 /** The finished game the replay screen opens (fakeGame.ts `fakeReplay`). */
@@ -62,6 +62,19 @@ const commsMinigames = (seat: Seat, then: (page: Page) => Promise<void> = stay):
   open: async (page, size) => {
     await terminal(COMS, seat).open(page, size);
     await page.locator(".terminal-popup").getByRole("tab", { name: "Minigames" }).click();
+    await then(page);
+  },
+});
+
+/** The post-it you carry, opened from your inventory (#978). */
+const postIt = (then: (page: Page) => Promise<void> = stay): Screen => ({
+  seat: "texts",
+  open: async (page, size) => {
+    await page.locator(".inventory-overlay .inventory-toggle").click();
+    await page.locator('.inventory-popup [data-zone="inventory"]').getByRole("button", { name: /Post-it/ }).first().click();
+    await panel(page, size, "Inspect");
+    await page.locator(".inspect-actions").getByRole("button", { name: "Read" }).click();
+    await page.locator(".document-popup").waitFor();
     await then(page);
   },
 });
@@ -261,6 +274,18 @@ export const SCREENS: Record<string, Screen> = {
   "terminal-session": terminal(CORE, "session"),
   "comms-minigames": commsMinigames("comms", (page) => page.getByRole("radio", { name: "Hangman" }).click()),
   "comms-scheduled": commsMinigames("scheduled"),
+  "post-it": postIt(),
+  "post-it-report": postIt(async (page) => {
+    await page.locator(".document-popup").getByRole("button", { name: "Report a post-it" }).click();
+    await page.locator(".report-dialog").waitFor();
+  }),
+  // The ⋯ menu of a joke you were told.
+  "joke-menu": tab("Room log", "texts", async (page) => {
+    const joke = page.locator(".entry", { hasText: "tells you a joke" });
+    await joke.hover();
+    await joke.getByRole("button", { name: "Message options" }).click();
+    await page.locator(".menu-popup").waitFor();
+  }),
   hangman: minigame("hangman"),
   "hangman-won": minigame("hangmanWon"),
   "naming-submit": minigame("namingSubmit"),

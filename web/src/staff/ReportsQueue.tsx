@@ -11,6 +11,7 @@ import {
   REPORT_SORTS,
   type LinkableSanction,
   type ReportContextMessage,
+  type ReportedWriting,
   type ReportSort,
   type ReportStatus,
   type StaffCloseReportsRequest,
@@ -263,6 +264,7 @@ function ReportItem({ report: r, names, finished }: { report: StaffReportDetail;
       {r.note && <p className="staff-quote">{r.note}</p>}
       <ReportClosing report={r} nameOf={nameOf} />
       {r.context && <Context messages={r.context} />}
+      {r.writing && <Writing kind={r.targetKind} writing={r.writing} />}
     </li>
   );
 }
@@ -290,6 +292,20 @@ function Context({ messages }: { messages: ReportContextMessage[] }) {
         <ContextMessage key={m.id} message={m} />
       ))}
     </ol>
+  );
+}
+
+/** The reported joke or post-it (#978), as it was. */
+function Writing({ kind, writing }: { kind: string; writing: ReportedWriting }) {
+  const { t, i18n } = useTranslation();
+  const time = formatTime(i18n.resolvedLanguage, writing.at);
+  const isJoke = kind === "joke";
+  return (
+    <div className="staff-report-message staff-highlight">
+      <p>{isJoke ? t(($) => $.staff.reports.reportedJoke) : t(($) => $.staff.reports.reportedPostIt)}</p>
+      <p className="sub">{t(($) => $.staff.reports.writtenAt, { time })}</p>
+      <p className="staff-report-text">{writing.text}</p>
+    </div>
   );
 }
 

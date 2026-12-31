@@ -725,6 +725,14 @@
   }
 }
 
+/* A log line's "⋯": a replay's jump, or reporting a joke you were told. */
+.log-tools {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+}
+
 /* Chat not yet acked (#588, OutboxRows.tsx): dimmed while sending, with the comm icon pulsing where the timestamp
    goes (never fully transparent: it only says the message is on its way); a failed one says so in the danger colour,
    its "⋯" (Retry, Edit) always showing. */

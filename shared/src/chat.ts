@@ -242,7 +242,7 @@ export const chatMarkKey = (channel: ChannelId, seq: number): string => `${chann
 /** Empties the state's outbox and returns what was in it. The server stores it after every input; a replay keeps it. */
 export function takeChatOutbox(state: GameState): ChatOutbox {
   const outbox = state.chatOutbox;
-  state.chatOutbox = { sealed: [], dropped: [] };
+  state.chatOutbox = { sealed: [], dropped: [], texts: [] };
   return outbox;
 }
 
@@ -392,6 +392,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
     chatOutbox: {
       sealed: state.chatOutbox.sealed.map((p) => ({ ...p, messages: p.messages.map((m) => ({ ...m })) })),
       dropped: [...state.chatOutbox.dropped],
+      texts: [...state.chatOutbox.texts],
     },
     shipStats: { ...state.shipStats },
   };

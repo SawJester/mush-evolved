@@ -174,6 +174,7 @@ const report = (id: number): StaffReportDetail => ({
   sanctions: [],
   channel: null,
   context: null,
+  writing: null,
 });
 const REPORTED_MESSAGE: StaffReportDetail = {
   ...report(2),
@@ -184,7 +185,8 @@ const REPORTED_MESSAGE: StaffReportDetail = {
     { id: 2, channel: "pc-1", seq: 0, from: "p1", character: "ian", at: SANCTIONED_AT, cycle: 12, text: LONG_TEXT, cited: true },
   ],
 };
-const STAFF_REPORT_GROUP: StaffReportGroupResponse = { ok: true, reports: [REPORTED_MESSAGE, report(1)], names: REPORT_NAMES, linkable: [{ sanctionId: 7, kind: "inactivity_warning", issuedAt: SANCTIONED_AT }] };
+const REPORTED_JOKE: StaffReportDetail = { ...report(3), targetKind: "joke", writing: { text: LONG_TEXT, at: SANCTIONED_AT } };
+const STAFF_REPORT_GROUP: StaffReportGroupResponse = { ok: true, reports: [REPORTED_MESSAGE, REPORTED_JOKE, report(1)], names: REPORT_NAMES, linkable: [{ sanctionId: 7, kind: "inactivity_warning", issuedAt: SANCTIONED_AT }] };
 
 const STAFF_DISQUALIFICATION: StaffDisqualification = {
   id: 1,

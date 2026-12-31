@@ -3,21 +3,37 @@
 
 import {
   bodyOf,
+  readableText,
   reportContextScan,
   type ChannelId,
   type ChatMessage,
   type GameState,
   type PlayerId,
   type ReportContextMessage,
+  type ReportedText,
   type ReportTargetBy,
   type SeatHolder,
+  type WrittenText,
 } from "@mush2/shared";
 import { holderAt } from "./seatHolders.ts";
 
 /** Request sent to `GameRoom.resolveReport` by the report API route (#74). */
 export type ResolveReportInput =
   | { targetKind: "player"; target: PlayerId; targetBy: ReportTargetBy; cycle: number | null }
-  | { targetKind: "message"; channel: string; seq: number };
+  | { targetKind: "message"; channel: string; seq: number }
+  | ReportedText;
+
+/** A joke or post-it (#978). `textId` tells one from another in this game: a retold joke keeps its first telling's. */
+interface ResolvedTextReport {
+  ok: true;
+  targetKind: ReportedText["targetKind"];
+  targetAccountId: string;
+  targetSeat: PlayerId;
+  textId: string;
+  text: string;
+  writtenAt: number;
+  cycle: number;
+}
 
 /** Server-only resolution of a live room's report target (and message context); never sent to a client. */
 export type ResolveReportResult =
@@ -33,10 +49,32 @@ export type ResolveReportResult =
       cycle: number;
       context: ReportContextMessage[];
     }
+  | ResolvedTextReport
   | { ok: false; reason: "not_found" | "single_player" | "not_participant" | "self_report" | "bot_target" | "invalid" };
 
 /** The seat that sent player message `id` (#74): a message's `from` is a body, which a Transfer can move to another seat. */
 export const senderKey = (id: number) => `sender:${id}`;
+
+/** Who wrote a joke or a post-it (#978): the seat, so a Transfer since doesn't move the blame. */
+export interface WrittenBy {
+  seat: PlayerId;
+  cycle: number;
+  at: number;
+}
+
+const textKey = (kind: ReportedText["targetKind"], id: string) => `text:${kind}:${id}`;
+/** Which joke a log line told, by the line's id. */
+const heardKey = (line: number) => `heard:${line}`;
+
+/** The storage entries for what the rules say was written or heard at `at` (`ChatOutbox.texts`). */
+export function writtenTextEntries(texts: readonly WrittenText[], at: number): Record<string, WrittenBy | string> {
+  const entries: Record<string, WrittenBy | string> = {};
+  for (const text of texts) {
+    if (text.kind === "heard") entries[heardKey(text.line)] = text.joke;
+    else entries[textKey(text.kind, text.id)] = { seat: text.writer, cycle: text.cycle, at };
+  }
+  return entries;
+}
 
 /** What report resolution reads from its room. */
 export interface RoomReportHost {
@@ -48,7 +86,7 @@ export interface RoomReportHost {
 }
 
 /**
- * Resolves a player or message report against a live room's authoritative state and chat pages (#74).
+ * Resolves a player, message, joke or post-it report against a live room's authoritative state and chat pages (#74).
  * Re-checks room availability after each storage await so a concurrent retire/reclaim can't race it.
  */
 export async function resolveRoomReport(
@@ -125,13 +163,39 @@ export async function resolveRoomReport(
     return { ok: true, targetKind: "player", targetAccountId, targetSeat, cycle: request.cycle };
   }
 
-  // Message report: verify the reporter still holds their seat (a departed account's old seat may have been taken
+  // Message, joke or post-it report: verify the reporter still holds their seat (a departed account's old seat may have been taken
   // over, infected, or added to private channels since they left, so checking the body's current visibility would
   // leak those channels), then verify readability and extract +-10m cross-channel + >=10 own-channel context.
   if (accounts[reporterSeat] !== reporterAccountId) return { ok: false, reason: "not_found" };
   const reporterBodyId = bodyOf(game, reporterSeat);
   const reporterBody = reporterBodyId ? game.players.find((p) => p.id === reporterBodyId) : undefined;
   if (!reporterBody) return { ok: false, reason: "not_found" };
+  if (request.targetKind !== "message") {
+    // Anything the reporter can't read answers like something that doesn't exist.
+    const read = readableText(game, reporterBody, request);
+    if (!read) return { ok: false, reason: "not_found" };
+    const textId = read.kind === "joke" ? await host.storage.get<string>(heardKey(read.line)) : read.item;
+    if (!host.available() || !host.game()) return { ok: false, reason: "not_found" };
+    // Written before this was kept (#978): nobody to credit.
+    if (textId === undefined) return { ok: false, reason: "not_found" };
+    const written = await host.storage.get<WrittenBy>(textKey(read.kind, textId));
+    if (!host.available() || !host.game()) return { ok: false, reason: "not_found" };
+    if (!written) return { ok: false, reason: "not_found" };
+    const targetAccountId = accountForSeat(written.seat, written.at);
+    // A seat no account ever held is a bot's. The route doesn't pass this answer on: it would say who wrote the text.
+    if (!targetAccountId) return { ok: false, reason: "bot_target" };
+    if (targetAccountId === reporterAccountId) return { ok: false, reason: "self_report" };
+    return {
+      ok: true,
+      targetKind: read.kind,
+      targetAccountId,
+      targetSeat: written.seat,
+      textId,
+      text: read.text,
+      writtenAt: written.at,
+      cycle: written.cycle,
+    };
+  }
   const scan = reportContextScan(game, reporterBody, request.channel as ChannelId, request.seq);
   let step = scan.next();
   while (!step.done) {

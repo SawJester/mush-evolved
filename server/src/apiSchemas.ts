@@ -713,7 +713,7 @@ const ReportReasonSchema = named("ReportReason", "Report reason: a group of code
 
 export const SubmitReportRequestSchema = named(
   "SubmitReportRequest",
-  "File a player or message report in a multiplayer game (#74). Notes are not chat-filtered (moderators only).",
+  "File a player, message, joke or post-it report in a multiplayer game (#74, #978). The answer never says who wrote a joke or a post-it. Notes are not chat-filtered (moderators only).",
   z.discriminatedUnion("targetKind", [
     z.object({
       roomId: z.string().min(1).max(64),
@@ -729,6 +729,21 @@ export const SubmitReportRequestSchema = named(
       targetKind: z.literal("message"),
       channel: z.string().min(1).max(128),
       seq: z.int().min(0),
+      reason: ReportReasonSchema,
+      note: z.string().max(MAX_REPORT_NOTE_LENGTH).optional(),
+    }),
+    z.object({
+      roomId: z.string().min(1).max(64),
+      targetKind: z.literal("joke"),
+      body: z.string().min(1).max(32),
+      seq: z.int().min(0),
+      reason: ReportReasonSchema,
+      note: z.string().max(MAX_REPORT_NOTE_LENGTH).optional(),
+    }),
+    z.object({
+      roomId: z.string().min(1).max(64),
+      targetKind: z.literal("post_it"),
+      item: z.string().min(1).max(64),
       reason: ReportReasonSchema,
       note: z.string().max(MAX_REPORT_NOTE_LENGTH).optional(),
     }),
@@ -1337,6 +1352,10 @@ export const StaffReportGroupResponseSchema = named(
         StaffReportSchema.extend({
           channel: ChannelIdSchema.nullable(),
           context: z.array(ReportContextMessageSchema).nullable(),
+          writing: z
+            .object({ text: z.string(), at: z.int() })
+            .nullable()
+            .meta({ description: "A reported joke's or post-it's filtered text, and when it was written." }),
         }),
       ),
       names: z.record(z.string(), z.string()),

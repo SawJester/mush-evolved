@@ -154,12 +154,12 @@ As under [Cleaning a game's files](#cleaning-a-games-files).
 Search each of these for the text, with the queries in a file:
 
 ```sql
-SELECT id FROM reports WHERE instr(lower(context_json), lower('the text')) OR instr(lower(note), lower('the text'));
+SELECT id FROM reports WHERE instr(lower(context_json), lower('the text')) OR instr(lower(note), lower('the text')) OR instr(lower(text), lower('the text'));
 ```
 
 | Table | Columns that can hold typed text |
 |---|---|
-| `reports` | `context_json`, `note` |
+| `reports` | `context_json`, `note`, `text` |
 | `game_players` | `commentary` |
 | `accounts` | `display_name` |
 | `name_history` | `old_name`, `new_name`, `old_key` |
@@ -175,7 +175,7 @@ SELECT id FROM reports WHERE instr(lower(context_json), lower('the text')) OR in
 Then replace it. `replace` minds capitals, so copy the text as it is stored:
 
 ```sql
-UPDATE reports SET context_json = replace(context_json, 'the text', '[removed]'), note = replace(note, 'the text', '[removed]') WHERE id = 1;
+UPDATE reports SET context_json = replace(context_json, 'the text', '[removed]'), note = replace(note, 'the text', '[removed]'), text = replace(text, 'the text', '[removed]') WHERE id = 1;
 ```
 
 A name on an account is changed with a name reset on the staff page, not here.

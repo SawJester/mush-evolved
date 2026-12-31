@@ -16,7 +16,9 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
+import { DocumentReader } from "../../src/hud/DocumentDialog.tsx";
 import { ReportProvider, useReportActions } from "../../src/hud/ReportDialog.tsx";
 
 afterEach(() => {
@@ -45,6 +47,36 @@ function Opener({ target }: { target: PlayerId }) {
     </button>
   );
 }
+
+describe("reporting a post-it (#978)", () => {
+  const openPostIt = (text: string, allowTexts: boolean) => {
+    render(
+      <ReportProvider roomId="room-1" allowTexts={allowTexts}>
+        <DocumentReader document={{ kind: "post_it", text }} item="i7" />
+      </ReportProvider>,
+    );
+    fireEvent.click(screen.getByText("Read"));
+  };
+
+  it("sends the item from the button right after the window's title, and says nothing of who wrote it", async () => {
+    const calls = stubFetch(200, { ok: true });
+    openPostIt("mean note", true);
+    const button = screen.getByRole("button", { name: "Report a post-it" });
+    expect(button.previousElementSibling?.textContent).toBe("Post-it");
+    fireEvent.click(button);
+    expect(await screen.findByText("Reporting a post-it. The report is about whoever wrote it.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Send report"));
+    await waitFor(() => expect(calls).toEqual([{ roomId: "room-1", targetKind: "post_it", item: "i7", reason: "harassment" }]));
+  });
+
+  it("isn't offered on a blank post-it, nor where texts can't be reported", () => {
+    openPostIt("", true);
+    expect(screen.queryByRole("button", { name: "Report a post-it" })).toBeNull();
+    cleanup();
+    openPostIt("mean note", false);
+    expect(screen.queryByRole("button", { name: "Report a post-it" })).toBeNull();
+  });
+});
 
 describe("ReportDialog (#74)", () => {
   it("sends a player report with the reason, the trimmed note and no cycle by default", async () => {

@@ -62,6 +62,7 @@ import type {
   Watching,
   ChatMessage,
   ChatOutbox,
+  WrittenText,
   ChatThread,
   ConfigOverrides,
   Container,
@@ -939,10 +940,28 @@ export function normalizeSealedChatPage(raw: Partial<SealedChatPage>): SealedCha
 
 type DroppedChannel = ChatOutbox["dropped"][number];
 
+export function normalizeWrittenText(raw: Partial<WrittenText>): WrittenText {
+  const t = "WrittenText";
+  switch (raw.kind) {
+    case "joke":
+      return { kind: "joke", id: need(raw, "id", t), writer: need(raw, "writer", t), cycle: need(raw, "cycle", t) };
+    case "post_it":
+      return { kind: "post_it", id: need(raw, "id", t), writer: need(raw, "writer", t), cycle: need(raw, "cycle", t) };
+    case "heard":
+      return { kind: "heard", line: need(raw, "line", t), joke: need(raw, "joke", t) };
+    default:
+      throw unknownVariant(t, "kind", raw.kind satisfies undefined);
+  }
+}
+
 export function normalizeOutbox(raw: Partial<ChatOutbox>): ChatOutbox {
   const t = "ChatOutbox";
   const dropped = (d: Partial<DroppedChannel>) => stripUndefined<DroppedChannel>({ channel: need(d, "channel", t), pages: need(d, "pages", t) });
-  return stripUndefined<ChatOutbox>({ sealed: need(raw, "sealed", t).map(normalizeSealedChatPage), dropped: need(raw, "dropped", t).map(dropped) });
+  return stripUndefined<ChatOutbox>({
+    sealed: need(raw, "sealed", t).map(normalizeSealedChatPage),
+    dropped: need(raw, "dropped", t).map(dropped),
+    texts: added(raw, "texts", []).map(normalizeWrittenText), // Added 2026-12-31 (#978).
+  });
 }
 
 // Plans.

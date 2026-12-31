@@ -167,6 +167,16 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* An icon beside the title (a post-it's Report) follows its text, and close stays at the far right. */
+.terminal-header:has(> .title-icon) {
+  justify-content: flex-start;
+}
+.terminal-header:has(> .title-icon) > .modal-title {
+  flex: 0 1 auto;
+}
+.terminal-header > .title-icon ~ .dialog-header-close {
+  margin-left: auto;
+}
 /* A terminal's (TerminalFrame): a flex row of the name, its actions (the phone's sack) and close, then the login below
    across the whole bar. The icon shares the login's grid cell, behind its text, at the right, and its picture hangs down
    to the tab line (the tabs may run over it). The cell is tall enough for both. */

@@ -378,7 +378,7 @@ describe("GameRoom persistence", () => {
       expect(page.every((m) => m.at !== undefined)).toBe(true);
       expect(storage.data.has(chatPageKey(CHAT_CHANNELS[0], 0))).toBe(true);
       const stored = (storage.data.get("game") as { game: GameState }).game;
-      expect(stored.chatOutbox).toEqual({ sealed: [], dropped: [] });
+      expect(stored.chatOutbox).toEqual({ sealed: [], dropped: [], texts: [] });
       expect(lastView(c).chatCounts[channel]).toBe(CHAT_PAGE + 1);
       await send(room, c, { type: "leaveChannel", channel });
       expect(storage.data.has(chatPageKey(channel, 0))).toBe(false);

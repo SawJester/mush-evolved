@@ -18,6 +18,7 @@ import {
   endGame,
   type GameState,
   HISTORY_VERSION,
+  hearJoke,
   type HistoryStep,
   guessHangmanLetter,
   killPlayer,
@@ -31,6 +32,7 @@ import {
   replayIndex,
   STATE_VERSION,
   seatStarts,
+  POST_IT_ITEM,
   pushChat,
   roomChannel,
   scheduleMinigame,
@@ -106,6 +108,18 @@ function cameras(from: GameState): { watchman: PlayerView; watching: PlayerView 
   for (const by of ["p6", HUMAN, "p7", HUMAN]) on = ok(sendChat(on, by, roomChannel(away), LINES[1]!));
   for (const line of on.chat) line.at ??= NOW - 5 * 60_000;
   return { watchman: viewFor(state, HUMAN), watching: viewFor(on, HUMAN) };
+}
+
+/** The human carrying a post-it, and told a joke (#978). */
+function texts(from: GameState): PlayerView {
+  const state = structuredClone(from);
+  state.items = state.items.filter((i) => i.at.kind !== "player" || i.at.id !== HUMAN);
+  state.items.push({ id: "note", type: POST_IT_ITEM, at: { kind: "player", id: HUMAN }, document: { kind: "post_it", text: LINES[1]! } });
+  const [human, teller] = [HUMAN, "p3"].map((id) => state.players.find((p) => p.id === id)!);
+  const joke = { id: "d1.0", text: LINES[1]!, tellerMind: teller!.mind, heard: [teller!.id], retellers: [] };
+  hearJoke(state, teller!, human!, joke);
+  for (const line of state.log) line.at ??= NOW - 5 * 60_000;
+  return viewFor(state, HUMAN);
 }
 
 /** The human at NERON's core, with no project session open, and in one two people have contributed to. */
@@ -186,7 +200,7 @@ function minigames(from: GameState): Record<MinigameSeat, PlayerView> {
 
 export function fakeViews(): Record<Viewer, PlayerView> {
   const state = build();
-  return { ...cameras(state), ...projects(state), ...minigames(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
+  return { ...cameras(state), ...projects(state), texts: texts(state), ...minigames(state), ended: ended(state), human: viewFor(state, HUMAN), mush: viewFor(state, MUSH), dead: viewFor(state, DEAD), spectator: publicSpectatorView(fullViewFor(state, seatStarts(state)), ROOM)! };
 }
 
 /** A replay of that ship: a day a chunk, each one step, with key moments of every group, some close together. */
