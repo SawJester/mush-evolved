@@ -15,7 +15,7 @@ import {
   type StaffRole,
   type StaffRunningShip,
 } from "@mush2/shared";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
 import { handleAuth } from "../src/auth.ts";
@@ -59,6 +59,8 @@ const grantIdOf = async (name: string, role: StaffRole) => (await deps.staff.fin
 const auditRows = async () =>
   (await db.prepare("SELECT actor_id AS actor, action, target_account AS target, outcome FROM staff_audit ORDER BY id").all<Record<string, unknown>>())
     .results;
+
+afterEach(() => vi.restoreAllMocks());
 
 beforeEach(async () => {
   db = migratedDatabase();
@@ -606,11 +608,24 @@ describe("the staff routes", () => {
     const audit = (await call("/api/staff/audit?action=retire_ship", bob)).json as { ok: true; entries: StaffAuditEntry[] };
     expect(audit.entries.map((e) => ({ room: e.targetRoom, outcome: e.outcome, detail: e.detail, actor: e.actorName }))).toEqual([
       { room: "ship-err", outcome: "failed", detail: "broken", actor: "Ann" },
+      { room: "ship-new", outcome: "disqualified", detail: "game #2", actor: "Ann" },
       { room: "ship-new", outcome: "retired_unread", detail: "stuck", actor: "Ann" },
       { room: "ship-new", outcome: "unreadable", detail: "stuck", actor: "Ann" },
+      { room: "ship-42", outcome: "disqualified", detail: "game #1", actor: "Ann" },
       { room: "ship-42", outcome: "retired", detail: "coordinated OGI", actor: "Ann" },
       { room: "ship-missing", outcome: "not_found", detail: "stuck ship", actor: "Ann" },
     ]);
+  });
+
+  it("retires the ship and rechecks the lobbies even when disqualifying it fails (#663)", async () => {
+    await operatorGrant("Ann", "admin");
+    retireShipMock = async () => "retired";
+    vi.spyOn(SanctionStore.prototype, "disqualify").mockRejectedValue(new Error("D1 down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const body = { roomId: "ship-42", reason: "stuck", deployment: "dev" };
+    expect(await call("/api/staff/ships/retire", await as("Ann"), body)).toEqual({ status: 200, json: { ok: true } });
+    expect(recheckCalls).toBe(1);
+    expect(warn.mock.calls.map(([text]) => JSON.parse(String(text)).event)).toEqual(["retire_disqualify_failed"]);
   });
 
   it("lists retired ships only to staff (view_ships) and keeps them out of public GET /api/games (#353)", async () => {

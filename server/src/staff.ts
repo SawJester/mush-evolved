@@ -25,6 +25,7 @@ import {
 import type { AccountStore } from "./accountStore.ts";
 import { encodeCursor, type GamesCursor, type GameStore } from "./gameStore.ts";
 import { failure, logWarn } from "./log.ts";
+import type { SanctionStore } from "./sanctionStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import { type AuditCursor, type AuditQuery, type AuditTicket, decodeAuditCursor, encodeAuditCursor, issueTicket, type StaffStore } from "./staffStore.ts";
 
@@ -232,11 +233,14 @@ export interface StaffRetireDeps extends StaffDeps {
   retireShip: (roomId: string, unreadable: boolean) => Promise<RoomRetireOutcome>;
   /** Lets each lobby forget a retired open ship at once. */
   recheckLobbies: () => Promise<void>;
+  /** Disqualifies the retired ship's game (`SanctionStore.disqualify`). */
+  sanctions: Pick<SanctionStore, "disqualify">;
 }
 
 /**
  * Force-ends a running multiplayer ship (#353). Admin-only (`retire_ship`). Every outcome is audited with `targetRoom`
- * and `detail: reason`. Rechecks lobbies on success so a boarding ship is replaced immediately.
+ * and `detail: reason`. On success the game is disqualified (moderation.md: always, #663) and the lobbies are rechecked
+ * so a boarding ship is replaced immediately. Neither can undo the retire, so a failure in them is only logged.
  */
 export async function retireShipByStaff(
   deps: StaffRetireDeps,
@@ -255,6 +259,11 @@ export async function retireShipByStaff(
   }
   await deps.staff.audit(actor.ticket, { outcome, targetRoom: roomId, detail: reason });
   if (outcome === "retired" || outcome === "retired_unread") {
+    try {
+      await deps.sanctions.disqualify(actor.ticket, { roomId, players: null, reason });
+    } catch (e) {
+      logWarn("retire_disqualify_failed", { roomId, ...failure(e) });
+    }
     try {
       await deps.recheckLobbies();
     } catch (e) {

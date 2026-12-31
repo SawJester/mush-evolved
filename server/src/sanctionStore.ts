@@ -28,8 +28,10 @@ import {
   type NewNotification,
   pickRandomDisplayName,
   type PlayerAppeal,
+  type PlayerDisqualification,
   type PlayerDossier,
   type PlayerSanction,
+  type DisqualificationSanction,
   type SanctionFacts,
   type SanctionKind,
   type Standing,
@@ -41,6 +43,7 @@ import {
   WARNING_KINDS,
 } from "@mush2/shared";
 import { nameKey, type SqlDatabase, type SqlGuard, type SqlStatement } from "./accountStore.ts";
+import { GameStore } from "./gameStore.ts";
 import { NotificationStore } from "./notificationStore.ts";
 import { ReportStore } from "./reportStore.ts";
 import { type AuditFacts, type AuditTicket, StaffStore } from "./staffStore.ts";
@@ -75,7 +78,20 @@ export type AppealResult = { ok: true; appealId: number } | { ok: false; reason:
 
 export type ResolveResult = "accepted" | "rejected" | "not_found" | "not_open" | "not_independent";
 
-export type DisqualifyResult = { ok: true; id: number } | { ok: false; reason: "already_disqualified" | "invalid_disqualification" };
+export interface DisqualifyInput {
+  roomId: string;
+  /** The players to disqualify; null is the whole game. */
+  players: readonly { seat: string; accountId: string }[] | null;
+  sanctionId?: number | null;
+  ruleCode?: string | null;
+  /** Shown to a disqualified player; staff-only for a whole game. */
+  reason?: string | null;
+}
+
+export type DisqualifyResult = { ok: true; ids: number[] } | { ok: false; reason: "already_disqualified" | "invalid_disqualification" };
+
+/** `retired_ship`: a ship staff retired had no real ending, so its game stays disqualified. */
+export type ReverseResult = "reversed" | "not_found" | "already_reversed" | "retired_ship";
 
 /** An appeal in the staff queue, before the routes add who may resolve it. */
 export type QueuedAppeal = Omit<StaffAppealEntry, "blocked">;
@@ -202,6 +218,16 @@ const staffDisqualification = (r: DisqualificationRow): StaffDisqualification =>
   reverseReason: r.reverse_reason,
 });
 
+/** The player's own projection, built field by field as `playerSanction` is. */
+const playerDisqualification = (r: DisqualificationRow & { real_ending: number }): PlayerDisqualification => ({
+  roomId: r.room_id,
+  gamePublic: r.real_ending === 1,
+  ruleCode: r.rule_code,
+  reason: r.reason,
+  issuedAt: r.issued_at,
+  reversedAt: r.reversed_at,
+});
+
 /**
  * The sanctions that can still decide standing (`computeStanding`): unrevoked bans, expired or not (the expiry is checked
  * in code), and unrevoked warnings not yet acknowledged. Term for term the WHERE clause of the `sanctions_in_force`
@@ -228,6 +254,18 @@ function uniqueViolation(e: unknown): "name" | "other" | null {
  */
 const LATEST_SANCTION = "SELECT MAX(id) FROM sanctions";
 
+/** The newest disqualification's id, as `LATEST_SANCTION`. */
+const LATEST_DISQUALIFICATION = "SELECT MAX(id) FROM disqualifications";
+
+/**
+ * Whether a disqualification's game reached a real ending. A ship staff retired didn't; one retired unread, or whose row
+ * isn't written yet, has no `games` row and counts the same (staff disqualify only games that have one).
+ */
+const REAL_ENDING = "EXISTS (SELECT 1 FROM games WHERE games.room_id = disqualifications.room_id AND games.ending != 'retired')";
+
+/** What can be reversed: any player's disqualification, but a whole game's only with a real ending (owner, 2026-12-30). */
+const REVERSIBLE = `(seat IS NOT NULL OR ${REAL_ENDING})`;
+
 /** Tries before a name reset gives up finding a free name. */
 const MAX_TRIES = 10;
 
@@ -235,6 +273,7 @@ export class SanctionStore {
   private readonly notifications: NotificationStore;
   private readonly staff: StaffStore;
   private readonly reports: ReportStore;
+  private readonly games: GameStore;
 
   constructor(
     private readonly db: SqlDatabase,
@@ -246,6 +285,7 @@ export class SanctionStore {
     this.notifications = new NotificationStore(db);
     this.staff = new StaffStore(db);
     this.reports = new ReportStore(db);
+    this.games = new GameStore(db);
   }
 
   private audit(ticket: AuditTicket, f: AuditFacts): SqlStatement {
@@ -512,7 +552,10 @@ export class SanctionStore {
     const marks = ids.map(() => "?").join(", ");
     const sanctions = await this.db.prepare(`SELECT * FROM sanctions WHERE id IN (${marks})`).bind(...ids).all<SanctionRow>();
     const linked = await this.db
-      .prepare(`SELECT sanction_id, COUNT(*) AS n FROM disqualifications WHERE sanction_id IN (${marks}) AND reversed_at IS NULL GROUP BY sanction_id`)
+      .prepare(
+        `SELECT sanction_id, COUNT(*) AS n FROM disqualifications
+         WHERE sanction_id IN (${marks}) AND reversed_at IS NULL AND ${REVERSIBLE} GROUP BY sanction_id`,
+      )
       .bind(...ids)
       .all<{ sanction_id: number; n: number }>();
     const sanctionById = new Map(sanctions.results.map((r) => [r.id, r]));
@@ -529,8 +572,8 @@ export class SanctionStore {
   /**
    * Resolves an open appeal. Staff can't resolve an appeal of a sanction they issued, or of one against themselves;
    * the operator (actorId null) is the break-glass fallback (owner, 2026-12-08). Accepting revokes the sanction and,
-   * unless `reverseDisqualifications` is false, reverses the active disqualifications linked to it. The rank check is
-   * the staff routes'.
+   * unless `reverseDisqualifications` is false, reverses the active disqualifications linked to it (never a retired
+   * ship's, `REVERSIBLE`). The rank check is the staff routes'.
    * Every outcome is audited. If another resolution (or a revoke, which closes the appeal) lands first, this one
    * changes nothing, sends no notice, is audited as refused and returns `not_open`.
    */
@@ -547,8 +590,8 @@ export class SanctionStore {
     }
     const status = accept ? "accepted" : "rejected";
     const { at, actorId } = ticket;
-    const linked = accept && reverseDisqualifications ? await this.linkedDisqualificationIds(sanction.id) : [];
-    const reversed = linked.length > 0 ? `; reversed disqualifications ${linked.join(", ")}` : "";
+    const linked = accept && reverseDisqualifications ? await this.linkedDisqualifications(sanction.id) : [];
+    const reversed = linked.length > 0 ? `; reversed disqualifications ${linked.map((d) => d.id).join(", ")}` : "";
     // True only if the first statement below is the one that resolved the appeal. (The same staff member resolving it
     // the same way twice in one millisecond would pass both; nothing worse than a second notice.)
     const won: SqlGuard = {
@@ -574,13 +617,7 @@ export class SanctionStore {
           .bind(at, actorId, note, appealId, sanction.id, ...won.values),
       );
     }
-    for (const id of linked) {
-      statements.push(
-        this.db
-          .prepare(`UPDATE disqualifications SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ? AND reversed_at IS NULL AND ${won.sql}`)
-          .bind(at, actorId, `appeal ${appealId}`, id, ...won.values),
-      );
-    }
+    for (const d of linked) statements.push(...this.reverseStatements(ticket, d, `appeal ${appealId}`, won));
     if (sanction.account_id !== null && (lifts || !accept)) {
       const notice: NewNotification = lifts
         ? { kind: "sanction_revoked", params: { sanctionId: sanction.id, sanctionKind: sanction.kind, viaAppeal: true } }
@@ -588,66 +625,173 @@ export class SanctionStore {
       statements.push(this.notifications.insertStatement(sanction.account_id, notice, at, { onlyIf: won }));
     }
     const [resolved] = await this.db.batch(statements);
-    return resolved!.meta.changes === 1 ? status : "not_open";
+    if (resolved!.meta.changes !== 1) return "not_open";
+    for (const roomId of new Set(linked.map((d) => d.room_id))) await this.games.recomputeRankings(roomId);
+    return status;
   }
 
-  /** The active disqualifications issued with a sanction. */
-  private async linkedDisqualificationIds(sanctionId: number): Promise<number[]> {
-    const { results } = await this.db.prepare("SELECT id FROM disqualifications WHERE sanction_id = ? AND reversed_at IS NULL ORDER BY id").bind(sanctionId).all<{ id: number }>();
-    return results.map((r) => r.id);
+  /** The active disqualifications issued with a sanction that can be reversed. */
+  private async linkedDisqualifications(sanctionId: number): Promise<DisqualificationRow[]> {
+    const { results } = await this.db
+      .prepare(`SELECT * FROM disqualifications WHERE sanction_id = ? AND reversed_at IS NULL AND ${REVERSIBLE} ORDER BY id`)
+      .bind(sanctionId)
+      .all<DisqualificationRow>();
+    return results;
   }
 
-  /** Disqualifies a whole game (`seat` omitted) or one player in it. One active disqualification per game and per seat. */
-  async disqualify(
-    ticket: AuditTicket,
-    d: { roomId: string; seat?: string | null; accountId?: string | null; sanctionId?: number | null; ruleCode?: string | null; reason?: string | null },
-  ): Promise<DisqualifyResult> {
-    const seat = d.seat ?? null;
-    const accountId = d.accountId ?? null;
-    if ((seat === null) !== (accountId === null) || (d.ruleCode != null && !isConductRule(d.ruleCode))) {
-      await this.audit(ticket, { outcome: "refused:invalid", targetRoom: d.roomId, targetAccount: accountId }).run();
+  /**
+   * Disqualifies a whole finished game, or players in it, all or none: one active disqualification per game and per seat.
+   * Each player disqualified gets a private notice; a whole game's is public (`FinishedGame.disqualified`) and sends
+   * none. One audit row each. Whether the game is finished, who played it and the rank check are the staff routes'.
+   */
+  async disqualify(ticket: AuditTicket, d: DisqualifyInput): Promise<DisqualifyResult> {
+    const { roomId } = d;
+    const targets = d.players ?? [{ seat: null, accountId: null }];
+    const ruleCode = d.ruleCode ?? null;
+    const seatList = d.players === null ? "game" : d.players.map((p) => p.seat).join(", ");
+    const onlyAccount = targets.length === 1 ? targets[0]!.accountId : null;
+    if (targets.length === 0 || (ruleCode !== null && !isConductRule(ruleCode))) {
+      await this.audit(ticket, { outcome: "refused:invalid", targetRoom: roomId, targetAccount: onlyAccount, detail: seatList }).run();
       return { ok: false, reason: "invalid_disqualification" };
     }
-    let id: number;
-    try {
-      const [inserted] = await this.db.batch([
+    const reason = d.reason ?? null;
+    const statements: SqlStatement[] = [];
+    /** Where each target's insert is in `statements`, to read its id from the batch's answer. */
+    const insertAt: number[] = [];
+    for (const { seat, accountId } of targets) {
+      insertAt.push(statements.length);
+      statements.push(
         this.db
           .prepare(
             `INSERT INTO disqualifications (room_id, seat, account_id, sanction_id, rule_code, reason, issued_by, issued_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(d.roomId, seat, accountId, d.sanctionId ?? null, d.ruleCode ?? null, d.reason ?? null, ticket.actorId, ticket.at),
+          .bind(roomId, seat, accountId, d.sanctionId ?? null, ruleCode, reason, ticket.actorId, ticket.at),
         this.audit(ticket, {
           outcome: "disqualified",
-          targetRoom: d.roomId,
+          targetRoom: roomId,
           targetAccount: accountId,
-          detail: seat === null ? "game" : seat,
-          detailIdQuery: "SELECT MAX(id) FROM disqualifications",
+          detail: seat ?? "game",
+          detailIdQuery: LATEST_DISQUALIFICATION,
         }),
-      ]);
-      id = inserted!.meta.last_row_id;
-    } catch (e) {
-      if (uniqueViolation(e) === "other") {
-        await this.audit(ticket, { outcome: "refused:already_disqualified", targetRoom: d.roomId, targetAccount: accountId, detail: seat }).run();
-        return { ok: false, reason: "already_disqualified" };
-      }
-      throw e;
+      );
+      if (accountId === null) continue;
+      const notice: NewNotification = { kind: "disqualification_issued", params: { roomId, ruleCode, reason } };
+      statements.push(this.notifications.insertStatement(accountId, notice, ticket.at));
     }
-    return { ok: true, id };
+    let ids: number[];
+    try {
+      const results = await this.db.batch(statements);
+      ids = insertAt.map((i) => results[i]!.meta.last_row_id);
+    } catch (e) {
+      if (uniqueViolation(e) !== "other") throw e;
+      await this.audit(ticket, { outcome: "refused:already_disqualified", targetRoom: roomId, targetAccount: onlyAccount, detail: seatList }).run();
+      return { ok: false, reason: "already_disqualified" };
+    }
+    await this.games.recomputeRankings(roomId);
+    return { ok: true, ids };
   }
 
-  /** Reverses an active disqualification. False (audited) if there is none with that id. */
-  async reverseDisqualification(ticket: AuditTicket, id: number, reason: string | null): Promise<boolean> {
-    const row = await this.db.prepare("SELECT * FROM disqualifications WHERE id = ? AND reversed_at IS NULL").bind(id).first<DisqualificationRow>();
+  /**
+   * The writes that reverse one disqualification, with the player's notice (none for a whole game, or a deleted
+   * account). The notice goes only if this is what reversed it; `onlyIf` is a further condition on both.
+   */
+  private reverseStatements(ticket: AuditTicket, d: DisqualificationRow, reason: string | null, onlyIf?: SqlGuard): SqlStatement[] {
+    const { at, actorId } = ticket;
+    const condition = onlyIf ? ` AND ${onlyIf.sql}` : "";
+    const statements = [
+      this.db
+        .prepare(`UPDATE disqualifications SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ? AND reversed_at IS NULL${condition}`)
+        .bind(at, actorId, reason, d.id, ...(onlyIf?.values ?? [])),
+    ];
+    if (d.account_id !== null) {
+      const notice: NewNotification = { kind: "disqualification_reversed", params: { roomId: d.room_id } };
+      statements.push(this.notifications.insertStatement(d.account_id, notice, at, { onlyIf: this.reversedBy(ticket, d.id, reason) }));
+    }
+    return statements;
+  }
+
+  /** True once the disqualification has been reversed by exactly this command. */
+  private reversedBy(ticket: AuditTicket, id: number, reason: string | null): SqlGuard {
+    return {
+      sql: "EXISTS (SELECT 1 FROM disqualifications WHERE id = ? AND reversed_at = ? AND reversed_by IS ? AND reverse_reason IS ?)",
+      values: [id, ticket.at, ticket.actorId, reason],
+    };
+  }
+
+  /**
+   * Reverses an active disqualification, with the player's notice. Every outcome is audited. If another reversal lands
+   * first, this one changes nothing and sends no notice. A retired ship's is never reversed (`REVERSIBLE`).
+   */
+  async reverseDisqualification(ticket: AuditTicket, id: number, reason: string | null): Promise<ReverseResult> {
+    const row = await this.disqualificationRow(id);
     if (!row) {
       await this.audit(ticket, { outcome: "refused:not_found", detail: String(id) }).run();
-      return false;
+      return "not_found";
     }
-    await this.db.batch([
-      this.db.prepare("UPDATE disqualifications SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ? AND reversed_at IS NULL").bind(ticket.at, ticket.actorId, reason, id),
-      this.audit(ticket, { outcome: "disqualification_reversed", targetRoom: row.room_id, targetAccount: row.account_id, detail: reason === null ? String(id) : `${id}: ${reason}` }),
+    if (row.reversed_at !== null || row.reversible === 0) {
+      const refusal = row.reversed_at === null ? "retired_ship" : "already_reversed";
+      const target = { targetRoom: row.room_id, targetAccount: row.account_id };
+      await this.audit(ticket, { outcome: `refused:${refusal}`, ...target, detail: String(id) }).run();
+      return refusal;
+    }
+    const [reversed] = await this.db.batch([
+      ...this.reverseStatements(ticket, row, reason),
+      this.audit(ticket, {
+        outcome: "disqualification_reversed",
+        outcomeIf: { ...this.reversedBy(ticket, id, reason), otherwise: "refused:already_reversed" },
+        targetRoom: row.room_id,
+        targetAccount: row.account_id,
+        detail: reason === null ? String(id) : `${id}: ${reason}`,
+      }),
     ]);
-    return true;
+    if (reversed!.meta.changes !== 1) return "already_reversed";
+    await this.games.recomputeRankings(row.room_id);
+    return "reversed";
+  }
+
+  private async disqualificationRow(id: number): Promise<(DisqualificationRow & { reversible: number }) | null> {
+    return this.db
+      .prepare(`SELECT *, ${REVERSIBLE} AS reversible FROM disqualifications WHERE id = ?`)
+      .bind(id)
+      .first<DisqualificationRow & { reversible: number }>();
+  }
+
+  /** One disqualification as staff see it, for the staff routes' checks. Reading it writes no audit row. */
+  async staffDisqualification(id: number): Promise<StaffDisqualification | null> {
+    const row = await this.disqualificationRow(id);
+    return row && staffDisqualification(row);
+  }
+
+  /** Every disqualification in a game, reversed ones included, newest first (audited as a read). */
+  async gameDisqualifications(ticket: AuditTicket, roomId: string): Promise<StaffDisqualification[]> {
+    const { results } = await this.db.prepare("SELECT * FROM disqualifications WHERE room_id = ? ORDER BY id DESC").bind(roomId).all<DisqualificationRow>();
+    await this.audit(ticket, { outcome: "listed", targetRoom: roomId, detail: "disqualifications" }).run();
+    return results.map(staffDisqualification);
+  }
+
+  /** The sanctions on these accounts a disqualification can be linked to: any that isn't lifted, newest first. */
+  async linkableSanctions(accountIds: readonly string[]): Promise<DisqualificationSanction[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT id AS sanctionId, account_id AS accountId, kind, issued_at AS issuedAt FROM sanctions
+         WHERE account_id IN (SELECT value FROM json_each(?)) AND revoked_at IS NULL ORDER BY id DESC`,
+      )
+      .bind(JSON.stringify(accountIds))
+      .all<DisqualificationSanction>();
+    return results;
+  }
+
+  /** The account's own disqualifications, newest first, as the player sees them: never who acted, nor a whole game's. */
+  async disqualificationsForPlayer(accountId: string): Promise<PlayerDisqualification[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT *, ${REAL_ENDING} AS real_ending FROM disqualifications
+         WHERE account_id = ? AND seat IS NOT NULL ORDER BY issued_at DESC, id DESC`,
+      )
+      .bind(accountId)
+      .all<DisqualificationRow & { real_ending: number }>();
+    return results.map(playerDisqualification);
   }
 
   /** A room's active disqualifications (whole game and per player). */

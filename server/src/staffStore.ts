@@ -114,6 +114,22 @@ export class StaffStore {
     return results.map((r) => r.kind).filter(isStaffRole);
   }
 
+  /** The active staff roles of each of these accounts, in one query. An account without any has an empty list. */
+  async rolesOf(accountIds: readonly string[]): Promise<Map<string, StaffRole[]>> {
+    const roles = new Map<string, StaffRole[]>(accountIds.map((id) => [id, []]));
+    const { results } = await this.db
+      .prepare(
+        `SELECT account_id AS accountId, kind FROM grants
+         WHERE account_id IN (SELECT value FROM json_each(?)) AND revoked_at IS NULL AND kind IN (${placeholders(STAFF_ROLES.length)})`,
+      )
+      .bind(JSON.stringify(accountIds), ...STAFF_ROLES)
+      .all<{ accountId: string; kind: string }>();
+    for (const { accountId, kind } of results) {
+      if (isStaffRole(kind)) roles.get(accountId)?.push(kind);
+    }
+    return roles;
+  }
+
   /** The audit row for a command, unrun: batch it with the command's own writes (sanctionStore.ts does). */
   auditRow(ticket: AuditTicket, facts: AuditFacts): SqlStatement {
     const detail = facts.detailIdQuery === undefined ? "?" : `COALESCE(?, '') || ' #' || (${facts.detailIdQuery})`;

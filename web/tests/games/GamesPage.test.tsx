@@ -24,6 +24,7 @@ const SAMPLE_GAME: FinishedGame = {
   winner: "humans",
   ending: "sol",
   singlePlayer: false,
+  disqualified: false,
   crew: [
     {
       seat: "p0",
@@ -73,5 +74,17 @@ describe("GameCard (#634)", () => {
     expect(screen.getByRole("region", { name: "Mush" }).textContent).toContain("Bob");
     // 12 cycles at 8 a day ends on day 2.
     expect(screen.getByText("2 days")).toBeTruthy();
+    expect(screen.queryByText("Disqualified")).toBeNull();
+  });
+
+  it("marks a game staff disqualified (#663)", () => {
+    render(
+      <MemoryRouter>
+        <ol>
+          <GameCard game={{ ...SAMPLE_GAME, disqualified: true }} replay />
+        </ol>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Disqualified")).toBeTruthy();
   });
 });

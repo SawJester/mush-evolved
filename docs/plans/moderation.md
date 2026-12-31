@@ -77,7 +77,7 @@ Instead of the chat restriction in [#296](https://github.com/nearbear/mush-evolv
 - **What stays public:** the replay and the outcome stay public, with a "disqualified" mark.
 - **Other players:** when only some players are disqualified, the others keep their stats and glory and aren't told.
 - **Reversal:** a disqualification can be reversed, for example after an appeal. Rankings are recomputed whenever a disqualification is applied or reversed.
-- **Force-ended games:** a game force-ended by staff ([#353](https://github.com/nearbear/mush-evolved/issues/353)) is always disqualified.
+- **Force-ended games:** a game force-ended by staff ([#353](https://github.com/nearbear/mush-evolved/issues/353)) is always disqualified, and nobody can reverse that, since it had no real ending (owner, 2026-12-30).
 
 ## Bans and identity ([#78](https://github.com/nearbear/mush-evolved/issues/78))
 

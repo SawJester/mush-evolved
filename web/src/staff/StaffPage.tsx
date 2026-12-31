@@ -1,6 +1,6 @@
 // The central staff page (#352, #77), at /staff/*: URL-addressable sections filtered by the signed-in account's
 // permissions in shared's role table (Staff at /staff, Running ships, Players with each player's record at
-// /staff/players/<id> (#660), Reports at /staff/reports (#961), Appeals at /staff/appeals (#662), and Audit log at /staff/audit). Showing a section
+// /staff/players/<id> (#660), Games with each game's disqualifications at /staff/games/<id> (#663), Reports at /staff/reports (#961), Appeals at /staff/appeals (#662), and Audit log at /staff/audit). Showing a section
 // or control here is only for the layout: the server checks the permission on every call (server/src/staff.ts).
 
 import {
@@ -23,13 +23,14 @@ import { AuditLog } from "./AuditLog.tsx";
 import { PlayerDossier } from "./PlayerDossier.tsx";
 import { PlayerLookup } from "./PlayerLookup.tsx";
 import { ReportsQueue } from "./ReportsQueue.tsx";
+import { StaffGame } from "./StaffGame.tsx";
 import { RunningShips } from "./RunningShips.tsx";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./staff.css";
 
 interface StaffSection {
-  id: "roster" | "ships" | "players" | "reports" | "appeals" | "audit";
+  id: "roster" | "ships" | "players" | "games" | "reports" | "appeals" | "audit";
   /** Path relative to /staff: "" for /staff, "ships" for /staff/ships, "audit" for /staff/audit. */
   path: string;
   permission: StaffPermission;
@@ -39,6 +40,7 @@ const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: "roster", path: "", permission: "view_staff" },
   { id: "ships", path: "ships", permission: "view_ships" },
   { id: "players", path: "players", permission: "view_sanctions" },
+  { id: "games", path: "games", permission: "disqualify" },
   { id: "reports", path: "reports", permission: "view_reports" },
   { id: "appeals", path: "appeals", permission: "view_sanctions" },
   { id: "audit", path: "audit", permission: "view_audit" },
@@ -110,8 +112,19 @@ export default function StaffPage() {
             )}
             {hasPermission(roles, "view_sanctions") && <Route path="players" element={<PlayerLookup />} />}
             {hasPermission(roles, "view_sanctions") && (
-              <Route path="players/:id" element={<PlayerDossier roles={roles} myId={myId} canSanction={hasPermission(roles, "sanction")} />} />
+              <Route
+                path="players/:id"
+                element={
+                  <PlayerDossier
+                    roles={roles}
+                    myId={myId}
+                    canSanction={hasPermission(roles, "sanction")}
+                    canDisqualify={hasPermission(roles, "disqualify")}
+                  />
+                }
+              />
             )}
+            {hasPermission(roles, "disqualify") && <Route path="games/:id?" element={<StaffGame canViewPlayers={hasPermission(roles, "view_sanctions")} />} />}
             {hasPermission(roles, "view_reports") && (
               <Route
                 path="reports"

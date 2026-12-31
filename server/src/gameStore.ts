@@ -42,8 +42,16 @@ export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name" | "up
   stats: StoredStats | null;
 }
 
+/** A finished multiplayer game as staff disqualify it (#663). */
+export interface DisqualifiableGame {
+  endedAt: number;
+  /** Staff retired the ship (#353). */
+  retired: boolean;
+  players: { seat: PlayerId; accountId: string; character: CharacterId }[];
+}
+
 /** One finished game, as it is written. */
-export interface FinishedRecord extends Omit<FinishedGame, "crew"> {
+export interface FinishedRecord extends Omit<FinishedGame, "crew" | "disqualified"> {
   setupId: string | null;
   rulesVersion: string;
   crew: FinishedPlayerRow[];
@@ -178,10 +186,18 @@ interface GameRow {
   cyclesPerDay: number | null;
   winner: string;
   ending: string;
+  disqualified: number;
 }
 
+/**
+ * Whether the whole game is disqualified now (#663). `seat IS NULL` is what keeps a disqualified player private: a
+ * per-player row must never show on a public route.
+ */
+const GAME_DISQUALIFIED = "EXISTS (SELECT 1 FROM disqualifications d WHERE d.room_id = games.room_id AND d.seat IS NULL AND d.reversed_at IS NULL)";
+
 /** The `games` columns a `GameRow` reads. */
-const GAME_COLUMNS = "room_id AS id, language, single_player AS singlePlayer, started_at AS startedAt, ended_at AS endedAt, cycles, cycles_per_day AS cyclesPerDay, winner, ending";
+const GAME_COLUMNS = `room_id AS id, language, single_player AS singlePlayer, started_at AS startedAt, ended_at AS endedAt, cycles,
+  cycles_per_day AS cyclesPerDay, winner, ending, ${GAME_DISQUALIFIED} AS disqualified`;
 
 interface PlayerRow {
   roomId: string;
@@ -216,6 +232,7 @@ function finishedGame(g: GameRow, crew: FinishedCrewMember[]): FinishedGame {
     winner: g.winner === "mush" || g.winner === "humans" ? g.winner : null,
     ending: g.ending as Ending,
     crew,
+    disqualified: g.disqualified === 1,
   };
 }
 
@@ -472,6 +489,31 @@ export class GameStore {
       players: results.map((r) => ({ seat: r.seat, accountId: r.accountId, isBot: r.isBot === 1 })),
     };
   }
+
+  /**
+   * A finished multiplayer game as the disqualification routes need it (#663): the players that still have an account,
+   * in seat order. Null for any other game. Staff only: it holds account IDs.
+   */
+  async staffGame(roomId: string): Promise<DisqualifiableGame | null> {
+    const game = await this.db
+      .prepare("SELECT ended_at AS endedAt, ending FROM games WHERE room_id = ? AND single_player = 0")
+      .bind(roomId)
+      .first<{ endedAt: number; ending: string }>();
+    if (!game) return null;
+    const { results } = await this.db
+      .prepare("SELECT seat, account_id AS accountId, end_character AS character FROM game_players WHERE room_id = ? AND account_id IS NOT NULL AND is_bot = 0")
+      .bind(roomId)
+      .all<{ seat: string; accountId: string; character: CharacterId }>();
+    results.sort((a, b) => seatNumber(a.seat) - seatNumber(b.seat));
+    return { endedAt: game.endedAt, retired: game.ending === "retired", players: results };
+  }
+
+  /**
+   * Called by `SanctionStore` whenever a disqualification in the game is applied or reversed (#663). Does nothing yet:
+   * the glory rankings (#552) and the stats pages (#568) recompute here once they exist, leaving out every active
+   * disqualification (the whole game, or single seats).
+   */
+  async recomputeRankings(_roomId: string): Promise<void> {}
 
   /** The seats of these games, in seat order, without account IDs or who upvoted whom. */
   private async crews(roomIds: string[]): Promise<Map<string, FinishedCrewMember[]>> {

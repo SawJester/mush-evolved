@@ -163,6 +163,23 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     expect(screen.getByRole("link", { name: "Watch the replay" }).getAttribute("href")).toBe("/replay/room-42");
   });
 
+  it("shows the staff action only once a multiplayer game has ended (#663)", () => {
+    const show = (view: PlayerView, postGame: PostGameView | null) => {
+      cleanup();
+      render(
+        <MemoryRouter>
+          <EndScreen view={view} postGame={postGame} staffAction={<p>staff action</p>} />
+        </MemoryRouter>,
+      );
+      return screen.queryByText("staff action") !== null;
+    };
+    const ended = makeEndedViewWithSix();
+    const early = makeEarlyViewWithSix();
+    expect(show(ended.view, ended.postGame)).toBe(true);
+    expect(show(ended.view, null)).toBe(false);
+    expect(show(early.view, early.postGame)).toBe(false);
+  });
+
   it("ended: tabs for the overview, stats, and each tracker where global chat is readable; early: the overview only", async () => {
     const user = userEvent.setup();
     const withStats: PlayerView = { ...edenView, crew: edenView.crew!.map((m, i) => (i === 0 ? { ...m, stats: { rooms_moved: 7 } } : m)) };

@@ -8,10 +8,21 @@
 // A notice must not reveal anything about a running game (no reporter, no roles). Notices never go in a PlayerView,
 // a game socket message, the record or a replay.
 
-import { readAppealRejected, readSanctionNotice, readSanctionRevoked, type AppealRejectedParams, type SanctionNoticeParams, type SanctionRevokedParams } from "./sanctions.ts";
+import {
+  type AppealRejectedParams,
+  type DisqualificationIssuedParams,
+  type DisqualificationReversedParams,
+  readAppealRejected,
+  readDisqualificationIssued,
+  readDisqualificationReversed,
+  readSanctionNotice,
+  readSanctionRevoked,
+  type SanctionNoticeParams,
+  type SanctionRevokedParams,
+} from "./sanctions.ts";
 
 /** Every kind of notice. Sanctions (#76) and setup takedowns (#289) add theirs. */
-export const NOTIFICATION_KINDS = ["test", "sanction", "sanction_revoked", "appeal_rejected", "inactive_kick"] as const;
+export const NOTIFICATION_KINDS = ["test", "sanction", "sanction_revoked", "appeal_rejected", "disqualification_issued", "disqualification_reversed", "inactive_kick"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** The parameters each kind carries. */
@@ -24,6 +35,10 @@ export interface NotificationParams {
   sanction_revoked: SanctionRevokedParams;
   /** An appeal was rejected. */
   appeal_rejected: AppealRejectedParams;
+  /** The player was disqualified from a finished game (#663). Never sent for a whole-game disqualification. */
+  disqualification_issued: DisqualificationIssuedParams;
+  /** That was reversed, by staff or by an accepted appeal. */
+  disqualification_reversed: DisqualificationReversedParams;
   /** Taken off a ship in pre-selection for being inactive a whole cycle (#714). Not a sanction; names no ship. */
   inactive_kick: Record<string, never>;
 }
@@ -59,6 +74,8 @@ const PARAM_READERS: { [K in NotificationKind]: (value: unknown) => Notification
   sanction: readSanctionNotice,
   sanction_revoked: readSanctionRevoked,
   appeal_rejected: readAppealRejected,
+  disqualification_issued: readDisqualificationIssued,
+  disqualification_reversed: readDisqualificationReversed,
   inactive_kick: noParams,
 };
 

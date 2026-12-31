@@ -21,6 +21,8 @@
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
 //        /api/staff/sanctions/<id>/retry-room   staff player search, dossier and sanction commands (#660), in staffSanctionRoutes.ts
+//   GET  /api/staff/games/<id>/disqualifications, POST /api/staff/disqualifications, /api/staff/disqualifications/<id>/reverse
+//        disqualified games and players (#663), in staffDisqualificationRoutes.ts
 //   GET  /api/staff/appeals, POST /api/staff/appeals/<id>/resolve   the staff appeals queue (#662), in staffAppealRoutes.ts
 //   GET  /api/staff/reports, /api/staff/reports/group, POST /api/staff/reports/close   the staff reports queue (#961), in staffReportRoutes.ts
 //   GET  /api/sanctions/mine, POST /api/sanctions/<id>/acknowledge, /api/sanctions/<id>/appeal   the player's own sanctions (#659), in sanctionRoutes.ts
@@ -76,11 +78,13 @@ import {
 } from "./staffRoutes.ts";
 import {
   parseMarkNotificationsRead,
+  parseStaffDisqualify,
   parseStaffGrant,
   parseStaffIssueSanction,
   parseStaffRetireShip,
   parseStaffRevoke,
   parseStaffRevokeSanction,
+  parseStaffReverseDisqualification,
   parseStaffResolveAppeal,
   parseStaffCloseReports,
   parseAppealSanction,
@@ -96,6 +100,12 @@ import { acknowledgeWarningRoute, appealSanctionRoute, mySanctionsRoute, SITE_BA
 import type { LiveRoomDeps } from "./sanctionEnforcement.ts";
 import type { SanctionStore } from "./sanctionStore.ts";
 import { type StaffAppealRouteDeps, staffAppealsRoute, staffResolveAppealRoute } from "./staffAppealRoutes.ts";
+import {
+  type StaffDisqualificationRouteDeps,
+  staffDisqualifyRoute,
+  staffGameRoute,
+  staffReverseDisqualificationRoute,
+} from "./staffDisqualificationRoutes.ts";
 import { staffCloseReportsRoute, staffReportGroupRoute, type StaffReportRouteDeps, staffReportsRoute } from "./staffReportRoutes.ts";
 import {
   type StaffSanctionRouteDeps,
@@ -407,6 +417,7 @@ const staffRetireDeps = (request: Request, bindings: ApiBindings): StaffRetireRo
   ...staffDeps(request, bindings),
   retireShip: bindings.deps.retireShip ?? (async () => "not_found"),
   recheckLobbies: bindings.deps.recheckLobbies ?? (async () => {}),
+  sanctions: bindings.deps.sanctions,
   deployment: deploymentOf(bindings.env),
 });
 
@@ -451,6 +462,13 @@ const staffSanctionDeps = (request: Request, bindings: ApiBindings): StaffSancti
   sanctions: bindings.deps.sanctions,
   reports: bindings.deps.reports,
   live: bindings.deps.liveRooms ?? NO_LIVE_ROOMS,
+});
+
+/** The disqualification routes' view of a request (staffDisqualificationRoutes.ts, #663). */
+const staffDisqualificationDeps = (request: Request, bindings: ApiBindings): StaffDisqualificationRouteDeps => ({
+  ...staffDeps(request, bindings),
+  games: bindings.deps.games,
+  sanctions: bindings.deps.sanctions,
 });
 
 /** The staff appeals queue's view of a request (staffAppealRoutes.ts, #662). */
@@ -557,6 +575,16 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/staff/sanctions/:id/revoke", methodNotAllowed)
   .post("/api/staff/sanctions/:id/retry-room", (c) => staffRetryRoomRoute(c.req.param("id"), staffSanctionDeps(c.req.raw, c.env)))
   .all("/api/staff/sanctions/:id/retry-room", methodNotAllowed)
+  .get("/api/staff/games/:id/disqualifications", (c) => staffGameRoute(c.req.param("id"), staffDisqualificationDeps(c.req.raw, c.env)))
+  .all("/api/staff/games/:id/disqualifications", methodNotAllowed)
+  .post("/api/staff/disqualifications", jsonBody(MAX_SANCTION_BODY, parseStaffDisqualify), (c) =>
+    staffDisqualifyRoute(c.req.valid("json").body, staffDisqualificationDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/disqualifications", methodNotAllowed)
+  .post("/api/staff/disqualifications/:id/reverse", jsonBody(MAX_SANCTION_BODY, parseStaffReverseDisqualification), (c) =>
+    staffReverseDisqualificationRoute(c.req.param("id"), c.req.valid("json").body, staffDisqualificationDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/disqualifications/:id/reverse", methodNotAllowed)
   .get("/api/staff/appeals", (c) =>
     staffAppealsRoute({ show: c.req.query("show"), cursor: c.req.query("cursor") }, staffAppealDeps(c.req.raw, c.env)),
   )

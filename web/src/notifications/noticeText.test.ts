@@ -12,6 +12,8 @@ describe("noticeText", () => {
     expect(noticeText(t, { ...at, kind: "test", params: {} })).toBe("Test notification.");
     expect(noticeText(t, { ...at, kind: "appeal_rejected", params: { sanctionId: 2, sanctionKind: "game_ban" } })).toBe("Your appeal was rejected: Game ban.");
     expect(noticeText(t, { ...at, kind: "sanction_revoked", params: { sanctionId: 2, sanctionKind: "warning", viaAppeal: true } })).toContain("appeal was accepted");
+    expect(noticeText(t, { ...at, kind: "disqualification_issued", params: { roomId: "r", ruleCode: null, reason: null } })).toBe("You were disqualified from a game.");
+    expect(noticeText(t, { ...at, kind: "disqualification_reversed", params: { roomId: "r" } })).toContain("was reversed");
   });
 
   it("shows the generic line for an unreadable notice or a kind this client doesn't know", () => {

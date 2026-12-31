@@ -243,8 +243,8 @@ describe("appeals", () => {
 
   it("reverses the sanction's disqualifications when accepted, unless told not to", async () => {
     const s = await issue("warning");
-    const disqualified = await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r1", seat: "p1", accountId: player, sanctionId: s.id });
-    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r2", seat: "p1", accountId: player });
+    const disqualified = await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r1", players: [{ seat: "p1", accountId: player }], sanctionId: s.id });
+    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r2", players: [{ seat: "p1", accountId: player }] });
     const appeal = await store.createAppeal(player, s.id, "please", T0);
     if (!appeal.ok || !disqualified.ok) throw new Error("setup");
     const { appeals } = await store.listAppeals(asMod(otherMod, T0, "resolve_appeal"), "open", null);
@@ -254,10 +254,10 @@ describe("appeals", () => {
     // One that isn't linked to the sanction stays.
     expect(await store.activeDisqualifications("r2")).toHaveLength(1);
     const audit = await db.prepare("SELECT detail FROM staff_audit WHERE outcome = 'appeal_accepted'").first<{ detail: string }>();
-    expect(audit!.detail).toBe(`appeal ${appeal.appealId} of ${s.id}; reversed disqualifications ${disqualified.id}`);
+    expect(audit!.detail).toBe(`appeal ${appeal.appealId} of ${s.id}; reversed disqualifications ${disqualified.ids[0]}`);
 
     const kept = await issue("warning");
-    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r3", seat: "p1", accountId: player, sanctionId: kept.id });
+    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r3", players: [{ seat: "p1", accountId: player }], sanctionId: kept.id });
     const second = await store.createAppeal(player, kept.id, "please", T0);
     if (!second.ok) throw new Error(second.reason);
     expect(await store.resolveAppeal(asMod(otherMod, T0 + 1, "resolve_appeal"), second.appealId, true, null, false)).toBe("accepted");
@@ -305,21 +305,24 @@ describe("revokeSanction", () => {
 describe("disqualifications", () => {
   it("allows one active disqualification per game and per seat, and reversal", async () => {
     const t = asMod(mod, T0, "disqualify");
-    const game = await store.disqualify(t, { roomId: "r1", ruleCode: "2.1", reason: "OGI" });
+    const game = await store.disqualify(t, { roomId: "r1", players: null, ruleCode: "2.1", reason: "OGI" });
     expect(game.ok).toBe(true);
-    expect(await store.disqualify(t, { roomId: "r1" })).toEqual({ ok: false, reason: "already_disqualified" });
-    const seat = await store.disqualify(t, { roomId: "r1", seat: "p3", accountId: player });
+    expect(await store.disqualify(t, { roomId: "r1", players: null })).toEqual({ ok: false, reason: "already_disqualified" });
+    const seat = await store.disqualify(t, { roomId: "r1", players: [{ seat: "p3", accountId: player }] });
     expect(seat.ok).toBe(true);
-    expect(await store.disqualify(t, { roomId: "r1", seat: "p3", accountId: player })).toEqual({ ok: false, reason: "already_disqualified" });
-    // Seat and account go together.
-    expect(await store.disqualify(t, { roomId: "r1", seat: "p4" })).toEqual({ ok: false, reason: "invalid_disqualification" });
+    expect(await store.disqualify(t, { roomId: "r1", players: [{ seat: "p3", accountId: player }] })).toEqual({ ok: false, reason: "already_disqualified" });
+    expect(await store.disqualify(t, { roomId: "r1", players: [] })).toEqual({ ok: false, reason: "invalid_disqualification" });
     expect((await store.activeDisqualifications("r1")).map((d) => d.seat)).toEqual([null, "p3"]);
 
     if (!game.ok) return;
-    expect(await store.reverseDisqualification(t, game.id, "appeal")).toBe(true);
-    expect(await store.reverseDisqualification(t, game.id, "appeal")).toBe(false);
+    // A whole game's is reversed only if the game reached a real ending.
+    await db
+      .prepare("INSERT INTO games (room_id, language, single_player, started_at, ended_at, cycles, winner, ending, rules_version) VALUES ('r1', 'en', 0, 1, 2, 3, 'humans', 'sol', 'test')")
+      .run();
+    expect(await store.reverseDisqualification(t, game.ids[0]!, "appeal")).toBe("reversed");
+    expect(await store.reverseDisqualification(t, game.ids[0]!, "appeal")).toBe("already_reversed");
     // A reversed one no longer blocks a new one.
-    expect((await store.disqualify(t, { roomId: "r1" })).ok).toBe(true);
+    expect((await store.disqualify(t, { roomId: "r1", players: null })).ok).toBe(true);
   });
 });
 
@@ -327,7 +330,7 @@ describe("account deletion (#310)", () => {
   it("detaches the records instead of deleting them", async () => {
     const s = await issue("warning");
     await store.createAppeal(player, s.id, "please", T0);
-    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r1", seat: "p1", accountId: player });
+    await store.disqualify(asMod(mod, T0, "disqualify"), { roomId: "r1", players: [{ seat: "p1", accountId: player }] });
     await db.prepare("DELETE FROM identities WHERE account_id = ?").bind(player).run();
     await db.prepare("DELETE FROM name_history WHERE account_id = ?").bind(player).run();
     await db.prepare("DELETE FROM accounts WHERE id = ?").bind(player).run();

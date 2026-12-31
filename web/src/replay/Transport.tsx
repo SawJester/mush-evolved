@@ -52,7 +52,7 @@ export type ReplayClock = Extract<ServerClock, { frozen: number }>;
 export type PerspectiveTarget = { kind: "seat"; seat: PlayerId } | { kind: "room"; room: RoomId };
 
 export interface TransportProps {
-  replay: Pick<Replay, "position" | "chunks" | "stale" | "seats" | "rooms" | "followed" | "followedRoom" | "olderBuild" | "seek">;
+  replay: Pick<Replay, "position" | "chunks" | "stale" | "seats" | "rooms" | "followed" | "followedRoom" | "olderBuild" | "seek" | "summary">;
   index: ReplayIndex;
   /** The game's cycles per day (from any frame: fixed for a game). */
   cyclesPerDay: number;
@@ -143,6 +143,7 @@ export function Transport(props: TransportProps) {
       <span className="sr-only" role="status">
         {props.searching ? t(($) => $.replay.searching) : label}
       </span>
+      {replay.summary?.disqualified && <p className="replay-disqualified">{t(($) => $.games.disqualified)}</p>}
       {mobile ? (
         <>
           <div className="replay-row replay-timeline">{timeline}</div>

@@ -294,6 +294,13 @@
     },
     "resetName": "Your name was changed to {{name}}.",
     "kicked": "You were removed from a game.",
+    "disqualified": {
+      "title": "Disqualifications",
+      "heading": "Disqualified from a game",
+      "effect": "The game's stats and glory don't count for you.",
+      "game": "See the game",
+      "reversed": "Reversed {{time}}"
+    },
     "siteBan": {
       "heading": "Your account is banned from the site.",
       "body": "You can't join or resume a ship or change your name. You can still read the site and your sanctions."
@@ -352,6 +359,7 @@
     "cycles_other": "{{count}} cycles",
     "game": "Game that ended {{date}}",
     "replay": "Replay",
+    "disqualified": "Disqualified",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "humans": "Humans",
@@ -509,6 +517,7 @@
       "roster": "Staff",
       "ships": "Running ships",
       "players": "Players",
+      "games": "Games",
       "reports": "Reports",
       "appeals": "Appeals",
       "audit": "Audit log"
@@ -827,6 +836,55 @@
         "rate_limited": "Too many requests. Wait a moment and try again.",
         "network": "The server couldn't be reached. Try again."
       }
+    },
+    "games": {
+      "idLabel": "Game ID",
+      "idHint": "Finished multiplayer games only.",
+      "open": "Open the game",
+      "loading": "Loading the game…",
+      "loadError": "The game couldn't be loaded. Try again later.",
+      "page": "End screen",
+      "record": "Disqualifications in this game",
+      "disqualify": "Disqualify",
+      "disqualifyGame": "Disqualify this game",
+      "gameDone": "This game is disqualified.",
+      "gameEffect": "Nobody's stats and glory from this game count. The game and its replay stay public, marked as disqualified.",
+      "playersEffect": "The players' stats and glory from this game don't count. Each is told privately; nobody else is.",
+      "scope": "What to disqualify",
+      "scopes": {
+        "game": "The whole game",
+        "players": "Chosen players"
+      },
+      "players": "Players",
+      "noPlayers": "No player of this game still has an account.",
+      "alreadyOut": "already disqualified",
+      "rule": "Rule",
+      "noRule": "No rule broken",
+      "sanction": "Linked sanction (optional)",
+      "noSanction": "None",
+      "sanctionHint": "If an appeal of this sanction is accepted, the disqualification can be reversed with it.",
+      "reasonForPlayers": "Reason shown to the players (optional)",
+      "reasonForStaff": "Reason, shown only to staff (optional)",
+      "done": "The disqualification was recorded.",
+      "none": "No disqualifications.",
+      "deletedAccount": "Deleted account",
+      "linkedTo": "Linked to sanction {{id}}",
+      "reverse": "Reverse",
+      "reversed": "The disqualification was reversed.",
+      "reverseReasonLine": "Reason for reversing: {{reason}}",
+      "errors": {
+        "signed_out": "Sign in first.",
+        "forbidden": "You can't do that.",
+        "invalid": "Check the fields and try again.",
+        "not_found": "No finished multiplayer game or disqualification was found. A game that just ended can take a moment to appear.",
+        "outranked": "You can only act on players of a lower rank than yours.",
+        "already_disqualified": "The game or one of the players is already disqualified.",
+        "already_reversed": "That disqualification was already reversed.",
+        "retired_ship": "Staff retired this ship, so its disqualification can't be reversed.",
+        "invalid_sanction": "That sanction can't be linked. Pick another.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "network": "The server couldn't be reached. Try again."
+      }
     }
   },
   "report": {
@@ -888,6 +946,8 @@
     "sanction_revoked": "A sanction was lifted: {{kind}}.",
     "sanction_revoked_appeal": "Your appeal was accepted and a sanction was lifted: {{kind}}.",
     "appeal_rejected": "Your appeal was rejected: {{kind}}.",
+    "disqualification_issued": "You were disqualified from a game.",
+    "disqualification_reversed": "Your disqualification from a game was reversed.",
     "unknown": "A notification this version of the site can't show."
   },
   "endStats": {

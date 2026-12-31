@@ -5,12 +5,14 @@
 // (`GET /api/games/<id>`) for the card shown when the end can't be read. Both answer 404 for a single-player game to
 // anyone but its own player. When the end can't be read (409), the page shows the game's Voyages card (`GameCard`) with
 // a notice. The game's facts (days, cycles, end date) sit over the ending art, where a Voyages card has them.
+// Staff also get "Disqualify this game" (#663) on a multiplayer game that isn't disqualified yet.
 
 import type { FinishedGame, FinishedGameEnd } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { api, throwIfRateLimited } from "../account/api.ts";
 import { FinishedEndScreen } from "../hud/EndScreen.tsx";
+import { DisqualifyGame } from "../staff/DisqualifyGame.tsx";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { LoadedView, useLoad } from "../useLoad.tsx";
 import { GameCard, GameFacts } from "./GamesPage.tsx";
@@ -90,8 +92,21 @@ export default function FinishedGamePage() {
             <FinishedEndScreen
               end={page.end}
               replayId={id}
-              links={links}
-              facts={<GameFacts className="end-banner-facts" cycles={page.end.cycle} cyclesPerDay={page.end.cyclesPerDay} endedAt={page.game?.endedAt} />}
+              links={
+                <>
+                  {page.game && !page.game.singlePlayer && !page.game.disqualified && <DisqualifyGame roomId={id} onDone={reload} />}
+                  {links}
+                </>
+              }
+              facts={
+                <GameFacts
+                  className="end-banner-facts"
+                  cycles={page.end.cycle}
+                  cyclesPerDay={page.end.cyclesPerDay}
+                  endedAt={page.game?.endedAt}
+                  disqualified={page.game?.disqualified}
+                />
+              }
             />
           )
         }

@@ -299,6 +299,13 @@
     },
     "resetName": "Votre nom a été changé en {{name}}.",
     "kicked": "Votre place dans une partie vous a été retirée.",
+    "disqualified": {
+      "title": "Disqualifications",
+      "heading": "Disqualifié d'une partie",
+      "effect": "Les statistiques et la gloire de cette partie ne comptent pas pour vous.",
+      "game": "Voir la partie",
+      "reversed": "Annulée le {{time}}"
+    },
     "siteBan": {
       "heading": "Votre compte est banni du site.",
       "body": "Vous ne pouvez ni rejoindre ni reprendre un vaisseau, ni changer de nom. Vous pouvez toujours consulter le site et vos sanctions."
@@ -358,6 +365,7 @@
     "cycles_other": "{{count}} cycles",
     "game": "Partie terminée le {{date}}",
     "replay": "Replay",
+    "disqualified": "Disqualifiée",
     "days_one": "{{count}} jour",
     "days_many": "{{count}} de jours",
     "days_other": "{{count}} jours",
@@ -516,6 +524,7 @@
       "roster": "Équipe",
       "ships": "Vaisseaux en cours",
       "players": "Joueurs",
+      "games": "Parties",
       "reports": "Signalements",
       "appeals": "Appels",
       "audit": "Journal d'audit"
@@ -842,6 +851,55 @@
         "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
         "network": "Le serveur est injoignable. Réessayez."
       }
+    },
+    "games": {
+      "idLabel": "Identifiant de la partie",
+      "idHint": "Parties multijoueur terminées uniquement.",
+      "open": "Ouvrir la partie",
+      "loading": "Chargement de la partie…",
+      "loadError": "La partie n'a pas pu être chargée. Réessayez plus tard.",
+      "page": "Écran de fin",
+      "record": "Disqualifications dans cette partie",
+      "disqualify": "Disqualifier",
+      "disqualifyGame": "Disqualifier cette partie",
+      "gameDone": "Cette partie est disqualifiée.",
+      "gameEffect": "Les statistiques et la gloire de cette partie ne comptent pour personne. La partie et son replay restent publics, avec la mention « Disqualifiée ».",
+      "playersEffect": "Les statistiques et la gloire de cette partie ne comptent pas pour ces joueurs. Chacun est prévenu en privé ; personne d'autre ne l'est.",
+      "scope": "Que disqualifier",
+      "scopes": {
+        "game": "Toute la partie",
+        "players": "Certains joueurs"
+      },
+      "players": "Joueurs",
+      "noPlayers": "Plus aucun joueur de cette partie n'a de compte.",
+      "alreadyOut": "déjà disqualifié",
+      "rule": "Règle",
+      "noRule": "Aucune règle enfreinte",
+      "sanction": "Sanction liée (facultatif)",
+      "noSanction": "Aucune",
+      "sanctionHint": "Si un appel de cette sanction est accepté, la disqualification peut être annulée en même temps.",
+      "reasonForPlayers": "Motif affiché aux joueurs (facultatif)",
+      "reasonForStaff": "Motif, affiché uniquement à l'équipe (facultatif)",
+      "done": "La disqualification est enregistrée.",
+      "none": "Aucune disqualification.",
+      "deletedAccount": "Compte supprimé",
+      "linkedTo": "Liée à la sanction {{id}}",
+      "reverse": "Annuler la disqualification",
+      "reversed": "La disqualification a été annulée.",
+      "reverseReasonLine": "Motif de l'annulation : {{reason}}",
+      "errors": {
+        "signed_out": "Connectez-vous d'abord.",
+        "forbidden": "Vous ne pouvez pas faire cela.",
+        "invalid": "Vérifiez les champs et réessayez.",
+        "not_found": "Aucune partie multijoueur terminée ni aucune disqualification n'a été trouvée. Une partie qui vient de se terminer peut mettre un moment à apparaître.",
+        "outranked": "Vous ne pouvez agir que sur des joueurs d'un rang inférieur au vôtre.",
+        "already_disqualified": "La partie ou l'un des joueurs est déjà disqualifié.",
+        "already_reversed": "Cette disqualification a déjà été annulée.",
+        "retired_ship": "Le staff a retiré ce vaisseau : sa disqualification ne peut pas être annulée.",
+        "invalid_sanction": "Cette sanction ne peut pas être liée. Choisissez-en une autre.",
+        "rate_limited": "Trop de requêtes. Patientez un instant et réessayez.",
+        "network": "Le serveur est injoignable. Réessayez."
+      }
     }
   },
   "report": {
@@ -905,6 +963,8 @@
     "sanction_revoked": "Une sanction a été levée : {{kind}}.",
     "sanction_revoked_appeal": "Votre appel a été accepté et une sanction a été levée : {{kind}}.",
     "appeal_rejected": "Votre appel a été rejeté : {{kind}}.",
+    "disqualification_issued": "Vous avez été disqualifié d'une partie.",
+    "disqualification_reversed": "Votre disqualification d'une partie a été annulée.",
     "unknown": "Une notification que cette version du site ne peut pas afficher."
   },
   "endStats": {

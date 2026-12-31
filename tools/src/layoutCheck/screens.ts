@@ -150,6 +150,18 @@ export const SCREENS: Record<string, Screen> = {
       await page.locator(".staff-resolve").waitFor();
     },
   },
+  // A finished game's disqualifications (#663), choosing one player and reversing another's.
+  "staff-game": {
+    at: { path: "/staff/games/ship-0123456789abcdef0123456789", ready: "#staff-game-form" },
+    open: async (page) => {
+      await page.getByRole("radio", { name: "Chosen players" }).click();
+      await page.getByRole("checkbox", { name: /Filler player 2/ }).click();
+      await page.getByRole("button", { name: "Reverse" }).click();
+      await page.locator(".staff-revoke-form").waitFor();
+      // The clicks scrolled the page, under the fixed Menu button as any page scrolls.
+      await page.evaluate("window.scrollTo(0, 0)");
+    },
+  },
   // The staff reports queue (#961) with a group open and the step that links a sanction showing.
   "staff-reports": {
     at: { path: "/staff/reports", ready: ".staff-reports .staff-card" },
