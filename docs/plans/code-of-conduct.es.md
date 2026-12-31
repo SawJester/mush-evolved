@@ -6,15 +6,15 @@ Mush: Evolved es un juego en el que nos mentimos unos a otros. Esta página expl
 
 - **Todo el mundo es bienvenido,** sea quien sea y por muy nuevo que sea en el juego.
 - **Sé paranoico y astuto.** Los engaños y las sospechas son la razón por la que jugamos.
-- **Es solo un juego.** Te mentirán y te acusarán sin razón. No la tomes con la persona que lo hizo.
+- **Es solo un juego.** Te mentirán y te acusarán sin razón. No te desquites con la persona que lo hizo.
 - **Todo el mundo comete errores.** Nadie tiene que jugar a la perfección. Ayuda a los jugadores nuevos en lugar de culparlos.
 
 ## Qué forma parte del juego
 
 No se te sancionará por nada de esto:
 
-- **Mentir sobre la partida.** Puedes mentir sobre tu rol, lo que viste y lo que piensas hacer. La regla 2.3 tiene dos excepciones para un Mush que vuelve a ser humano.
-- **Acusar, traicionar y matar a personajes.** «Te voy a matar» no es un problema cuando se refiere a un personaje, salvo que lo uses para imponer una prueba (regla 2.9). La regla 2.3 pone límites a atacar por tu cuenta y a traicionar a compañeros Mush.
+- **Mentir sobre la partida.** Puedes mentir sobre tu rol, lo que viste y lo que piensas hacer.
+- **Acusar, traicionar y matar a personajes.** «Te voy a matar» está permitido cuando se refiere a un personaje, salvo que lo uses para imponer una prueba (regla 2.9). La regla 2.3 pone límites a atacar por tu cuenta y a traicionar a compañeros Mush.
 - **Sabotear siendo Mush.**
 - **Jugar mal.** Los errores, los malos planes y las acusaciones equivocadas nunca se castigan.
 - **Decir palabrotas,** salvo que las uses para atacar a una persona.
@@ -35,13 +35,13 @@ No uses insultos discriminatorios (racistas, homófobos, etc.). No ataques a nad
 
 ### 1.2. Nada de acoso ni amenazas
 
-Ve a por el personaje, no a por la persona que lo juega. No insultes, persigas ni amenaces a un jugador, y no arrastres rencores a otra partida. No agredas verbalmente a nadie por cometer un error, jugar mal o sospechar de la persona equivocada.
+Ve contra el personaje, no contra la persona que lo juega. No insultes, persigas ni amenaces a un jugador, y no arrastres rencores a otra partida. No agredas verbalmente a nadie por cometer un error, jugar mal o sospechar de la persona equivocada.
 
 Esto incluye también acosar a otro jugador fuera del sitio, por ejemplo en Discord. En la mayoría de los casos, la infracción debe estar relacionada con el juego para que se imponga una sanción, pero puede haber excepciones.
 
 *Consecuencia: una advertencia por un primer arrebato y después bloqueos cada vez más largos. Cuanto más grave sea, mayor será la consecuencia. Una amenaza contra alguien en la vida real supone un bloqueo permanente.*
 
-### 1.3. No compartas datos personales
+### 1.3. Nada de difundir datos personales
 
 No publiques el nombre real, la dirección, el lugar de trabajo, las fotos, las cuentas privadas ni otra información personal de nadie sin su permiso.
 
@@ -52,7 +52,7 @@ No publiques el nombre real, la dirección, el lugar de trabajo, las fotos, las 
 Puede haber jugadores de solo 13 años.
 
 - Si alguien no quiere coquetear, para. No tiene que dar explicaciones, y no puedes volver a intentarlo. Seguir es acoso sexual.
-- Un coqueteo leve entre personajes no es un problema si la otra persona está de acuerdo.
+- Un coqueteo leve entre personajes está bien si la otra persona está de acuerdo.
 - No publiques nada sexualmente explícito ni gore en ningún canal, ni siquiera en los privados. Esto incluye textos, enlaces y juego de rol.
 - Lo que el propio juego incluye está permitido, como sus acciones románticas y el embarazo. Puedes hablar de un embarazo, pero no describas de forma explícita el sexo que lo causó.
 
@@ -70,15 +70,15 @@ No denuncies a alguien por algo que sabes que no hizo, ni organices a otros para
 
 Desde el momento en que subes a una nave, no hables de ella fuera del chat del juego. Esto incluye Discord, los mensajes privados, las llamadas de voz y las conversaciones en persona. Puedes hablar con libertad en cuanto ocurra una de estas cosas:
 
-- la partida termina
-- NERON anuncia que el Feromódem no ha encontrado ningún Mush vivo, aunque alguien se convierta en Mush más tarde
+- La partida termina.
+- NERON anuncia que el Feromódem no ha encontrado ningún Mush vivo, aunque alguien se convierta en Mush más tarde.
 
 Hasta entonces:
 
 - **Los amigos** pueden unirse a la misma nave, pero no pueden hablar entre ellos sobre ella fuera del juego.
 - **Los jugadores muertos** no pueden decir nada a los jugadores vivos. Los pequeños comentarios cuentan. Por ejemplo, un humano muerto no puede mencionar que un jugador vivo casi lo salvó, porque da una pista sobre el rol de ese jugador.
 - **Los espectadores** no pueden compartir ni comentar lo que ven. El retraso no lo hace público.
-- **Los streamers** pueden transmitir una partida en la que juegan, pero no pueden usar la información sobre la partida que les den los espectadores. Está previsto un modo streamer para ayudarles a que los espectadores no sepan su rol. Todavía no existe, así que hasta entonces una transmisión puede revelar el rol.
+- **Los streamers** pueden transmitir una partida en la que juegan, pero no pueden usar la información sobre la partida que les den los espectadores. Está previsto un modo streamer para ayudarlos a que los espectadores no sepan su rol. Todavía no está implementado, así que hasta entonces una transmisión puede revelar el rol.
 - **Los compañeros de tripulación de un streamer** no pueden ver la transmisión. Si muestras que sabes algo que solo pudiste averiguar allí, se te puede bloquear.
 
 Que un jugador te diga que todos los Mush han muerto no te da permiso para hablar.
@@ -95,7 +95,7 @@ Una misma persona juega con un personaje toda la partida, así que no te turnes 
 
 ### 2.3. Juega para tu bando
 
-Intentar ganar y fracasar no es un problema. Jugar a propósito contra tu propio bando sí lo es.
+Intentar ganar y fracasar es normal. Jugar a propósito contra tu propio bando no lo es.
 
 Si eres humano:
 
@@ -107,7 +107,7 @@ Si eres humano:
 Si eres Mush:
 
 - Seguir con vida ya sirve a los Mush. No tienes que sabotear, infectar ni hacer ninguna otra cosa que un Mush pueda hacer.
-- No ayudes a los humanos sin una razón que sirva a los Mush. Ayudarlos para parecer humano no es un problema.
+- No ayudes a los humanos sin una razón que sirva a los Mush. Ayudarlos para parecer humano está permitido.
 - No delates ni ataques a un compañero Mush sin su acuerdo previo. Hay dos excepciones:
   - Ya se ha delatado, por ejemplo al activar una Micoalarma.
   - Otra persona ya lo está atacando. Puedes dar por hecho que está perdido y unirte para mantener tu tapadera.
@@ -115,19 +115,19 @@ Si eres Mush:
 Si cambias de bando, juega para tu nuevo bando desde ese momento. Si eras Mush y ahora eres humano:
 
 - **Antiguos compañeros:** tú decides si los nombras. También puedes decir que no te acuerdas. Te animamos a elegir lo que mantenga la partida más justa: nombrar a cuatro compañeros puede dejar una partida igualada, mientras que nombrar al único que queda puede decidirla. No se te sancionará por ninguna de las dos opciones.
-- **Acusaciones falsas:** si nombras a compañeros, nombra solo a los verdaderos. No acuses a alguien que sabes que es humano.
-- **Trampas y comida contaminada:** no puedes volver a convertirte a propósito con trampas o consumibles que sabes que están contaminados. Contaminarte a sabiendas siendo un humano curado se considera jugar para el bando contrario.
+- **Acusaciones falsas:** si nombras a compañeros, nombra solo a los verdaderos. Acusar falsamente a alguien que sabes que es humano cuenta como jugar contra tu propio bando.
+- **Trampas y comida contaminada:** no vuelvas a convertirte a propósito con trampas o consumibles que sabes que están contaminados. Contaminarte a sabiendas siendo un humano curado cuenta como jugar contra tu propio bando.
 
 *Consecuencia: normalmente un bloqueo en las partidas. Un caso más leve puede recibir una advertencia.*
 
 ### 2.4. Juego neutral durante la preselección
 
-No hagas nada a propósito que perjudique a los humanos antes de que se elijan los Mush. Durante este tiempo, todos deben jugar suponiendo que seguirán siendo humanos después de la selección, y no pueden buscar ventajas egoístas.
+No hagas nada a propósito que perjudique a los humanos antes de que se elijan los Mush. Durante este tiempo, juega suponiendo que seguirás siendo humano después de la selección y no busques ventajas egoístas.
 
 Durante la preselección:
 
-- No puedes ocultar dónde está un objeto con la intención de dificultar que alguien acceda a él. Los jugadores con el rasgo inmune (Chun) están exentos de esta regla.
-- No puedes sabotear a propósito de ninguna forma. Por ejemplo, iría contra las reglas desinstalar una cámara justo antes de que se elijan los Mush.
+- No ocultes dónde está un objeto para dificultar que alguien acceda a él. Los jugadores con el rasgo Inmunidad (Chun) están exentos de esta regla.
+- No sabotees a propósito de ninguna forma. Por ejemplo, desinstalar una cámara justo antes de que se elijan los Mush infringe esta regla.
 - Esta regla podrá ampliarse en el futuro a medida que los jugadores encuentren nuevas formas de ir contra su espíritu.
 
 *Consecuencia: una advertencia o un bloqueo en las partidas.*
@@ -169,13 +169,13 @@ Una prueba improvisada es cualquier cosa que los jugadores se inventan para comp
 
 Puedes hacer preguntas, compartir tus sospechas y pedir a alguien que se desahogue con un Confidente, pero acepta un no por respuesta. También puedes usar las habilidades propias del juego, como Interrogar, y actuar según lo que muestren.
 
-*Consecuencia: normalmente una advertencia. Un bloqueo en las partidas si va junto con otra infracción, como insultar a alguien por negarse a desahogarse.*
+*Consecuencia: normalmente una advertencia. Un bloqueo en las partidas si va junto con otra infracción, como insultar a alguien por negarse a hacerlo.*
 
 ## 3. Respeta el tiempo de los demás
 
 ### 3.1. No abandones tu nave
 
-Una partida dura días y la tripulación depende de ti: únete solo si puedes seguir jugando. Los imprevistos ocurren, así que las dos primeras partidas en las que quedes inactivo solo te suponen una advertencia. La tercera cuenta como una infracción.
+Una partida dura días y la tripulación depende de ti: únete solo si puedes seguir jugando. Los imprevistos ocurren, así que las dos primeras partidas en las que quedes inactivo solo conllevan una advertencia. La tercera cuenta como una infracción.
 
 *Consecuencia: un bloqueo en las partidas a partir de la tercera partida. Solo se vuelve permanente en los casos más extremos.*
 

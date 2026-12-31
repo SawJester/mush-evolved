@@ -123,7 +123,7 @@ export function AccountDetails({
 }
 
 /**
- * The account's private "enter my name twice in the Mush draw" setting (#688). It applies on change, like the rest of
+ * The account's private double Mush odds setting (#688). It applies on change, like the rest of
  * Settings: the box shows the new value at once and goes back if the server refuses. A site-banned account can't change
  * it (the server refuses every such change), so the box is disabled.
  */

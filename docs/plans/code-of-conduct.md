@@ -13,7 +13,7 @@ Mush: Evolved is a game about lying to each other. This page explains what is pa
 
 You won't be sanctioned for any of this:
 
-- **Lying about the game.** You can lie about your role, what you saw and what you plan to do. Rule 2.3 has two exceptions for a Mush who becomes human.
+- **Lying about the game.** You can lie about your role, what you saw and what you plan to do.
 - **Accusing, betraying and killing characters.** "I'm going to kill you" is fine when it is about a character, unless you are using it to force a test (rule 2.9). Rule 2.3 has limits on attacking alone and on betraying Mush partners.
 - **Sabotage as a Mush.**
 - **Playing badly.** Mistakes, bad plans and wrong accusations are never punished.
@@ -31,7 +31,7 @@ Don't use slurs. Don't attack people for things like their race, nationality, re
 - Mentioning a slur without hate, for example to report what someone said, **doesn't** break this rule.
 - Don't try to get around the moderation filter. If a word shouldn't be censored, tell a moderator.
 
-*Consequence: A permanent ban in most cases, even for a first offense.*
+*Consequence: a permanent ban in most cases, even for a first offense.*
 
 ### 1.2. No harassment or threats
 
@@ -39,7 +39,7 @@ Go after the character, not the person playing it. Don't insult, stalk or threat
 
 This also covers harassing another player off the site, such as on Discord. In most cases the offense needs to be related to the game for a sanction to be issued, but there can be exceptions.
 
-*Consequence: A warning for a first outburst, then longer and longer bans. The worse it is, the bigger the consequence. A real-life threat is a permanent ban.*
+*Consequence: a warning for a first outburst, then longer and longer bans. The worse it is, the bigger the consequence. A real-life threat is a permanent ban.*
 
 ### 1.3. No sharing personal details
 
@@ -56,11 +56,11 @@ Players can be as young as 13.
 - Don't post anything sexually explicit or gory in any channel, including private ones. This covers text, links and roleplay.
 - What the game itself includes is fine, such as its romance actions and pregnancy. You can talk about a pregnancy, but don't explicitly describe the sex that led to it.
 
-*Consequence: Usually a warning, then game bans. Sexual harassment can go straight to a site ban. Sexual content involving minors is a permanent ban.*
+*Consequence: usually a warning, then game bans. Sexual harassment can go straight to a site ban. Sexual content involving minors is a permanent ban.*
 
 ### 1.5. No false reports
 
-Don't report someone for something you know they didn't do, and don't organize others to do it. An honest report that turns out to be wrong is fine.
+Don't report someone for something you know they didn't do, and don't organise others to do it. An honest report that turns out to be wrong is fine.
 
 *Consequence: usually a warning the first time, and almost always a game ban the second time.*
 
@@ -70,8 +70,8 @@ Don't report someone for something you know they didn't do, and don't organize o
 
 From the moment you board a ship, don't discuss it outside the game's own chat. This covers Discord, private messages, voice calls and talking in person. You can talk freely once either of these happens:
 
-- the game ends
-- NERON announces that the Pheromodem found no living Mush, even if someone becomes Mush later
+- The game ends.
+- NERON announces that the Pheromodem found no living Mush, even if someone becomes Mush later.
 
 Until then:
 
@@ -83,7 +83,7 @@ Until then:
 
 A player telling you that all the Mush are dead doesn't give you permission to talk.
 
-*Consequence: a warning for a careless remark, or a game ban for a serious case. The game may be disqualified. Repeated or organized cheating is a permanent ban.*
+*Consequence: a warning for a careless remark, or a game ban for a serious case. The game may be disqualified. Repeated or organised cheating is a permanent ban.*
 
 ### 2.2. One person, one character
 
@@ -109,26 +109,26 @@ As a Mush:
 - Staying alive already serves the Mush. You don't have to sabotage, infect or do anything else a Mush can do.
 - Don't help the humans without a reason that serves the Mush. Helping them so that you seem human is fine.
 - Don't expose or attack a partner unless they agree first. There are two exceptions:
-  - They have already given themselves away, for example by triggering a MycoAlarm.
+  - They have already given themselves away, for example by triggering a Myco alarm.
   - Someone else is already attacking them. You can assume they are done for and join in to keep your cover.
 
 If you change sides, play for your new side from then on. If you were Mush and are now human:
 
 - **Old partners:** you choose whether to name them. You can also claim you don't remember. We encourage you to pick what keeps the game fairest: naming four partners may still leave a close game, while naming the only one left may decide it. You won't be sanctioned for either choice.
-- **False accusations:** if you name partners, name only real ones. Don't accuse someone you know is human.
-- **Traps and spiked food:** you may not purposefully re-convert yourself using traps or consumables that you know to be spiked; knowingly contaminating yourself as a cured human is considered playing for the opposing side.
+- **False accusations:** if you name partners, name only real ones. Falsely accusing someone you know is human counts as playing against your own side.
+- **Traps and spiked food:** don't re-convert yourself on purpose using traps or consumables you know are spiked. Knowingly contaminating yourself as a cured human counts as playing against your own side.
 
 *Consequence: usually a game ban. A milder case may get a warning.*
 
 ### 2.4. Neutral play during pre-selection
 
-Don't purposefully do anything that would result in a disadvantage for the humans before the mush are chosen. During this time, everyone should be playing with the assumption that they will continue to be human after selection, and may not seek to create selfish advantages.
+Don't do anything on purpose that puts the humans at a disadvantage before the Mush are chosen. During this time, play as though you will still be human after selection, and don't try to create selfish advantages.
 
 During pre-selection:
 
-- You may not withhold an item's location with the intent to hinder anyone's access to it. Players with the immune trait (Chun) are exempt from this rule.
-- You may not purposefully sabotage in any shape or form. For example, it would be against the rules to uninstall a camera right before the mush are chosen.
-- This rule is subject to expand in the future as players find new ways to break the spirit of the rule.
+- Don't withhold an item's location to hinder anyone's access to it. Players with the Immunity trait (Chun) are exempt from this rule.
+- Don't sabotage on purpose in any way. For example, uninstalling a camera right before the Mush are chosen breaks this rule.
+- This rule may expand in the future as players find new ways to break its spirit.
 
 *Consequence: a warning or a game ban.*
 
@@ -169,13 +169,13 @@ An improvised test is anything players make up to check someone's role. For exam
 
 You can ask questions, share your suspicions and ask someone to confide, but take no for an answer. You can also use the game's own abilities, such as Interrogate, and act on what they show.
 
-*Consequence: Usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
+*Consequence: usually a warning. A game ban if it comes with another violation, such as insulting someone for refusing to confide.*
 
 ## 3. Respect everyone's time
 
 ### 3.1. Don't abandon your ship
 
-A game lasts days and the crew depends on you - only join if you can keep playing. Real life happens, so a warning for the first two games you go inactive in serve as grace for this offense. The third counts as a violation.
+A game lasts days and the crew depends on you: only join if you can keep playing. Real life happens, so the first two games you go inactive in only get a warning. The third counts as a violation.
 
 *Consequence: a game ban from the third game on. It only becomes permanent in the most extreme cases.*
 

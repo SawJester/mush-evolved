@@ -30,7 +30,7 @@ function renderDetails(account: Account, onChange = vi.fn(async () => {})) {
       <AccountDetails account={account} onChange={onChange} onLoggedOut={() => {}} />
     </MemoryRouter>,
   );
-  return { onChange, box: screen.getByRole("checkbox", { name: "Enter my name twice in the Mush draw." }) as HTMLInputElement };
+  return { onChange, box: screen.getByRole("checkbox", { name: "Double Mush odds" }) as HTMLInputElement };
 }
 
 afterEach(() => {
