@@ -182,4 +182,4 @@ Don't flood chat, post the same message over and over, or advertise.
 - **Reporting:** report a player or a message from inside the game, during it or after it ends. If you aren't sure something breaks a rule, report it and a moderator will decide.
 - **Consequences:** the ones listed are examples, not a fixed scale. Moderators look at how serious it was and at your history. They can warn you, reset your name, remove you from a game, disqualify a game, ban you from playing, or ban you from the site.
 - **Notices:** every sanction names the rule it is for.
-- **Appeals:** you can appeal any sanction on the site. A different moderator will review it.
+- **Appeals:** you can appeal any of your sanctions on the site.
