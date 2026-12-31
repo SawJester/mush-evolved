@@ -11,20 +11,17 @@ import {
   WIKI_ACTION_VISIBILITY_PAGE,
   WIKI_LANGUAGES,
   wikiActionRows,
-  wikiEquipmentUrl,
   wikiItemUrl,
   wikiLanguage,
-  wikiPlantsUrl,
-  wikiUrl,
   wikiVisibilityFacts,
   type ActionVisibility,
-  type WikiActionRow,
 } from "@mush2/shared";
 import { skillIcon, VISIBILITY_ICONS } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
-import { actionName, equipmentName, gameText, itemIcon, itemName, itemPageTitle, npcLink, percent, skillLink, skillName, traitName } from "../../../game.ts";
+import { actionSources } from "../../../actionSources.ts";
+import { actionName, equipmentName, gameText, itemIcon, itemName, npcLink, percent, skillLink, skillName, traitName } from "../../../game.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -38,7 +35,6 @@ const t = (key: string, values: Record<string, unknown> = {}) => wiki(`wiki.visi
 const list = (names: string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
 const skill = (id: string) => skillLink(lang, id);
 const item = (type: string) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
-const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
 
 const ALARM = "myco_alarm";
 const alarmIcon = itemIcon(ALARM);
@@ -97,15 +93,8 @@ const noteValues = {
   consume: actionName(lang, "consume"),
   move: actionName(lang, "move"),
 };
-const from = (row: WikiActionRow) =>
-  [
-    ...row.equipment.map(equipment),
-    ...row.items.map(item),
-    ...row.groups.map((id) => npcLink(wikiUrl(lang, "items", id), itemPageTitle(lang, id, wiki))),
-    ...(row.plants ? [npcLink(wikiPlantsUrl(lang), wiki("wiki.plants"))] : []),
-  ].join(", ");
 const rows = wikiActionRows()
-  .map((row) => ({ ...row, name: actionName(lang, row.action), from: from(row) }))
+  .map((row) => ({ ...row, name: actionName(lang, row.action), from: actionSources(lang, row, wiki).join(", ") }))
   .sort((a, b) => a.name.localeCompare(b.name, lang));
 ---
 

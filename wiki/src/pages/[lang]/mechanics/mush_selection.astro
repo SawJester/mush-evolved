@@ -1,0 +1,61 @@
+---
+// The Mush selection page (#980), for every language: pre-selection and the actions refused during it, when and how
+// the Mush are chosen, what each player is told, what changes and starts at that moment, and what happens with too few players. The words are in
+// src/mushSelection.ts. Then any hand-written prose (src/content/prose/<lang>/mechanics/mush_selection.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, WIKI_MUSH_SELECTION_PAGE } from "@mush2/shared";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import PairTable from "../../../components/PairTable.astro";
+import Prose from "../../../components/Prose.astro";
+import TextList from "../../../components/TextList.astro";
+import { selectionWords } from "../../../mushSelection.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const words = selectionWords(lang, Astro.locals.t as never);
+const { t } = words;
+const actionHeading = Astro.locals.t("wiki.action" as never) as string;
+
+const SECTIONS = ["preselection", "refused", "when", "picked", "told", "everyone", "gets", "starts", "few"];
+const headings = SECTIONS.map((id) => ({ depth: 2, slug: id, text: t(id) }));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, [...words.when, ...words.preselection]) }} headings={headings}>
+  <h2 id="preselection">{t("preselection")}</h2>
+  <TextList lines={words.preselection} lang={lang} />
+
+  <h2 id="refused">{t("refused")}</h2>
+  <PairTable headings={[actionHeading, t("needs")]} rows={words.refused} lang={lang} />
+  <TextList lines={words.refusedToo} lang={lang} />
+
+  <h2 id="when">{t("when")}</h2>
+  <TextList lines={words.when} lang={lang} />
+
+  <h2 id="picked">{t("picked")}</h2>
+  <PairTable headings={[t("players"), t("mush")]} rows={words.mushCounts} lang={lang} />
+  <TextList lines={words.picked} lang={lang} />
+
+  <h2 id="told">{t("told")}</h2>
+  <TextList lines={words.told} lang={lang} />
+
+  <h2 id="everyone">{t("everyone")}</h2>
+  <TextList lines={words.everyone} lang={lang} />
+
+  <h2 id="gets">{t("gets")}</h2>
+  <p><NpcText text={words.getsClean} lang={lang} /></p>
+  <PairTable headings={[t("ratio"), t("stacks")]} rows={words.cleanExtraction} lang={lang} />
+  <p>{words.getsSplit}</p>
+
+  <h2 id="starts">{t("starts")}</h2>
+  <TextList lines={words.starts} lang={lang} />
+
+  <h2 id="few">{t("few")}</h2>
+  <p>{words.few}</p>
+
+  <Prose lang={lang} section="mechanics" id={WIKI_MUSH_SELECTION_PAGE} />
+</StarlightPage>

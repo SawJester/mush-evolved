@@ -5,12 +5,13 @@
 import type { IncidentId } from "./incidents.ts";
 import { WIKI_ACTION_VISIBILITY_PAGE } from "./wikiActions.ts";
 import { WIKI_INCIDENTS } from "./wikiIncidents.ts";
+import { WIKI_MUSH_SELECTION_PAGE } from "./wikiMushSelection.ts";
 
 /** The botany page's id in the `mechanics` section. */
 export const WIKI_BOTANY_PAGE = "botany";
 
 /** Every page of the `mechanics` section. */
-export const WIKI_MECHANICS_PAGES = [WIKI_ACTION_VISIBILITY_PAGE, WIKI_BOTANY_PAGE] as const;
+export const WIKI_MECHANICS_PAGES = [WIKI_ACTION_VISIBILITY_PAGE, WIKI_BOTANY_PAGE, WIKI_MUSH_SELECTION_PAGE] as const;
 export type WikiMechanicsPage = (typeof WIKI_MECHANICS_PAGES)[number];
 
 /** The mechanics pages that explain how to respond to an incident. */

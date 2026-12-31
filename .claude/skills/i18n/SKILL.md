@@ -1,6 +1,6 @@
 ---
 name: i18n
-description: Keep the game translatable (en/fr/es). Use when a change adds or edits player-visible text (UI, log lines, errors, names, bot chat, moderation), adds a language, or when asked to translate or check i18n.
+description: Keep the game translatable (en/fr/es). Use when a change adds or edits player-visible text (UI, wiki pages, log lines, errors, names, bot chat, moderation), adds a language, or when asked to translate or check i18n.
 ---
 
 # Internationalization
@@ -21,6 +21,7 @@ The UI language is a **per-player, client-side choice** (`web/src/i18n/`), indep
 9. **Bots and moderation:** bot chat and prompts follow the ship's language, not the UI language. The chat word list is English-only and `\b` ignores accented letters (a known gap, `moderation.test.ts`); extend it per language rather than working around it.
 10. **Gendered log lines** (#505): `logEvent.<key>_female` / `_male` are tried before `logEvent.<key>`, by the actor's (`name`) gender from `CHARACTERS` (`web/src/i18n/logContext.ts`). The plain key must hold gender-free wording (French rephrases, "fait son entrée", not "entré·e"), since it's what a neutral character, a masked "someone" and a missing variant get. A line that agrees with the target goes in `TARGET_AGREEMENT_KEYS`; one that agrees with both is rewritten. Variants are per language (English rarely needs them); the tests require the plain key.
 11. **Named things** (#965): "Zap the Blaster" can't follow an article. A log line with "the {{item}}" or "a {{item}}" whose item can have a name also gets a `<key>_named` wording without the article (per language, like the gendered variants; `tools/tests/i18n` checks English).
+12. **Put the subject first** (owner, 2026-12-31). In wiki and other player-visible prose, a sentence or list line opens with the thing it is about, never "This item appears in a storage room: {{item}}" with the name left to the end. Where an article or gender agreement makes that hard in fr/es, start with the bolded name and a colon: "**{{item}}**: one appears in a random storage room." Put links on the words of the sentence ("The first [rebel base] calls."), not after it.
 
 ## Workflow
 

@@ -1,0 +1,28 @@
+---
+// A two-column table whose cells may hold links and icons (NpcText.astro).
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  /** The two column headings. */
+  headings: readonly [string, string];
+  rows: readonly { name: string; value: string }[];
+  lang: string;
+}
+const { headings, rows, lang } = Astro.props;
+---
+
+<table class="wiki-actions">
+  <thead>
+    <tr>{headings.map((heading) => <th>{heading}</th>)}</tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ name, value }) => (
+        <tr>
+          <td><NpcText text={name} lang={lang} /></td>
+          <td><NpcText text={value} lang={lang} /></td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
