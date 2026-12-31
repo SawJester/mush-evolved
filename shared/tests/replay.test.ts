@@ -67,6 +67,9 @@ describe("rebuildGame", () => {
 /** A seat view as the live game sends it: the same, without log ids. */
 const live = (v: SeatView): PlayerView => ({ ...v, log: v.log.map(({ id: _id, ...line }) => line), chat: v.chat.map(({ id: _id, ...line }) => line) });
 
+/** The live view as a replay rebuilds it: an ended game's crew has no account names, which the viewer looks up (#968). */
+const withoutCrewNames = (v: PlayerView): PlayerView => ({ ...v, crew: v.crew && v.crew.map((member) => ({ ...member, name: null })) });
+
 describe("perspective", () => {
   // CI only (npm run test:slow), like the rebuild test above: about 7s a seed, over verify's budget.
   it.runIf(slowRun)("gives every seat its own view at every step of a random game, from the full view", () => {
@@ -82,7 +85,8 @@ describe("perspective", () => {
         for (const p of s.players) {
           const [rebuilt, real] = [perspective(full, p.mind), viewFor(s, p.id)];
           // The fast check first; expect only to show the difference.
-          if (!isDeepStrictEqual(live(rebuilt), real)) expect(live(rebuilt)).toStrictEqual(real);
+          const expected = withoutCrewNames(real);
+          if (!isDeepStrictEqual(live(rebuilt), expected)) expect(live(rebuilt)).toStrictEqual(expected);
           // The replay keys lines by id; the live view must never carry one (a gap would show a hidden line).
           if (rebuilt.log.some((e) => typeof e.id !== "number")) expect(rebuilt.log).toEqual([]);
           if (real.log.some((e) => "id" in e)) expect(real.log).toEqual([]);

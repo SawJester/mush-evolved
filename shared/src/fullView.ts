@@ -78,8 +78,8 @@ export function stateOfFull(full: Readonly<FullView>, onRngRead?: () => void): G
 
 /**
  * What `seat` (the mind, across a Transfer) saw: equal to `viewFor` on the body `seat` played in `full`, plus each log
- * line's id (`SeatView`). Give it a frame through `readFrame` (viewHistory.ts, #384), which brings a frame recorded by
- * an older build to this one's shape. Throws `HistoryError` when `viewFor` still can't read it.
+ * line's id (`SeatView`) and minus the account names in an ended game's crew (#968). Give it a frame through
+ * `readFrame` (viewHistory.ts, #384), which brings a frame recorded by an older build to this one's shape. Throws `HistoryError` when `viewFor` still can't read it.
  */
 export function perspective(full: Readonly<FullView>, seat: PlayerId): SeatView {
   let rngRead = false;
