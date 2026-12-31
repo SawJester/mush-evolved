@@ -517,6 +517,23 @@ export type StaffRetryRoomResponse =
   | { ok: true; roomActionFailed: boolean }
   | { ok: false; reason: "signed_out" | "forbidden" | "outranked" | "not_found" | "revoked" | "ended" | "renamed" | "rate_limited" };
 
+/** A Discord user ID: 17 to 20 digits, kept as text because it is too large for a JavaScript number. */
+export const DISCORD_USER_ID = /^[0-9]{17,20}$/;
+
+/** `POST /api/staff/players/<id>/check-discord` (#970). */
+export interface StaffCheckDiscordRequest {
+  discordId: string;
+}
+
+/** `not_linked`: the account has no Discord. A mismatch says nothing about whose ID it is. */
+export const DISCORD_CHECK_RESULTS = ["match", "mismatch", "not_linked"] as const;
+export type DiscordCheckResult = (typeof DISCORD_CHECK_RESULTS)[number];
+
+/** Never holds a Discord ID, neither the entered one nor the account's. */
+export type StaffCheckDiscordResponse =
+  | { ok: true; result: DiscordCheckResult }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "not_found" | "rate_limited" };
+
 // ---- The staff appeals queue (#662): GET /api/staff/appeals and POST /api/staff/appeals/<id>/resolve.
 
 /** Appeals in one page of the queue. */

@@ -54,6 +54,8 @@ import {
   ISSUE_REFUSALS,
   MAX_PLAYER_MATCHES,
   MAX_SANCTION_TEXT_LENGTH,
+  type StaffCheckDiscordRequest,
+  type StaffCheckDiscordResponse,
   type StaffIssueSanctionRequest,
   type StaffIssueSanctionResponse,
   type StaffPlayerResponse,
@@ -74,6 +76,8 @@ import {
   MAX_SETUP_DESCRIPTION_LENGTH,
   MAX_SETUP_ID_LENGTH,
   MAX_SETUP_NAME_LENGTH,
+  DISCORD_CHECK_RESULTS,
+  DISCORD_USER_ID,
   MAX_STAFF_REASON_LENGTH,
   nameRawCap,
   type MeResponse,
@@ -1065,6 +1069,27 @@ export const StaffPlayerResponseSchema = named(
   ]),
 );
 
+export const StaffCheckDiscordRequestSchema = named(
+  "StaffCheckDiscordRequest",
+  "Check whether a Discord user ID is the one linked to an account (`view_sanctions`).",
+  z.object({ discordId: z.string().regex(DISCORD_USER_ID).meta({ description: "The numeric Discord user ID, as a string." }) }),
+);
+export type StaffCheckDiscordRequestBody = z.infer<typeof StaffCheckDiscordRequestSchema>;
+
+export function parseStaffCheckDiscord(value: unknown): StaffCheckDiscordRequestBody | null {
+  const result = StaffCheckDiscordRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffCheckDiscordResponseSchema = named(
+  "StaffCheckDiscordResponse",
+  "Only the result, never a Discord ID. `mismatch` doesn't say whether the ID belongs to another account. `not_linked`: the account has no Discord. `invalid`: not a numeric Discord user ID.",
+  z.union([
+    z.object({ ok: z.literal(true), result: z.enum(DISCORD_CHECK_RESULTS) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "rate_limited"]) }),
+  ]),
+);
+
 export const StaffIssueSanctionRequestSchema = named(
   "StaffIssueSanctionRequest",
   "Issue a sanction (`sanction`). Only on an account of a lower rank. A kick, a site ban, and a game ban with `alsoKick` remove the player from the ship they are aboard.",
@@ -1419,6 +1444,8 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof StaffCloseReportsResponseSchema>, StaffCloseReportsResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerSearchResponseSchema>, StaffPlayerSearchResponse>>,
   Expect<Same<z.infer<typeof StaffPlayerResponseSchema>, StaffPlayerResponse>>,
+  Expect<Same<z.infer<typeof StaffCheckDiscordRequestSchema>, StaffCheckDiscordRequest>>,
+  Expect<Same<z.infer<typeof StaffCheckDiscordResponseSchema>, StaffCheckDiscordResponse>>,
   Expect<Same<z.infer<typeof StaffIssueSanctionRequestSchema>, StaffIssueSanctionRequest>>,
   Expect<Same<z.infer<typeof StaffIssueSanctionResponseSchema>, StaffIssueSanctionResponse>>,
   Expect<Same<z.infer<typeof StaffRevokeSanctionRequestSchema>, StaffRevokeSanctionRequest>>,

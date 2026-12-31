@@ -4,6 +4,7 @@
 //
 //   GET  /api/staff/players?q=                      find accounts by ID, current name or past name (view_sanctions; audited)
 //   GET  /api/staff/players/<id>                    one account's moderation record, the dossier (view_sanctions; audited)
+//   POST /api/staff/players/<id>/check-discord      whether a Discord user ID is the account's (#970; view_sanctions; audited)
 //   POST /api/staff/sanctions                       issue a sanction (sanction)
 //   POST /api/staff/sanctions/<id>/revoke { reason? }  lift one (sanction)
 //   POST /api/staff/sanctions/<id>/retry-room       run its kick or rename on the running ship again (sanction);
@@ -15,11 +16,13 @@
 
 import {
   BAN_KINDS,
+  type DiscordCheckResult,
   hasPermission,
   MAX_PLAYER_MATCHES,
   MAX_PLAYER_QUERY_LENGTH,
   MAX_SANCTION_TEXT_LENGTH,
   maySanction,
+  type StaffCheckDiscordResponse,
   type StaffIssueSanctionResponse,
   type StaffPlayerRecord,
   type StaffPlayerResponse,
@@ -28,7 +31,7 @@ import {
   type StaffRevokeSanctionResponse,
   type StaffSanction,
 } from "@mush2/shared";
-import type { StaffIssueSanctionRequestBody, StaffRevokeSanctionRequestBody } from "./apiSchemas.ts";
+import type { StaffCheckDiscordRequestBody, StaffIssueSanctionRequestBody, StaffRevokeSanctionRequestBody } from "./apiSchemas.ts";
 import type { CurrentSession } from "./auth.ts";
 import { json, type JsonResponse } from "./http.ts";
 import type { ReportStore } from "./reportStore.ts";
@@ -109,6 +112,41 @@ export async function staffPlayerRoute(rawId: string, deps: StaffSanctionRouteDe
   const record = { ...dossier, accountId: account.id, displayName: account.displayName, createdAt: account.createdAt, staffRoles, nameHistory, activeShip, reports };
   const names = await deps.accounts.displayNames(mentionedIds(record));
   return reply({ ok: true, player: { ...record, names } }, 200);
+}
+
+/** Whether `discordId` is the Discord user ID the account signs in with. */
+async function checkDiscord(deps: StaffSanctionRouteDeps, accountId: string, discordId: string): Promise<DiscordCheckResult> {
+  const identities = await deps.accounts.identities(accountId);
+  const discord = identities.find((identity) => identity.provider === "discord");
+  if (!discord) return "not_linked";
+  return discord.providerUserId === discordId ? "match" : "mismatch";
+}
+
+/**
+ * `POST /api/staff/players/<id>/check-discord` (#970). Answers and audits only the result: never the account's Discord
+ * ID, the entered one, or whether the entered one belongs to another account.
+ */
+export async function staffCheckDiscordRoute(
+  accountId: string,
+  body: StaffCheckDiscordRequestBody | null,
+  deps: StaffSanctionRouteDeps,
+): Promise<JsonResponse<StaffCheckDiscordResponse, 200 | 400 | 401 | 403 | 404>> {
+  const session = await deps.session();
+  const reply = (r: StaffCheckDiscordResponse, status: 200 | 400 | 401 | 403 | 404) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const actor = await asStaff(deps, session.accountId, "view_sanctions");
+  // i18n-ignore: API reason code
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  // i18n-ignore: API reason code
+  if (!body) return reply({ ok: false, reason: "invalid" }, 400);
+  const account = await deps.accounts.getAccount(accountId);
+  if (!account) {
+    await deps.staff.audit(actor.ticket, { outcome: "refused:not_found", detail: "check-discord" });
+    return reply({ ok: false, reason: "not_found" }, 404);
+  }
+  const result = await checkDiscord(deps, account.id, body.discordId);
+  await deps.staff.audit(actor.ticket, { outcome: result, targetAccount: account.id, detail: "check-discord" });
+  return reply({ ok: true, result }, 200);
 }
 
 /**

@@ -1,6 +1,6 @@
 # Privacidad
 
-*Última actualización: 30 de diciembre de 2026.*
+*Última actualización: 31 de diciembre de 2026.*
 
 Esta página explica qué guarda Mush: Evolved sobre ti, quién puede verlo y cómo pedir que se elimine. Es una versión breve para la beta privada. Una política de privacidad completa la sustituirá.
 
@@ -21,7 +21,7 @@ Una partida de un jugador que juegues sin iniciar sesión no está vinculada a n
 - **Las partidas multijugador terminadas son públicas,** con los nombres de los jugadores. Cualquiera puede ver la repetición, que muestra todo lo que pasó, **incluidos los canales privados** y el rol de cada jugador.
 - **Tu perfil es público.** Muestra tu nombre visible, la fecha de creación de tu cuenta y tus partidas multijugador terminadas.
 - **Las partidas multijugador en curso se pueden ver** con un retraso de ocho ciclos (24 horas en una partida estándar). Los espectadores ven una sola sala a la vez y el chat de esa sala, pero ningún canal privado.
-- **Los moderadores** pueden ver tus nombres anteriores, tus sanciones, tus apelaciones y las denuncias sobre ti. La denuncia de un mensaje incluye los mensajes de alrededor, incluso los de canales privados.
+- **Los moderadores** pueden ver tus nombres anteriores, tus sanciones, tus apelaciones y las denuncias sobre ti. La denuncia de un mensaje incluye los mensajes de alrededor, incluso los de canales privados. También pueden comprobar si una cuenta de Discord está vinculada a la tuya: introducen un ID de Discord y solo se les muestra si coincide o si no tienes ninguna cuenta de Discord vinculada.
 - **Las partidas de un jugador** que juegas con la sesión iniciada solo las ves tú.
 
 La persona que gestiona el sitio puede acceder a todo lo que se guarda, incluido el chat tal como se escribió.

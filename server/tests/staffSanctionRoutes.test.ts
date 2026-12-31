@@ -144,6 +144,64 @@ describe("GET /api/staff/players/<id>", () => {
   });
 });
 
+describe("POST /api/staff/players/<id>/check-discord", () => {
+  const LINKED = "123456789012345678";
+  // One digit apart, and the same number once rounded to a JavaScript number.
+  const NEAR = "123456789012345679";
+  const ANOTHER = "223456789012345678";
+
+  const check = async (by: string, target: string, discordId: unknown) =>
+    call(`/api/staff/players/${ids[target] ?? target}/check-discord`, await as(by), { discordId });
+  const link = (name: string, discordId: string) =>
+    db.prepare("INSERT INTO identities (provider, provider_user_id, account_id, created_at) VALUES ('discord', ?, ?, 1)").bind(discordId, ids[name]!).run();
+  const auditRows = async () => (await db.prepare("SELECT * FROM staff_audit ORDER BY id").all<Record<string, unknown>>()).results;
+
+  beforeEach(async () => {
+    await link("Player", LINKED);
+    await link("Mod2", ANOTHER);
+  });
+
+  it("answers only whether the ID matches, and the same mismatch for another account's ID", async () => {
+    expect(await check("Mod", "Player", LINKED)).toEqual({ status: 200, json: { ok: true, result: "match" } });
+    expect(await check("Mod", "Player", NEAR)).toEqual({ status: 200, json: { ok: true, result: "mismatch" } });
+    expect(await check("Mod", "Player", ANOTHER)).toEqual({ status: 200, json: { ok: true, result: "mismatch" } });
+    expect(await check("Mod", "Other", LINKED)).toEqual({ status: 200, json: { ok: true, result: "not_linked" } });
+  });
+
+  it("audits who checked which account and the result, without any Discord ID", async () => {
+    const before = (await auditRows()).length;
+    await check("Mod", "Player", LINKED);
+    await check("Mod", "Player", NEAR);
+    await check("Mod", "Other", ANOTHER);
+    const rows = (await auditRows()).slice(before);
+    expect(rows).toMatchObject([
+      { actor_id: ids.Mod, target_account: ids.Player, outcome: "match" },
+      { actor_id: ids.Mod, target_account: ids.Player, outcome: "mismatch" },
+      { actor_id: ids.Mod, target_account: ids.Other, outcome: "not_linked" },
+    ]);
+    const text = JSON.stringify(rows);
+    for (const id of [LINKED, NEAR, ANOTHER]) expect(text).not.toContain(id);
+  });
+
+  it("refuses anything that isn't a numeric user ID", async () => {
+    for (const bad of ["someone", "someone#1234", "1234", `${LINKED}0000`, ` ${LINKED}`, Number(LINKED), undefined]) {
+      expect(await check("Mod", "Player", bad)).toEqual({ status: 400, json: { ok: false, reason: "invalid" } });
+    }
+  });
+
+  it("is staff only, and answers 404 for an unknown account", async () => {
+    const path = `/api/staff/players/${ids.Player}/check-discord`;
+    expect(await call(path, {}, { discordId: LINKED })).toEqual({ status: 401, json: { ok: false, reason: "signed_out" } });
+    expect(await check("Player", "Player", LINKED)).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect(await check("Mod", "nobody", LINKED)).toEqual({ status: 404, json: { ok: false, reason: "not_found" } });
+  });
+
+  it("keeps the Discord ID out of the player's record", async () => {
+    const { json } = await call(`/api/staff/players/${ids.Player}`, await as("Mod"));
+    expect(JSON.stringify(json)).not.toContain(LINKED);
+  });
+});
+
 describe("POST /api/staff/sanctions", () => {
   it("needs the sanction permission", async () => {
     expect(await issue("Player", { accountId: ids.Other, kind: "warning" })).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });

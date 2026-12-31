@@ -15,7 +15,9 @@ The privacy page's text is `web/src/privacy/privacy.<en|fr|es>.md`. When what th
 
 ## Check who is asking
 
-No email address is stored, so an email proves nothing about an account. Ask the person to rename their account to a name you choose (one rename a day is allowed), then check it:
+No email address is stored, so an email proves nothing about an account.
+
+If the person writes from Discord, check their Discord user ID on the account's staff page (`/staff/players/<id>`, "Check a Discord account", #970). Otherwise, or if the account has no Discord linked, ask the person to rename their account to a name you choose (one rename a day is allowed), then check it:
 
 ```sql
 SELECT id, display_name, created_at FROM accounts WHERE name_key = 'the name in lower case';

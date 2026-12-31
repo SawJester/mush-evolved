@@ -171,6 +171,16 @@ export const SCREENS: Record<string, Screen> = {
       await page.evaluate("window.scrollTo(0, 0)");
     },
   },
+  // A player's staff record, with an answer from its Discord check (#970).
+  "staff-player": {
+    at: { path: "/staff/players/acc_2", ready: ".staff-discord" },
+    open: async (page) => {
+      await page.getByLabel("Discord user ID").fill("123456789012345678");
+      await page.getByRole("button", { name: "Check", exact: true }).click();
+      await page.locator('.staff-discord [role="status"]').waitFor();
+      await page.evaluate("window.scrollTo(0, 0)");
+    },
+  },
   // The staff reports queue (#961) with a group open and the step that links a sanction showing.
   "staff-reports": {
     at: { path: "/staff/reports", ready: ".staff-reports .staff-card" },

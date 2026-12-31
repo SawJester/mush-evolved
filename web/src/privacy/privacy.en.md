@@ -1,6 +1,6 @@
 # Privacy
 
-*Last updated: 30 December 2026.*
+*Last updated: 31 December 2026.*
 
 This page says what Mush: Evolved stores about you, who can see it, and how to have it removed. It is a short version for the private beta. A full privacy policy will replace it.
 
@@ -21,7 +21,7 @@ A single-player game you play without signing in isn't linked to an account.
 - **Finished multiplayer games are public,** with the names of the players. Anyone can watch the replay, which shows everything that happened, **including private channels** and every player's role.
 - **Your profile is public.** It shows your display name, when you made your account, and your finished multiplayer games.
 - **Running multiplayer games can be watched** with a delay of eight cycles (24 hours in a standard game). Viewers see one room at a time and the chat in that room, but no private channels.
-- **Moderators** can see your past names, sanctions, appeals, and reports about you. A report about a message includes the messages around it, even from private channels.
+- **Moderators** can see your past names, sanctions, appeals, and reports about you. A report about a message includes the messages around it, even from private channels. They can also check whether a Discord account is linked to yours: they enter a Discord ID and are told only whether it matches, or that you have no Discord linked.
 - **Single-player games** you play while signed in are shown only to you.
 
 The person who runs the site can access everything that is stored, including chat as it was typed.

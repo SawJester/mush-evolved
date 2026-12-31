@@ -19,6 +19,7 @@
 //   GET  /api/watch                        running multiplayer ships to watch (#846), in watchRoutes.ts
 //   GET  /api/profiles/<publicId>[/games]  a player's public profile and its finished games (#806), in profileRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
+//   POST /api/staff/players/<id>/check-discord   whether a Discord user ID is the account's (#970), in staffSanctionRoutes.ts
 //   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
 //        /api/staff/sanctions/<id>/retry-room   staff player search, dossier and sanction commands (#660), in staffSanctionRoutes.ts
 //   GET  /api/staff/games/<id>/disqualifications, POST /api/staff/disqualifications, /api/staff/disqualifications/<id>/reverse
@@ -80,6 +81,7 @@ import {
   parseMarkNotificationsRead,
   parseStaffDisqualify,
   parseStaffGrant,
+  parseStaffCheckDiscord,
   parseStaffIssueSanction,
   parseStaffRetireShip,
   parseStaffRevoke,
@@ -109,6 +111,7 @@ import {
 import { staffCloseReportsRoute, staffReportGroupRoute, type StaffReportRouteDeps, staffReportsRoute } from "./staffReportRoutes.ts";
 import {
   type StaffSanctionRouteDeps,
+  staffCheckDiscordRoute,
   staffIssueSanctionRoute,
   staffPlayerRoute,
   staffPlayerSearchRoute,
@@ -565,6 +568,10 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/staff/players", methodNotAllowed)
   .get("/api/staff/players/:id", (c) => staffPlayerRoute(c.req.param("id"), staffSanctionDeps(c.req.raw, c.env)))
   .all("/api/staff/players/:id", methodNotAllowed)
+  .post("/api/staff/players/:id/check-discord", jsonBody(MAX_SANCTION_BODY, parseStaffCheckDiscord), (c) =>
+    staffCheckDiscordRoute(c.req.param("id"), c.req.valid("json").body, staffSanctionDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/players/:id/check-discord", methodNotAllowed)
   .post("/api/staff/sanctions", jsonBody(MAX_SANCTION_BODY, parseStaffIssueSanction), (c) =>
     staffIssueSanctionRoute(c.req.valid("json").body, staffSanctionDeps(c.req.raw, c.env)),
   )

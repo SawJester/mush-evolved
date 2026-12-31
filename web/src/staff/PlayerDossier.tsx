@@ -31,6 +31,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { api, throwIfRateLimited } from "../account/api.ts";
 import { formatTime, ruleName, sanctionStatus } from "../sanctions/text.ts";
 import { LoadedView, useLoad } from "../useLoad.tsx";
+import { DiscordCheck } from "./DiscordCheck.tsx";
 import { ReportClosing, reasonText, SANCTION_FORM_HASH, statusText } from "./reportText.tsx";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -200,6 +201,8 @@ export function PlayerDossier({ roles, myId, canSanction, canDisqualify = false 
           </>
         )}
       </section>
+
+      <DiscordCheck key={p.accountId} accountId={p.accountId} />
 
       <section className="staff-card" aria-labelledby="dossier-standing">
         <h2 id="dossier-standing">{t(($) => $.staff.players.standingTitle)}</h2>

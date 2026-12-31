@@ -4,7 +4,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerDisqualification, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffDisqualification, StaffGameResponse, StaffReportDetail, StaffReportGroupResponse, StaffReportsResponse, StaffSanction } from "@mush2/shared";
+import type { ChunkEntry, FinishedGame, GameServerMessage, MySanctionsResponse, PlayerAppeal, PlayerDisqualification, PlayerView, ReplayIndex, StaffAppealEntry, StaffAppealsResponse, StaffDisqualification, StaffGameResponse, StaffPlayerResponse, StaffReportDetail, StaffReportGroupResponse, StaffReportsResponse, StaffSanction } from "@mush2/shared";
 import type { BrowserContext } from "playwright";
 import { build, createServer, preview } from "vite";
 import { FAILED_REPLAY_ID, OLD_REPLAY_ID, REFUSED_SHIP_ID } from "./screens.ts";
@@ -214,6 +214,26 @@ const STAFF_GAME: StaffGameResponse = {
   },
 };
 
+const STAFF_PLAYER: StaffPlayerResponse = {
+  ok: true,
+  player: {
+    accountId: "acc_2",
+    displayName: "Filler player with a name",
+    createdAt: SANCTIONED_AT,
+    staffRoles: [],
+    nameHistory: [],
+    activeShip: REPORTED_ROOM,
+    reports: [],
+    names: REPORT_NAMES,
+    sanctions: [],
+    appeals: [],
+    disqualifications: [],
+    standing: { status: "ok", siteBan: null, gameBan: null, unacknowledgedWarning: null },
+    suggestion: { kind: "warning" },
+    inactivityGames: 0,
+  },
+};
+
 /** A finished game's replay as its routes answer. */
 export interface FakeReplay {
   index: ReplayIndex;
@@ -259,6 +279,8 @@ export async function fakeSite(context: BrowserContext, { view, now = Date.now()
   );
   await context.route("**/api/sanctions/mine", (route) => route.fulfill(json(MY_SANCTIONS)));
   await context.route("**/api/staff/games/*/disqualifications", (route) => route.fulfill(json(STAFF_GAME)));
+  await context.route("**/api/staff/players/*", (route) => route.fulfill(json(STAFF_PLAYER)));
+  await context.route("**/api/staff/players/*/check-discord", (route) => route.fulfill(json({ ok: true, result: "mismatch" })));
   await context.route("**/api/staff/appeals*", (route) => route.fulfill(json(STAFF_APPEALS)));
   await context.route("**/api/staff/reports?*", (route) => route.fulfill(json(STAFF_REPORTS)));
   await context.route("**/api/staff/reports/group?*", (route) => route.fulfill(json(STAFF_REPORT_GROUP)));

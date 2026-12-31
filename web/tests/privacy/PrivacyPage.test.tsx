@@ -17,7 +17,7 @@ const UPDATED: Record<Locale, string> = {
   es: "Última actualización: ",
 };
 /** When the texts were last changed: one date, so the three languages can't drift apart. */
-const UPDATED_ON = new Date(Date.UTC(2026, 11, 30));
+const UPDATED_ON = new Date(Date.UTC(2026, 11, 31));
 
 async function renderPage(locale: Locale) {
   await i18n.changeLanguage(locale);

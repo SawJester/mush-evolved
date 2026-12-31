@@ -767,6 +767,18 @@
       "aboard": "À bord du vaisseau {{roomId}}.",
       "nameHistory": "Historique des noms",
       "renamed": "{{oldName}} → {{newName}}, {{time}}",
+      "discord": {
+        "title": "Vérifier un compte Discord",
+        "hint": "Pour trouver l'identifiant dans Discord : activez le mode développeur dans les paramètres avancés, puis faites un clic droit sur la personne (ou ouvrez le menu de son profil sur téléphone) et choisissez « Copier l'identifiant de l'utilisateur ».",
+        "label": "Identifiant d'utilisateur Discord",
+        "submit": "Vérifier",
+        "results": {
+          "match": "Cet identifiant Discord est lié à ce compte.",
+          "mismatch": "Cet identifiant Discord ne correspond pas à celui lié à ce compte.",
+          "not_linked": "Aucun compte Discord n'est lié à ce compte."
+        },
+        "invalid": "Saisissez un identifiant d'utilisateur Discord numérique (17 à 20 chiffres), pas un nom d'utilisateur."
+      },
       "standingTitle": "Situation",
       "standingOk": "Aucun bannissement ni avertissement non confirmé.",
       "siteBanPermanent": "Banni du site définitivement.",

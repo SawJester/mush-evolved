@@ -754,6 +754,18 @@
       "aboard": "Aboard ship {{roomId}}.",
       "nameHistory": "Name history",
       "renamed": "{{oldName}} → {{newName}}, {{time}}",
+      "discord": {
+        "title": "Check a Discord account",
+        "hint": "Find the ID in Discord: turn on Developer Mode in the advanced settings, then right-click the person (or open their profile menu on a phone) and pick Copy User ID.",
+        "label": "Discord user ID",
+        "submit": "Check",
+        "results": {
+          "match": "This Discord ID is linked to this account.",
+          "mismatch": "This Discord ID doesn't match the one linked to this account.",
+          "not_linked": "This account has no Discord linked."
+        },
+        "invalid": "Enter a numeric Discord user ID (17 to 20 digits), not a username."
+      },
       "standingTitle": "Standing",
       "standingOk": "No ban or unacknowledged warning.",
       "siteBanPermanent": "Banned from the site permanently.",

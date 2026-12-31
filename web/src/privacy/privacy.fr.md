@@ -1,6 +1,6 @@
 # Confidentialité
 
-*Dernière mise à jour : 30 décembre 2026.*
+*Dernière mise à jour : 31 décembre 2026.*
 
 Cette page explique ce que Mush: Evolved enregistre à votre sujet, qui peut le voir et comment le faire supprimer. C'est une version courte pour la bêta privée. Une politique de confidentialité complète la remplacera.
 
@@ -21,7 +21,7 @@ Une partie solo jouée sans vous connecter n'est liée à aucun compte.
 - **Les parties multijoueur terminées sont publiques,** avec le nom des joueurs. Tout le monde peut regarder le replay, qui montre tout ce qui s'est passé, **y compris les canaux privés** et le rôle de chaque joueur.
 - **Votre profil est public.** Il montre votre nom affiché, la date de création de votre compte et vos parties multijoueur terminées.
 - **Les parties multijoueur en cours peuvent être regardées** avec un décalage de huit cycles (24 heures dans une partie standard). Les spectateurs voient une seule pièce à la fois et les messages de cette pièce, mais aucun canal privé.
-- **Les modérateurs** peuvent voir vos anciens noms, vos sanctions, vos appels et les signalements qui vous concernent. Le signalement d'un message contient aussi les messages qui l'entourent, même ceux des canaux privés.
+- **Les modérateurs** peuvent voir vos anciens noms, vos sanctions, vos appels et les signalements qui vous concernent. Le signalement d'un message contient aussi les messages qui l'entourent, même ceux des canaux privés. Ils peuvent aussi vérifier si un compte Discord est lié au vôtre : ils saisissent un identifiant Discord et voient seulement s'il correspond, ou si aucun compte Discord n'est lié au vôtre.
 - **Les parties solo** que vous jouez avec votre compte ne sont visibles que par vous.
 
 La personne qui gère le site peut accéder à tout ce qui est enregistré, y compris aux messages tels qu'ils ont été écrits.

@@ -767,6 +767,18 @@
       "aboard": "A bordo de la nave {{roomId}}.",
       "nameHistory": "Historial de nombres",
       "renamed": "{{oldName}} → {{newName}}, {{time}}",
+      "discord": {
+        "title": "Comprobar una cuenta de Discord",
+        "hint": "Para encontrar el ID en Discord: activa el modo de desarrollador en los ajustes avanzados, luego haz clic derecho en la persona (o abre el menú de su perfil en el teléfono) y elige «Copiar ID de usuario».",
+        "label": "ID de usuario de Discord",
+        "submit": "Comprobar",
+        "results": {
+          "match": "Este ID de Discord está vinculado a esta cuenta.",
+          "mismatch": "Este ID de Discord no coincide con el vinculado a esta cuenta.",
+          "not_linked": "Esta cuenta no tiene ninguna cuenta de Discord vinculada."
+        },
+        "invalid": "Introduce un ID de usuario de Discord numérico (de 17 a 20 cifras), no un nombre de usuario."
+      },
       "standingTitle": "Situación",
       "standingOk": "Ningún bloqueo ni advertencia sin confirmar.",
       "siteBanPermanent": "Bloqueado en el sitio de forma permanente.",
