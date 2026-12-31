@@ -28,7 +28,7 @@ This document summarizes the implemented gameplay, mechanical, and UI difference
 > 1. **Eden is always a human win**, even if Mush are alive aboard. Passive Mush lose by default, and crews have a real reason to push Eden instead of stalling.
 > 2. **No solo Commander launches.** Returning to Sol or jumping to Eden requires all three title holders' Launch Keys inserted at the Command terminal. The launch resolves at the next cycle change.
 > 3. **No mechanical humanity tests.** Mush track real morale instead of being locked at 14. They also catch, carry, and spread diseases, and with the Mush skill Bacteriophilia they show the symptoms too (see [How Diseases Work](#how-diseases-work)). Morale math and vomiting no longer prove anyone human.
-> 4. **Research can spoil and be sabotaged.** Lab progress sits in pending samples tested by assays at 25/50/75/100%, and Mush can covertly contaminate samples. On the bright side, relaying is pooled automatically.
+> 4. **Research can spoil and be sabotaged.** Lab progress sits in pending samples tested by assays at 25/50/75/100%, and Mush can privately contaminate samples. On the bright side, relaying is pooled automatically.
 > 5. **Actions take 2 seconds.** Movement and almost all actions have a real-time cast bar, and you can queue up to 3. Public actions show a progress bar overhead.
 > 6. **Hidden tells are gone.** Body Transfer keeps the victim's human skills, so no skill reset gives it away. THE List can name converted Mush or Chun, so it no longer guarantees a starting Mush. Retro-Fungal Serum puts any target, human or Mush, into a 2-cycle blind coma, so the coma doesn't show who was Mush.
 
