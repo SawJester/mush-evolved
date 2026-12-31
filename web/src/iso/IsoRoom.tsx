@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { CORPSE_ITEM, EQUIPMENT_TYPES, SUPPORT_DRONE_ITEM, doorOtherRoom, placedEquipment, presumedEquipment, type RoomId, type Spot } from "@mush2/shared";
 import { useNames } from "../i18n/names.ts";
+import { shelfSpots } from "./shelf.ts";
 import { LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
 import { gasCells } from "./gas.ts";
 import { roomAppearance } from "./roomAppearance.ts";
@@ -588,7 +589,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
 
 
   // Acting on something walks you up to it: the best free one of equipment's standing spots, the last cell before a
-  // person or a body on the floor, or the door you're moving through (or the free cell nearest it, #799). Things not in this room, or not on its floor
+  // person or a body on the floor, the room's shelf for an item taken or dropped, or the door you're moving through (or the free cell nearest it, #799). Things not in this room, or not on its floor
   // (an item in an inventory), stay where they are.
   /** The last request answered: one taken away and given again (its `n` no newer) walks nowhere. */
   const answered = useRef(0);
@@ -608,7 +609,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
       const to = "to" in target ? target.to : doorOtherRoom(target.id, room);
       const cell = to ? doorSpot(layout, roomLayout, to, cells) : undefined;
       if (cell) wish = { cells: [cell] };
-    }
+    } else if (target.kind === "shelf") wish = { cells: shelfSpots(layout, roomLayout, cells, myWalker.cell) };
     else if (target.kind === "equipment") {
       const key = [...equipmentByKey].find(([, e]) => e.id === target.id)?.[0];
       if (key) wish = { cells: standSpots(layout, roomLayout, Number(key.slice(1)), cells) };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { actionTarget, type Action, type PlayerView } from "@mush2/shared";
+import { actionTarget, CORPSE_ITEM, SUPPORT_DRONE_ITEM, type Action, type PlayerView } from "@mush2/shared";
 import { begun, useActingOn } from "../../src/iso/useActingOn.ts";
 
 const shower: Action = { type: "shower", equipment: "e1" };
@@ -55,11 +55,30 @@ describe("useActingOn", () => {
 
   it("while watching a camera, asks only for what ends the watching (#861)", () => {
     const you = { id: "p1", current: null, queue: [] } as unknown as PlayerView["you"];
-    const { result } = renderHook(() => useActingOn(you, [], [], true));
+    const { result } = renderHook(() => useActingOn(you, [], true));
     act(() => result.current.sent({ type: "drop", item: "i1" }));
     expect(result.current.actingOn).toBeNull();
     act(() => result.current.sent({ type: "repair", equipment: "e1" } as Action));
     expect(result.current.actingOn?.target).toEqual({ kind: "equipment", id: "e1" });
+  });
+
+  it("goes to the shelf for a public take or drop, but not for what lies on the floor", () => {
+    const you = { id: "p1", current: null, queue: [] } as unknown as PlayerView["you"];
+    const held = [{ id: "i1", type: "hacker_kit" }, { id: "body", type: CORPSE_ITEM }];
+    const inRoom = [{ id: "drone", type: SUPPORT_DRONE_ITEM }];
+    const { result, rerender } = renderHook(({ statuses }) => useActingOn(you, statuses, false, [held, inRoom]), { initialProps: { statuses: [] as string[] } });
+    const request = (action: Action) => {
+      act(() => result.current.sent(action));
+      return result.current.actingOn;
+    };
+    for (const type of ["take", "drop"] as const) {
+      expect(request({ type, item: "i1" })).toMatchObject({ target: { kind: "shelf" }, share: true, party: "stay" });
+      expect(request({ type, item: "body" })?.target).toEqual({ kind: "item", id: "body" });
+      expect(request({ type, item: "drone" })?.target).toEqual({ kind: "item", id: "drone" });
+    }
+    expect(request({ type: "hide", item: "i1" })?.target).toEqual({ kind: "item", id: "i1" });
+    rerender({ statuses: ["nimble"] });
+    expect(request({ type: "take", item: "i1" })).toMatchObject({ target: { kind: "item", id: "i1" }, share: false });
   });
 
   it("forgets the last request, and numbers the next one after it", () => {

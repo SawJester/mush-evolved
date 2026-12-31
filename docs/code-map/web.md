@@ -199,7 +199,8 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `roomModel.ts` (pure, #842): `roomModel(view, observer, names)`, the `room` and `ship` groups of `RoomViewProps` from a `PlayerView` (yours, an observer's, or the room you watch through its camera). `useRoomModel.ts`: the same for `GameView`, keeping the parts an update didn't change.
 - `roomViewProps.ts`: `RoomViewProps`, the room view's contract, in groups (`room`, `ship`, `you`, `camera`, `selection`, `on`).
 - `seats.ts`: `seatFor` (how someone sits on a chair facing a given way) and `chairAt` (the chair on a cell), also used by `hud/TurretSeat.tsx`.
-- `useActingOn.ts`: what your latest action is on (or the door, for a move), read from the view's queue (`begun`), so you walk up to it when it starts; `IsoRoom` turns it into a cell.
+- `useActingOn.ts`: what your latest action is on (or the door, for a move), read from the view's queue (`begun`), so you walk up to it when it starts; a public take or drop is on the room's shelf. `IsoRoom` turns it into a cell.
+- `shelf.ts`: `shelfSpots`, where to stand at the room's shelves, any side, nearest first (pure).
 - `hitMask.ts`: per-frame alpha masks for hit-testing.
 - `shipLayout.ts`: fetches the layout JSON and maps atlas sheets to image URLs. `useCheatRoom` adds the cheat room (#170, `Mush/derived/cheat-room.json`, a dynamic `import()` fetched only once you are in it) and the Superkube's sprite (`addCheatRoom`; the owner's `Mush/derived/items/super_kube.jpg`).
 

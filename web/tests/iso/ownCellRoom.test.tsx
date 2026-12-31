@@ -21,9 +21,10 @@ vi.mock("../../src/iso/pixi/PixiScene.tsx", () => ({ default: () => null, PixiSc
 
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
-import { withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
+import { isLockerSlice, withoutBuiltOnly } from "../../src/iso/equipmentTiles.ts";
+import { shelfSpots } from "../../src/iso/shelf.ts";
 import { IsoRoom } from "../../src/iso/IsoRoom.tsx";
-import { standSpots, terminalSpot, walkableCells } from "../../src/iso/placement.ts";
+import { standSpots, terminalSpot, walkableCells, walkPath } from "../../src/iso/placement.ts";
 import type { RoomViewProps } from "../../src/iso/roomViewProps.ts";
 import type { Occupant } from "../../src/iso/scene.ts";
 import { changed, quietRoom, type Changes } from "./roomView.ts";
@@ -163,6 +164,47 @@ describe("walking to a cell of your own", () => {
     v.update({ you: { actingOn: null } });
     v.update({ you: { actingOn: act(2) } });
     expect(v.asked()).toHaveLength(2);
+  });
+});
+
+describe("the shelf, for an item taken or dropped", () => {
+  const atShelf = (n: number): RoomViewProps["you"]["actingOn"] => ({ target: { kind: "shelf" }, n, share: true, party: "stay" });
+  const start = cells[0]!;
+  const me = person("me", { spot: cell(start) });
+  const places = shelfSpots(layout, lab, cells, start);
+
+  it("walks up to its nearest place, or the next nearest when somebody is on it, where roommates see it", () => {
+    const alone = view({ room: { occupants: [me] } });
+    alone.update({ you: { actingOn: atShelf(1) } });
+    expect(alone.asked()).toEqual([places[0]]);
+    cleanup();
+    const shared = view({ room: { occupants: [me, person("bob", { spot: cell(places[0]!) })] } });
+    shared.update({ you: { actingOn: atShelf(1) } });
+    expect(shared.asked()).toEqual([places[1]]);
+  });
+
+  it("walks nowhere while pushing a wheelchair", () => {
+    const v = view({ room: { occupants: [person("me", { follows: "bob" }), person("bob")] } });
+    v.update({ you: { actingOn: atShelf(1) } });
+    expect(v.asked()).toEqual([]);
+  });
+
+  it("is the nearest place on any side of any shelf, from every cell of every room", () => {
+    for (const r of layout.rooms) {
+      const floor = walkableCells(layout, r);
+      const all = r.tiles.flatMap((t, i) => (t.kind === "entity" && isLockerSlice(layout, t.slice) ? standSpots(layout, r, i, floor) : []));
+      if (all.length === 0) {
+        expect(shelfSpots(layout, r, floor, floor[0] ?? { x: 0, y: 0 }), r.id).toEqual([]);
+        continue;
+      }
+      for (const from of floor) {
+        const steps = (c: Cell) => walkPath(floor, from, c)?.length ?? Infinity;
+        const [to] = shelfSpots(layout, r, floor, from);
+        expect(steps(to!), r.id).toBe(Math.min(...all.map(steps)));
+        const alreadyThere = all.some((c) => c.x === from.x && c.y === from.y);
+        if (alreadyThere) expect({ x: to!.x, y: to!.y }, r.id).toEqual({ x: from.x, y: from.y });
+      }
+    }
   });
 });
 

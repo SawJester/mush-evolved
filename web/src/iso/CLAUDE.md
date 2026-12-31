@@ -79,6 +79,8 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
 - Acting walks you there (`useActingOn.ts`): when an action on equipment, a person, or a body on the
   floor begins, you walk to the equipment's standing spot or the cell before the person or body; a
   move walks you to the door (a move takes `durationMs` like any action, and the room changes at its end).
+  A public `take` or `drop` walks you to the nearest cell on any side of a shelf (`shelfSpots` in `shelf.ts`; owner, 2026-12-31), or nowhere if you're
+  at one or the room has none; in Nimble mode, when they are secret, nowhere. Bodies and drones lie on the floor, so they don't use it.
   The walk is sent to the server (`ActingOn.share`) only for public actions (owner, 2026-10-20).
   Opening a terminal (`access`, `ActingOn.seats`) walks you there without sending it: the server seats you
   (an `occupancy` spot, #192), and you go to that chair (`terminalSpot`). Closing the terminal's window
