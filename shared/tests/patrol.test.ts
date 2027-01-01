@@ -790,7 +790,7 @@ describe("debris", () => {
 describe("the space capsule", () => {
   const open = (item: string): Action => ({ type: "open_capsule", item });
 
-  it("opens for 1 AP, carried or in the room, into one of its contents where it was, with a public line", () => {
+  it("opens for 1 AP, carried or in the room, into one of its contents in your inventory, with a public line", () => {
     for (const at of [{ kind: "player", id: "p1" }, { kind: "room", id: BAY }] as const) {
       const s = ship();
       s.items.push({ id: "cap", type: "space_capsule", at });
@@ -799,7 +799,7 @@ describe("the space capsule", () => {
       const next = mustApply(s, "p1", open("cap"));
       const item = next.items.find((i) => i.id === "cap")!;
       expect(s.config.spaceCapsule.contents).toContain(item.type);
-      expect(item.at).toEqual(at);
+      expect(item.at).toEqual({ kind: "player", id: "p1" });
       expect(player(next, "p1").ap).toBe(player(s, "p1").ap - s.config.spaceCapsule.cost.ap);
       for (const id of ["p0", "p1"]) expect(lines(next, id, "capsuleOpened")).toMatchObject([{ params: { item: item.type } }]);
       expect(lines(next, "p2", "capsuleOpened")).toEqual([]);

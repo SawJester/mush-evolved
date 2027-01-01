@@ -33,10 +33,10 @@ describe("hyperfreeze", () => {
     });
   });
 
-  it("turns a cooked ration or alien steak into an uncooked ration in place, publicly", () => {
+  it("turns a cooked ration or alien steak into an uncooked ration in your inventory, publicly", () => {
     const r1 = applyAction(ship(), "p0", hyperfreeze("c1"));
     if (!r1.ok) throw new Error(r1.error);
-    expect(r1.state.items.find((i) => i.id === "c1")).toEqual({ id: "c1", type: "uncooked_ration", at: { kind: "room", id: "REFECTORY" } });
+    expect(r1.state.items.find((i) => i.id === "c1")).toEqual({ id: "c1", type: "uncooked_ration", at: { kind: "player", id: "p0" } });
     expect(player(r1.state, "p0").ap).toBe(base.startAp - base.hyperfreeze.cost.ap);
     expect(viewFor(r1.state, "p1").log.some((e) => e.key === "hyperfrozen")).toBe(true);
     expect(viewFor(r1.state, "p2").log.some((e) => e.key === "hyperfrozen")).toBe(false);

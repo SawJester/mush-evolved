@@ -193,6 +193,21 @@ export function produceItem(next: GameState, player: Readonly<PlayerState>, type
 }
 
 /**
+ * Puts an item an action just changed (cooked, hyperfrozen, opened) in the player's inventory if it was on the floor and
+ * they have a free slot (owner, 2027-01-01, #988). Otherwise it stays where it is, hidden or not. Part of the action, so
+ * not a Take: no log line, injury roll or stat. Mutates a state the caller already cloned.
+ */
+export function handOver(state: GameState, player: Readonly<PlayerState>, item: ItemState): void {
+  const mine: Container = { kind: "player", id: player.id };
+  if (item.at.kind !== "room" || !hasSpace(state, mine)) return;
+  removeItem(state, item.id);
+  delete item.hiddenBy;
+  item.at = mine;
+  // Last in the list, so it takes the next free slot, as a taken item does.
+  state.items.push(item);
+}
+
+/**
  * Spawns `count` (default 1) items of `type` on the floor of `room`, with any
  * default start charges and optional per-item `extra` fields. Mutates a state
  * the caller already cloned.

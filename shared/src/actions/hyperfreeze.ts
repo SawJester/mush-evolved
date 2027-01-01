@@ -2,7 +2,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { FREEZER_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canReachItem, isWorking } from "../items.ts";
+import { canReachItem, handOver, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
@@ -18,8 +18,9 @@ const workingFreezer = (state: Readonly<GameState>, player: Readonly<PlayerState
 
 /**
  * Hyperfreeze (owner, 2026-11-18): 1 AP (or 0 AP + 1 Cook point), anywhere you can reach a working freezer,
- * on a `cooked_ration` or `alien_steak` you can reach. Turns it into `uncooked_ration` in place, clears
- * Fungal Cuisine spores, and keeps any existing spoilage stage (which stops advancing). Public room log.
+ * on a `cooked_ration` or `alien_steak` you can reach. Turns it into `uncooked_ration`, clears
+ * Fungal Cuisine spores, and keeps any existing spoilage stage (which stops advancing). It goes to your inventory if it
+ * can (`handOver`). Public room log.
  */
 export class HyperfreezeAction extends Action<HyperfreezeActionData> {
   constructor() {
@@ -50,6 +51,7 @@ export class HyperfreezeAction extends Action<HyperfreezeActionData> {
     item.type = ITEM_TYPES[item.type]!.hyperfreeze!.into;
     delete item.spores;
     delete item.sporedBy;
+    handOver(state, player, item);
     recordStat(state, player, "items_hyperfrozen");
     logPublic(state, player.room, "hyperfrozen", { name: player.character, item: from });
   }
