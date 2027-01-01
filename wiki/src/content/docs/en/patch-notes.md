@@ -3,6 +3,21 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2027.01.01
+
+### Gameplay
+
+- You can now report a joke from your room log or a post-it from its window; the report goes to whoever wrote it without revealing who that is.
+
+### UI/UX
+
+- On desktop, the iTrackie's height and width are in a 3:2 ratio until you drag its handle, instead of the room view being square; double-click the handle to go back to 3:2.
+
+### Site
+
+- Rewrote wiki pages in English, French, and Spanish for clearer, more direct wording.
+- The wiki has a page on dirtiness: what it stops you doing, what makes you dirty and how likely, how to avoid it and how to get clean.
+
 ## 2026.12.31
 
 ### Gameplay
