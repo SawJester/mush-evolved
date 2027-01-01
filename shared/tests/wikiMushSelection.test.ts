@@ -1,8 +1,6 @@
 // The Mush selection page's facts (#980): every action that waits for selection is on the page or excused, and the numbers
 // follow the rules.
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACTIONS, type ActionType } from "../src/actions.ts";
 import { cleanExtractionTotal } from "../src/cleanExtraction.ts";
@@ -11,26 +9,7 @@ import type { GameConfig } from "../src/types.ts";
 import { wikiActionRows } from "../src/wikiActions.ts";
 import { wikiItemPage } from "../src/wikiCatalog.ts";
 import { WIKI_SELECTION_LEFT_OUT, WIKI_SELECTION_REFUSED, wikiSelectionFacts } from "../src/wikiMushSelection.ts";
-
-const src = (path: string) => readFileSync(fileURLToPath(new URL(`../src/${path}`, import.meta.url)), "utf8");
-
-/**
- * Each action type's source, without comments, found through the registry's own imports in actions.ts: its file less the
- * other action classes in it, so shared helpers count for every action of the file.
- */
-function actionSource(): (type: ActionType) => string {
-  const registry = src("actions.ts");
-  const fileOf = new Map<string, string>();
-  for (const [, names, file] of registry.matchAll(/import \{([^}]*)\} from "\.\/(actions\/\w+\.ts)"/g)) {
-    for (const name of names!.split(",")) fileOf.set(name.trim().replace(/^type /, ""), file!);
-  }
-  const classes = new Map([...registry.matchAll(/^ {2}(\w+): new (\w+)\(/gm)].map(([, type, cls]) => [type!, cls!]));
-  return (type) => {
-    const file = fileOf.get(classes.get(type)!)!;
-    const code = src(file).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-    return code.replace(/^export class (\w+)[\s\S]*?^\}$/gm, (whole, name: string) => (name === classes.get(type) ? whole : ""));
-  };
-}
+import { actionSource } from "./actionSource.ts";
 
 const facts = (config: GameConfig = DEFAULT_CONFIG as GameConfig, rules = PRESELECTION) => wikiSelectionFacts(config, rules);
 

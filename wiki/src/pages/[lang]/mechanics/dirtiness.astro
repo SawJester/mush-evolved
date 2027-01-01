@@ -1,0 +1,57 @@
+---
+// The Dirtiness page (#911), for every language: what the status is, what a dirty player can't do, every way to get dirty
+// and what raises the chance, how to avoid it, how to get clean, and what it says about the Mush. The words are in
+// src/dirtiness.ts. Then any hand-written prose (src/content/prose/<lang>/mechanics/dirtiness.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_DIRTINESS_PAGE, WIKI_LANGUAGES } from "@mush2/shared";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import PairTable from "../../../components/PairTable.astro";
+import Prose from "../../../components/Prose.astro";
+import TextList from "../../../components/TextList.astro";
+import { dirtinessWords } from "../../../dirtiness.ts";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const words = dirtinessWords(lang, Astro.locals.t as never);
+const { t } = words;
+const actionHeading = Astro.locals.t("wiki.action" as never) as string;
+
+const SECTIONS = ["refused", "actions", "raises", "others", "avoid", "clean", "mush"];
+const headings = SECTIONS.map((id) => ({ depth: 2, slug: id, text: t(id) }));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, words.what) }} headings={headings}>
+  <TextList lines={words.what} lang={lang} />
+
+  <h2 id="refused">{t("refused")}</h2>
+  <PairTable headings={[actionHeading, t("doneWith")]} rows={words.refused} lang={lang} />
+  <p><NpcText text={words.refusedNot} lang={lang} /></p>
+
+  <h2 id="actions">{t("actions")}</h2>
+  <PairTable headings={[actionHeading, t("chance")]} rows={words.actions} lang={lang} />
+  <p>{words.actionsFail}</p>
+
+  <h2 id="raises">{t("raises")}</h2>
+  <TextList lines={words.raises} lang={lang} />
+
+  <h2 id="others">{t("others")}</h2>
+  <PairTable headings={[t("disease"), t("cycleChance")]} rows={words.diseases} lang={lang} />
+  <PairTable headings={[t("ailment"), t("vomits")]} rows={words.vomiting} lang={lang} />
+  <TextList lines={words.others} lang={lang} />
+
+  <h2 id="avoid">{t("avoid")}</h2>
+  <TextList lines={words.avoid} lang={lang} />
+
+  <h2 id="clean">{t("clean")}</h2>
+  <TextList lines={words.clean} lang={lang} />
+
+  <h2 id="mush">{t("mush")}</h2>
+  <TextList lines={words.mush} lang={lang} />
+
+  <Prose lang={lang} section="mechanics" id={WIKI_DIRTINESS_PAGE} />
+</StarlightPage>

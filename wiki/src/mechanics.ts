@@ -6,6 +6,7 @@ import { npcLink } from "./game.ts";
 const TITLE_KEYS: Readonly<Record<WikiMechanicsPage, string>> = {
   action_visibility: "wiki.visibility.title",
   botany: "wiki.botany.title",
+  dirtiness: "wiki.dirtiness.title",
   mush_selection: "wiki.selection.title",
 };
 
