@@ -82,6 +82,7 @@ export interface BreakableRow {
 /** `translate` is the page's `Astro.locals.t`; a missing string fails the build instead of showing its key. */
 export function incidentWords(lang: string, translate: Translate) {
   const list = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang)).format(names);
+  const either = (names: readonly string[]) => new Intl.ListFormat(wikiLanguage(lang), { type: "disjunction" }).format(names);
   const item = (type: ItemTypeId) => npcLink(wikiItemUrl(lang, type), itemName(lang, type));
   const equipment = (type: string) => npcLink(wikiEquipmentUrl(lang, type), equipmentName(lang, type));
   const project = (id: ProjectId) => projectName(lang, id);
@@ -101,8 +102,8 @@ export function incidentWords(lang: string, translate: Translate) {
     plasmaShield: equipment("PLASMA_SHIELD"),
     hydropot: item("tree_pot"),
     microwave: item("microwave"),
-    diseases: list(lists.diseases.map((id) => npcLink(wikiUrl(lang, "diseases", id), diseaseName(lang, id)))),
-    sectors: list(lists.sectors.map((tag) => npcLink(wikiSectorUrl(lang, tag), sectorName(lang, tag)))),
+    diseases: either(lists.diseases.map((id) => npcLink(wikiUrl(lang, "diseases", id), diseaseName(lang, id)))),
+    sectors: either(lists.sectors.map((tag) => npcLink(wikiSectorUrl(lang, tag), sectorName(lang, tag)))),
     overloadItems: list(lists.overloadItems.map(item)),
     breakables: npcLink(breakdownHref, plain("wiki.incident.breakables")),
     sensors: project("QUANTUM_SENSORS"),

@@ -106,7 +106,7 @@ const missionLines = [
 <p>{t("tripIntro", names)}</p>
 <ul>{trip.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
 <h3 id="projects">{t("projects")}</h3>
-<ul>{projects.map((text) => <li>{text}</li>)}</ul>
+<ul>{projects.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
 
 <h2 id="launch">{t("launch")}</h2>
 {
@@ -120,7 +120,7 @@ const missionLines = [
   ))
 }
 <h3 id="departure">{t("departure")}</h3>
-<ul>{launchLines.map((text) => <li>{text}</li>)}</ul>
+<ul>{launchLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>
 
 <h2 id="mission">{actionName(lang, "issue_mission")}</h2>
 <ul>{missionLines.map((text) => <li><NpcText text={text} lang={lang} /></li>)}</ul>

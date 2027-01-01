@@ -2,6 +2,7 @@
 // Schrödinger's sections on his NPC page (#893). How he moves is schrodinger.ts's, worded in `wiki.npc.cat.*`.
 import { CHARACTERS, DEFAULT_CONFIG, wikiCatFacts, wikiItemUrl, wikiLanguage, wikiUrl } from "@mush2/shared";
 import { actionName, diseaseName, factorText, gameText, itemName, percent, roomName, traitName } from "../game.ts";
+import NpcText from "./NpcText.astro";
 import RichText from "./RichText.astro";
 
 interface Props {
@@ -66,9 +67,9 @@ const oedema = link(wikiUrl(lang, "diseases", "quincks_oedema_disease"), disease
 
 <h2 id="mush">{t("wiki.npc.mush")}</h2>
 <ul>
-  <li><RichText text={t("wiki.npc.cat.mushHow", { action: actionName(lang, "mush_caress"), spores: facts.mushCaressSpores })} lang={lang} /></li>
-  <li><RichText text={t("wiki.npc.cat.mushEffect", { spores: facts.scratchSpores })} lang={lang} /></li>
-  <li><RichText text={t("wiki.npc.cat.mushWho")} lang={lang} /></li>
+  <li><NpcText text={t("wiki.npc.cat.mushHow", { action: actionName(lang, "mush_caress"), spores: facts.mushCaressSpores })} lang={lang} /></li>
+  <li><NpcText text={t("wiki.npc.cat.mushEffect", { spores: facts.scratchSpores })} lang={lang} /></li>
+  <li><NpcText text={t("wiki.npc.cat.mushWho")} lang={lang} /></li>
   <li set:html={t("wiki.npc.cat.mushReveal", { camera: itemLink("camera"), alarm: itemLink("myco_alarm") })} />
 </ul>
 
