@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clampWidth, clearWidth, INSPECT_REM, ITRACKIE_MIN_REM, loadWidth, maxWidth, ROOM_MIN_REM, saveWidth, squareWidth } from "./panelWidths.ts";
+import { clampWidth, clearWidth, defaultWidth, INSPECT_REM, ITRACKIE_MIN_REM, loadWidth, maxWidth, ROOM_MIN_REM, saveWidth } from "./panelWidths.ts";
 
 describe("iTrackie width (#710)", () => {
   beforeEach(() => {
@@ -23,15 +23,15 @@ describe("iTrackie width (#710)", () => {
     expect(clampWidth(100, space)).toBe(space - ROOM_MIN_REM - INSPECT_REM);
   });
 
-  it("makes the room view square by default, however wide the iTrackie gets", () => {
+  it("makes the iTrackie 3:2 (height to width) by default", () => {
     const space = 100;
-    const height = 35;
-    expect(space - INSPECT_REM - squareWidth(space, height)).toBe(height);
+    const height = 45;
+    expect(defaultWidth(space, height)).toBe(30);
   });
 
-  it("gets as close to square as the minimum widths allow", () => {
-    expect(squareWidth(60, 40)).toBe(ITRACKIE_MIN_REM);
-    expect(squareWidth(80, 10)).toBe(80 - ROOM_MIN_REM - INSPECT_REM);
+  it("gets as close to 3:2 as the minimum widths allow", () => {
+    expect(defaultWidth(100, 24)).toBe(ITRACKIE_MIN_REM);
+    expect(defaultWidth(80, 90)).toBe(80 - ROOM_MIN_REM - INSPECT_REM);
   });
 
   it("forgets the picked width when cleared", () => {

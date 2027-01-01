@@ -21,8 +21,8 @@ import { ThreePanel } from "./ThreePanel.tsx";
 
 const KEY = "test.width";
 const REM = 16;
-// 100rem by 40rem: a square room view leaves the iTrackie 100 - 15 (Inspect) - 40 = 45rem.
-const SQUARE_PX = 45 * REM;
+// 100rem by 45rem: a 3:2 iTrackie is 30rem wide.
+const DEFAULT_PX = 30 * REM;
 
 const handle = () => screen.getByRole("separator");
 const widthPx = () => Number(handle().getAttribute("aria-valuenow"));
@@ -35,7 +35,7 @@ const press = (from: number, to = from) => {
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100 * REM);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(40 * REM);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(45 * REM);
 });
 afterEach(() => {
   cleanup();
@@ -50,36 +50,36 @@ const show = () =>
   );
 
 describe("the iTrackie's handle (#710)", () => {
-  it("keeps the room view square until dragged, then saves the width", () => {
+  it("keeps the iTrackie 3:2 until dragged, then saves the width", () => {
     show();
-    expect(widthPx()).toBe(SQUARE_PX);
+    expect(widthPx()).toBe(DEFAULT_PX);
     press(500, 500 + 5 * REM);
-    expect(widthPx()).toBe(SQUARE_PX - 5 * REM);
-    expect(loadWidth(KEY)).toBe(40);
+    expect(widthPx()).toBe(DEFAULT_PX - 5 * REM);
+    expect(loadWidth(KEY)).toBe(25);
   });
 
   it("takes a press that barely moves as a tap, which saves nothing", () => {
     show();
     press(500, 502);
-    expect(widthPx()).toBe(SQUARE_PX);
+    expect(widthPx()).toBe(DEFAULT_PX);
     expect(loadWidth(KEY)).toBeNull();
   });
 
-  it("goes back to square on a double tap, not on one", () => {
-    saveWidth(KEY, 30);
+  it("goes back to 3:2 on a double tap, not on one", () => {
+    saveWidth(KEY, 40);
     show();
     press(500);
-    expect(widthPx()).toBe(30 * REM);
+    expect(widthPx()).toBe(40 * REM);
     press(500);
-    expect(widthPx()).toBe(SQUARE_PX);
+    expect(widthPx()).toBe(DEFAULT_PX);
     expect(loadWidth(KEY)).toBeNull();
   });
 
-  it("goes back to square on Enter", () => {
-    saveWidth(KEY, 30);
+  it("goes back to 3:2 on Enter", () => {
+    saveWidth(KEY, 40);
     show();
     fireEvent.keyDown(handle(), { key: "Enter" });
-    expect(widthPx()).toBe(SQUARE_PX);
+    expect(widthPx()).toBe(DEFAULT_PX);
     expect(loadWidth(KEY)).toBeNull();
   });
 });

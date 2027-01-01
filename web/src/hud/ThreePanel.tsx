@@ -1,5 +1,5 @@
 // The desktop's three columns, Inspect | room view | iTrackie (#710), shared by the game (GameView) and the design kit
-// (GameFrame). On desktop the iTrackie is as wide as makes the room view square until the player drags the handle over
+// (GameFrame). On desktop the iTrackie is 3:2 (height to width) until the player drags the handle over
 // the right gap (widths and limits in panelWidths.ts); Inspect has a fixed width and the room view takes what is left.
 // On phones (responsive.css) one column shows at a time and there is no handle.
 
@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { useTranslation } from "react-i18next";
 import { useMobile } from "../useMobile.ts";
 import type { MobilePanel } from "./BottomNav.tsx";
-import { clampWidth, clearWidth, ITRACKIE_MIN_REM, loadWidth, maxWidth, saveWidth, squareWidth } from "./panelWidths.ts";
+import { clampWidth, clearWidth, defaultWidth, ITRACKIE_MIN_REM, loadWidth, maxWidth, saveWidth } from "./panelWidths.ts";
 
 /** The handle's class; GameView's outside-click reset skips it, so dragging keeps the Inspect selection. */
 export const RESIZER_CLASS = "panel-resizer";
@@ -21,7 +21,7 @@ const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSi
 export function ThreePanel({ panel, left, right, children, storageKey }: { panel: MobilePanel; left: ReactNode; right: ReactNode; children: ReactNode; storageKey?: string }) {
   const mobile = useMobile();
   const grid = useRef<HTMLDivElement>(null);
-  // The width the player picked; null keeps the room view square.
+  // The width the player picked; null keeps the iTrackie 3:2.
   const [wanted, setWanted] = useState(() => (storageKey ? loadWidth(storageKey) : null));
   // The grid's width less its gaps, and its height, in rem; unknown until measured (before the first paint).
   const [space, setSpace] = useState(Infinity);
@@ -44,8 +44,8 @@ export function ThreePanel({ panel, left, right, children, storageKey }: { panel
 
   // The saved wish is kept as asked; only the drawn width is clamped, so a window made bigger again brings it back.
   const measured = Number.isFinite(space) && Number.isFinite(height);
-  const square = measured ? squareWidth(space, height) : ITRACKIE_MIN_REM;
-  const shown = wanted === null ? square : clampWidth(wanted, space);
+  const byDefault = measured ? defaultWidth(space, height) : ITRACKIE_MIN_REM;
+  const shown = wanted === null ? byDefault : clampWidth(wanted, space);
   const set = (w: number, save: boolean) => {
     const next = clampWidth(w, space);
     setWanted(next);
@@ -71,7 +71,7 @@ const STEP_REM = 1;
 const BIG_STEP_REM = 4;
 /** How far the pointer must move, in px, before a press on the handle is a drag. */
 const DRAG_THRESHOLD_PX = 3;
-/** Two taps within this time go back to the square room view. */
+/** Two taps within this time go back to the 3:2 iTrackie. */
 const DOUBLE_TAP_MS = 500;
 
 interface ResizerProps {
@@ -107,7 +107,7 @@ function Resizer({ shown, space, onChange, onReset }: ResizerProps) {
   const end = (e: PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     const { moved } = drag.current;
-    // A click without a drag picks nothing, so the room view stays square.
+    // A click without a drag picks nothing, so the iTrackie stays 3:2.
     if (moved) onChange(widthFor(e), true);
     drag.current = null;
     setDragging(false);
