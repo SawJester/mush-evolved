@@ -14,6 +14,7 @@ import {
   replayKeys,
   type BlockedText,
   type ChatMessage,
+  type RateLimitCount,
   type ReplayChunk,
   type ReplayIndex,
   type RecordedInput,
@@ -70,17 +71,23 @@ async function putChunk(bucket: ReplayBucket, roomId: string, n: number, chunk: 
   });
 }
 
+/** What `copyReplay` wrote: the index and how many `blocked:*` entries went into `moderation.json`. */
+export interface ReplayCopyResult {
+  index: ReplayIndex;
+  blockedCount: number;
+}
+
 /**
  * Writes every chunk, `chat.json.gz` (#606: every moderated chat message from stored pages and `tailChat`),
- * `moderation.json` (#339, #157), then the index, and returns the index. A resolved `put` counts as confirmed; any
- * failure throws, and the caller tries the whole copy again.
+ * `moderation.json` (#339, #157), then the index, and returns the index and blocked-text count. A resolved `put`
+ * counts as confirmed; any failure throws, and the caller tries the whole copy again.
  */
 export async function copyReplay(
   storage: RecordSource,
   bucket: ReplayBucket,
   meta: ReplayMeta,
   tailChat: readonly ChatMessage[] = [],
-): Promise<ReplayIndex> {
+): Promise<ReplayCopyResult> {
   const builder = new ChunkBuilder();
   const infos: ReplayChunk["info"][] = [];
   const raw: Record<number, string> = {};
@@ -143,7 +150,53 @@ export async function copyReplay(
 
   const index = replayIndex(meta, infos);
   await bucket.put(replayKeys.index(meta.roomId), JSON.stringify(index), { httpMetadata: { contentType: "application/json" } });
-  return index;
+  return { index, blockedCount: blocked.length };
+}
+
+function sameRateLimited(a: readonly RateLimitCount[], b: readonly RateLimitCount[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((entry, i) => {
+    const other = b[i]!;
+    return entry.seat === other.seat && entry.accountId === other.accountId && entry.count === other.count;
+  });
+}
+
+/** What `updateReplayModeration` did: whether R2 was written, what the file now holds, and the `blocked:*` count in room storage. */
+export interface ModerationUpdateResult {
+  updated: boolean;
+  moderation: ReplayModeration;
+  blockedCount: number;
+}
+
+/**
+ * Merges `blocked:*` entries recorded after the last copy (`seq >= copiedBlocked`) and any newer `rateLimited` counts
+ * into the existing `moderation.json` in R2 (#972). Leaves `raw`, `rawByInput`, `holders` and already-copied `blocked`
+ * entries untouched so text removed by staff (#969) is never brought back. Skips the write when nothing changed.
+ */
+export async function updateReplayModeration(
+  storage: RecordSource,
+  bucket: ReplayBucket,
+  roomId: string,
+  existing: ReplayModeration,
+  rateLimited: readonly RateLimitCount[],
+  copiedBlocked: number | null,
+): Promise<ModerationUpdateResult> {
+  const blocked: BlockedText[] = [];
+  await listAll(storage, BLOCKED_PREFIX, (_, value) => blocked.push(value as BlockedText));
+  const alreadyCopied = copiedBlocked ?? existing.blocked.length;
+  const added = blocked.slice(alreadyCopied);
+  const rateChanged = !sameRateLimited(existing.rateLimited ?? [], rateLimited);
+  if (added.length === 0 && !rateChanged) return { updated: false, moderation: existing, blockedCount: blocked.length };
+  const next: ReplayModeration = {
+    ...existing,
+    blocked: [...existing.blocked, ...added],
+    // Copied, since the room counts up in place: the next comparison must see hits that arrive during the write.
+    rateLimited: rateLimited.map((entry) => ({ ...entry })),
+  };
+  await bucket.put(replayKeys.moderation(roomId), JSON.stringify(next), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  return { updated: true, moderation: next, blockedCount: blocked.length };
 }
 
 /**
@@ -184,9 +237,10 @@ export class ReplayMissingError extends Error {
 
 /**
  * Verifies R2 holds the full replay (`index.json`, every chunk it lists summing to `inputs`, `chat.json.gz`, and
- * `moderation.json`) before room storage is deleted (#339, #606). Throws if anything is missing or mismatched.
+ * `moderation.json`) before room storage is deleted (#339, #606), returning the verified `moderation.json`. Throws if
+ * anything is missing or mismatched.
  */
-export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, inputs: number): Promise<void> {
+export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, inputs: number): Promise<ReplayModeration> {
   const indexObj = await bucket.get(replayKeys.index(roomId));
   if (!indexObj) throw new ReplayMissingError(replayKeys.index(roomId));
   const index = await indexObj.json<ReplayIndex>();
@@ -201,4 +255,5 @@ export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, i
   if (!modObj) throw new ReplayMissingError(replayKeys.moderation(roomId));
   const mod = await modObj.json<ReplayModeration>();
   if (mod.roomId !== roomId) throw new Error(`Mismatched roomId in ${replayKeys.moderation(roomId)}`);
+  return mod;
 }

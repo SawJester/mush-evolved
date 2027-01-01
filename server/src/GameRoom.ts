@@ -352,6 +352,9 @@ export class GameRoom extends Server<Env> {
   private clockFailures = 0;
   private inputs = 0;
   private rateLimited: RateLimitCount[] = [];
+  /** Incremented on each rate-limit rejection so `onClose` can flush unsaved post-game counts before eviction (#972). */
+  private rateLimitedVersion = 0;
+  private savedRateLimitedVersion = 0;
   private clockCycle = 0;
   private blocked = 0;
   /** Cycles end only by End cycle, never on the clock. */
@@ -1542,6 +1545,7 @@ export class GameRoom extends Server<Env> {
   private allow(limiter: RateLimiter, seat: PlayerId): boolean {
     if (limiter.allow(seat, Date.now(), this.devServer ? DEV_RATE_SCALE : 1)) return true;
     countRateLimited(this.rateLimited, seat, this.accounts[seat] ?? null);
+    this.rateLimitedVersion++;
     return false;
   }
 
@@ -1572,6 +1576,14 @@ export class GameRoom extends Server<Env> {
     if (this.seatConnections(playerId, connection).length > 0) return;
     // The key lives only while its player is connected; the client sends it again on reconnect.
     if (this.singlePlayer && playerId === SINGLE_PLAYER_HUMAN) this.botDriver.dropCredentials();
+    // Ended rooms take no more inputs, so flush post-game rate-limit counts before eviction (#972).
+    if (this.game?.phase === "ended" && this.rateLimitedVersion > this.savedRateLimitedVersion) {
+      try {
+        await this.persist();
+      } catch (e) {
+        logWarn("persist_failed", { roomId: this.name, kind: "rateLimited", ...failure(e) });
+      }
+    }
   }
 
   override async onError(connection: Connection<SeatState>): Promise<void> {
@@ -1930,12 +1942,14 @@ export class GameRoom extends Server<Env> {
       ...this.archiver.snapshotFields(),
       ackedIds: this.dedup.liveAckedIds(),
     };
+    const rateLimitedVersion = this.rateLimitedVersion;
     const writes: Promise<unknown>[] = [];
     // Storage deletes at most 128 keys a call.
     for (let i = 0; i < deletes.length; i += 128) writes.push(this.ctx.storage.delete(deletes.slice(i, i + 128)));
     // Each bot's memory goes in the same put as the game (#440), so the two can't disagree after a crash.
     writes.push(this.ctx.storage.put({ ...entries, ...memories, game: stored }));
     await Promise.all(writes);
+    this.savedRateLimitedVersion = Math.max(this.savedRateLimitedVersion, rateLimitedVersion);
   }
 
   /** Whether a socket's token still holds its seat (#611): false from the moment a leave commits or a session is revoked. */

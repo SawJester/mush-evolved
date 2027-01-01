@@ -1150,4 +1150,178 @@ describe("GameRoom storage reclamation (#339)", () => {
     expect(vi.mocked(bucket!.put).mock.calls.length).toBe(putCalls);
     expect(storage.data.size).toBeGreaterThan(1);
   });
+
+  it("merges post-game blocked text and rate-limit counts into moderation.json on reclaim (#972)", async () => {
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const [c0, c1] = [connect(room, tokens[0]!), connect(room, tokens[1]!)];
+    await send(room, c0, { type: "chat", channel: CHAT_CHANNELS[0], text: "   " });
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // Snapshot the public replay files before post-game activity.
+    const publicBefore = new Map(
+      [...bucket!.objects.entries()].filter(([key]) => key !== replayKeys.moderation("test-room")),
+    );
+    const putsBefore = bucket!.puts;
+
+    // After the game ended (and copyReplay ran), moderation blocks a post-game commentary and p1 hits the rate limit.
+    const blockedCommentary = "line\n".repeat(14);
+    await send(room, c0, { type: "postGame", commentary: blockedCommentary, upvotes: [] });
+    // Resync limiter allows 3/10s, so 5 resyncs trigger 2 rejections.
+    for (let i = 0; i < 5; i++) await send(room, c1, { type: "resync" });
+    await room.onClose(c1 as never);
+
+    // Evicted and revived before reclaim: post-game rate-limit counts must survive eviction too.
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = {
+      RULES_VERSION: "test",
+      ALLOW_CHEATS: "true",
+      DB: db!,
+      REPLAYS: bucket!,
+    };
+    await revived.onStart();
+
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+    expect(bucket!.puts, "only moderation.json is rewritten").toBe(putsBefore + 1);
+    const publicAfter = new Map(
+      [...bucket!.objects.entries()].filter(([key]) => key !== replayKeys.moderation("test-room")),
+    );
+    expect(publicAfter).toEqual(publicBefore);
+
+    const mod = await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"));
+    expect(mod.blocked).toEqual([
+      expect.objectContaining({ by: "p0", type: "chat", raw: "   ", reason: "empty_message" }),
+      expect.objectContaining({ by: "p0", type: "postGame", raw: blockedCommentary, reason: "too_many_lines" }),
+    ]);
+    expect(mod.rateLimited).toEqual([expect.objectContaining({ seat: "p1", count: 2 })]);
+    expect(mod.rateLimited[0]!.accountId).not.toBeNull();
+  });
+
+  it("preserves staff removals in moderation.json when merging post-game blocked text on reclaim (#972, #969)", async () => {
+    const { room, storage, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await send(room, c0, { type: "chat", channel: CHAT_CHANNELS[0], text: "what the zorblaxt" });
+    await send(room, c0, { type: "chat", channel: CHAT_CHANNELS[0], text: "   " });
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // Simulate staff (#969) removing text from moderation.json in R2 (redacting raw and dropping a blocked entry).
+    const existing = await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"));
+    const chatId = Number(Object.keys(existing.raw)[0]!);
+    const redacted: ReplayModeration = {
+      ...existing,
+      raw: { [chatId]: "[removed]" },
+      blocked: [],
+    };
+    await bucket!.put(replayKeys.moderation("test-room"), JSON.stringify(redacted));
+
+    // A post-game commentary is blocked later.
+    const blockedCommentary = "note\n".repeat(14);
+    await send(room, c0, { type: "postGame", commentary: blockedCommentary, upvotes: [] });
+
+    vi.setSystemTime(reclaimAt);
+    await room.onAlarm();
+
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+    const mod = await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"));
+    expect(mod.raw).toEqual({ [chatId]: "[removed]" });
+    expect(mod.blocked).toEqual([
+      expect.objectContaining({ by: "p0", type: "postGame", raw: blockedCommentary, reason: "too_many_lines" }),
+    ]);
+  });
+
+  it("keeps text blocked and messages rate-limited while moderation.json is being rewritten on reclaim (#972)", async () => {
+    const { room, storage, bucket, tokens } = await launchedShip();
+    const [c0, c1] = [connect(room, tokens[0]!), connect(room, tokens[1]!)];
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    const first = "first\n".repeat(14);
+    const second = "second\n".repeat(14);
+    await send(room, c0, { type: "postGame", commentary: first, upvotes: [] });
+    // Resync limiter allows 3/10s: one rejection before the reclaim, so the count's entry already exists.
+    vi.setSystemTime(reclaimAt);
+    for (let i = 0; i < 4; i++) await send(room, c1, { type: "resync" });
+
+    // More arrives while the first rewrite is under way.
+    const put = bucket!.put.bind(bucket!);
+    const putSpy = vi.spyOn(bucket!, "put").mockImplementationOnce(async (...args: Parameters<typeof put>) => {
+      await send(room, c0, { type: "postGame", commentary: second, upvotes: [] });
+      await send(room, c1, { type: "resync" });
+      return put(...args);
+    });
+    await room.onAlarm();
+
+    expect(putSpy).toHaveBeenCalledTimes(2);
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+    const mod = await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"));
+    expect(mod.blocked.map((entry) => entry.raw)).toEqual([first, second]);
+    expect(mod.rateLimited).toEqual([expect.objectContaining({ seat: "p1", count: 2 })]);
+  });
+
+  it("keeps room storage and backs off if rate-limit hits arrive during every moderation.json rewrite (#972)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { room, storage, bucket, tokens } = await launchedShip();
+    const c1 = connect(room, tokens[1]!);
+    await endViaKube(room, connect(room, tokens[0]!));
+    const reclaimAt = storage.alarm!;
+    vi.setSystemTime(reclaimAt);
+    for (let i = 0; i < 4; i++) await send(room, c1, { type: "resync" });
+
+    const put = bucket!.put.bind(bucket!);
+    const putSpy = vi.spyOn(bucket!, "put").mockImplementation(async (...args: Parameters<typeof put>) => {
+      await send(room, c1, { type: "resync" });
+      return put(...args);
+    });
+    await room.onAlarm();
+    expect(storage.data.size).toBeGreaterThan(1);
+    expect(storage.alarm).toBe(reclaimAt + 60_000);
+    putSpy.mockRestore();
+
+    vi.setSystemTime(storage.alarm!);
+    await room.onAlarm();
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+  });
+
+  it("retries if updating moderation.json fails and avoids duplicates on a later deleteAll retry (#972)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { room, storage, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    const blockedCommentary = "spam\n".repeat(14);
+    await send(room, c0, { type: "postGame", commentary: blockedCommentary, upvotes: [] });
+
+    // Writing the updated moderation.json fails: storage stays intact and reclaim retries with backoff.
+    const putSpy = vi.spyOn(bucket!, "put").mockRejectedValueOnce(new Error("r2 unavailable"));
+    vi.setSystemTime(reclaimAt);
+    await room.onAlarm();
+    expect(putSpy).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalled();
+    expect(storage.data.size).toBeGreaterThan(1);
+    expect(storage.alarm).toBe(reclaimAt + 60_000);
+    putSpy.mockRestore();
+
+    // Next attempt updates moderation.json, then deleteAll fails: storage stays, file has the entry once.
+    const deleteAllSpy = vi.spyOn(storage, "deleteAll").mockRejectedValueOnce(new Error("storage hiccup"));
+    vi.setSystemTime(storage.alarm!);
+    await room.onAlarm();
+    expect(storage.data.size).toBeGreaterThan(1);
+    expect((await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"))).blocked).toHaveLength(1);
+    deleteAllSpy.mockRestore();
+
+    // Final retry deletes storage without appending the blocked entry a second time.
+    const putsBeforeFinal = bucket!.puts;
+    vi.setSystemTime(storage.alarm!);
+    await room.onAlarm();
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+    expect(bucket!.puts).toBe(putsBeforeFinal);
+    expect((await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"))).blocked).toEqual([
+      expect.objectContaining({ by: "p0", type: "postGame", raw: blockedCommentary, reason: "too_many_lines" }),
+    ]);
+  });
 });

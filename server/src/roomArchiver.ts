@@ -13,12 +13,21 @@ import {
   type PlayerId,
   type PostGameSubmission,
   type RateLimitCount,
+  type ReplayModeration,
   type SeatStart,
 } from "@mush2/shared";
 import { Backoff } from "./backoff.ts";
 import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { failure, logError, logWarn } from "./log.ts";
-import { copyReplay, copyReplayChat, ReplayInputCountError, ReplayMissingError, verifyReplay, type ReplayBucket } from "./replayStore.ts";
+import {
+  copyReplay,
+  copyReplayChat,
+  ReplayInputCountError,
+  ReplayMissingError,
+  updateReplayModeration,
+  verifyReplay,
+  type ReplayBucket,
+} from "./replayStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
@@ -32,6 +41,8 @@ export const RECLAIM_DELAY_MS = 48 * 60 * 60_000;
 /** A finished game whose room storage couldn't be deleted is tried again after this, doubling up to the max. */
 const RECLAIM_RETRY_MS = 60_000;
 const RECLAIM_RETRY_MAX_MS = 60 * 60_000;
+/** Most `moderation.json` rewrites in one reclaim (#972); if something new still arrives during each, reclaim backs off. */
+const MAX_MODERATION_MERGES = 5;
 /** The tombstone a reclaimed room keeps (#339): marks it retired, so a stale join can't overwrite its R2 replay. */
 export const RECLAIMED_KEY = "reclaimed";
 
@@ -42,6 +53,8 @@ export interface StoredArchiveState {
   replayReady: boolean;
   /** The room's `inputs` count when the replay was last copied to R2; caps recovery re-copies to once per count. */
   copiedInputs?: number;
+  /** How many `blocked:*` entries have been written into `moderation.json` (#972). */
+  copiedBlocked?: number;
   /** Reclaim found part of the R2 replay missing and re-copied it once; caps that recovery to one try. */
   missingRecopied?: boolean;
   reclaimAt?: number;
@@ -84,6 +97,8 @@ export class RoomArchiver {
   replayReady = false;
   /** `host.inputs()` as of the last completed `copyReplay` to R2, or null if not recorded. */
   copiedInputs: number | null = null;
+  /** How many `blocked:*` entries have been written into `moderation.json`, or null if not recorded (#972). */
+  copiedBlocked: number | null = null;
   /** Reclaim already re-copied a replay that R2 was missing (once only, so a broken bucket can't cause a write loop). */
   missingRecopied = false;
   /** When to try writing the running-ships row again. */
@@ -110,6 +125,7 @@ export class RoomArchiver {
     this.shipRecorded = stored.shipRecorded ?? false;
     this.replayReady = stored.replayReady;
     this.copiedInputs = stored.copiedInputs ?? null;
+    this.copiedBlocked = stored.copiedBlocked ?? null;
     this.missingRecopied = stored.missingRecopied ?? false;
     // A running ship whose row wasn't written (or saved as written): try at once. Idempotent.
     if (phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
@@ -128,6 +144,7 @@ export class RoomArchiver {
     this.shipRecorded = false;
     this.replayReady = false;
     this.copiedInputs = null;
+    this.copiedBlocked = null;
     this.missingRecopied = false;
     this.stopRetries();
   }
@@ -139,6 +156,7 @@ export class RoomArchiver {
       shipRecorded: this.shipRecorded,
       replayReady: this.replayReady,
       ...(this.copiedInputs !== null && { copiedInputs: this.copiedInputs }),
+      ...(this.copiedBlocked !== null && { copiedBlocked: this.copiedBlocked }),
       ...(this.missingRecopied && { missingRecopied: true }),
       ...(this.reclaim.dueAt !== null && { reclaimAt: this.reclaim.dueAt }),
     };
@@ -296,9 +314,10 @@ export class RoomArchiver {
     try {
       const bucket = this.host.env().REPLAYS;
       if (!bucket) throw new Error("no REPLAYS bucket bound");
-      await this.uploadReplay(bucket);
+      const { blockedCount } = await this.uploadReplay(bucket);
       this.replayReady = true;
       this.copiedInputs = this.host.inputs();
+      this.copiedBlocked = blockedCount;
       this.replayRetry.succeed();
       if (this.listed) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
       await this.host.persist();
@@ -310,9 +329,10 @@ export class RoomArchiver {
 
   /**
    * Reclaims all Durable Object storage 48 hours after a finished game is both listed and copied to R2 (#339).
-   * Frees every account still held for post-game first (#631) and verifies every R2 object (`index.json`, chunks,
-   * `chat.json.gz`, written first if missing, `moderation.json`) before deleting; on failure, keeps storage and retries
-   * with backoff from the alarm.
+   * Frees every account still held for post-game first (#631), verifies every R2 object (`index.json`, chunks,
+   * `chat.json.gz`, written first if missing, `moderation.json`), and merges any post-game blocked text and
+   * rate-limit counts into `moderation.json` (#972) before deleting; on failure, keeps storage and retries with
+   * backoff from the alarm.
    */
   async reclaimStorage(): Promise<void> {
     if (this.host.game()?.phase !== "ended" || !this.listed || !this.replayReady) {
@@ -333,9 +353,12 @@ export class RoomArchiver {
         if (!bucket) throw new Error("no REPLAYS bucket bound");
         // Copied before `chat.json.gz` existed (#606): write just that file while the room's storage is still here.
         const game = this.host.game();
-        if (game && !(await bucket.head(replayKeys.chat(this.host.roomId())))) await copyReplayChat(this.host.storage(), bucket, this.host.roomId(), game.chat);
+        if (game && !(await bucket.head(replayKeys.chat(this.host.roomId())))) {
+          await copyReplayChat(this.host.storage(), bucket, this.host.roomId(), game.chat);
+        }
+        let mod: ReplayModeration;
         try {
-          await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
+          mod = await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
         } catch (e) {
           // Stale R2 copy (e.g. an ended room whose `inputs` grew after `copyReplay` ran): re-copy once for this
           // input count and re-verify. Remembering `copiedInputs` prevents an hourly R2 write loop if DO storage
@@ -345,13 +368,15 @@ export class RoomArchiver {
           // holds the whole history, so re-copy it once. `missingRecopied` keeps a broken bucket from looping.
           const missing = e instanceof ReplayMissingError && !this.missingRecopied;
           if (!stale && !missing) throw e;
-          await this.uploadReplay(bucket);
+          const { blockedCount } = await this.uploadReplay(bucket);
           this.copiedInputs = this.host.inputs();
+          this.copiedBlocked = blockedCount;
           if (missing) this.missingRecopied = true;
           await this.host.persist();
           // Still mismatched: this throws, and the catch below logs it once.
-          await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
+          mod = await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
         }
+        await this.mergeModeration(bucket, mod);
       }
       // Before the delete, so a note write queued meanwhile can't put its key back (#591).
       this.host.beforeDeleteAll();
@@ -363,5 +388,29 @@ export class RoomArchiver {
       logWarn("reclaim_failed", { roomId: this.host.roomId(), ...failure(e) });
       this.reclaim.fail();
     }
+  }
+
+  /**
+   * Merges post-game blocked text and rate-limit counts into `moderation.json`, leaving staff edits alone (#972, #969).
+   * The room still takes messages during an R2 write, so it repeats until a pass finds nothing new. That pass only reads
+   * room storage, so nothing can arrive between it and the delete that follows; don't add other awaits between them.
+   */
+  private async mergeModeration(bucket: ReplayBucket, verified: ReplayModeration): Promise<void> {
+    let moderation = verified;
+    for (let pass = 0; pass < MAX_MODERATION_MERGES; pass++) {
+      const result = await updateReplayModeration(
+        this.host.storage(),
+        bucket,
+        this.host.roomId(),
+        moderation,
+        this.host.rateLimited(),
+        this.copiedBlocked,
+      );
+      if (!result.updated) return;
+      moderation = result.moderation;
+      this.copiedBlocked = result.blockedCount;
+      await this.host.persist();
+    }
+    throw new Error("moderation data still changing");
   }
 }
