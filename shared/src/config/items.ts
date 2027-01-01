@@ -9,6 +9,7 @@ export const ITEMS_CONFIG = {
   alienOil: { ultraheal: { cost: { ap: 0 }, dirtyChance: 1 }, fuel: 5 },
   // Lunchbox (owner, 2026-11-21; eMush): opening it is free and gives 1 standard ration, 3 charges, gone when empty.
   lunchbox: { cost: { ap: 0 }, charges: 3 },
+  lockbox: { cost: { ap: 0 }, capacity: 4 },
   // Owner, 2026-10-24 (patrol plan, answer 6): 1 AP to open, 25% each.
   spaceCapsule: { cost: { ap: 1 }, dirtyChance: 0, injuryChance: 0.01, contents: ["metal_scraps", "plastic_scraps", "oxy_capsule", "fuel_capsule"] },
   // Owner, 2026-11-17 (eMush, eMushpedia): Plastenite Armor absorbs 1 combat damage; not crits, accidents or self-damage.

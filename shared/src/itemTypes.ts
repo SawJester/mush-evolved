@@ -99,6 +99,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   medikit: { critical: true },
   // Owner, 2026-11-21 (#143, FOREST_DEAL): 3 standard rations, one per Open (actions/open_lunchbox.ts); gone when empty.
   lunchbox: {},
+  // Owner, 2027-01-01 (#989): up to 4 capsules of one kind, one per Open (actions/open_lockbox.ts); gone when empty.
+  lockbox: {},
   // Owner, 2026-11-07 (#397): heals 2 HP, single use (actions/use_bandage.ts).
   bandage: {canBreak: true, isDestroyedWhenBroken: true},
   // Confirmed 2026-10-13: +2 AP. Satiety +1 is a placeholder (2026-10-14).

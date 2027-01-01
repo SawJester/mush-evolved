@@ -798,7 +798,7 @@ describe("the space capsule", () => {
       expect(costOf(s, "p1", open("cap"))).toEqual({ ap: s.config.spaceCapsule.cost.ap, mp: 0 });
       const next = mustApply(s, "p1", open("cap"));
       const item = next.items.find((i) => i.id === "cap")!;
-      expect(s.config.spaceCapsule.contents).toContain(item.type);
+      expect(s.config.spaceCapsule.contents).toContain(item.holds ?? item.type);
       expect(item.at).toEqual({ kind: "player", id: "p1" });
       expect(player(next, "p1").ap).toBe(player(s, "p1").ap - s.config.spaceCapsule.cost.ap);
       for (const id of ["p0", "p1"]) expect(lines(next, id, "capsuleOpened")).toMatchObject([{ params: { item: item.type } }]);
@@ -811,7 +811,8 @@ describe("the space capsule", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const s = createGame(makeSeats(1), testConfig({ mushCount: 0 }), seed);
       s.items.push({ id: "cap", type: "space_capsule", at: { kind: "player", id: "p0" } });
-      seen.add(mustApply(s, "p0", open("cap")).items.find((i) => i.id === "cap")!.type);
+      const item = mustApply(s, "p0", open("cap")).items.find((i) => i.id === "cap")!;
+      seen.add(item.holds ?? item.type);
     }
     expect([...seen].sort()).toEqual([...DEFAULT_CONFIG.spaceCapsule.contents].sort());
   });

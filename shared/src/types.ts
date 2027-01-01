@@ -120,10 +120,12 @@ export interface ItemState {
   of?: PlayerId;
   /** For a blueprint: the key of the recipe it carries (BLUEPRINTS in blueprints.ts). */
   builds?: string;
-  /** For a microwave: express cooks left. */
+  /** Uses left: a microwave's express cooks, a lockbox's capsules, ... (charges.ts). */
   charges?: number;
   /** For a skill book: the skill id it teaches (SKILLS in skills.ts). */
   teaches?: string;
+  /** For a lockbox: the capsules in it, `charges` of them (lockbox.ts). Public to whoever can see the item. */
+  holds?: ItemTypeId;
   /** For a food item a Mush filled with spores (Fungal cuisine): the contamination it passes to a human who eats it. Mush-only in views. */
   spores?: number;
   /** The minds (`PlayerState.mind`) that added each of `spores`, in order, for their glory (glory.ts). Never sent. */

@@ -113,6 +113,7 @@ const resistance: ValueFn = (c) => ({ cycles: buffs(c).resistance.cycles });
 const perception: ValueFn = (c) => ({ bonus: factorPct(buffs(c).perception.factor), cycles: buffs(c).perception.cycles });
 const jokeMorale: ValueFn = (c) => ({ minMorale: c.tellJoke.morale.min, maxMorale: c.tellJoke.morale.max });
 const lunchbox: ValueFn = (c) => ({ rations: c.lunchbox.charges });
+const lockbox: ValueFn = (c) => ({ capsules: c.lockbox.capacity });
 const drugCycles: ValueFn = (c) => ({ cycles: c.drugDispenser.resetCycles });
 const sporeSucker: ValueFn = (c) => ({ hp: c.sporeSucker.effect.damage });
 const heal: ValueFn = (c) => ({ hp: c.heal.effect.hp });
@@ -246,6 +247,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, ValueFn>>>> = {
     customized_blaster: ({ weapons: { types } }) => ({ blasters: types.customized_blaster!.expoStrength / types.blaster!.expoStrength }),
     machine_gun: (c) => ({ charges: c.weapons.types.machine_gun!.charges! }),
     lunchbox,
+    lockbox,
     bandage,
     soap: (c) => ({ ap: c.shower.cost.soapDiscountAp }),
     spore_extractor: sporeSucker,

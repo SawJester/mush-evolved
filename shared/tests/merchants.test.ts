@@ -37,6 +37,9 @@ const blocked = (s: GameState, deal: number) => viewFor(s, "p0").comms.terminal?
 
 const crewForFuel: MerchantDeal = { give: [{ kind: "crew", count: 1 }], receive: [{ kind: "item", item: "fuel_capsule", count: 9 }] };
 const storageCount = (s: GameState, type: string) => s.items.filter((i) => i.type === type && i.at.kind === "room" && i.at.id === cfg.deliveryRoom).length;
+/** The lockboxes in the delivery room: what each holds and how many. */
+const lockboxes = (s: GameState) =>
+  s.items.filter((i) => i.type === "lockbox" && i.at.kind === "room" && i.at.id === cfg.deliveryRoom).map((i) => [i.holds, i.charges]);
 
 describe("merchant ships", () => {
   it("uses the owner's numbers: about 2 a day, 4 cycles, 2 AP a deal, delivered to Front Storage", () => {
@@ -130,7 +133,8 @@ describe("merchant ships", () => {
       expect(player(next, "p3").alive).toBe(false);
       expect(next.items.some((i) => i.type === "corpse")).toBe(false);
       expect(next.items.find((i) => i.id === "item-x")?.at).toEqual({ kind: "room", id: "LABORATORY" });
-      expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule") + 9);
+      expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule"));
+      expect(lockboxes(next)).toEqual([["fuel_capsule", 4], ["fuel_capsule", 4], ["fuel_capsule", 1]]);
       expect(merchantsInOrbit(next)).toEqual([]);
       expect(player(next, "p0").ap).toBe(player(s, "p0").ap - cfg.deal.cost.ap);
       // The goods' line in the delivery room (#869) and the officer's private one (plus any private glory gain); NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
@@ -167,7 +171,7 @@ describe("merchant ships", () => {
       const m = withMerchant(s, [{ give: [{ kind: "fuel", count: 6 }], receive: [{ kind: "item", item: "oxy_capsule", count: 12 }] }]);
       const next = must(applyAction(s, "p0", close(m.id, 0)));
       expect(next.ship.fuel).toBe(4);
-      expect(storageCount(next, "oxy_capsule")).toBe(storageCount(s, "oxy_capsule") + 12);
+      expect(lockboxes(next)).toEqual([["oxy_capsule", 4], ["oxy_capsule", 4], ["oxy_capsule", 4]]);
       s.ship.fuel = 5;
       expect(blocked(s, 0)).toBe("fuel");
     });

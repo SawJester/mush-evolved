@@ -66,6 +66,8 @@ export interface ItemView {
   charges?: number;
   /** For a skill book: the skill it teaches (public to whoever can see the item). */
   teaches?: string;
+  /** For a lockbox: the kind of capsule in it, `charges` of them (public to whoever can see the item). */
+  holds?: ItemTypeId;
   /** Broken: it can't be used until repaired. Public to whoever can see the item, like its type. */
   broken?: true;
   /** Green jelly on it: cycle changes left before it breaks. Sent to living Mush only. */

@@ -75,6 +75,7 @@ import { CollectScrapAction } from "./actions/collect_scrap.ts";
 import { RenovateAction } from "./actions/renovate.ts";
 import { EjectAction } from "./actions/eject.ts";
 import { OpenCapsuleAction } from "./actions/open_capsule.ts";
+import { OpenLockboxAction } from "./actions/open_lockbox.ts";
 import { OpenLunchboxAction } from "./actions/open_lunchbox.ts";
 import { AnalyzePlanetAction } from "./actions/analyze_planet.ts";
 import { DeletePlanetAction } from "./actions/delete_planet.ts";
@@ -279,6 +280,7 @@ const REGISTRY = {
   renovate: new RenovateAction(),
   eject: new EjectAction(),
   open_capsule: new OpenCapsuleAction(),
+  open_lockbox: new OpenLockboxAction(),
   open_lunchbox: new OpenLunchboxAction(),
   dispense: new DispenseAction(),
   play_arcade: new PlayArcadeAction(),
