@@ -10,6 +10,7 @@ import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
 import { loadGameLocale } from "./i18n/index.ts";
 import { PRIVACY_PATH } from "./privacy/path.ts";
+import { AccountNotices } from "./sanctions/AccountNotices.tsx";
 import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
@@ -56,6 +57,7 @@ createRoot(document.getElementById("root")!).render(
           {/* The account (/api/me) every page shares, and the site nav, which hides itself on the game and the dev tools. */}
           <MeProvider>
             <SiteNav />
+            <AccountNotices />
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/games" element={<GamesPage />} />

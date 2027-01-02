@@ -36,7 +36,9 @@
     "chair": "Silla",
     "toilet": "Inodoro",
     "retry": "Reintentar",
-    "rateLimited": "Demasiadas solicitudes, reintentando…"
+    "rateLimited": "Demasiadas solicitudes, reintentando…",
+    "close": "Cerrar",
+    "automaticMessage": "Mensaje automático"
   },
   "lobby": {
     "tagline": "Sueño criogénico. Elige una nave en la que despertar.",
@@ -75,7 +77,6 @@
     "inactiveKick": {
       "heading": "Retirado de tu nave",
       "body": "Te han retirado de tu nave durante la preselección porque estuviste inactivo durante un ciclo entero. Tu tripulante sigue a bordo para que el próximo jugador lo tome. No es una sanción: puedes unirte a otra nave ahora mismo.",
-      "dismiss": "OK",
       "failed": "No se ha podido cerrar este aviso. Inténtalo de nuevo."
     }
   },

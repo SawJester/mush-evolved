@@ -14,8 +14,7 @@ import { hasWebGL2 } from "./webgl.ts";
 import type { Intro } from "../WakeUp.tsx";
 import { showSuccess, showWarning } from "../Toasts.tsx";
 import { startPreload, usePreload } from "../preload.ts";
-import { StandingBanner } from "../sanctions/StandingBanner.tsx";
-import { InactiveKickNotice } from "./InactiveKickNotice.tsx";
+import { BanLine } from "../sanctions/AccountNotices.tsx";
 import { WarningGate } from "../sanctions/WarningGate.tsx";
 
 /** One row per language, each its own matchmaker queue. Ship names are the language's own name and are not translated. */
@@ -334,8 +333,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
           </div>
           <div className="pod-state" inert={step !== "ship"}>
             <p className="pod-subtitle">{t(($) => $.lobby.tagline)}</p>
-            {known && standing && <StandingBanner standing={standing} />}
-            {known && account?.inactiveKick != null && <InactiveKickNotice noticeId={account.inactiveKick} onDismissed={refresh} />}
+            {known && standing && <BanLine standing={standing} />}
             {known && warnings.length > 0 && <WarningGate warnings={warnings} onAcknowledged={refresh} />}
             {!known && !failed && <p className="loading pod-status">{t(($) => $.common.connecting)}</p>}
             {failed && (
@@ -362,7 +360,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                 <li>
                   <button type="button"
                     className="big pod-ship"
-                    // A site ban refuses resuming (the banner above says why); a game ban doesn't.
+                    // A site ban refuses resuming (the line above says why); a game ban doesn't.
                     disabled={siteBanned}
                     onPointerEnter={onPrefetch}
                     onFocus={onPrefetch}
@@ -384,7 +382,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                 <li key={s.name}>
                   <button type="button"
                     className="big pod-ship"
-                    // Until the account has loaded (signed out, sign-in buttons show instead), or while banned (the banner says why).
+                    // Until the account has loaded (signed out, sign-in buttons show instead), or while banned (the line above says why).
                     disabled={!account || noBoarding}
                     onPointerEnter={onPrefetch}
                     onFocus={onPrefetch}
