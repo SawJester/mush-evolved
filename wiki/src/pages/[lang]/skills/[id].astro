@@ -8,7 +8,9 @@ import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
+import SeeAlso from "../../../components/SeeAlso.astro";
 import { mushSkills, skillCharacters, skillDescription, skillEffects, skillName, skills } from "../../../game.ts";
+import { mechanicsLink, mentionedMechanics } from "../../../mechanics.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -19,6 +21,8 @@ const { lang, id } = Astro.params as { lang: string; id: SkillId | MushSkillId }
 const pickers = isMushSkill(id) ? [] : skillCharacters(id);
 const t = (key: string, values: Record<string, unknown> = {}) => Astro.locals.t(`wiki.mushSkill.${key}` as never, { ...values, interpolation: { escapeValue: false } } as never) as string;
 const pickedByHeading = Astro.locals.t("wiki.pickedBy");
+const wikiText = (key: string) => Astro.locals.t(key as never) as string;
+const related = mentionedMechanics(skillEffects("en", id).join("\n")).map((page) => mechanicsLink(lang, page, wikiText));
 const headings = pickers.length > 0 ? [{ depth: 2, slug: "picked-by", text: pickedByHeading }] : [];
 ---
 
@@ -42,6 +46,7 @@ const headings = pickers.length > 0 ? [{ depth: 2, slug: "picked-by", text: pick
       </ul>
     )
   }
+  <SeeAlso lang={lang} links={related} />
 
   {
     pickers.length > 0 && (

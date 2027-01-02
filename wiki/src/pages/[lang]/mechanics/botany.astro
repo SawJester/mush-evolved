@@ -4,7 +4,7 @@
 // (`wikiMechanicsIncidents`, the table the incident pages link back from). The words are in src/botany.ts.
 // The species are on the Plants page. Then any hand-written prose (src/content/prose/<lang>/mechanics/botany.md).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_BOTANY_PAGE, WIKI_LANGUAGES, wikiBotanyActions } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_BOTANY_PAGE, WIKI_DIRTINESS_PAGE, WIKI_LANGUAGES, wikiBotanyActions, wikiUrl } from "@mush2/shared";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
@@ -48,7 +48,7 @@ const headings = [
       <tr>
         <th>{label("wiki.action")}</th>
         <th>{label("wiki.cost")}</th>
-        <th>{t("dirty")}</th>
+        <th><a href={wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE)}>{t("dirty")}</a></th>
         <th>{t("injured")}</th>
       </tr>
     </thead>

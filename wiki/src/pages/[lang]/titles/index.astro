@@ -3,7 +3,7 @@
 // whole line of succession, hacking a title's terminal, and launch keys. The rules are titles.ts, coup.ts, anathema.ts,
 // hack.ts and set_launch_key.ts, worded in `wiki.title.*`; every number comes from `wikiTitlesFacts`.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiTitlePage, wikiTitlesFacts, wikiUrl, type SkillId } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_DIRTINESS_PAGE, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiTitlePage, wikiTitlesFacts, wikiUrl, type SkillId } from "@mush2/shared";
 import { bustIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
@@ -30,7 +30,7 @@ const outcast = traitName(lang, "outcast");
 
 const given = [t("given"), t("several"), t("skipped"), t("lost", { hours: inactiveAfterHours }), t("noReturn"), t("vacant"), t("public")];
 const coupLines = [
-  t("coup", { skill: skill("politician"), action: actionName(lang, "coup"), core: equipment("NERON_CORE"), rooms: list(coup.rooms.map((room) => roomName(lang, room))), ap: coup.ap, dirty: percent(lang, coup.dirtyChance) }),
+  t("coup", { skill: skill("politician"), action: actionName(lang, "coup"), core: equipment("NERON_CORE"), rooms: list(coup.rooms.map((room) => roomName(lang, room))), ap: coup.ap, dirty: percent(lang, coup.dirtyChance), dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE) }),
   t("coupWhen"),
   t("coupPending"),
   t("coupSecret"),

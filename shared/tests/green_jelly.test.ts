@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ACTIONS } from "../src/actions.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
@@ -6,7 +7,7 @@ import type { Action, GameState } from "../src/types.ts";
 import { installCameraIn } from "./cameras.ts";
 import { makeSeats, must, nextCycle, offered, player, testConfig } from "./support.ts";
 
-// Green Jelly (owner, 2026-11-07): the Electro-slime skill's secret action; the target breaks in 1-4 cycles.
+// Green Jelly (owner, 2026-11-07): the Electro-slime skill's covert action (2027-01-02, was secret); the target breaks in 1-4 cycles.
 const config = testConfig();
 const snapshot = { equipment: { ...EQUIPMENT_TYPES }, items: { ...ITEM_TYPES } };
 const SHOWER = "SICK_BAY:SHOWER";
@@ -96,6 +97,22 @@ describe("green jelly", () => {
     expect(viewFor(s, "p0").roomEquipment.find((e) => e.id === SHOWER)?.jelly).toBe(cycles);
     expect(viewFor(s, "p0").inventory.find((i) => i.id === "knife")?.jelly).toBe(3);
     for (const id of ["p1", "p2"]) expect(JSON.stringify({ ...viewFor(s, id), actions: [] })).not.toContain('"jelly"');
+  });
+
+  it("is covert: someone in the room doesn't see it, unless an Observant notices", () => {
+    expect(ACTIONS.green_jelly.visibility).toBe("covert");
+    for (const target of [{ equipment: SHOWER }, { item: "knife" }]) {
+      const s = must(applyAction(ship(), "p0", jelly(target)));
+      const line = s.log.at(-1)!;
+      expect(line).toMatchObject({ kind: "covert", visibleTo: ["p0"] });
+      expect(viewFor(s, "p0").log.some((e) => e.key === line.key)).toBe(true);
+      for (const id of ["p1", "p2"]) expect(viewFor(s, id).log.some((e) => e.key === line.key)).toBe(false);
+    }
+    const watched = ship();
+    watched.config = { ...watched.config, observant: { ...watched.config.observant, revealChance: 1 } };
+    player(watched, "p1").skills = ["observant"];
+    const noticed = must(applyAction(watched, "p0", jelly({ equipment: SHOWER })));
+    expect(noticed.log.find((e) => e.key === "greenJelly")).toMatchObject({ kind: "covert", visibleTo: "all" });
   });
 
   it("is not shown by a camera when it targets the camera itself, but is for any other target", () => {

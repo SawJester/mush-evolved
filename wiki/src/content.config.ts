@@ -13,6 +13,7 @@ export const collections = {
     schema: i18nSchema({ extend: z.object({
           "wiki.traits": z.string(),
           "wiki.pickedBy": z.string(),
+          "wiki.seeAlso": z.string(),
           "wiki.personal": z.string(),
           "wiki.age": z.string(),
           "wiki.profession": z.string(),

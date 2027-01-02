@@ -4,7 +4,7 @@
 // rules are actions/research.ts, assay.ts, relay.ts, actions/spoil_research.ts and actions/contaminate.ts, worded in
 // `wiki.research.*`; every number comes from `wikiResearchBasics` and `wikiResearchFacts`.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { ANY_CONSUMABLE, DEFAULT_CONFIG, RESEARCH_SKILLS, WIKI_ACTION_VISIBILITY_PAGE, WIKI_LANGUAGES, WIKI_RESEARCH_IDS, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiResearchBasics, wikiResearchPage, wikiResearchSlug, wikiRoomUrl, wikiUrl, type ResearchId, type ResearchNeed, type SkillId } from "@mush2/shared";
+import { ANY_CONSUMABLE, DEFAULT_CONFIG, RESEARCH_SKILLS, WIKI_ACTION_VISIBILITY_PAGE, WIKI_DIRTINESS_PAGE, WIKI_LANGUAGES, WIKI_RESEARCH_IDS, wikiEquipmentUrl, wikiItemUrl, wikiLanguage, wikiResearchBasics, wikiResearchPage, wikiResearchSlug, wikiRoomUrl, wikiUrl, type ResearchId, type ResearchNeed, type SkillId } from "@mush2/shared";
 import { RESEARCH_CARDS } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
@@ -33,7 +33,7 @@ const bios = (setting: string) => ({ setting: gameText(lang, `bios.${setting}.na
 const how = [
   t("where", { terminal, room: roomLink(b.room) }),
   t("cost", { ap: b.ap }),
-  t("dirty", { percent: percent(lang, b.dirtyChance) }),
+  t("dirty", { percent: percent(lang, b.dirtyChance), dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE) }),
   t("needsWhen"),
   t("itemsWhere", { room: roomLink(b.room) }),
   t("private"),

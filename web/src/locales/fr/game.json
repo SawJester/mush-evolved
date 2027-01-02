@@ -3201,7 +3201,7 @@
       "massggedon": "Action : Moisification de Masse (Secrète) - Unique : Pour {{ap}} :ap: et {{spores}} :spore:, vous pouvez enlever {{drain}} :ap: à chaque humain et provoquer un état de saleté chez chaque équipier.",
       "nerondepress": "Action : Dépression de NERON (Discrète) - Pour {{ap}} :ap:, depuis n'importe où à bord, vous pouvez bloquer le BIOS de NERON pendant {{cycles}} cycles : personne ne peut modifier ses réglages.\nTous les Mushs partagent son délai de {{cooldown}} cycles.",
       "slimetrap": "Action : Pour 1 :ap:, le joueur ciblé deviendra sale dans 1 à 4 cycles.",
-      "electro_slime": "Action : Gelée verte (Secrète) - Pour {{ap}} :ap:, vous pouvez provoquer la casse d'un objet électronique.\nCelui-ci mettra plusieurs cycles avant de se dégrader.",
+      "electro_slime": "Action : Gelée verte (Discrète) - Pour {{ap}} :ap:, vous pouvez provoquer la casse d'un objet électronique.\nCelui-ci mettra plusieurs cycles avant de se dégrader.",
       "defacer": "Action : Effacer les logs (Privée) : une fois par jour, pour {{ap}} :ap:, effacez tous les logs d'une pièce.\nRien n'y est enregistré jusqu'au prochain cycle, et NERON n'y annonce pas les morts.\nSauf en expédition."
     }
   },

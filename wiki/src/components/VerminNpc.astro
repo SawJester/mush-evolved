@@ -46,7 +46,7 @@ const mush = [
 
 <h2 id="arrival">{t("wiki.npc.arrival")}</h2>
 <ul>
-  <li>{t("wiki.npc.vermin.expedition", { sectors })}</li>
+  <li><NpcText text={t("wiki.npc.vermin.expedition", { sectors, incidentHref: wikiUrl(lang, "incidents", "vermin") })} lang={lang} /></li>
   <li>{t("wiki.npc.vermin.count", { min: facts.incident.min, max: facts.incident.max, cycles: facts.incident.cooldownCycles })}</li>
   <li>{t("wiki.npc.vermin.born")}</li>
 </ul>

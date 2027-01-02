@@ -16,3 +16,13 @@ export const mechanicsTitle = (page: WikiMechanicsPage, t: (key: string) => stri
 /** A link to a mechanics page inside a sentence that NpcText.astro draws. */
 export const mechanicsLink = (lang: string, page: WikiMechanicsPage, t: (key: string) => string): string =>
   npcLink(wikiUrl(lang, "mechanics", page), mechanicsTitle(page, t));
+
+/** Words in the game's English text that a mechanics page explains. */
+const MENTIONS: readonly { page: WikiMechanicsPage; words: RegExp }[] = [
+  { page: "action_visibility", words: /\((Secret|Private)\)|\bcovert\b/i },
+  { page: "dirtiness", words: /\bdirty\b/i },
+];
+
+/** The mechanics pages a game text calls for. Pass the English text whatever the page's language, and no flavour text. */
+export const mentionedMechanics = (englishText: string): WikiMechanicsPage[] =>
+  MENTIONS.filter(({ words }) => words.test(englishText)).map(({ page }) => page);

@@ -1,8 +1,9 @@
 ---
 // The support drone's sections on its NPC page (#893). The order of its turn is drones.ts's, worded in `wiki.npc.drone.*`.
-import { DEFAULT_CONFIG, wikiDroneFacts, wikiItemUrl, wikiUrl } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_DIRTINESS_PAGE, wikiDroneFacts, wikiItemUrl, wikiUrl } from "@mush2/shared";
 import { DRONE_UPGRADES, type DroneUpgrade } from "@mush2/shared/src/drones.ts";
 import { actionName, factorText, gameText, itemName, percent, roomName, skillName } from "../game.ts";
+import NpcText from "./NpcText.astro";
 
 interface Props {
   lang: string;
@@ -27,6 +28,11 @@ const safetyLanding = t("wiki.npc.drone.pilotSafety", {
   swarm: facts.pilot.swarm,
   crowd: facts.pilot.crowd.hunters,
   cycles: facts.pilot.crowd.cycles,
+});
+const upgradeRisk = t("wiki.npc.drone.upgradeRisk", {
+  dirty: pct(facts.upgrade.dirtyChance),
+  injury: pct(facts.upgrade.injuryChance),
+  dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE),
 });
 const actions = [
   { name: actionName(lang, "extinguish"), needs: names.firefighter, chance: pct(facts.extinguishChance), effect: t("wiki.npc.drone.fireEffect") },
@@ -98,7 +104,7 @@ const actions = [
 </dl>
 <p>{safetyLanding}</p>
 <p set:html={t("wiki.npc.drone.upgradeHow", { skill: robotics, scraps: facts.upgrade.scraps, item: link(wikiItemUrl(lang, "metal_scraps"), itemName(lang, "metal_scraps")) })} />
-<p>{t("wiki.npc.drone.upgradeRisk", { dirty: pct(facts.upgrade.dirtyChance), injury: pct(facts.upgrade.injuryChance) })}</p>
+<p><NpcText text={upgradeRisk} lang={lang} /></p>
 
 <h2 id="players">{t("wiki.npc.players")}</h2>
 <ul>
