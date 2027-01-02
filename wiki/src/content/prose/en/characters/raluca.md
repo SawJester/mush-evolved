@@ -8,4 +8,4 @@ A physics genius from the age of 11, **Raluca Tomescu** is the inventor of the *
 
 With **Lai Kuan-Ti**, she also designed almost all of the ship's modules, and can still improve them.
 
-Suffering from autistic disorders, Raluca can only bear the company of her cat **Schrödinger**, whom she managed to bring aboard against the doctors' advice. Her arguments with **NERON** are legendary.
+Suffering from autistic disorders, Raluca can only bear the company of her cat **[Schrödinger](/wiki/en/npcs/body_cat/)**, whom she managed to bring aboard against the doctors' advice. Her arguments with **NERON** are legendary.

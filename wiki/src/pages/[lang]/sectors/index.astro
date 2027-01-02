@@ -4,7 +4,7 @@
 // `wikiExpeditionFacts` and `wikiCreatures`; the rules are worded in `wiki.sector.*`, so a change to expeditions.ts, or to
 // the sabotage_expedition, u_turn, divert, icarus_takeoff or land_on_planet actions must update them.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_LANGUAGES, WIKI_SECTORS, wikiCreatures, wikiSectorFacts, wikiSectorUrl, winChance } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_DIRTINESS_PAGE, WIKI_LANGUAGES, WIKI_SECTORS, wikiCreatures, wikiSectorFacts, wikiSectorUrl, wikiUrl, winChance } from "@mush2/shared";
 import { planetTagIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
@@ -36,7 +36,7 @@ const crewLines = [
   t("next", { uTurn: skill("fast_backward"), rebel: skill("rebel"), traitor: skill("traitor") }),
   t("uTurn", { skill: skill("fast_backward"), ap: cost.uTurn }),
   t("divert", { skill: skill("rebel"), ap: cost.divert }),
-  t("return", { percent: pct(expedition.dirtyChance), project: project("ICARUS_LAVATORY") }),
+  t("return", { percent: pct(expedition.dirtyChance), project: project("ICARUS_LAVATORY"), dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE) }),
 ];
 
 // The example is a creature with one strength: at half of it, between, and at all of it.

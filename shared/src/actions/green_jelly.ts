@@ -2,7 +2,7 @@ import { namedItemParams } from "../items.ts";
 import { grantGlory } from "../glory.ts";
 import { Action, type ActionVisibility, isString } from "./action.ts";
 import { sabotageableEquipment, sabotageableItems } from "./sabotage.ts";
-import { logSecret } from "../log.ts";
+import { logCovert } from "../log.ts";
 import { rollInt } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
 import { recordStat } from "../stats.ts";
@@ -11,14 +11,14 @@ import type { GameState, PlayerState } from "../types.ts";
 export type GreenJellyActionData = { type: "green_jelly"; equipment: string } | { type: "green_jelly"; item: string };
 
 /**
- * The Electro-slime skill's secret action (owner, 2026-11-07): `config.greenJelly.cost.ap` to smear green jelly on
+ * The Electro-slime skill's covert action (owner, 2026-11-07; secret until 2027-01-02): `config.greenJelly.cost.ap` to smear green jelly on
  * sabotageable equipment in the room or an item in reach. It always takes. The target breaks after 1 to
  * `config.greenJelly.maxCycles` cycle changes (rolled now; `jellyCycle` in breakage.ts) and NERON announces the
  * breakdown like any other. Only Mush see the jelly and its cycles left. One jelly per target.
  */
 export class GreenJellyAction extends Action<GreenJellyActionData> {
   override mushOnly = true;
-  override visibility: ActionVisibility = "secret";
+  override visibility: ActionVisibility = "covert";
 
   constructor() {
     super("green_jelly");
@@ -58,11 +58,11 @@ export class GreenJellyAction extends Action<GreenJellyActionData> {
     if ("item" in target) {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
       item.jelly = cycles;
-      logSecret(state, player.id, "greenJellyItem", { name: player.character, ...namedItemParams(item), cycles });
+      logCovert(state, player.id, "greenJellyItem", { name: player.character, ...namedItemParams(item), cycles });
       return;
     }
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!;
     equipment.jelly = cycles;
-    logSecret(state, player.id, "greenJelly", { name: player.character, equipment: equipment.type, cycles });
+    logCovert(state, player.id, "greenJelly", { name: player.character, equipment: equipment.type, cycles });
   }
 }

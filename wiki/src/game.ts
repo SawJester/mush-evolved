@@ -10,6 +10,7 @@ import {
   SKILLS,
   WIKI_DEFAULT_LANGUAGE,
   WIKI_MUSH_SKILLS,
+  WIKI_RESEARCH_IDS,
   hasWikiSkillPage,
   wikiUrl,
   projectCountFor,
@@ -355,6 +356,12 @@ export function npcName(lang: string, id: string): string {
 /** A link inside a sentence that NpcText.astro draws (the NPC and title pages). */
 export const npcLink = (href: string, label: string): string => `[[${href}|${label}]]`;
 
+/** A game text for NpcText.astro with Schrödinger's name linked to his page, where it first appears. */
+export function linkSchrodinger(lang: string, text: string): string {
+  const name = itemName(lang, "body_cat");
+  return text.replace(name, npcLink(wikiUrl(lang, "npcs", "body_cat"), name));
+}
+
 /** A skill's name for NpcText.astro, linked to its page when it has one (a disabled Mush skill has none, #901). */
 export const skillLink = (lang: string, id: string): string => (hasWikiSkillPage(id) ? npcLink(wikiUrl(lang, "skills", id), skillName(lang, id)) : skillName(lang, id));
 
@@ -409,3 +416,7 @@ export function researchFacts(id: ResearchId): WikiResearchFacts {
   }
   return facts;
 }
+
+/** The researches that leave this item aboard when they finish. */
+export const researchesLeaving = (type: string): ResearchId[] =>
+  WIKI_RESEARCH_IDS.filter((id) => researchFacts(id).items.some((item) => item.type === type));

@@ -5,6 +5,7 @@
 import {
   DEFAULT_CONFIG,
   ITEM_TYPES,
+  WIKI_DIRTINESS_PAGE,
   WIKI_INCIDENTS,
   compareUrgency,
   wikiBreakableUrgency,
@@ -109,6 +110,7 @@ export function incidentWords(lang: string, translate: Translate) {
     sensors: project("QUANTUM_SENSORS"),
     gardenProjects: list((["HEAT_LAMP", "HYDROPONIC_INCUBATOR", "PARASITE_ELIM"] as const).map(project)),
     repair: actionName(lang, "repair"),
+    dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE),
     verminHref: wikiUrl(lang, "npcs", "vermin"),
   };
   const t = (key: string, values: Record<string, unknown> = {}) => plain(`wiki.incident.${key}`, { ...words, ...values });

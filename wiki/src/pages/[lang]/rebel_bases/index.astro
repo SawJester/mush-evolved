@@ -6,6 +6,7 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import {
   DEFAULT_CONFIG,
   REBEL_COMPLETE,
+  WIKI_DIRTINESS_PAGE,
   WIKI_LANGUAGES,
   wikiEquipmentUrl,
   wikiRebelBases,
@@ -46,7 +47,7 @@ const decoding = [
   t("who", { title: titleName(lang, "comms_officer"), page: npcLink(wikiTitlesUrl(lang), gameText(lang, "titles.label")!) }),
   t("cost", { ap: n.ap }),
   t("antenna", { ap: n.antennaAp, antenna: equipment("STELLAR_ANTENNA") }),
-  t("dirty"),
+  t("dirty", { dirtinessHref: wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE) }),
   t("gain", { min: points(n.gainMin), max: points(n.gainMax), full: points(REBEL_COMPLETE) }),
 ];
 const changes = [

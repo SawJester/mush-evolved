@@ -3081,7 +3081,7 @@
       "massggedon": "Action: Mass Mushification (Secret) - Unique: for {{ap}} :ap: and {{spores}} :spore:, remove {{drain}} :ap: from every human and make every crewmate dirty.",
       "nerondepress": "Action: Depress NERON (Covert) - For {{ap}} :ap:, from anywhere aboard, you can freeze NERON's BIOS for {{cycles}} cycles: nobody can change its settings.\nAll Mush share its {{cooldown}}-cycle cooldown.",
       "slimetrap": "Action: For 1 :ap:, the targeted player will become dirty in 1 to 4 cycles.",
-      "electro_slime": "Action: Green Jelly (Secret) - For {{ap}} :ap:, you can make an electronic item break.\nIt takes several cycles to break down.",
+      "electro_slime": "Action: Green Jelly (Covert) - For {{ap}} :ap:, you can make an electronic item break.\nIt takes several cycles to break down.",
       "defacer": "Action: Clear the logs (Private): once a day, for {{ap}} :ap:, erase all of a room's logs.\nNothing is recorded there until the next cycle, and NERON doesn't announce a death there.\nNot on an expedition."
     }
   },

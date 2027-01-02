@@ -6,13 +6,13 @@
 // (`config.characterModifiers`, fixed per character); the incidents their skills help with (#949); the prose file's body as a Resume; the biography file. Nothing
 // seeded per game. Every block of the page is a direct child of `.wiki-char`, spaced by one gap (`generated.css`).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DIFFICULTIES, SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
+import { DIFFICULTIES, SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiTitlePage, wikiTitlesUrl, wikiUrl, type CharacterId } from "@mush2/shared";
 import { render } from "astro:content";
 import { STAR_ICON, bustIcon, characterImage, skillIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
-import RichText from "../../../components/RichText.astro";
+import SeeAlso from "../../../components/SeeAlso.astro";
 import {
   character,
   characterSkills,
@@ -20,12 +20,14 @@ import {
   characters,
   difficultyLabel,
   gameText,
+  linkSchrodinger,
   profession,
   skillName,
   traitDescription,
   traitName,
 } from "../../../game.ts";
 import { incidentWords } from "../../../incidents.ts";
+import { mechanicsLink, mentionedMechanics } from "../../../mechanics.ts";
 import { optionalEntry } from "../../../optionalEntry.ts";
 
 export function getStaticPaths() {
@@ -35,14 +37,17 @@ export function getStaticPaths() {
 const { lang, id } = Astro.params as { lang: string; id: CharacterId };
 const c = character(id)!;
 const traits = characterTraits(id);
+const traitsText = traits.map((trait) => traitDescription("en", trait) ?? "").join("\n");
+const traitMechanics = mentionedMechanics(traitsText).map((page) => mechanicsLink(lang, page, (key) => Astro.locals.t(key as never) as string));
 const skillsHeading = gameText(lang, "lobby.characterSkills")!;
 const traitsHeading = Astro.locals.t("wiki.traits");
-const { t: incidentText, ofCharacter } = incidentWords(lang, Astro.locals.t as never);
+const { t: incidentText, ofCharacter, seeOverview } = incidentWords(lang, Astro.locals.t as never);
 const incidents = ofCharacter(id);
 const incidentsHeading = incidentText("characterIncidents");
 // Position in each title's line, counted from 1. Every character is in every line, so indexOf never misses.
 const titleLines = TITLE_IDS.map((title) => ({
   name: gameText(lang, `titles.names.${title}`)!,
+  href: wikiTitlePage(lang, title),
   position: SUCCESSION[title].indexOf(id) + 1,
 }));
 const prose = await optionalEntry("prose", lang, `characters/${id}`);
@@ -122,12 +127,12 @@ const headings = [
         )}
       </dl>
       <div class="wiki-titles">
-        <p class="wiki-box-label">{gameText(lang, "titles.line")}</p>
+        <p class="wiki-box-label"><a href={wikiTitlesUrl(lang)}>{gameText(lang, "titles.line")}</a></p>
         <dl>
           {
             titleLines.map((t) => (
               <>
-                <dt>{t.name}</dt>
+                <dt>{t.href ? <a href={t.href}>{t.name}</a> : t.name}</dt>
                 <dd>{t.position}</dd>
               </>
             ))
@@ -169,12 +174,13 @@ const headings = [
                 <dt>{traitName(lang, trait)}</dt>
                 {traitDescription(lang, trait) && (
                   <dd>
-                    <RichText text={traitDescription(lang, trait)!} lang={lang} />
+                    <NpcText text={linkSchrodinger(lang, traitDescription(lang, trait)!)} lang={lang} />
                   </dd>
                 )}
               </>
             ))}
           </dl>
+          <SeeAlso lang={lang} links={traitMechanics} />
         </section>
       )
     }
@@ -184,6 +190,7 @@ const headings = [
         <section>
           <h2 id="incidents">{incidentsHeading}</h2>
           <p>{incidentText("characterIncidentsDesc", { name: c.given })}</p>
+          <p><NpcText text={seeOverview} lang={lang} /></p>
           <dl>
             {incidents.map((incident) => (
               <>

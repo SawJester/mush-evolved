@@ -4,12 +4,12 @@
 // with (and whether it starts broken) and the items that always start there (`wikiRoomFacts`), then any hand-written
 // prose (src/content/prose/<lang>/rooms/<slug>.md). Nothing placed at random is shown.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { WIKI_BASE, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemPage, wikiRoomUrl, wikiUrl } from "@mush2/shared";
+import { WIKI_BASE, WIKI_LANGUAGES, wikiEquipmentUrl, wikiItemPage, wikiRoomsUrl, wikiRoomUrl, wikiUrl } from "@mush2/shared";
 import "../../../styles/generated.css";
 import { BROKEN_ICON } from "../../../../../web/src/art/assets.ts";
 import Prose from "../../../components/Prose.astro";
 import ShipMap from "../../../components/ShipMap.astro";
-import { equipmentName, itemIcon, itemName, itemPageIcon, itemPageTitle, plantIcon, plantName, roomFacts, roomName, roomPages } from "../../../game.ts";
+import { equipmentName, gameText, itemIcon, itemName, itemPageIcon, itemPageTitle, plantIcon, plantName, roomFacts, roomName, roomPages } from "../../../game.ts";
 import { roomFrame, roomPicturePath, roomSprites } from "../../../roomPicture.ts";
 
 export function getStaticPaths() {
@@ -51,6 +51,7 @@ const times = (count: number) => (count > 1 ? `${count} × ` : "");
   <section>
     <h2 id="location">{t("wiki.location")}</h2>
     <ShipMap lang={lang} here={room} />
+    <p><a href={wikiRoomsUrl(lang)}>{gameText(lang, "minimap.title")}</a></p>
   </section>
 
   <section>

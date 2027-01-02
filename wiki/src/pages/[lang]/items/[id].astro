@@ -6,14 +6,16 @@
 // alien fruits and hybrids have one page per family, listing every member with an anchor of its id; what tells members
 // apart is drawn per game, so it never appears. Every number comes from the rules.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, wikiItemUrl, wikiNpcPage, wikiPlantsUrl, wikiUrl, type ItemTypeId } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_ITEM_GROUPS, WIKI_LANGUAGES, WIKI_REPAIR_PAGE, wikiItemUrl, wikiNpcPage, wikiPlantsUrl, wikiResearchPage, wikiUrl, type ItemTypeId } from "@mush2/shared";
 import "../../../styles/generated.css";
 import ActionsTable from "../../../components/ActionsTable.astro";
 import AlienFruitPool from "../../../components/AlienFruitPool.astro";
 import BlueprintRecipes from "../../../components/BlueprintRecipes.astro";
 import CommonFacts from "../../../components/CommonFacts.astro";
+import NpcText from "../../../components/NpcText.astro";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
+import SeeAlso from "../../../components/SeeAlso.astro";
 import WeaponOutcomes from "../../../components/WeaponOutcomes.astro";
 import {
   consumeText,
@@ -29,8 +31,13 @@ import {
   itemPageIcon,
   itemPageTitle,
   itemPages,
+  linkSchrodinger,
+  npcLink,
   percent,
+  researchName,
+  researchesLeaving,
 } from "../../../game.ts";
+import { mechanicsLink, mentionedMechanics } from "../../../mechanics.ts";
 import { pageDescription } from "../../../pageText.ts";
 
 export function getStaticPaths() {
@@ -47,6 +54,13 @@ const description = itemDescription(lang, type);
 const flavour = group ? undefined : itemFlavour(lang, type);
 // What the game itself says about effects only some players know: drugs and alien fruits (hybrids are fruits too).
 const unknownLine = group === "drug" ? gameText(lang, "itemAttr.drugUnknown") : group ? gameText(lang, "inspect.fruitUnknown") : undefined;
+
+// The researches that leave this item aboard, and the mechanics pages its description calls for.
+const researchLinks = researchesLeaving(type).map((research) =>
+  npcLink(wikiResearchPage(lang, research)!, `${researchName(lang, research)} (${gameText(lang, "research.title")})`),
+);
+const mechanicsLinks = mentionedMechanics(itemDescription("en", type) ?? "").map((page) => mechanicsLink(lang, page, t));
+const related = [...researchLinks, ...mechanicsLinks];
 
 const actionsHeading = t("wiki.actions");
 const toolHeading = t("wiki.toolActions");
@@ -91,7 +105,7 @@ const headings = [
 <StarlightPage frontmatter={{ title: itemPageTitle(lang, id, t), description: pageDescription(lang, [description, unknownLine, flavour]), tableOfContents: false }} headings={headings}>
   <div class="wiki-card">
     {itemPageIcon(id) && <img class="wiki-item-icon" src={itemPageIcon(id)} alt="" />}
-    {description && <p><RichText text={description} lang={lang} /></p>}
+    {description && <p><NpcText text={linkSchrodinger(lang, description)} lang={lang} /></p>}
   </div>
   {flavour && <p class="wiki-flavour">{flavour}</p>}
   {id === "tree_pot" && <p><a href={wikiPlantsUrl(lang)}>{t("wiki.plants")}</a></p>}
@@ -262,7 +276,7 @@ const headings = [
                     ? t("wiki.destroyedWhenBroken")
                     : facts.repairChance === undefined
                       ? t("wiki.notRepairable")
-                      : fillText(t("wiki.repairChance"), { percent: percent(lang, facts.repairChance) })}
+                      : <a href={wikiUrl(lang, "mechanics", WIKI_REPAIR_PAGE)}>{fillText(t("wiki.repairChance"), { percent: percent(lang, facts.repairChance) })}</a>}
                 </dd>
               </>
             )
@@ -271,6 +285,8 @@ const headings = [
       </section>
     )
   }
+
+  <SeeAlso lang={lang} links={related} />
 
   <Prose lang={lang} section="items" id={id} />
 </StarlightPage>

@@ -1,7 +1,7 @@
 ---
 // The fire incident page's own sections (#952): finding a fire, putting it out (a table of the actions, then what else
 // matters), avoiding its damage and what starts one. The words are in src/fire.ts.
-import { DEFAULT_CONFIG, wikiFireActions } from "@mush2/shared";
+import { DEFAULT_CONFIG, WIKI_DIRTINESS_PAGE, wikiFireActions, wikiUrl } from "@mush2/shared";
 import { fireWords } from "../fire.ts";
 import { actionName, percent, priceText, skillLink } from "../game.ts";
 import NpcText from "./NpcText.astro";
@@ -25,7 +25,7 @@ const actions = wikiFireActions(DEFAULT_CONFIG);
     <tr>
       <th scope="col">{label("wiki.action")}</th>
       <th scope="col">{t("success")}</th>
-      <th scope="col">{label("wiki.botany.dirty")}</th>
+      <th scope="col"><a href={wikiUrl(lang, "mechanics", WIKI_DIRTINESS_PAGE)}>{label("wiki.botany.dirty")}</a></th>
       <th scope="col">{label("wiki.botany.injured")}</th>
     </tr>
   </thead>

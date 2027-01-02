@@ -3146,7 +3146,7 @@
       "massggedon": "Acción: Enmohecimiento Masivo (Secreta) - Única: por {{ap}} :ap: y {{spores}} :spore:, quita {{drain}} :ap: a cada humano y ensucia a cada compañero.",
       "nerondepress": "Acción: Depresión de NERON (Discreta) - Por {{ap}} :ap:, desde cualquier lugar a bordo, puedes bloquear la BIOS de NERON durante {{cycles}} ciclos: nadie puede cambiar sus ajustes.\nTodos los Mush comparten su espera de {{cooldown}} ciclos.",
       "slimetrap": "Acción: Por 1 :ap:, el jugador elegido se ensuciará en 1 a 4 ciclos.",
-      "electro_slime": "Acción: Gelatina verde (Secreta) - Por {{ap}} :ap:, puedes hacer que se rompa un objeto electrónico.\nTardará varios ciclos en estropearse.",
+      "electro_slime": "Acción: Gelatina verde (Discreta) - Por {{ap}} :ap:, puedes hacer que se rompa un objeto electrónico.\nTardará varios ciclos en estropearse.",
       "defacer": "Acción: Borrar el registro (Privada): una vez al día, por {{ap}} :ap:, borra todos los registros de una sala.\nNo se registra nada en ella hasta el siguiente ciclo y NERON no anuncia las muertes que ocurran allí.\nSalvo en expedición."
     }
   },

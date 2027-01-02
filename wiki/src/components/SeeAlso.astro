@@ -1,0 +1,17 @@
+---
+// A "See also" line: links to the pages that explain or go with this one, for game text that can't hold links itself.
+// Nothing when there are none.
+import { wikiLanguage } from "@mush2/shared";
+import NpcText from "./NpcText.astro";
+
+interface Props {
+  lang: string;
+  /** Each made by `npcLink` or `mechanicsLink`. */
+  links: readonly string[];
+}
+const { lang, links } = Astro.props;
+const pages = new Intl.ListFormat(wikiLanguage(lang)).format(links);
+const text = Astro.locals.t("wiki.seeAlso" as never, { pages, interpolation: { escapeValue: false } } as never) as string;
+---
+
+{links.length > 0 && <p><NpcText text={text} lang={lang} /></p>}
