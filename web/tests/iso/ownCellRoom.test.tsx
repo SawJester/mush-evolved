@@ -235,29 +235,37 @@ describe("bodies, drones and hostile NPCs on the floor (#800)", () => {
   });
 });
 
-describe("clicking a turret's chair", () => {
-  const turretRoom = layout.rooms.find((r) => r.id === "LASER_TURRET_A_0")!;
-  const turret = placedEquipment(turretRoom).find((e) => e.type === "TURRET_COMMAND")!;
-  const seat = turret.chairs![0]!;
-  const gun = { id: turret.id, type: "TURRET_COMMAND", actions: [] } as unknown as EquipmentView;
-  /** Clicks all over the room, and says which turrets were accessed and whether you sat on the chair. */
+// The Com center's chair is left out: with no images here, sprites take clicks as solid boxes and its console covers it.
+// `terminalOfChair`'s tests have it.
+describe.each([
+  ["LASER_TURRET_A_0", ["TURRET_COMMAND"]],
+  ["COMMAND_CENTER", ["ASTRO_MODULE", "PILOT_MODULE"]],
+  ["LABORATORY", ["RESEARCH_LAB"]],
+])("clicking the terminals' chairs in %s", (roomId, types) => {
+  const room = layout.rooms.find((r) => r.id === roomId)!;
+  const terminals = placedEquipment(room).filter((e) => types.includes(e.type));
+  const ids = new Set(terminals.map((e) => e.id));
+  const seats = terminals.map((e) => e.chairs![0]!);
+  const shown = terminals.map((e) => ({ id: e.id, type: e.type, actions: [] }) as unknown as EquipmentView);
+  /** Clicks all over the room, and says which terminals were accessed and how many of their chairs you sat on. */
   const clickAround = (can: boolean, over: Changes["room"] = {}) => {
-    const onSitAtTurret = vi.fn(() => can);
-    const v = view({ room: { id: turretRoom.id as RoomId, equipment: [gun], ...over }, on: { sitAtTurret: onSitAtTurret } });
+    const onSitAtTerminal = vi.fn(() => can);
+    const v = view({ room: { id: room.id as RoomId, equipment: shown, ...over }, on: { sitAtTerminal: onSitAtTerminal } });
     const viewport = document.querySelector(".iso-viewport")!;
     for (let clientX = -400; clientX <= 400; clientX += 8) for (let clientY = -400; clientY <= 400; clientY += 8) fireEvent.click(viewport, { clientX, clientY });
-    return { ids: new Set(onSitAtTurret.mock.calls.flat()), sat: v.onWalk.mock.calls.some(([c, sitting]) => sitting && c.x === seat.x && c.y === seat.y) };
+    const satOn = (seat: { x: number; y: number }) => v.onWalk.mock.calls.some(([c, sitting]) => sitting && c.x === seat.x && c.y === seat.y);
+    return { ids: new Set(onSitAtTerminal.mock.calls.flat()), sat: seats.filter(satOn).length };
   };
 
-  it("accesses the turret instead of just sitting", () => {
-    expect(clickAround(true)).toEqual({ ids: new Set([turret.id]), sat: false });
+  it("accesses the terminal instead of just sitting", () => {
+    expect(clickAround(true)).toEqual({ ids, sat: 0 });
   });
 
-  it("just sits when the turret can't be accessed", () => {
-    expect(clickAround(false)).toEqual({ ids: new Set([turret.id]), sat: true });
+  it("just sits when the terminal can't be accessed", () => {
+    expect(clickAround(false)).toEqual({ ids, sat: seats.length });
   });
 
   it("does nothing while you can't walk", () => {
-    expect(clickAround(true, { occupants: [person("me", { rooted: true })] })).toEqual({ ids: new Set(), sat: false });
+    expect(clickAround(true, { occupants: [person("me", { rooted: true })] })).toEqual({ ids: new Set(), sat: 0 });
   });
 });

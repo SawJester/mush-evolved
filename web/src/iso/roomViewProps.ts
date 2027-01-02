@@ -105,8 +105,8 @@ export interface RoomHandlers {
    * go and `behind` where you end up. `crowded`: no cell was free, so you share this one (#799). Absent in a read-only view (a replay): clicking the floor then walks nowhere.
    */
   walk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing, crowded?: boolean) => void) | undefined;
-  /** A turret's chair was clicked: accesses that turret, as its Access button does. False if you can't: you then just sit. */
-  sitAtTurret?: (equipment: string) => boolean;
+  /** A terminal's chair was clicked: accesses that terminal, as its Access button does. False if you can't: you then just sit. */
+  sitAtTerminal?: (equipment: string) => boolean;
   select: (target: Target) => void;
   /** Bare floor was tapped: drop the selection (and any peeked door). */
   clear: () => void;

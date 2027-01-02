@@ -76,7 +76,7 @@ import {
   lyingPose,
   standSpots,
   terminalSpot,
-  turretOfChair,
+  terminalOfChair,
   walkPath,
   type DoorStep,
   type PlacedSprite,
@@ -163,7 +163,7 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
   const { reachable, actingOn, sentCount, atTerminal = false, teleport, refusedWalk = null } = you;
   const { zoom: zoomLevel, pan = null, fogDepth } = camera;
   const { target: selected, door: selectedDoor, inventoryOpen = false } = selection;
-  const { move: onMove, walk: onWalk, sitAtTurret: onSitAtTurret, select: onSelect, clear: onClear, doorTap: onDoorTap, openInventory: onOpenInventory, zoomStep: onZoomStep, pan: onPan } = on;
+  const { move: onMove, walk: onWalk, sitAtTerminal: onSitAtTerminal, select: onSelect, clear: onClear, doorTap: onDoorTap, openInventory: onOpenInventory, zoomStep: onZoomStep, pan: onPan } = on;
   const names = useNames();
   const { t } = useTranslation();
   // The CSS scale that puts each art pixel on whole device pixels (#696); everything below works in CSS pixels.
@@ -889,12 +889,12 @@ export function IsoRoom({ layout, titleId, snap = false, room: roomView, ship, y
     // Selecting equipment doesn't walk you up to it: you step up once an action on it begins (useActingOn).
     else if (hit?.kind === "equipment") onSelect({ kind: "equipment", id: hit.equipment.id });
     else if (hit?.kind === "chair") {
-      // Sit down (cosmetic, like walking): you stand on the chair's cell in the sitting pose. A turret's chair accesses
-      // the turret (owner, 2026-12-22), unless you follow someone, whom you steer there as to any other cell.
+      // Sit down (cosmetic, like walking): you stand on the chair's cell in the sitting pose. A terminal's chair accesses
+      // the terminal (owner, 2027-01-02; turrets since 2026-12-22), unless you follow someone, whom you steer there as to any other cell.
       onClear();
       if (rooted) return;
-      const turret = myLeader ? undefined : turretOfChair(roomLayout, hit.cell);
-      if (!turret || !onSitAtTurret?.(turret)) walkTo(hit.cell, seatFor(hit.dir));
+      const terminal = myLeader ? undefined : terminalOfChair(roomLayout, hit.cell);
+      if (!terminal || !onSitAtTerminal?.(terminal)) walkTo(hit.cell, seatFor(hit.dir));
     } else if (hit?.kind === "locker") onOpenInventory?.();
     else if (hit?.kind === "door") onDoorTap(hit.to);
     else {

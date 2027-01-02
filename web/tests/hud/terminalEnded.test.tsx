@@ -60,7 +60,7 @@ for (const layout of ["desktop", "phone"] as const) {
       expect(scene()).toBeTruthy();
 
       const access: Action = { type: "access", equipment: TURRET };
-      await act(async () => void room.props!.on.sitAtTurret!(TURRET));
+      await act(async () => void room.props!.on.sitAtTerminal!(TURRET));
       expect(sent).toContainEqual(expect.objectContaining({ type: "action", action: access }));
       expect(scene()).toBeNull();
       const seated = ok(applyAction(s, you!.id, access));
