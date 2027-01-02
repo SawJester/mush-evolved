@@ -368,8 +368,8 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
     return submitted;
   };
 
-  /** Clicking a turret's chair accesses the turret, if you can right now. */
-  const sitAtTurret = (equipment: string): boolean => {
+  /** Clicking a terminal's chair accesses the terminal, if you can right now. */
+  const sitAtTerminal = (equipment: string): boolean => {
     const access = legalIn(view).find((a) => a.type === "access" && a.equipment === equipment);
     if (access) void act(access);
     return !!access;
@@ -778,7 +778,7 @@ export function GameView({ view: given, send, refusedWalk, onLeave, waking = fal
                   // A replay counts a door's two taps in tapDoor instead, so the dblclick after them doesn't switch twice.
                   move: onWatchRoom || camera ? ignoreMove : move,
                   walk: selfless || readOnly || watching ? undefined : (cell, sitting, behind, facing, crowded) => post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }), ...(crowded && { crowded }) }),
-                  sitAtTurret,
+                  sitAtTerminal,
                   select: toggleSelect,
                   clear: () => select(null),
                   doorTap: tapDoor,

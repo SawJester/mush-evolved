@@ -36,7 +36,9 @@
     "chair": "Chair",
     "toilet": "Toilet",
     "retry": "Try again",
-    "rateLimited": "Too many requests, retrying…"
+    "rateLimited": "Too many requests, retrying…",
+    "close": "Close",
+    "automaticMessage": "Automatic message"
   },
   "lobby": {
     "tagline": "Cryo sleep. Pick a ship to wake aboard.",
@@ -75,7 +77,6 @@
     "inactiveKick": {
       "heading": "Removed from your ship",
       "body": "You were taken off your ship during pre-selection because you were inactive for a whole cycle. Your crew member stays aboard for the next player to take over. This is not a sanction: you can join another ship now.",
-      "dismiss": "OK",
       "failed": "Couldn't dismiss this notice. Try again."
     }
   },

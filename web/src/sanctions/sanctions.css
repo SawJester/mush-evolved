@@ -1,7 +1,6 @@
-/* The player's standing and sanctions (#661): the ban banner (StandingBanner.tsx), the warnings to acknowledge in the
+/* The player's standing and sanctions (#661): the ban line (AccountNotices.tsx; its toast is in toast.css), the warnings to acknowledge in the
    lobby (WarningGate.tsx), and the /sanctions page (SanctionsPage.tsx, Appeals.tsx). All sit on dark panels. */
 
-.standing-banner,
 .warning-gate {
   box-sizing: border-box;
   display: grid;
@@ -15,17 +14,14 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.standing-banner h2,
 .warning-gate h2 {
   margin: 0;
   font-size: 1rem;
   color: var(--warning);
 }
-.standing-banner p,
 .warning-gate p {
   margin: 0;
 }
-.standing-banner a,
 .warning-gate a {
   justify-self: start;
   color: var(--accent);
@@ -35,10 +31,15 @@
   white-space: pre-line;
 }
 
-/* Inside the site page header: as wide as the page's text. */
-.site-page-header .standing-banner {
-  width: min(40rem, 100%);
-  margin: var(--space-2) 0 0;
+/* Why the lobby's ships are disabled under a ban. */
+.ban-line {
+  margin: 0 0 var(--space-3);
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--warning);
+}
+.ban-line a {
+  color: var(--accent);
 }
 
 .sanctions-page {

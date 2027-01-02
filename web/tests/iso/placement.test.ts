@@ -25,7 +25,7 @@ import {
   offFloorStep,
   stepsOnto,
   terminalSpot,
-  turretOfChair,
+  terminalOfChair,
   walkableCells,
   walkPath,
   wallRuns,
@@ -885,21 +885,33 @@ describe("createSceneCache (#783)", () => {
   });
 });
 
-describe("turretOfChair", () => {
+describe("terminalOfChair", () => {
   const { rooms } = JSON.parse(shipMapJson) as { rooms: RoomLayout[] };
   it("finds the turret from its chair in all six turret rooms, and nothing beside it", () => {
     const turretRooms = rooms.filter((r) => r.id.startsWith("LASER_TURRET_"));
     expect(turretRooms).toHaveLength(6);
     for (const r of turretRooms) {
       const { id, chairs } = placedEquipment(r).find((e) => e.type === "TURRET_COMMAND")!;
-      expect(turretOfChair(r, chairs![0]!)).toBe(id);
-      expect(turretOfChair(r, { x: chairs![0]!.x + 1, y: chairs![0]!.y })).toBeUndefined();
+      expect(terminalOfChair(r, chairs![0]!)).toBe(id);
+      expect(terminalOfChair(r, { x: chairs![0]!.x + 1, y: chairs![0]!.y })).toBeUndefined();
     }
   });
 
-  it("ignores other terminals' chairs", () => {
-    const lab = rooms.find((r) => r.id === "LABORATORY")!;
-    const chair = placedEquipment(lab).find((e) => e.type === "RESEARCH_LAB")!.chairs![0]!;
-    expect(turretOfChair(lab, chair)).toBeUndefined();
+  it("finds the other terminals from their chairs", () => {
+    const found = rooms.flatMap((r) => placedEquipment(r).flatMap((e) => (e.chairs ?? []).map((chair) => terminalOfChair(r, chair))));
+    const others = found.filter((id) => !id?.endsWith(":TURRET_COMMAND"));
+    expect(others.sort()).toEqual([
+      "COMMAND_CENTER:ASTRO_MODULE",
+      "COMMAND_CENTER:COM_CENTER",
+      "COMMAND_CENTER:PILOT_MODULE",
+      "LABORATORY:RESEARCH_LAB",
+    ]);
+  });
+
+  it("finds nothing for a chair no terminal has", () => {
+    const sickBay = rooms.find((r) => r.id === "SICK_BAY")!;
+    const chairs = sickBay.tiles.filter((t) => t.slice.startsWith("chair_"));
+    expect(chairs.length).toBeGreaterThan(0);
+    for (const chair of chairs) expect(terminalOfChair(sickBay, chair)).toBeUndefined();
   });
 });

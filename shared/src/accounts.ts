@@ -61,7 +61,7 @@ export type MeResponse = (
         unreadNotifications: number;
         /**
          * The newest unread `inactive_kick` notice's id (#714): the account was taken off a ship in pre-selection for
-         * inactivity, and the lobby says so until it is dismissed (marked read). Null when there is none.
+         * inactivity, and a toast says so on every page until it is closed (marked read). Null when there is none.
          */
         inactiveKick: number | null;
         /** The account's own standing (#659): active bans and warnings to acknowledge. Never who issued them. */
