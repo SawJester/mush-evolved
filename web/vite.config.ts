@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { defineConfig, type Plugin } from "vite";
+import type { Plugin as VitestPlugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { shipMapEditor } from "../tools/src/editor/vitePlugin.ts";
 
@@ -85,9 +86,23 @@ function staticHeaders(): Plugin {
   };
 }
 
+/**
+ * Keeps files that list others with `import.meta.glob` out of the tests' `--fsModuleCache`: the cached code holds the
+ * file list, so a new icon would stay missing until `assets.ts` itself changed. Vitest does this only for the plain
+ * `import.meta.glob(`, not for the typed `import.meta.glob<string>(`.
+ */
+function uncachedGlobs(): VitestPlugin {
+  return {
+    name: "mush2-uncached-globs",
+    configureVitest({ defineCacheKeyGenerator }) {
+      defineCacheKeyGenerator(({ sourceCode }) => (sourceCode.includes("import.meta.glob") ? false : undefined));
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   // shipMapEditor: the ship map editor's save (dev server only; web/src/editor/).
-  plugins: [react(), shipMapEditor(), staticHeaders()],
+  plugins: [react(), shipMapEditor(), staticHeaders(), uncachedGlobs()],
   // The OS username prefills the dev sign-in box (#287). Dev server only: a production build never embeds it.
   define: {
     __DEV_SIGN_IN_NAME__: JSON.stringify(command === "serve" ? userInfo().username : ""),
