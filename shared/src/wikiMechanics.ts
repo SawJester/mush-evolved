@@ -7,17 +7,30 @@ import { WIKI_ACTION_VISIBILITY_PAGE } from "./wikiActions.ts";
 import { WIKI_DIRTINESS_PAGE } from "./wikiDirtiness.ts";
 import { WIKI_INCIDENTS } from "./wikiIncidents.ts";
 import { WIKI_MUSH_SELECTION_PAGE } from "./wikiMushSelection.ts";
+import { WIKI_REPAIR_PAGE } from "./wikiRepair.ts";
 
 /** The botany page's id in the `mechanics` section. */
 export const WIKI_BOTANY_PAGE = "botany";
 
 /** Every page of the `mechanics` section. */
-export const WIKI_MECHANICS_PAGES = [WIKI_ACTION_VISIBILITY_PAGE, WIKI_BOTANY_PAGE, WIKI_DIRTINESS_PAGE, WIKI_MUSH_SELECTION_PAGE] as const;
+export const WIKI_MECHANICS_PAGES = [
+  WIKI_ACTION_VISIBILITY_PAGE,
+  WIKI_BOTANY_PAGE,
+  WIKI_DIRTINESS_PAGE,
+  WIKI_MUSH_SELECTION_PAGE,
+  WIKI_REPAIR_PAGE,
+] as const;
 export type WikiMechanicsPage = (typeof WIKI_MECHANICS_PAGES)[number];
 
 /** The mechanics pages that explain how to respond to an incident. */
 const MECHANICS_OF_INCIDENT: Readonly<Partial<Record<IncidentId, readonly WikiMechanicsPage[]>>> = {
   plant_disease: [WIKI_BOTANY_PAGE],
+  equipment_breakdown: [WIKI_REPAIR_PAGE],
+  electrical_overload: [WIKI_REPAIR_PAGE],
+  oxygen_leak: [WIKI_REPAIR_PAGE],
+  fuel_leak: [WIKI_REPAIR_PAGE],
+  stuck_door: [WIKI_REPAIR_PAGE],
+  fire: [WIKI_REPAIR_PAGE],
 };
 
 /** The mechanics pages an incident's page links to. */

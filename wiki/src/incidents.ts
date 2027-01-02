@@ -123,6 +123,8 @@ export function incidentWords(lang: string, translate: Translate) {
     const incident = wikiIncident(id);
     const { urgency, skills } = wikiIncidentResponse(id);
     const mechanics = wikiIncidentMechanics(id).map((mechanic) => mechanicsLink(lang, mechanic, plain));
+    // A fire's own page says how to fight it: the mechanics page only covers what it breaks.
+    const respondKey = id === "fire" ? "mechanicsFire" : "mechanics";
     return {
       name: name(id),
       what: t(`what.${id}`),
@@ -132,7 +134,7 @@ export function incidentWords(lang: string, translate: Translate) {
       now: t(`now.${id}`),
       later: t(`later.${id}`),
       ...(TANK_INCIDENTS.includes(id) && { tanks: t("tanks") }),
-      ...(mechanics.length > 0 && { respond: t("mechanics", { pages: list(mechanics) }) }),
+      ...(mechanics.length > 0 && { respond: t(respondKey, { pages: list(mechanics) }) }),
       urgency: urgencyLabel(urgency),
       responders: [t("anyone"), ...(skills.length > 0 ? [helpfulSkills(skills)] : [])],
     };

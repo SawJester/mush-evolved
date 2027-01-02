@@ -3,8 +3,8 @@
 // Starlight lists itself and one `routeData.ts` adds work the same way. An entry with no icon here (equipment and rooms,
 // which have no small art, and the corpse) is drawn without one.
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
-import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, WIKI_BOTANY_PAGE, WIKI_DIRTINESS_PAGE, WIKI_MUSH_SELECTION_PAGE, type ItemTypeId, type RebelBaseId, type TitleId } from "@mush2/shared";
-import { bustIcon, CREW_ICONS, INFO_ICON, MUSH_ICON, planetTagIcon, REBEL_BASE_ICONS, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, SIGNAL_KIND_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
+import { isWikiHostile, WIKI_ACTION_VISIBILITY_PAGE, WIKI_BASE, WIKI_BOTANY_PAGE, WIKI_DIRTINESS_PAGE, WIKI_MUSH_SELECTION_PAGE, WIKI_REPAIR_PAGE, type ItemTypeId, type RebelBaseId, type TitleId } from "@mush2/shared";
+import { BROKEN_ICON, bustIcon, CREW_ICONS, INFO_ICON, MUSH_ICON, planetTagIcon, REBEL_BASE_ICONS, RECENT_ICON, RESEARCH_CARDS, SEEN_ICON, SETTINGS_ICON, SHIP_RESOURCE_ICONS, SIGNAL_KIND_ICONS, skillIcon, STATUS_ICON_FILES, statusIcon, TAB_ICONS, TITLE_ICONS, WIKI_ICON } from "../../web/src/art/assets.ts";
 import { character, diseasePages, itemIcon, itemPageIcon } from "./game.ts";
 
 export type SidebarEntry = StarlightRouteData["sidebar"][number];
@@ -59,6 +59,7 @@ const PAGE_ICONS: Readonly<Record<string, string | undefined>> = {
   [`mechanics/${WIKI_BOTANY_PAGE}`]: TAB_ICONS.botany,
   [`mechanics/${WIKI_DIRTINESS_PAGE}`]: statusIcon("dirty"),
   [`mechanics/${WIKI_MUSH_SELECTION_PAGE}`]: MUSH_ICON,
+  [`mechanics/${WIKI_REPAIR_PAGE}`]: BROKEN_ICON,
   titles: OVERVIEW_ICON,
   research: OVERVIEW_ICON,
   sectors: OVERVIEW_ICON,

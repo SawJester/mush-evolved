@@ -8,6 +8,7 @@ const TITLE_KEYS: Readonly<Record<WikiMechanicsPage, string>> = {
   botany: "wiki.botany.title",
   dirtiness: "wiki.dirtiness.title",
   mush_selection: "wiki.selection.title",
+  repair: "wiki.repair.title",
 };
 
 export const mechanicsTitle = (page: WikiMechanicsPage, t: (key: string) => string): string => t(TITLE_KEYS[page]);
