@@ -2,7 +2,7 @@ import { Action, isString } from "./action.ts";
 import { recordStat } from "../stats.ts";
 import { cookable, cookItem } from "./cook.ts";
 import { MICROWAVE_ITEM } from "../itemIds.ts";
-import { canReachItem, isWorking } from "../items.ts";
+import { canReachItem, handOver, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
@@ -16,8 +16,8 @@ function chargedMicrowave(state: Readonly<GameState>, player: Readonly<PlayerSta
 
 /**
  * Express cook (owner, 2026-10-19): `expressCook.cost.ap` (0), in any room, with a microwave you can reach that has
- * a charge left, on an uncooked item you can reach. Spends one charge; the item becomes its cooked type in place,
- * like Cook. Public room log. Consequences for using it are planned but not decided.
+ * a charge left, on an uncooked item you can reach. Spends one charge; the item becomes its cooked type and goes
+ * to your inventory if it can, like Cook. Public room log. Consequences for using it are planned but not decided.
  */
 export class ExpressCookAction extends Action<ExpressCookActionData> {
   constructor() {
@@ -52,6 +52,7 @@ export class ExpressCookAction extends Action<ExpressCookActionData> {
     recordStat(state, player, "express_cooks");
     const item = state.items.find((i) => i.id === target.item)!;
     cookItem(item);
+    handOver(state, player, item);
     logPublic(state, player.room, "expressCooked", { name: player.character, item: item.type });
   }
 }

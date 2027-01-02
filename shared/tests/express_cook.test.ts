@@ -46,10 +46,10 @@ describe("microwave", () => {
 });
 
 describe("express cook", () => {
-  it("cooks a ration in place, spends a charge and costs its AP, publicly", () => {
+  it("cooks a ration from the floor into your inventory, spends a charge and costs its AP, publicly", () => {
     const r = applyAction(ship(), "p0", express("r1"));
     if (!r.ok) throw new Error(r.error);
-    expect(r.state.items.find((i) => i.id === "r1")).toEqual({ id: "r1", type: "cooked_ration", at: { kind: "room", id: "REFECTORY" } });
+    expect(r.state.items.find((i) => i.id === "r1")).toEqual({ id: "r1", type: "cooked_ration", at: { kind: "player", id: "p0" } });
     expect(microwave(r.state).charges).toBe(base.expressCook.charges.start - 1);
     expect(player(r.state, "p0").ap).toBe(base.startAp - base.expressCook.cost.ap);
     expect(viewFor(r.state, "p1").log.some((e) => e.key === "expressCooked")).toBe(true);

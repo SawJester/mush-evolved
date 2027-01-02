@@ -65,7 +65,7 @@ function listSizeField(state: Readonly<GameState>): { listSize?: number } {
 }
 
 export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
-  const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
+  const { id, type, of, builds, charges, teaches, holds, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
   const cell = itemCell(item);
   const ownerCharacter = iTrackieOwner(state, item);
   return {
@@ -84,6 +84,7 @@ export function projectItem(state: Readonly<GameState>, item: Readonly<ItemState
     ...(builds !== undefined && { builds }),
     ...(charges !== undefined && { charges }),
     ...(teaches !== undefined && { teaches }),
+    ...(holds !== undefined && { holds }),
     ...(plant && { plant: plantView(state, { ...item, plant }, sight.plantSick) }),
     ...(drone && { drone: droneView(drone) }),
     ...(document && { document: copyDocument(document) }),

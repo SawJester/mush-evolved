@@ -31,11 +31,12 @@ export const equipmentName = (language: LobbyLanguage, type: string): string => 
 export const skillName = (language: LobbyLanguage, id: string): string =>
   (NAME_CATALOGS[language].skills.names as Record<string, string | undefined>)[id] ?? id;
 
-/** An item as a view has it: a blueprint is named for what it builds, a skill book for its skill. */
-export function itemName(language: LobbyLanguage, item: Pick<ItemView, "type" | "builds" | "teaches" | "ownerCharacter">): string {
+/** An item as a view has it: a blueprint is named for what it builds, a skill book for its skill, a lockbox for its capsules. */
+export function itemName(language: LobbyLanguage, item: Pick<ItemView, "type" | "builds" | "teaches" | "holds" | "ownerCharacter">): string {
   const items = NAME_CATALOGS[language].items;
   if (item.ownerCharacter !== undefined) return items.itrackieOf.replace("{{name}}", characterGivenName(item.ownerCharacter));
   if (item.teaches !== undefined) return items.bookOf.replace("{{skill}}", skillName(language, item.teaches));
+  if (item.holds !== undefined) return items.lockboxOf.replace("{{capsule}}", lookup(language, "items", item.holds));
   if (item.builds !== undefined) {
     const makes = BLUEPRINTS[item.builds]?.makes;
     const thing = makes && "item" in makes ? lookup(language, "items", makes.item) : equipmentName(language, makes ? makes.equipment : item.builds);

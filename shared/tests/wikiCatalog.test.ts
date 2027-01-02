@@ -70,6 +70,9 @@ const SETUPS: Record<string, Setup> = {
     s.fires.push(p.room);
   },
   "lunchbox/open_lunchbox": loaded,
+  "lockbox/open_lockbox": both(loaded, (s) => {
+    probeItem(s).holds = "fuel_capsule";
+  }),
   "uncooked_ration/cook": goTo("KITCHEN"),
   "alien_steak/cook": goTo("KITCHEN"),
   "corpse/cook": goTo("KITCHEN"),

@@ -112,6 +112,8 @@
     "master_blueprint": "Master blueprint",
     "book": "Skill book",
     "bookOf": "Skill book: {{skill}}",
+    "lockboxOf": "Lockbox: {{capsule}}",
+    "lockbox": "Lockbox",
     "itrackieOf": "{{name}}'s iTrackie",
     "hybridOf": "{{a}}–{{b}}",
     "freezer": "Superfreezer",

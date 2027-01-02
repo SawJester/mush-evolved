@@ -69,19 +69,21 @@ export const iTrackieOwner = (state: Readonly<GameState>, item: Readonly<Pick<It
 /**
  * The log params naming an item (#965): its type, and what the client needs to write "Bob the Banana Plant" when it has a
  * name: `itemName` (the custom one, else a drone's own, which comes with its `itemSerial`), and a named plant's `itemSpecies`.
+ * A lockbox's `holds` names it for its capsules.
  */
 export interface NamedItemParams {
   item: ItemTypeId;
   itemName?: string;
   itemSerial?: number;
   itemSpecies?: ItemTypeId;
+  holds?: ItemTypeId;
 }
 
 export function namedItemParams(item: Readonly<ItemState>): NamedItemParams & LogParams {
-  const { type, customName, drone, plant } = item;
+  const { type, customName, drone, plant, holds } = item;
   if (customName) return { item: type, itemName: customName, ...(plant && { itemSpecies: plant.species }) };
   if (drone) return { item: type, itemName: drone.name, itemSerial: drone.serial };
-  return { item: type };
+  return { item: type, ...(holds !== undefined && { holds }) };
 }
 
 /** The log params of a line about the plant in a pot, named by its species (`item`), for lines written once the plant may be gone from it. */
@@ -190,6 +192,21 @@ export function produceItem(next: GameState, player: Readonly<PlayerState>, type
   const item: ItemState = { id: newItemId(next), type, at: inInventory ? mine : { kind: "room", id: player.room }, ...(type === ITRACKIE_ITEM && { owner: player.id }), ...(charges !== undefined && { charges }) };
   next.items.push(item);
   return { item, inInventory };
+}
+
+/**
+ * Puts an item an action just changed (cooked, hyperfrozen, opened) in the player's inventory if it was on the floor and
+ * they have a free slot (owner, 2027-01-01, #988). Otherwise it stays where it is, hidden or not. Part of the action, so
+ * not a Take: no log line, injury roll or stat. Mutates a state the caller already cloned.
+ */
+export function handOver(state: GameState, player: Readonly<PlayerState>, item: ItemState): void {
+  const mine: Container = { kind: "player", id: player.id };
+  if (item.at.kind !== "room" || !hasSpace(state, mine)) return;
+  removeItem(state, item.id);
+  delete item.hiddenBy;
+  item.at = mine;
+  // Last in the list, so it takes the next free slot, as a taken item does.
+  state.items.push(item);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Action, type ActionVisibility } from "./action.ts";
 import { isItemTypeId } from "../itemTypes.ts";
-import { produceItem } from "../items.ts";
+import { namedItemParams } from "../items.ts";
+import { produceFound } from "../lockbox.ts";
 import { logPrivate } from "../log.ts";
 import { rollWeighted } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
@@ -23,7 +24,7 @@ const SCRAPPER_STATS: Partial<Record<string, StatId>> = {
  * The Scrapper's (`metaliciste`) Snoop (owner, 2026-11-01; eMushpedia Terrence Archer, "Métalo"): in a storage room
  * (`snoop.rooms`), once a day per room (`PlayerState.snoopedToday`, cleared at day start), for `snoop.cost.ap` (0) AP,
  * always succeeds. It makes one new item, picked from `snoop.items` by weight (eMushpedia "Recycleur": metal scraps 4,
- * plastic scraps 3, an uncooked ration, a fuel capsule and an oxygen capsule 1 each), into your inventory, or onto the
+ * plastic scraps 3, an uncooked ration, a fuel capsule and an oxygen capsule 1 each; a capsule comes in a lockbox, #989), into your inventory, or onto the
  * floor if it is full. `snoop.dirtyChance` (50%) to get dirty and `snoop.injuryChance` (10%) of the 2 HP random
  * injury, rolled by performAction like any action's. Private to the actor.
  * Unlike Search, nothing was there before: the item is created.
@@ -60,11 +61,11 @@ export class SnoopAction extends Action<SnoopActionData> {
     const found = state.config.snoop.items;
     const kinds = Object.keys(found).filter(isItemTypeId);
     const kind = kinds[rollWeighted(state, kinds.map((k) => found[k]!))]!;
-    const { item, inInventory } = produceItem(state, player, kind);
+    const { item, inInventory } = produceFound(state, player, kind);
     recordStat(state, player, "snoops_performed");
-    const stat = SCRAPPER_STATS[item.type];
+    const stat = SCRAPPER_STATS[kind];
     if (stat) recordStat(state, player, stat);
-    logPrivate(state, player.id, inInventory ? "snooped" : "snoopedKnocked", { item: item.type });
+    logPrivate(state, player.id, inInventory ? "snooped" : "snoopedKnocked", namedItemParams(item));
   }
 
   private reason(state: Readonly<GameState>, player: Readonly<PlayerState>): string | null {
