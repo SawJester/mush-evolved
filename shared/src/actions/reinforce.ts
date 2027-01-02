@@ -14,7 +14,8 @@ export type ReinforceActionData = { type: "reinforce"; equipment: string } | { t
  * to give equipment in the room or an item in reach shielding: the scrap's `gain`, capped at `config.reinforce.max`. The scrap
  * is picked by `findScrap`: metal in the inventory, plastic in the inventory, metal in the room, plastic in the room. A target qualifies if its type can be
  * dismantled or sabotaged. A target already at the cap isn't offered. The scrap is kept when the roll fails. Only Engineers
- * and Mush see the shielding (the shield has no effect yet). The result lines are private to the actor.
+ * and Mush see the shielding. Each point is a 1 in 100 chance to hold when a breakdown, oxygen leak or fuel leak picks the
+ * target (incidents.ts); `isFortified` adds more. The result lines are private to the actor.
  */
 export class ReinforceAction extends Action<ReinforceActionData> {
   override visibility: ActionVisibility = "private";

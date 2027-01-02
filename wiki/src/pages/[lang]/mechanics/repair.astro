@@ -1,0 +1,92 @@
+---
+// The Breakage and repair page (#951), for every language: what breaks things and how the crew learns of it, finding it,
+// repairing it and its odds, Engineer points, preventing breakdowns, and the incidents it helps against. The words are in
+// src/repair.ts. Then any hand-written prose (src/content/prose/<lang>/mechanics/repair.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, WIKI_REPAIR_PAGE } from "@mush2/shared";
+import "../../../styles/generated.css";
+import NpcText from "../../../components/NpcText.astro";
+import Prose from "../../../components/Prose.astro";
+import TextList from "../../../components/TextList.astro";
+import { pageDescription } from "../../../pageText.ts";
+import { repairWords } from "../../../repair.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const words = repairWords(lang, Astro.locals.t as never);
+const { t } = words;
+
+const SECTIONS = ["breakage", "find", "repairing", "chance", "points", "prevent", "incidents"];
+const headings = SECTIONS.map((id) => ({ depth: 2, slug: id, text: t(id) }));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, words.intro) }} headings={headings}>
+  <TextList lines={words.intro} lang={lang} />
+
+  <h2 id="breakage">{t("breakage")}</h2>
+  <table class="wiki-actions wiki-narrow-cells">
+    <thead>
+      <tr>
+        <th scope="col">{t("colCause")}</th>
+        <th scope="col">{t("colBreaks")}</th>
+        <th scope="col">{t("colSeen")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        words.causes.map(({ cause, breaks, seen }) => (
+          <tr>
+            <td><NpcText text={cause} lang={lang} /></td>
+            <td><NpcText text={breaks} lang={lang} /></td>
+            <td>{seen}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <TextList lines={words.breakage} lang={lang} />
+
+  <h2 id="find">{t("find")}</h2>
+  <TextList lines={words.find} lang={lang} />
+
+  <h2 id="repairing">{t("repairing")}</h2>
+  <TextList lines={words.repairing} lang={lang} />
+
+  <h2 id="chance">{t("chance")}</h2>
+  <p>{t("chanceIntro")}</p>
+  <table class="wiki-actions wiki-narrow-cells">
+    <thead>
+      <tr>
+        <th scope="col">{t("colStep")}</th>
+        <th scope="col">{t("colFactor")}</th>
+        <th scope="col">{t("colExample")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        words.steps.map(({ step, factor, example }) => (
+          <tr>
+            <td><NpcText text={step} lang={lang} /></td>
+            <td>{factor}</td>
+            <td>{example}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <TextList lines={words.chance} lang={lang} />
+
+  <h2 id="points">{t("points")}</h2>
+  <TextList lines={words.points} lang={lang} />
+
+  <h2 id="prevent">{t("prevent")}</h2>
+  <TextList lines={words.prevent} lang={lang} />
+
+  <h2 id="incidents">{t("incidents")}</h2>
+  <TextList lines={words.incidents} lang={lang} />
+
+  <Prose lang={lang} section="mechanics" id={WIKI_REPAIR_PAGE} />
+</StarlightPage>

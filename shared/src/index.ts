@@ -52,6 +52,7 @@ export * from "./wikiFire.ts";
 export * from "./wikiMechanics.ts";
 export * from "./wikiBotany.ts";
 export * from "./wikiDirtiness.ts";
+export * from "./wikiRepair.ts";
 export * from "./wikiMushSelection.ts";
 export * from "./neronWiki.ts";
 export * from "./wikiRebels.ts";
