@@ -4,6 +4,7 @@
 
 import type { IncidentId } from "./incidents.ts";
 import { WIKI_ACTION_VISIBILITY_PAGE } from "./wikiActions.ts";
+import { WIKI_COMBAT_PAGE } from "./wikiCombat.ts";
 import { WIKI_DIRTINESS_PAGE } from "./wikiDirtiness.ts";
 import { WIKI_INCIDENTS } from "./wikiIncidents.ts";
 import { WIKI_MUSH_SELECTION_PAGE } from "./wikiMushSelection.ts";
@@ -16,6 +17,7 @@ export const WIKI_BOTANY_PAGE = "botany";
 export const WIKI_MECHANICS_PAGES = [
   WIKI_ACTION_VISIBILITY_PAGE,
   WIKI_BOTANY_PAGE,
+  WIKI_COMBAT_PAGE,
   WIKI_DIRTINESS_PAGE,
   WIKI_MUSH_SELECTION_PAGE,
   WIKI_REPAIR_PAGE,
@@ -31,6 +33,7 @@ const MECHANICS_OF_INCIDENT: Readonly<Partial<Record<IncidentId, readonly WikiMe
   fuel_leak: [WIKI_REPAIR_PAGE],
   stuck_door: [WIKI_REPAIR_PAGE],
   fire: [WIKI_REPAIR_PAGE],
+  vermin: [WIKI_COMBAT_PAGE],
 };
 
 /** The mechanics pages an incident's page links to. */

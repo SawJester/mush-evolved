@@ -17,8 +17,9 @@ export const isGuardian = (p: Readonly<PlayerState>): boolean => p.statuses.incl
 /**
  * Guard (owner, 2026-11-06): 1 AP, anyone, aggressive. Grants the `guardian` status, public to the room. While anyone
  * living in a room is a guardian, everyone else there can only leave by the door they came in through (`enteredFrom`);
- * someone who came in some other way (landing, waking from cryo, the start) can't leave by any door. The guardian is
- * never blocked: leaving, being moved or dying ends the status (`arrive`, `board`, `killPlayer`).
+ * someone who came in some other way (landing, waking from cryo, the start) can't leave by any door. A guardian is never
+ * blocked by their own guarding, but two guardians in a room block each other (SawJester, 2027-01-02). Leaving, being
+ * moved or dying ends the status (`arrive`, `board`, `killPlayer`).
  */
 export class GuardAction extends Action<GuardActionData> {
   override tags: readonly ActionTag[] = ["aggressive"];
@@ -69,7 +70,7 @@ export class StopGuardingAction extends Action<StopGuardingActionData> {
 
 /**
  * Whether a living guardian other than `player` is in their room, so `player` may only leave by the door they came in by.
- * A guardian is never blocked, nor is someone with the Escape (Sneak) skill (owner, 2026-11-06). A hostile whose kind
+ * Guarding yourself doesn't exempt you (SawJester, 2027-01-02); the Escape (Sneak) skill does (owner, 2026-11-06). A hostile whose kind
  * `guards` (the pirate; owner, 2026-12-07) is always a guardian, but only for players (not other hostiles); it
  * holds back a player guardian too (owner, 2026-12-07); Escape still slips past it.
  */
@@ -81,5 +82,5 @@ export function hostileStatuses(state: Readonly<Pick<GameState, "config">>, kind
 export function isBlocked(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {
   if (hasSkill(player, "escape")) return false;
   if (state.hostiles.some((h) => h.room === player.room && state.config.hostiles.kinds[h.kind]?.guards === true)) return true;
-  return !isGuardian(player) && state.players.some((o) => o.alive && o.id !== player.id && o.room === player.room && isGuardian(o));
+  return state.players.some((o) => o.alive && o.id !== player.id && o.room === player.room && isGuardian(o));
 }

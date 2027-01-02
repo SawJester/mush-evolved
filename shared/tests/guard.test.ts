@@ -44,12 +44,22 @@ describe("guard", () => {
     expect(moves(mustApply(s, "p0", { type: "guard" }), "p1")).toEqual([]);
   });
 
-  it("never blocks the guardian, and leaving ends the status", () => {
+  it("never blocks a lone guardian, and leaving ends the status", () => {
     const s = mustApply(ship(), "p0", { type: "guard" });
     expect(moves(s, "p0").length).toBe(base.rooms[ROOM]!.length);
     const out = mustApply(s, "p0", { type: "move", to: DOOR_B! });
     expect(player(out, "p0").statuses).not.toContain("guardian");
     expect(player(out, "p0").enteredFrom).toBe(ROOM);
+  });
+
+  it("makes two guardians block each other, each keeping the door they came in by", () => {
+    const s = ship();
+    player(s, "p1").enteredFrom = DOOR_B!;
+    const both = mustApply(mustApply(s, "p0", { type: "guard" }), "p1", { type: "guard" });
+    expect(moves(both, "p0")).toEqual([DOOR_A]);
+    expect(moves(both, "p1")).toEqual([DOOR_B]);
+    const one = mustApply(both, "p1", { type: "move", to: DOOR_B! });
+    expect(moves(one, "p0").length).toBe(base.rooms[ROOM]!.length);
   });
 
   it("doesn't hold back someone with the Escape (Sneak) skill, whichever way they came in", () => {
