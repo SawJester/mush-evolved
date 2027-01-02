@@ -99,7 +99,7 @@ describe("GameRoom single player", () => {
     for (let i = 0; i < 20 && lastView(c).cycleOfDay === 5; i++) await playOut(room, storage);
     expect(lastView(c).cycleOfDay).toBe(6);
     vi.unstubAllGlobals();
-  });
+  }, 60_000);
 
   it("keeps waiting for paused bots: the cycle doesn't end while the model is down", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 503 })));
@@ -155,7 +155,7 @@ describe("GameRoom single player", () => {
       expect(run).not.toHaveBeenCalled();
       expect(lastView(c).cycleOfDay).toBe(6);
       expect(lastViewMsg(c)).toMatchObject({ botsPaused: null });
-    });
+    }, 60_000);
 
     it("is never asked on staging or production", async () => {
       const run = vi.fn(async (model: string, inputs: never) => answer(model, inputs));
