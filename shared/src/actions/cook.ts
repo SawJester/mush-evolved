@@ -1,7 +1,7 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { CORPSE_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canReachItem } from "../items.ts";
+import { canReachItem, handOver } from "../items.ts";
 import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
@@ -24,7 +24,7 @@ export function cookable(state: Readonly<GameState>, player: Readonly<PlayerStat
 const cookRoom = (state: Readonly<GameState>, player: Readonly<PlayerState>): boolean =>
   state.config.cook.rooms.includes(player.room) && !(state.equipment[player.room] ?? []).some((e) => e.type === "KITCHEN" && e.broken);
 
-/** Turns the item into its cooked type in place. Any transformation destroys the spores (Fungal cuisine). A cooked
+/** Turns the item into its cooked type. Any transformation destroys the spores (Fungal cuisine). A cooked
  * corpse (Organic waste) is nobody's body any more. */
 export function cookItem(item: ItemState): void {
   item.type = ITEM_TYPES[item.type]!.cook!.into;
@@ -35,7 +35,8 @@ export function cookItem(item: ItemState): void {
 
 /**
  * Cook (confirmed 2026-10-16): 1 AP, in a `cookRooms` room (the refectory), on an uncooked item you can reach
- * (carried or on the floor). The item becomes its cooked type in place, in the same container. Public room log.
+ * (carried or on the floor). The item becomes its cooked type and goes to your inventory if it can (`handOver`).
+ * Public room log.
  */
 export class CookAction extends Action<CookActionData> {
   constructor() {
@@ -73,6 +74,7 @@ export class CookAction extends Action<CookActionData> {
     const item = state.items.find((i) => i.id === target.item)!;
     if (item.type === CORPSE_ITEM) recordStat(state, player, "corpses_cooked");
     cookItem(item);
+    handOver(state, player, item);
     recordStat(state, player, "meals_cooked");
     logPublic(state, player.room, "cooked", { name: player.character, item: item.type });
   }

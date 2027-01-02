@@ -825,6 +825,7 @@ describe("actions from a client", () => {
     renovate: [{ type: "renovate", equipment: "e1" }],
     eject: [{ type: "eject" }],
     open_capsule: [{ type: "open_capsule", item: "i1" }],
+    open_lockbox: [{ type: "open_lockbox", item: "i1" }],
     open_lunchbox: [{ type: "open_lunchbox", item: "i1" }],
     dispense: [{ type: "dispense", equipment: "e1" }],
     play_arcade: [{ type: "play_arcade", equipment: "SPACESHIP_BAY_AA:DYNARCADE" }],

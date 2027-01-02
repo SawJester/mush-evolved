@@ -271,6 +271,7 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   builds: { reach: "filtered", test: "build.test.ts" },
   charges: { reach: "filtered", test: "express_cook.test.ts" },
   teaches: { reach: "filtered", test: "read_book.test.ts" },
+  holds: { reach: "filtered", test: "lockbox.test.ts" },
   spores: { reach: "filtered", test: "fungal_cuisine.test.ts", note: "Mush only (living): the trapped food's contamination level." },
   spot: { reach: "room", test: "floorSpots.test.ts", note: "A body's or drone's cell (#800), as `cell` (a body's with its `head`, worked out from cells the room can see), to whoever sees the item there. It never depends on a door someone came in by, and a hidden item has none." },
   hiddenBy: { reach: "never", test: "hide.test.ts", note: "The hidden item is in its hider's view only, flagged `hidden`; the field itself is never sent." },

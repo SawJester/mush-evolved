@@ -248,6 +248,7 @@ function itemFields(raw: Partial<SpaceDebris>, t: string): AllKeys<SpaceDebris> 
     builds: raw.builds,
     charges: raw.charges,
     teaches: raw.teaches,
+    holds: opt(raw.holds, (holds) => knownItemType(holds, t, "holds")),
     spores: raw.spores,
     sporedBy: raw.sporedBy === undefined ? undefined : [...raw.sporedBy],
     plant: opt(raw.plant, normalizePlant),

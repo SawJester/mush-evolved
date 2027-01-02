@@ -49,6 +49,7 @@ export const ITEM_ACTIONS: Readonly<Partial<Record<ItemTypeId, readonly WikiActi
   missile_launcher: [{ action: "attack" }],
   medikit: [{ action: "self_heal" }],
   lunchbox: [{ action: "open_lunchbox" }],
+  lockbox: [{ action: "open_lockbox" }],
   bandage: [{ action: "use_bandage" }],
   coffee: [{ action: "consume" }],
   uncooked_ration: [{ action: "consume" }, { action: "cook" }],

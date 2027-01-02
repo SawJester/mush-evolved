@@ -67,6 +67,7 @@ export const ACTION_NAME_KEYS = {
   renovate: "actions.renovate",
   eject: "actions.eject",
   open_capsule: "actions.openCapsule",
+  open_lockbox: "actions.openLockbox",
   open_lunchbox: "actions.openLunchbox",
   analyze_planet: "actions.analyzePlanet",
   delete_planet: "actions.deletePlanet",

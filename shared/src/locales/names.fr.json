@@ -112,6 +112,8 @@
     "master_blueprint": "Plan universel",
     "book": "Apprentron",
     "bookOf": "Apprentron : {{skill}}",
+    "lockboxOf": "Coffret : {{capsule}}",
+    "lockbox": "Coffret",
     "itrackieOf": "iTrackie de {{name}}",
     "hybridOf": "{{a}}–{{b}}",
     "freezer": "Congélateur",

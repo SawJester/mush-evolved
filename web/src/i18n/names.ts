@@ -113,25 +113,29 @@ export function useNames() {
     const makes = BLUEPRINTS[builds]?.makes;
     return makes && "item" in makes ? lookup("items", makes.item) : lookup("equipment", makes ? makes.equipment : builds);
   };
-  /** A blueprint is named for what it builds; an iTrackie for its owner (#916), "Chun's iTrackie"; a graft hybrid (#438) for its two parents, lower-numbered first. */
-  const item = (type: string, builds?: string, owner?: string) => {
+  /** A blueprint is named for what it builds; an iTrackie for its owner (#916), "Chun's iTrackie"; a lockbox for its capsules; a graft hybrid (#438) for its two parents, lower-numbered first. */
+  const item = (type: string, builds?: string, owner?: string, holds?: string) => {
     const parents = hybridParents(type);
     if (parents) return t(($) => $.items.hybridOf, { a: lookup("items", parents[0]), b: lookup("items", parents[1]), defaultValue: type });
     if (owner !== undefined) return t(($) => $.items.itrackieOf, { name: characterGivenName(owner), defaultValue: type });
+    if (holds !== undefined) return t(($) => $.items.lockboxOf, { capsule: lookup("items", holds), defaultValue: type });
     if (builds === undefined) return lookup("items", type);
     const thing = built(builds);
     return t(($) => $.items.blueprintOf, { thing, defaultValue: type });
   };
-  /** An item as the view has it: a blueprint is named for what it builds, a skill book for its skill, an iTrackie for its owner, a planted hydropot for its plant. */
-  const itemOf = (it: Pick<ItemView, "type" | "builds" | "teaches" | "plant" | "ownerCharacter">) =>
+  /** An item as the view has it: a blueprint is named for what it builds, a skill book for its skill, an iTrackie for its owner, a lockbox for its capsules, a planted hydropot for its plant. */
+  const itemOf = (it: Pick<ItemView, "type" | "builds" | "teaches" | "holds" | "plant" | "ownerCharacter">) =>
     it.plant !== undefined
       ? t(($) => $.itemAttr.plantOf, { item: item(it.plant.species) })
       : it.teaches === undefined
-        ? item(it.type, it.builds, it.ownerCharacter)
+        ? item(it.type, it.builds, it.ownerCharacter, it.holds)
         : t(($) => $.items.bookOf, { skill: skill(it.teaches), defaultValue: it.type });
-  /** The short label along an item's face: a skill book's skill, a blueprint's product. */
-  const itemLabel = (it: Pick<ItemView, "builds" | "teaches">) =>
-    it.teaches !== undefined ? skill(it.teaches) : it.builds !== undefined ? built(it.builds) : undefined;
+  /** The short label along an item's face: a skill book's skill, a blueprint's product, a lockbox's capsules. */
+  const itemLabel = (it: Pick<ItemView, "builds" | "teaches" | "holds">): string | undefined => {
+    if (it.teaches !== undefined) return skill(it.teaches);
+    if (it.builds !== undefined) return built(it.builds);
+    return it.holds === undefined ? undefined : lookup("items", it.holds);
+  };
   /** A support drone's name with its serial (#411): "Robbie #42". The name is a proper name and isn't translated. */
   const drone = (name: string, serial: number) => t(($) => $.itemAttr.droneName, { name, serial });
   /** A drone upgrade id (shared/src/drones.ts, #412): "Firefighter". */
@@ -193,7 +197,7 @@ export function useNames() {
     return namedThing(name, type, typeof itemSpecies === "string" ? itemSpecies : undefined);
   };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `itemName`, `itemSerial` and `itemSpecies` name the `item` ("Bob the Banana Plant", #965); `drone` and `serial` make a drone's name (`droneShort` in a template is the name alone), `plant` is a named plant's name and `item` its species, and `upgrade` is a drone upgrade, `hunter` a hunter's kind, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item` (with `owner`, a character id, for an iTrackie, or `holds`, an item id, for a lockbox), `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `itemName`, `itemSerial` and `itemSpecies` name the `item` ("Bob the Banana Plant", #965); `drone` and `serial` make a drone's name (`droneShort` in a template is the name alone), `plant` is a named plant's name and `item` its species, and `upgrade` is a drone upgrade, `hunter` a hunter's kind, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
   const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
@@ -203,7 +207,12 @@ export function useNames() {
     if (typeof params.room === "string") resolved.room = room(params.room);
     // A door's far side (`doorReported`, shared/src/actions/report.ts).
     if (typeof params.other === "string") resolved.other = room(params.other);
-    if (typeof params.item === "string") resolved.item = item(params.item, typeof params.builds === "string" ? params.builds : undefined, typeof params.owner === "string" ? params.owner : undefined);
+    if (typeof params.item === "string") {
+      const builds = typeof params.builds === "string" ? params.builds : undefined;
+      const owner = typeof params.owner === "string" ? params.owner : undefined;
+      const holds = typeof params.holds === "string" ? params.holds : undefined;
+      resolved.item = item(params.item, builds, owner, holds);
+    }
     const named = namedItem(params);
     if (named) resolved.item = named;
     // A named plant's own lines: its name, and its species as `item` (missing on older entries, which show the name alone).

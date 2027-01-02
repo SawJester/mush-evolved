@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * An item's square face: the icon filling it, with an optional short label along the bottom (only skill
- * books and blueprints have one; the full name is the caller's tooltip) and an optional count in the bottom right corner
+ * An item's square face: the icon filling it, with an optional short label along the bottom (skill books,
+ * blueprints and lockboxes have one; the full name is the caller's tooltip) and an optional count in the bottom right corner
  * (a merchant's deal: "×9"; the caller names it for a screen reader). Everything is sized in em off `--tile` (default
  * 76px), so a caller resizes the whole face by setting that one variable.
  */

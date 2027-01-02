@@ -1,6 +1,7 @@
 import { Action, isString } from "./action.ts";
 import { SPACE_CAPSULE_ITEM } from "../itemIds.ts";
-import { canReachItem } from "../items.ts";
+import { canReachItem, handOver, namedItemParams } from "../items.ts";
+import { turnInto } from "../lockbox.ts";
 import { logPublic } from "../log.ts";
 import { rollInt } from "../rng.ts";
 import { recordStat } from "../stats.ts";
@@ -10,7 +11,8 @@ export type OpenCapsuleActionData = { type: "open_capsule"; item: string };
 
 /**
  * Open a space capsule, carried or in the room (owner, 2026-10-24, docs/plans/archive/patrol.md answer 6): 1 AP, and it becomes
- * metal scraps, plastic scraps, an oxygen capsule or a fuel capsule (25% each), where it was. Public, like eating.
+ * metal scraps, plastic scraps, an oxygen capsule or a fuel capsule (25% each), which goes to your inventory if it can (`handOver`).
+ * The capsules come in a lockbox (owner, 2027-01-01, #989). Public, like eating.
  */
 export class OpenCapsuleAction extends Action<OpenCapsuleActionData> {
   constructor() {
@@ -42,8 +44,9 @@ export class OpenCapsuleAction extends Action<OpenCapsuleActionData> {
   override apply(state: GameState, player: PlayerState, target: OpenCapsuleActionData): void {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     const { contents } = state.config.spaceCapsule;
-    item.type = contents[rollInt(state, contents.length)]!;
+    turnInto(item, contents[rollInt(state, contents.length)]!);
+    handOver(state, player, item);
     recordStat(state, player, "space_capsules_opened");
-    logPublic(state, player.room, "capsuleOpened", { name: player.character, item: item.type });
+    logPublic(state, player.room, "capsuleOpened", { name: player.character, ...namedItemParams(item) });
   }
 }

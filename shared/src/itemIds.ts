@@ -86,13 +86,16 @@ export const TREE_POT_ITEM = "tree_pot";
 /** A lunchbox (owner, 2026-11-21; actions/open_lunchbox.ts): each opening gives a standard ration until its charges run out. */
 export const LUNCHBOX_ITEM = "lunchbox";
 
+/** Holds fuel or oxygen capsules that didn't come from a tank (owner, 2027-01-01, #989; lockbox.ts): `ItemState.holds` says which, its charges how many. */
+export const LOCKBOX_ITEM = "lockbox";
+
 /** A unit of fuel in transit between a tank and the combustion chamber; each takes a slot like any item (owner, 2026-10-23). */
 export const FUEL_CAPSULE_ITEM = "fuel_capsule";
 
 /** A unit of oxygen in transit between the oxygen tanks (owner, 2026-10-24); named after its icon, `oxy_capsule`. */
 export const OXYGEN_CAPSULE_ITEM = "oxy_capsule";
 
-/** Debris from a destroyed hunter (owner, 2026-10-24, patrol plan answer 6): opening it turns it into a random item (actions/open_capsule.ts). */
+/** Debris from a destroyed hunter (owner, 2026-10-24, patrol plan answer 6): opening it turns it into a random item, a capsule in a lockbox (actions/open_capsule.ts). */
 export const SPACE_CAPSULE_ITEM = "space_capsule";
 
 /** Produced by completing the MUSHICIDE_SOAP research (owner, 2026-11-24): like soap, and showering with one removes 1 contamination from a human. Reusable. */
@@ -232,6 +235,7 @@ export const PLAIN_ITEM_IDS = [
   TABULATOR_ITEM,
   TREE_POT_ITEM,
   LUNCHBOX_ITEM,
+  LOCKBOX_ITEM,
   FUEL_CAPSULE_ITEM,
   OXYGEN_CAPSULE_ITEM,
   SPACE_CAPSULE_ITEM,

@@ -1060,8 +1060,9 @@ export interface GameConfig {
     /** A Mush with a spacesuit ejecting from a flying patrol ship or the Pasiphae (#390). */
     eject: { cost: { ap: number }; injuryChance: number; dirtyChance: number };
   };
-  // The space capsule: opening it turns it into one of `contents`, each equally likely.
   lunchbox: { cost: { ap: number }; charges: number }; // Open lunchbox's AP (owner, 2026-11-21: 0, as in eMush) and the rations a lunchbox holds (3).
+  lockbox: { cost: { ap: number }; capacity: number }; // Open lockbox's AP and the most capsules one holds (owner, 2027-01-01, #989: 0 and 4).
+  // The space capsule: opening it turns it into one of `contents`, each equally likely; a capsule comes in a lockbox.
   spaceCapsule: { cost: { ap: number }; dirtyChance: number; injuryChance: number; contents: ItemTypeId[] };
   // Hull repair (owner, 2026-10-24, the wiki's Armure et Bouclier): 1 AP, 25%, +5 hull, a metal scrap used up on a success.
   // Its dirt chance per try is eMush's (owner, 2026-11-25).

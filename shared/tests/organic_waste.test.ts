@@ -26,12 +26,12 @@ describe("cooking a corpse into Organic waste", () => {
     expect(ITEM_TYPES.organic_scraps.perishable).toBeFalsy();
   });
 
-  it("a Chef's Cook turns a reachable corpse into Organic waste in place, no longer anyone's body", () => {
+  it("a Chef's Cook turns a reachable corpse into Organic waste in their inventory, no longer anyone's body", () => {
     const s = ship();
     expect(offered(s, "p0")).toContainEqual({ type: "cook", item: "body" });
     const after = mustApply(s, "p0", { type: "cook", item: "body" });
     const item = after.items.find((i) => i.id === "body")!;
-    expect(item).toMatchObject({ type: "organic_scraps", at: { kind: "room", id: "REFECTORY" } });
+    expect(item).toMatchObject({ type: "organic_scraps", at: { kind: "player", id: "p0" } });
     expect(item.of).toBeUndefined();
     expect(player(after, "p0").stats.corpses_cooked).toBe(1);
     expect(player(after, "p0").ap).toBe(player(s, "p0").ap - config.cook.cost.ap);

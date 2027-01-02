@@ -19,7 +19,7 @@ import { neronAnnounce } from "./chat.ts";
 import { killPlayer } from "./death.ts";
 import { dropDebris } from "./hunters.ts";
 import { isInactive } from "./inactivity.ts";
-import { spawnInRoom } from "./items.ts";
+import { deliverToRoom } from "./lockbox.ts";
 import { logPublic, withoutActor } from "./log.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import type { CharacterId } from "./characters.ts";
@@ -350,7 +350,8 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
   for (const asset of deal.receive) {
     switch (asset.kind) {
       case "item":
-        spawnInRoom(state, room, asset.item, asset.count);
+        // Capsules arrive in lockboxes (#989); the line below still counts the capsules.
+        deliverToRoom(state, room, asset.item, asset.count);
         // The merchant's doing, not the officer's: a Nimble officer doesn't hide it (#869).
         withoutActor(() => logPublic(state, room, "goodsDelivered", { item: asset.item, count: asset.count, room }));
         break;
