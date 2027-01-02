@@ -1,0 +1,96 @@
+---
+// The Combat page (#953), for every language: attacking, the weapons compared, criticals, protection, the skills that change
+// a fight, holding a room, hostiles, and the incidents it helps against. The words are in src/combat.ts. Then any
+// hand-written prose (src/content/prose/<lang>/mechanics/combat.md).
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_COMBAT_PAGE, WIKI_LANGUAGES } from "@mush2/shared";
+import "../../../styles/generated.css";
+import { combatWords } from "../../../combat.ts";
+import NpcText from "../../../components/NpcText.astro";
+import PairTable from "../../../components/PairTable.astro";
+import Prose from "../../../components/Prose.astro";
+import TextList from "../../../components/TextList.astro";
+import { pageDescription } from "../../../pageText.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const words = combatWords(lang, Astro.locals.t as never);
+const { t } = words;
+
+const SECTIONS = ["attacking", "weapons", "criticals", "protection", "skills", "holding", "hostiles", "dying", "incidents"];
+const headings = SECTIONS.map((id) => ({ depth: 2, slug: id, text: t(id) }));
+---
+
+<StarlightPage frontmatter={{ title: t("title"), description: pageDescription(lang, words.intro) }} headings={headings}>
+  {words.intro.map((text) => <p><NpcText text={text} lang={lang} /></p>)}
+
+  <h2 id="attacking">{t("attacking")}</h2>
+  <TextList lines={words.attacking} lang={lang} />
+
+  <h2 id="weapons">{t("weapons")}</h2>
+  <table class="wiki-actions wiki-narrow-cells">
+    <thead>
+      <tr>
+        <th scope="col">{t("colWeapon")}</th>
+        <th scope="col">{t("colDamage")}</th>
+        <th scope="col">{t("colChance")}</th>
+        <th scope="col">{t("colCharges")}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        words.weapons.map(({ name, notes, damage, mushDamage, chance, charges }) => (
+          <tr>
+            <td>
+              <NpcText text={name} lang={lang} />
+              {notes.map((note) => (
+                <>
+                  <br />
+                  <small>{note}</small>
+                </>
+              ))}
+            </td>
+            <td>
+              {damage}
+              {mushDamage && (
+                <>
+                  <br />
+                  <small>{mushDamage}</small>
+                </>
+              )}
+            </td>
+            <td>{chance}</td>
+            <td>{charges}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <TextList lines={words.weaponRules} lang={lang} />
+
+  <h2 id="criticals">{t("criticals")}</h2>
+  <TextList lines={words.criticals} lang={lang} />
+
+  <h2 id="protection">{t("protection")}</h2>
+  <TextList lines={words.protection} lang={lang} />
+
+  <h2 id="skills">{t("skills")}</h2>
+  <PairTable headings={[t("colSkill"), t("colChange")]} rows={words.skills} lang={lang} />
+
+  <h2 id="holding">{t("holding")}</h2>
+  <TextList lines={words.holding} lang={lang} />
+
+  <h2 id="hostiles">{t("hostiles")}</h2>
+  <p><NpcText text={words.hostiles} lang={lang} /></p>
+
+  <h2 id="dying">{t("dying")}</h2>
+  <p><NpcText text={words.dying} lang={lang} /></p>
+
+  <h2 id="incidents">{t("incidents")}</h2>
+  <TextList lines={words.incidents} lang={lang} />
+
+  <Prose lang={lang} section="mechanics" id={WIKI_COMBAT_PAGE} />
+</StarlightPage>
